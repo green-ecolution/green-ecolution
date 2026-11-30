@@ -38,7 +38,6 @@ path = "test/api/main.rs"
 [dependencies]
 chrono = { workspace = true }
 domain = { path = "../domain", features = ["sqlx"] }
-include_dir = "0.7"
 irrigation-domain = { path = "../modules/irrigation/domain", features = ["sqlx"] }
 irrigation-server = { path = "../modules/irrigation/server" }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }

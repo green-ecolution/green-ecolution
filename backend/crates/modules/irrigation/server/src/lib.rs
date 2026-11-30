@@ -18,7 +18,9 @@ use domain::{
     authorization::ResourceKey, capacity::CapacityKindSpec, module::ModuleKey,
     sensor_model::AbilitySpec,
 };
+use include_dir::{Dir, include_dir};
 use server::module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime};
+use server::seeds::{Seed, seeds_from_dir};
 
 use http::state::{IrrigationHttpState, NearestTreeLimits};
 use infra::{
@@ -87,6 +89,8 @@ pub(crate) fn test_catalog() -> domain::authorization::ResourceCatalog {
     domain::authorization::ResourceCatalog::new(resources::ALL).unwrap()
 }
 
+static SEEDS: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../seeds");
+
 pub struct IrrigationModule;
 
 impl Module for IrrigationModule {
@@ -116,6 +120,10 @@ impl Module for IrrigationModule {
 
     fn sensor_abilities(&self) -> Vec<AbilitySpec> {
         irrigation_domain::sensor::abilities()
+    }
+
+    fn seeds(&self) -> Vec<Seed> {
+        seeds_from_dir(&SEEDS)
     }
 
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {

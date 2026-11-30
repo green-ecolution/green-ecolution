@@ -18,7 +18,9 @@ use domain::{
     authorization::ResourceKey, capacity::CapacityKindSpec, module::ModuleKey,
     sensor_model::AbilitySpec,
 };
+use include_dir::{Dir, include_dir};
 use server::module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime};
+use server::seeds::{Seed, seeds_from_dir};
 use waste_domain::settings::FullThreshold;
 
 use http::state::WasteHttpState;
@@ -50,6 +52,7 @@ pub mod resources {
     pub const ALL: [ResourceKey; 2] = [WASTE_BIN, COLLECTION_PLAN];
 }
 
+static SEEDS: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../seeds");
 static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../migrations");
 
 pub struct WasteModule;
@@ -83,6 +86,10 @@ impl Module for WasteModule {
 
     fn migrations(&self) -> Vec<sqlx::migrate::Migration> {
         MIGRATOR.iter().cloned().collect()
+    }
+
+    fn seeds(&self) -> Vec<Seed> {
+        seeds_from_dir(&SEEDS)
     }
 
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {

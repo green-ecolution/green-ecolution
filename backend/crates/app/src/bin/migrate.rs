@@ -1,11 +1,9 @@
-use include_dir::{Dir, include_dir};
 use server::configuration::get_configuration;
+use server::seeds::{Seed, merged_seeds, run_seed_downs, run_seeds};
 use sqlx::migrate::{MigrateError, Migrator};
 use sqlx::postgres::PgConnectOptions;
 use sqlx::{Executor, PgPool};
 use std::env;
-
-static SEEDS: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../../seeds");
 
 // Reset wipes app-owned objects in-place instead of DROP/CREATE DATABASE:
 // managed Postgres (e.g. OVH) rejects connecting to template1 and forbids
@@ -99,7 +97,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .cloned();
 
     let (app_options, schema) = resolve_options(schema_override)?;
-    let migrator = server::migrations::migrator(&app::modules::registered()).await?;
+    let modules = app::modules::registered();
+    let migrator = server::migrations::migrator(&modules).await?;
+    let seeds = merged_seeds(&modules)?;
 
     match cmd.as_str() {
         "up" | "run" => {
@@ -108,7 +108,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             run(&migrator, &pool).await?;
             println!("Migrations applied");
             if with_seed {
-                run_seeds(&pool).await?;
+                apply_seeds(&pool, &seeds).await?;
             }
         }
         "info" | "status" => {
@@ -136,16 +136,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             run(&migrator, &pool).await?;
             println!("Schema '{schema}' wiped and migrated");
             if with_seed {
-                run_seeds(&pool).await?;
+                apply_seeds(&pool, &seeds).await?;
             }
         }
         "seed" => {
             let pool = PgPool::connect_with(app_options).await?;
-            run_seeds(&pool).await?;
+            apply_seeds(&pool, &seeds).await?;
         }
         "seed-down" => {
             let pool = PgPool::connect_with(app_options).await?;
-            run_seed_downs(&pool).await?;
+            revert_seeds(&pool, &seeds).await?;
         }
         "-h" | "--help" | "help" => {
             print_usage();
@@ -159,59 +159,29 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-async fn run_seeds(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
-    let mut files: Vec<_> = SEEDS
-        .files()
-        .filter(|f| {
-            let name = f.path().file_name().and_then(|n| n.to_str()).unwrap_or("");
-            name.ends_with(".sql") && !name.ends_with(".down.sql")
-        })
-        .collect();
-    files.sort_by_key(|f| f.path().to_path_buf());
-
-    if files.is_empty() {
+async fn apply_seeds(
+    pool: &PgPool,
+    seeds: &[(String, Seed)],
+) -> Result<(), Box<dyn std::error::Error>> {
+    if seeds.is_empty() {
         println!("No seed files found");
         return Ok(());
     }
-
-    let count = files.len();
-    for file in files {
-        let name = file.path().display();
-        let sql = file.contents_utf8().ok_or("seed file is not valid utf-8")?;
-        println!("Applying seed: {name}");
-        pool.execute(sql).await?;
-    }
+    let count = run_seeds(pool, seeds).await?;
     println!("{count} seed file(s) applied");
     Ok(())
 }
 
-async fn run_seed_downs(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
-    let mut files: Vec<_> = SEEDS
-        .files()
-        .filter(|f| {
-            f.path()
-                .file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| n.ends_with(".down.sql"))
-        })
-        .collect();
-    // Reverse alphabetical order so dependent rows are removed before their parents.
-    files.sort_by_key(|f| f.path().to_path_buf());
-    files.reverse();
-
-    if files.is_empty() {
+async fn revert_seeds(
+    pool: &PgPool,
+    seeds: &[(String, Seed)],
+) -> Result<(), Box<dyn std::error::Error>> {
+    let count = run_seed_downs(pool, seeds).await?;
+    if count == 0 {
         println!("No seed-down files found");
-        return Ok(());
+    } else {
+        println!("{count} seed-down file(s) applied");
     }
-
-    let count = files.len();
-    for file in files {
-        let name = file.path().display();
-        let sql = file.contents_utf8().ok_or("seed file is not valid utf-8")?;
-        println!("Reverting seed: {name}");
-        pool.execute(sql).await?;
-    }
-    println!("{count} seed-down file(s) applied");
     Ok(())
 }
 
@@ -246,7 +216,7 @@ fn print_usage() {
            up         Apply all pending migrations (default)\n\
            info       Show applied/pending migrations\n\
            reset      Wipe all app tables/types in the target schema, then migrate (DESTRUCTIVE)\n\
-           seed       Apply all *.sql seed files (dev/demo data)\n\
+           seed       Apply the seed files of the core and the registered modules (dev/demo data)\n\
            seed-down  Apply all *.down.sql files in reverse order to remove seed data\n\
            help       Show this message\n\
          \n\

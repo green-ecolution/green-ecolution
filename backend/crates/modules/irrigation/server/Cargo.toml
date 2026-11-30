@@ -23,6 +23,7 @@ async-trait = { workspace = true }
 axum = { version = "0.8.9", features = ["json"] }
 chrono = { workspace = true }
 domain = { path = "../../../domain", features = ["sqlx"] }
+include_dir = "0.7"
 irrigation-domain = { path = "../domain", features = ["sqlx"] }
 rust_decimal = { version = "1.42", default-features = false }
 serde = { workspace = true }
