@@ -13,9 +13,10 @@ use domain::{
     authorization::Visibility,
     sensor::{
         SensorId, SensorSearchQuery,
-        data::{SensorReadingDraft, SoilMoistureBucket},
+        data::{SensorReadingDraft, SeriesBucket},
         repository::{SensorReader, SensorReadingReader, SensorReadingWriter},
     },
+    sensor_model::AbilityCatalog,
     shared::{coordinates::Coordinate, distance::Distance, pagination::Pagination},
 };
 use irrigation_domain::{
@@ -212,7 +213,9 @@ pub async fn measure_all(
 
     let trees = PgTreeRepository::new(pool.clone());
     let clusters = PgTreeClusterRepository::new(pool.clone());
-    let sensors = PgSensorRepository::new(pool.clone(), chrono::Duration::days(1), 3);
+    let abilities = AbilityCatalog::new(irrigation_domain::sensor::abilities())?;
+    let soil_moisture = irrigation_domain::sensor::soil_moisture();
+    let sensors = PgSensorRepository::new(pool.clone(), chrono::Duration::days(1), 3, &abilities);
     let evaluation = PgEvaluationRepository::new(pool.clone());
     // `enforced = true`, otherwise context_for short-circuits to unrestricted
     // and measures nothing.
@@ -528,7 +531,7 @@ pub async fn measure_all(
                     "unrestricted",
                     || async {
                         let series = clusters
-                            .soil_moisture_series(cluster_id, from, to, SoilMoistureBucket::Day)
+                            .soil_moisture_series(cluster_id, from, to, SeriesBucket::Day)
                             .await?;
                         Ok(series.len() as u64)
                     },
@@ -596,7 +599,7 @@ pub async fn measure_all(
                     scale,
                     "unrestricted",
                     || async {
-                        let values = sensors.latest_volumetric_moisture(&sensor_id).await?;
+                        let values = sensors.latest_values(&sensor_id, &soil_moisture).await?;
                         Ok(values.len() as u64)
                     },
                 )
@@ -651,7 +654,7 @@ pub async fn measure_all(
                     "unrestricted",
                     || async {
                         let series = sensors
-                            .soil_moisture_series(&sensor_id, from, to, SoilMoistureBucket::Day)
+                            .series(&sensor_id, &soil_moisture, from, to, SeriesBucket::Day)
                             .await?;
                         Ok(series.len() as u64)
                     },

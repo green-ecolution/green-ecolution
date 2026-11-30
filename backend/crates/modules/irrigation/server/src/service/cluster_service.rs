@@ -7,7 +7,7 @@ use domain::{
     events::DomainEvent,
     organization::Organization,
     planning::StopRef,
-    sensor::{SensorId, data::SoilMoistureBucket},
+    sensor::{SensorId, data::SeriesBucket},
     shared::{
         coordinates::Coordinate,
         pagination::{Pagination, SearchPage},
@@ -312,7 +312,7 @@ impl ClusterService {
         id: Id<TreeCluster>,
         from: DateTime<Utc>,
         to: DateTime<Utc>,
-        bucket: SoilMoistureBucket,
+        bucket: SeriesBucket,
     ) -> Result<SoilMoistureOverview, IrrigationError> {
         let view = self.reader.view_by_id(id).await?;
         let series = self

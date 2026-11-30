@@ -7,7 +7,7 @@ use domain::{
     Id, RepositoryError,
     authorization::Visibility,
     organization::Organization,
-    sensor::data::{SoilMoistureBucket, SoilMoistureDepthSeries, SoilMoisturePoint},
+    sensor::data::{DepthSeries, SeriesBucket, SeriesPoint},
     shared::{
         coordinates::Coordinate,
         pagination::{Page, Pagination, SearchPage},
@@ -434,11 +434,11 @@ impl TreeClusterReader for PgTreeClusterRepository {
         id: Id<TreeCluster>,
         from: DateTime<Utc>,
         to: DateTime<Utc>,
-        bucket: SoilMoistureBucket,
-    ) -> Result<Vec<SoilMoistureDepthSeries>, RepositoryError> {
+        bucket: SeriesBucket,
+    ) -> Result<Vec<DepthSeries>, RepositoryError> {
         let bucket_kind = match bucket {
-            SoilMoistureBucket::Hour => "hour",
-            SoilMoistureBucket::Day => "day",
+            SeriesBucket::Hour => "hour",
+            SeriesBucket::Day => "day",
         };
         // Sentinel guard: disconnected Dragino probes report ~6553.5, so
         // anything outside 0–100 Vol.-% is a sensor error, not a reading.
@@ -471,9 +471,9 @@ impl TreeClusterReader for PgTreeClusterRepository {
         .fetch_all(&self.pool)
         .await?;
 
-        let mut series: Vec<SoilMoistureDepthSeries> = Vec::new();
+        let mut series: Vec<DepthSeries> = Vec::new();
         for r in rows {
-            let point = SoilMoisturePoint {
+            let point = SeriesPoint {
                 bucket_start: r.bucket_start.and_utc(),
                 mean: r.mean,
                 min: r.min,
@@ -482,7 +482,7 @@ impl TreeClusterReader for PgTreeClusterRepository {
             };
             match series.last_mut() {
                 Some(s) if s.depth_cm == r.depth_cm => s.points.push(point),
-                _ => series.push(SoilMoistureDepthSeries {
+                _ => series.push(DepthSeries {
                     depth_cm: r.depth_cm,
                     points: vec![point],
                 }),

@@ -15,14 +15,14 @@ use domain::{
         SensorReadingReader, SensorReadingWriter, SensorSearchQuery, SensorSnapshot, SensorStatus,
         SensorType, SensorView, SensorWriter,
         data::{
-            SensorReading, SensorReadingDraft, SensorReadingSnapshot, SensorReadingView,
-            SoilMoistureBucket, SoilMoistureDepthSeries, SoilMoisturePoint,
+            DepthSeries, DepthValue, SensorReading, SensorReadingDraft, SensorReadingSnapshot,
+            SensorReadingView, SeriesBucket, SeriesPoint,
         },
         derive_connectivity, derive_data_health,
         repository::NormalizedValue,
         view::{LorawanInfo, SensorModelSummary},
     },
-    sensor_model::SensorModelAbility,
+    sensor_model::{AbilityCatalog, AbilityKey, SensorModelAbility},
     shared::{
         pagination::{Page, Pagination, SearchPage},
         provenance::ProviderId,
@@ -36,6 +36,8 @@ pub struct PgSensorRepository {
     pool: PgPool,
     offline_after: chrono::Duration,
     defect_streak: i64,
+    /// Keys of the abilities whose uplinks count towards the defect streak.
+    streak_abilities: Vec<String>,
     quality_join: String,
     history_join: String,
     status_sql: String,
@@ -62,8 +64,27 @@ const QUALITY_ACK_JOIN: &str =
     "LEFT JOIN sensor_quality_acknowledgements qa ON qa.sensor_id = s.id";
 
 impl PgSensorRepository {
-    pub fn new(pool: PgPool, offline_after: chrono::Duration, defect_streak: usize) -> Self {
+    pub fn new(
+        pool: PgPool,
+        offline_after: chrono::Duration,
+        defect_streak: usize,
+        abilities: &AbilityCatalog,
+    ) -> Self {
         let defect_streak = i64::try_from(defect_streak).unwrap_or(i64::MAX);
+        let streak_abilities: Vec<String> = abilities
+            .defect_streak_abilities()
+            .map(|k| k.as_str().to_owned())
+            .collect();
+        // Ability keys are validated as `[a-z][a-z0-9_]*`, so quoting them
+        // into the join text is as safe as the numbers below.
+        let streak_ability_array = format!(
+            "ARRAY[{}]::text[]",
+            streak_abilities
+                .iter()
+                .map(|k| format!("'{k}'"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
 
         // The quality window, the defect streak and the offline threshold come
         // from configuration and are numbers, not request input, so writing
@@ -94,7 +115,7 @@ impl PgSensorRepository {
                     WHERE sdh.sensor_id = s.id \
                       AND s.activated_at IS NOT NULL \
                       AND sdh.updated_at > COALESCE(qa.acknowledged_at, '-infinity'::timestamp) \
-                      AND sah.ability IN ('soil_moisture', 'soil_tension', 'distance') \
+                      AND sah.ability = ANY({streak_ability_array}) \
                     GROUP BY sdh.id \
                     ORDER BY sdh.id DESC \
                     LIMIT {defect_streak} \
@@ -142,6 +163,7 @@ impl PgSensorRepository {
             pool,
             offline_after,
             defect_streak,
+            streak_abilities,
             quality_join,
             history_join,
             status_sql,
@@ -469,7 +491,7 @@ impl SensorReader for PgSensorRepository {
                        WHERE sdh.sensor_id = $1
                          AND (SELECT activated FROM scope)
                          AND sdh.updated_at > (SELECT cutoff FROM scope)
-                         AND sah.ability IN ('soil_moisture', 'soil_tension', 'distance')
+                         AND sah.ability = ANY($4::text[])
                        GROUP BY sdh.id
                        ORDER BY sdh.id DESC
                        LIMIT $3
@@ -478,6 +500,7 @@ impl SensorReader for PgSensorRepository {
             id.as_str(),
             QUALITY_WINDOW_DAYS,
             self.defect_streak,
+            &self.streak_abilities,
         )
         .fetch_one(&self.pool)
         .await?;
@@ -575,7 +598,7 @@ impl SensorReader for PgSensorRepository {
                     WHERE sdh.sensor_id = s.id
                       AND s.activated_at IS NOT NULL
                       AND sdh.updated_at > COALESCE(qa.acknowledged_at, '-infinity'::timestamp)
-                      AND sah.ability IN ('soil_moisture', 'soil_tension', 'distance')
+                      AND sah.ability = ANY($4::text[])
                     GROUP BY sdh.id
                     ORDER BY sdh.id DESC
                     LIMIT $3
@@ -585,6 +608,7 @@ impl SensorReader for PgSensorRepository {
             &ids as &[&str],
             QUALITY_WINDOW_DAYS,
             self.defect_streak,
+            &self.streak_abilities,
         )
         .fetch_all(&self.pool)
         .await?;
@@ -969,11 +993,7 @@ impl SensorReadingReader for PgSensorRepository {
                 Ok(ReadingQualityIssue {
                     recorded_at: uuid_v7_timestamp(&r.reading_id)
                         .expect("sensor_data.id is minted as uuid v7"),
-                    ability: r.ability.parse().map_err(
-                        |e: domain::sensor_model::UnknownAbility| {
-                            RepositoryError::DataIntegrity(e.to_string())
-                        },
-                    )?,
+                    ability: r.ability.parse()?,
                     depth_cm: r.depth_cm,
                     value: r.value,
                     reason: r.reason.parse().map_err(
@@ -987,19 +1007,20 @@ impl SensorReadingReader for PgSensorRepository {
     }
 
     #[tracing::instrument(level = "trace", skip_all)]
-    async fn latest_volumetric_moisture(
+    async fn latest_values(
         &self,
         sensor_id: &SensorId,
-    ) -> Result<Vec<domain::sensor::data::VolumetricReading>, RepositoryError> {
+        ability: &AbilityKey,
+    ) -> Result<Vec<DepthValue>, RepositoryError> {
         let rows = sqlx::query!(
             r#"SELECT sma.depth_cm AS "depth_cm!",
-                      dav.value::float8 AS "moisture_percent!"
+                      dav.value::float8 AS "value!"
                FROM sensor_data sd
                JOIN sensor_data_ability_values dav ON dav.sensor_data_id = sd.id
                JOIN sensor_model_abilities sma ON sma.id = dav.sensor_model_ability_id
                JOIN sensor_abilities sa ON sa.id = sma.sensor_ability_id
                WHERE sd.sensor_id = $1
-                 AND sa.ability = 'soil_moisture'
+                 AND sa.ability = $2
                  AND dav.plausible
                  AND sd.id = (
                      SELECT id FROM sensor_data
@@ -1008,30 +1029,32 @@ impl SensorReadingReader for PgSensorRepository {
                  )
                ORDER BY sma.depth_cm"#,
             sensor_id.as_str(),
+            ability.as_str(),
         )
         .fetch_all(&self.pool)
         .await?;
 
         Ok(rows
             .into_iter()
-            .map(|r| domain::sensor::data::VolumetricReading {
+            .map(|r| DepthValue {
                 depth_cm: r.depth_cm,
-                moisture_percent: r.moisture_percent,
+                value: r.value,
             })
             .collect())
     }
 
     #[tracing::instrument(level = "trace", skip_all)]
-    async fn soil_moisture_series(
+    async fn series(
         &self,
         sensor_id: &SensorId,
+        ability: &AbilityKey,
         from: DateTime<Utc>,
         to: DateTime<Utc>,
-        bucket: SoilMoistureBucket,
-    ) -> Result<Vec<SoilMoistureDepthSeries>, RepositoryError> {
+        bucket: SeriesBucket,
+    ) -> Result<Vec<DepthSeries>, RepositoryError> {
         let bucket_kind = match bucket {
-            SoilMoistureBucket::Hour => "hour",
-            SoilMoistureBucket::Day => "day",
+            SeriesBucket::Hour => "hour",
+            SeriesBucket::Day => "day",
         };
         let rows = sqlx::query!(
             r#"SELECT sma.depth_cm AS "depth_cm!",
@@ -1045,7 +1068,7 @@ impl SensorReadingReader for PgSensorRepository {
                JOIN sensor_model_abilities sma ON sma.id = dav.sensor_model_ability_id
                JOIN sensor_abilities sa ON sa.id = sma.sensor_ability_id
                WHERE sd.sensor_id = $1
-                 AND sa.ability = 'soil_moisture'
+                 AND sa.ability = $5
                  AND dav.plausible
                  AND sd.updated_at >= $2
                  AND sd.updated_at <= $3
@@ -1055,13 +1078,14 @@ impl SensorReadingReader for PgSensorRepository {
             from.naive_utc(),
             to.naive_utc(),
             bucket_kind,
+            ability.as_str(),
         )
         .fetch_all(&self.pool)
         .await?;
 
-        let mut series: Vec<SoilMoistureDepthSeries> = Vec::new();
+        let mut series: Vec<DepthSeries> = Vec::new();
         for r in rows {
-            let point = SoilMoisturePoint {
+            let point = SeriesPoint {
                 bucket_start: r.bucket_start.and_utc(),
                 mean: r.mean,
                 min: r.min,
@@ -1070,7 +1094,7 @@ impl SensorReadingReader for PgSensorRepository {
             };
             match series.last_mut() {
                 Some(s) if s.depth_cm == r.depth_cm => s.points.push(point),
-                _ => series.push(SoilMoistureDepthSeries {
+                _ => series.push(DepthSeries {
                     depth_cm: r.depth_cm,
                     points: vec![point],
                 }),
@@ -1301,23 +1325,4 @@ fn build_target(
         return Ok(None);
     };
     Ok(Some(TargetRef::new(&module, &kind, id)?))
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn defect_streak_sql_lists_exactly_the_primary_abilities() {
-        let expected = domain::sensor::plausibility::PRIMARY_ABILITIES
-            .iter()
-            .map(|a| format!("'{}'", a.as_str()))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let source = include_str!("pg_sensor.rs");
-        let needle = format!("sah.ability IN ({expected})");
-        assert_eq!(
-            source.matches(&needle).count(),
-            3,
-            "every defect-streak query must use {needle}"
-        );
-    }
 }

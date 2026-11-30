@@ -1,9 +1,14 @@
 //! Parsers that modules contribute for their own sensor models. The MQTT
-//! ingestor asks this registry after its built-in parsers.
+//! ingestor only unwraps the envelope; decoding the body is up to the parser
+//! registered for the sensor's model.
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use domain::{sensor::SensorId, sensor_model::SensorModel};
+use domain::{
+    sensor::{SensorId, repository::NormalizedValue},
+    sensor_model::SensorModel,
+};
+use rust_decimal::Decimal;
 
 use crate::service::sensor_service::ReadingIngest;
 
@@ -11,14 +16,29 @@ pub trait SensorPayloadParser: Send + Sync {
     /// Exact `sensor_models.name` this parser decodes.
     fn model_name(&self) -> &'static str;
 
-    /// `normalized` must carry the model's ability values (the plausibility filter flags
-    /// those); typed readings must use the model ability's depth.
+    /// `normalized` must carry one value per model ability the uplink holds;
+    /// [`normalize`] finds the model ability for a key and depth.
     fn parse(
         &self,
         model: &SensorModel,
         body: &serde_json::Value,
         sensor_id: SensorId,
     ) -> Result<ReadingIngest, PayloadError>;
+}
+
+/// `None` when the model has no such ability at that depth; the value is then
+/// not stored.
+pub fn normalize(
+    model: &SensorModel,
+    ability: &str,
+    depth_cm: i32,
+    value: f64,
+) -> Option<NormalizedValue> {
+    Some(NormalizedValue {
+        model_ability_id: model.ability_id_for(ability, depth_cm)?,
+        value: Decimal::from_f64_retain(value).unwrap_or_default(),
+        issue: None,
+    })
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -34,14 +54,11 @@ pub struct SensorParserRegistry {
 }
 
 impl SensorParserRegistry {
-    /// Models the MQTT ingestor decodes itself; a module may not claim them.
-    pub const BUILT_IN: &'static [&'static str] = &["EcoDrizzler", "GES-1000"];
-
     pub fn new(parsers: Vec<Arc<dyn SensorPayloadParser>>) -> Result<Self, DuplicateParser> {
         let mut map = BTreeMap::new();
         for parser in parsers {
             let name = parser.model_name();
-            if Self::BUILT_IN.contains(&name) || map.insert(name, parser).is_some() {
+            if map.insert(name, parser).is_some() {
                 return Err(DuplicateParser(name.to_string()));
             }
         }
@@ -62,6 +79,12 @@ impl SensorParserRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use domain::{
+        Id,
+        sensor_model::{
+            AbilityKey, SensorAbility, SensorAbilityUnit, SensorModelAbility, SensorModelName,
+        },
+    };
 
     struct Named(&'static str);
     impl SensorPayloadParser for Named {
@@ -94,7 +117,26 @@ mod tests {
     }
 
     #[test]
-    fn a_module_cannot_take_over_a_built_in_model() {
-        assert!(SensorParserRegistry::new(vec![Arc::new(Named("GES-1000"))]).is_err());
+    fn normalize_finds_the_model_ability_by_key_and_depth() {
+        let mapping = uuid::Uuid::now_v7();
+        let model = SensorModel {
+            id: Id::new_v7(),
+            name: SensorModelName::new("Level-1").unwrap(),
+            description: None,
+            abilities: vec![SensorModelAbility {
+                id: mapping,
+                ability: SensorAbility {
+                    id: uuid::Uuid::now_v7(),
+                    key: AbilityKey::new("level").unwrap(),
+                    unit: SensorAbilityUnit::Centimeter,
+                },
+                depth_cm: 0,
+            }],
+        };
+        let value = normalize(&model, "level", 0, 12.5).expect("known ability");
+        assert_eq!(value.model_ability_id, mapping);
+        assert_eq!(value.value, Decimal::new(125, 1));
+        assert!(normalize(&model, "level", 10, 1.0).is_none());
+        assert!(normalize(&model, "battery", 0, 1.0).is_none());
     }
 }

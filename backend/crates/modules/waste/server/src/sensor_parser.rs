@@ -1,15 +1,11 @@
 //! Wire format of the simulated distance sensor.
 
-use domain::{
-    events::SensorReadings,
-    sensor::{SensorId, data::DistanceReading, repository::NormalizedValue},
-    sensor_model::{SensorAbilityName, SensorModel},
-};
-use rust_decimal::Decimal;
+use domain::{sensor::SensorId, sensor_model::SensorModel};
 use server::service::{
-    sensor_parsers::{PayloadError, SensorPayloadParser},
+    sensor_parsers::{PayloadError, SensorPayloadParser, normalize},
     sensor_service::ReadingIngest,
 };
+use waste_domain::sensor::DISTANCE;
 
 pub const DISTANCE_MODEL: &str = "GE Distance (simuliert)";
 
@@ -32,30 +28,15 @@ impl SensorPayloadParser for DistanceSensorParser {
             .ok_or_else(|| PayloadError("missing distance_cm".into()))?;
         let battery = body.get("battery").and_then(serde_json::Value::as_f64);
 
-        let mut normalized = Vec::with_capacity(2);
-        for (ability, value) in [
-            (SensorAbilityName::Distance, Some(centimeters)),
-            (SensorAbilityName::Battery, battery),
-        ] {
-            let (Some(value), Some(model_ability_id)) = (value, model.ability_id_for(ability, 0))
-            else {
-                continue;
-            };
-            normalized.push(NormalizedValue {
-                model_ability_id,
-                value: Decimal::from_f64_retain(value).unwrap_or_default(),
-                issue: None,
-            });
-        }
+        let normalized = [(DISTANCE, Some(centimeters)), ("battery", battery)]
+            .into_iter()
+            .filter_map(|(ability, value)| normalize(model, ability, 0, value?))
+            .collect();
 
         Ok(ReadingIngest {
             sensor_id,
             raw_payload: body.clone(),
             normalized,
-            typed: SensorReadings::Distances(vec![DistanceReading {
-                depth_cm: 0,
-                centimeters,
-            }]),
         })
     }
 }
@@ -65,16 +46,19 @@ mod tests {
     use super::*;
     use domain::{
         Id,
-        sensor_model::{SensorAbility, SensorAbilityUnit, SensorModelAbility, SensorModelName},
+        sensor_model::{
+            AbilityKey, SensorAbility, SensorAbilityUnit, SensorModelAbility, SensorModelName,
+        },
     };
+    use rust_decimal::Decimal;
     use serde_json::json;
 
     fn distance_model() -> SensorModel {
-        let ability = |name, unit| SensorModelAbility {
+        let ability = |key, unit| SensorModelAbility {
             id: uuid::Uuid::now_v7(),
             ability: SensorAbility {
                 id: uuid::Uuid::now_v7(),
-                name,
+                key: AbilityKey::new(key).unwrap(),
                 unit,
             },
             depth_cm: 0,
@@ -84,8 +68,8 @@ mod tests {
             name: SensorModelName::new(DISTANCE_MODEL).unwrap(),
             description: None,
             abilities: vec![
-                ability(SensorAbilityName::Distance, SensorAbilityUnit::Centimeter),
-                ability(SensorAbilityName::Battery, SensorAbilityUnit::Volt),
+                ability(DISTANCE, SensorAbilityUnit::Centimeter),
+                ability("battery", SensorAbilityUnit::Volt),
             ],
         }
     }
@@ -96,19 +80,35 @@ mod tests {
 
     #[test]
     fn a_flat_payload_yields_a_distance_and_the_battery() {
+        let model = distance_model();
         let ingest = DistanceSensorParser
             .parse(
-                &distance_model(),
+                &model,
                 &json!({"device": "eui-1", "distance_cm": 42.0, "battery": 3.6}),
                 sensor(),
             )
             .unwrap();
-        assert!(matches!(
-            ingest.typed,
-            SensorReadings::Distances(ref d)
-                if d == &[DistanceReading { depth_cm: 0, centimeters: 42.0 }]
-        ));
-        assert_eq!(ingest.normalized.len(), 2);
+        let values: Vec<_> = ingest
+            .normalized
+            .iter()
+            .map(|v| {
+                let a = model.model_ability_by_id(v.model_ability_id).unwrap();
+                (a.ability.key.to_string(), v.value)
+            })
+            .collect();
+        assert_eq!(
+            values,
+            [
+                (
+                    DISTANCE.to_string(),
+                    Decimal::from_f64_retain(42.0).unwrap()
+                ),
+                (
+                    "battery".to_string(),
+                    Decimal::from_f64_retain(3.6).unwrap()
+                ),
+            ]
+        );
     }
 
     #[test]

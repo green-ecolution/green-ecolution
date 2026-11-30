@@ -1,6 +1,5 @@
-//! MQTT payload schemas: legacy EcoDrizzler shape + generic per-reading shape.
-
-use crate::sensor::data::Watermark;
+//! Wire shapes of the soil sensors: the EcoDrizzler and the generic
+//! per-reading shape the GES-1000 is normalized to.
 
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct EcoDrizzlerPayload {
@@ -10,7 +9,16 @@ pub struct EcoDrizzlerPayload {
     pub temperature: f64,
     pub latitude: f64,
     pub longitude: f64,
-    pub watermarks: Vec<Watermark>,
+    pub watermarks: Vec<WatermarkPayload>,
+}
+
+/// The resistance is kept for raw-data archival; the watering status reads
+/// only the centibar value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub struct WatermarkPayload {
+    pub depth: i32,
+    pub resistance: i32,
+    pub centibar: i32,
 }
 
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]

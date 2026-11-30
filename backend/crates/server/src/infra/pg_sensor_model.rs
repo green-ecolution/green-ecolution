@@ -7,7 +7,7 @@ use uuid::Uuid;
 use domain::{
     Id, RepositoryError,
     sensor_model::{
-        SensorAbility, SensorAbilityName, SensorAbilityUnit, SensorModel, SensorModelAbility,
+        AbilityKey, SensorAbility, SensorAbilityUnit, SensorModel, SensorModelAbility,
         SensorModelName, SensorModelReader,
     },
 };
@@ -101,8 +101,8 @@ pub(crate) async fn load_abilities_by_model(
                   sma.id            AS mapping_id,
                   sma.depth_cm,
                   sa.id             AS ability_id,
-                  sa.ability        AS ability_name,
-                  sa.unit           AS "unit: SensorAbilityUnit"
+                  sa.ability        AS ability_key,
+                  sa.unit
            FROM sensor_model_abilities sma
            JOIN sensor_abilities       sa ON sa.id = sma.sensor_ability_id
            WHERE sma.sensor_model_id = ANY($1::uuid[])
@@ -114,8 +114,9 @@ pub(crate) async fn load_abilities_by_model(
 
     let mut by_model: HashMap<Uuid, Vec<SensorModelAbility>> = HashMap::new();
     for r in rows {
-        let name = SensorAbilityName::from_str(&r.ability_name)
-            .map_err(|e| RepositoryError::DataIntegrity(format!("unknown ability in DB: {e}")))?;
+        let key = AbilityKey::from_str(&r.ability_key)?;
+        let unit = SensorAbilityUnit::from_str(&r.unit)
+            .map_err(|e| RepositoryError::DataIntegrity(e.to_string()))?;
         by_model
             .entry(r.sensor_model_id)
             .or_default()
@@ -123,8 +124,8 @@ pub(crate) async fn load_abilities_by_model(
                 id: r.mapping_id,
                 ability: SensorAbility {
                     id: r.ability_id,
-                    name,
-                    unit: r.unit,
+                    key,
+                    unit,
                 },
                 depth_cm: r.depth_cm,
             });

@@ -14,7 +14,10 @@ pub mod targets;
 
 use std::sync::Arc;
 
-use domain::{authorization::ResourceKey, capacity::CapacityKindSpec, module::ModuleKey};
+use domain::{
+    authorization::ResourceKey, capacity::CapacityKindSpec, module::ModuleKey,
+    sensor_model::AbilitySpec,
+};
 use server::module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime};
 use waste_domain::settings::FullThreshold;
 
@@ -72,6 +75,10 @@ impl Module for WasteModule {
 
     fn capacity_kinds(&self) -> Vec<CapacityKindSpec> {
         vec![waste_domain::capacity_kind_spec()]
+    }
+
+    fn sensor_abilities(&self) -> Vec<AbilitySpec> {
+        waste_domain::sensor::abilities()
     }
 
     fn migrations(&self) -> Vec<sqlx::migrate::Migration> {
