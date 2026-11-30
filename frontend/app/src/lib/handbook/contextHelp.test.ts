@@ -8,21 +8,41 @@ import { handbookIndex } from './index'
 
 const declaredRoutes = () =>
   Object.values(handbookIndex.chapters).flatMap((chapter) =>
-    chapter.routes.map((route) => ({ chapter: chapter.slug, route })),
+    chapter.routes.map((route) => ({ chapter: chapter.slug, module: chapter.module, route })),
   )
 
 /**
- * Every route of the full build. Read as text: importing the committed tree would load
- * the route files of modules a `GE_MODULES` selection leaves out.
+ * The committed tree of the full build, read as text: importing it would load the route
+ * files of modules a `GE_MODULES` selection leaves out.
  */
+const fullRouteTreeSource = () =>
+  readFileSync(path.resolve(import.meta.dirname, '../../routeTree.gen.ts'), 'utf8')
+
 const fullBuildRoutes = (): Set<string> =>
   new Set(
-    [
-      ...readFileSync(path.resolve(import.meta.dirname, '../../routeTree.gen.ts'), 'utf8').matchAll(
-        /fullPath: '([^']*)'/g,
-      ),
-    ].map(([, fullPath]) => normaliseRoute(fullPath)),
+    [...fullRouteTreeSource().matchAll(/fullPath: '([^']*)'/g)].map(([, fullPath]) =>
+      normaliseRoute(fullPath),
+    ),
   )
+
+/** Routes of the full build that only a module package provides. */
+const moduleOnlyRoutes = (): Set<string> => {
+  const source = fullRouteTreeSource()
+  const importPaths = new Map(
+    [...source.matchAll(/import \{ Route as (\w+) \} from '([^']+)'/g)].map(
+      ([, name, from]) => [name, from] as const,
+    ),
+  )
+  const coreRoutes = new Set<string>()
+  const moduleRoutes = new Set<string>()
+  for (const [, fullPath, imported] of source.matchAll(
+    /fullPath: '([^']*)'\s+preLoaderRoute: typeof (\w+)/g,
+  )) {
+    const fromModule = importPaths.get(imported)?.includes('/modules/') ?? false
+    ;(fromModule ? moduleRoutes : coreRoutes).add(normaliseRoute(fullPath))
+  }
+  return new Set([...moduleRoutes].filter((route) => !coreRoutes.has(route)))
+}
 
 /** Every path the router itself can hand a match, index routes included. */
 const routerFullPaths = (): string[] => {
@@ -73,6 +93,18 @@ describe('chapter route declarations', () => {
       .filter(({ route }) => !known.has(route) && !leftOut.has(route))
 
     expect(unknown).toEqual([])
+  })
+
+  it('lets only module chapters claim routes a module provides', () => {
+    const moduleRoutes = moduleOnlyRoutes()
+    expect(moduleRoutes.size).toBeGreaterThan(0)
+
+    const coreClaims = declaredRoutes()
+      .filter(({ module }) => module === undefined)
+      .map(({ chapter, route }) => ({ chapter, route: normaliseRoute(route) }))
+      .filter(({ route }) => moduleRoutes.has(route))
+
+    expect(coreClaims).toEqual([])
   })
 
   it('resolves every declared route in the form the router hands the link', () => {
