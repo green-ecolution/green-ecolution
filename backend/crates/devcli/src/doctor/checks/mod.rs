@@ -21,10 +21,10 @@ then cargo sqlx prepare --workspace -- --all-targets";
 
 /// `migrate!` embeds the migrations at compile time and no crate has a `rerun-if-changed` for
 /// them, so only touching the file that embeds them makes cargo pick up a new migration. The
-/// core embeds its own in `app`, a module embeds its directory from its server crate root.
+/// core embeds its own in `server`, a module embeds its directory from its server crate root.
 pub fn migrate_fix(root: &Path) -> Fix {
     let backend = root.join("backend");
-    let mut touched = vec!["backend/crates/app/src/migrations.rs".to_owned()];
+    let mut touched = vec!["backend/crates/server/src/migrations.rs".to_owned()];
     for dir in migration_dirs(&backend).unwrap_or_default().iter().skip(1) {
         let embedding = dir.with_file_name("server").join("src/lib.rs");
         if let Ok(relative) = embedding.strip_prefix(root)
@@ -76,7 +76,7 @@ mod tests {
 
         assert_eq!(
             migrate_fix(root.path()).command,
-            "touch backend/crates/app/src/migrations.rs && just migrate-up"
+            "touch backend/crates/server/src/migrations.rs && just migrate-up"
         );
     }
 
@@ -102,7 +102,7 @@ mod tests {
 
         assert_eq!(
             migrate_fix(root.path()).command,
-            "touch backend/crates/app/src/migrations.rs \
+            "touch backend/crates/server/src/migrations.rs \
              backend/crates/modules/a/server/src/lib.rs \
              backend/crates/modules/c/server/src/lib.rs && just migrate-up"
         );
