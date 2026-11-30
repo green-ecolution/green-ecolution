@@ -19,7 +19,7 @@ vi.mock('./index', () => ({
   handbookIndex: {
     chapters: {
       intro: { slug: 'intro' },
-      trees: { slug: 'trees', module: 'irrigation' },
+      things: { slug: 'things', module: 'alpha' },
     },
   },
 }))
@@ -32,7 +32,7 @@ const wrapper = ({ children }: { children: ReactNode }) => {
 }
 
 const response = (active: string[]): ModuleListResponse => ({
-  modules: ['irrigation'],
+  modules: ['alpha'],
   organizations: [{ organizationId: 'org', active }],
 })
 
@@ -47,7 +47,7 @@ describe('useChapterVisibility', () => {
 
     const { result } = renderHook(() => useChapterVisibility(), { wrapper })
 
-    expect(result.current('trees')).toBe(true)
+    expect(result.current('things')).toBe(true)
   })
 
   it('hides a chapter of an inactive module once the modules are known', async () => {
@@ -55,17 +55,17 @@ describe('useChapterVisibility', () => {
 
     const { result } = renderHook(() => useChapterVisibility(), { wrapper })
 
-    await waitFor(() => expect(result.current('trees')).toBe(false))
+    await waitFor(() => expect(result.current('things')).toBe(false))
     expect(result.current('intro')).toBe(true)
   })
 
   it('keeps the chapter of an active module', async () => {
-    queryFn.mockResolvedValue(response(['irrigation']))
+    queryFn.mockResolvedValue(response(['alpha']))
 
     const { result } = renderHook(() => useChapterVisibility(), { wrapper })
 
     await waitFor(() => expect(queryFn).toHaveBeenCalled())
-    expect(result.current('trees')).toBe(true)
+    expect(result.current('things')).toBe(true)
   })
 
   it('shows every chapter when the modules request fails', async () => {
@@ -74,7 +74,7 @@ describe('useChapterVisibility', () => {
     const { result } = renderHook(() => useChapterVisibility(), { wrapper })
 
     await waitFor(() => expect(queryFn).toHaveBeenCalled())
-    expect(result.current('trees')).toBe(true)
+    expect(result.current('things')).toBe(true)
   })
 
   it('shows every chapter to a logged-out visitor without asking for modules', () => {
@@ -82,7 +82,7 @@ describe('useChapterVisibility', () => {
 
     const { result } = renderHook(() => useChapterVisibility(), { wrapper })
 
-    expect(result.current('trees')).toBe(true)
+    expect(result.current('things')).toBe(true)
     expect(queryFn).not.toHaveBeenCalled()
   })
 })

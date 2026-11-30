@@ -144,13 +144,13 @@ describe('Query Functions', () => {
   describe('Plan Queries', () => {
     describe('planQueries.boardColumn', () => {
       it('lists the plans of one module in the given statuses', async () => {
-        const options = planQueries.boardColumn('irrigation', [PlanStatus.Planned])
+        const options = planQueries.boardColumn('alpha', [PlanStatus.Planned])
         await options.queryFn!({} as never)
 
-        expect(options.queryKey).toEqual(['plans', 'board', 'irrigation', ['planned']])
+        expect(options.queryKey).toEqual(['plans', 'board', 'alpha', ['planned']])
         // eslint-disable-next-line @typescript-eslint/unbound-method
         expect(planApi.listPlans).toHaveBeenCalledWith({
-          module: 'irrigation',
+          module: 'alpha',
           status: ['planned'],
           page: 1,
           perPage: 100,
@@ -167,7 +167,7 @@ describe('Query Functions', () => {
       })
 
       it('returns the plan as the backend sends it', async () => {
-        const mockPlan = { id: 'plan-uuid-1', module: 'irrigation', stops: ['c2'] } as PlanResponse
+        const mockPlan = { id: 'plan-uuid-1', module: 'alpha', stops: ['c2'] } as PlanResponse
         // eslint-disable-next-line @typescript-eslint/unbound-method
         vi.mocked(planApi.getPlan).mockResolvedValueOnce(mockPlan)
 
@@ -182,7 +182,7 @@ describe('Query Functions', () => {
     describe('planQueries.routePreview', () => {
       const preview = (overrides = {}) =>
         planQueries.routePreview({
-          module: 'irrigation',
+          module: 'alpha',
           stops: ['cluster-1'],
           transporterId: 'vehicle-1',
           ...overrides,
@@ -241,7 +241,7 @@ describe('Query Functions', () => {
         // eslint-disable-next-line @typescript-eslint/unbound-method
         expect(planPreviewApi.previewPlanRoute).toHaveBeenCalledWith({
           planRouteRequest: expect.objectContaining({
-            module: 'irrigation',
+            module: 'alpha',
             stops: ['cluster-1'],
             trailerId: 'trailer-1',
             transporterCapacityUsed: false,
@@ -255,14 +255,14 @@ describe('Query Functions', () => {
     const CLUSTER = '0190a8e9-7c4f-7000-8000-000000000001'
     const clusterSubject = {
       kind: 'target',
-      target: { module: 'irrigation', kind: 'cluster', id: CLUSTER },
+      target: { module: 'alpha', kind: 'cluster', id: CLUSTER },
     } as const
 
     it('keys a target subject by module, kind and id below the comments root', () => {
       expect(commentQueryKey(clusterSubject)).toEqual([
         'comments',
         'target',
-        'irrigation',
+        'alpha',
         'cluster',
         CLUSTER,
       ])
@@ -274,7 +274,7 @@ describe('Query Functions', () => {
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(commentApi.listTargetComments).toHaveBeenCalledWith({
-        module: 'irrigation',
+        module: 'alpha',
         kind: 'cluster',
         targetId: CLUSTER,
         page: 2,

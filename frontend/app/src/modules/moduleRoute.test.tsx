@@ -18,7 +18,7 @@ vi.mock('@/lib/auth/session', () => ({
 }))
 
 vi.mock('./registry', () => ({
-  moduleManifests: [{ key: 'waste' }] as ModuleManifest[],
+  moduleManifests: [{ key: 'beta' }] as ModuleManifest[],
 }))
 
 const { moduleRoute } = await import('./moduleRoute')
@@ -27,7 +27,7 @@ const respondWith = (active: string[]) =>
   server.use(
     http.get('*/v1/modules', () =>
       HttpResponse.json({
-        modules: ['waste'],
+        modules: ['beta'],
         organizations: [{ organizationId: 'a', active }],
       }),
     ),
@@ -37,17 +37,17 @@ const renderRoute = (guardOptions: object = {}, cachedModules?: object) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   if (cachedModules) queryClient.setQueryData(['modules'], cachedModules)
   const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()()
-  const wasteRoute = createRoute({
+  const betaRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: '/waste',
-    ...moduleRoute('waste', {
+    path: '/beta',
+    ...moduleRoute('beta', {
       component: () => <div>Waste content</div>,
       ...guardOptions,
     }),
   })
   const router = createRouter({
-    routeTree: rootRoute.addChildren([wasteRoute]),
-    history: createMemoryHistory({ initialEntries: ['/waste'] }),
+    routeTree: rootRoute.addChildren([betaRoute]),
+    history: createMemoryHistory({ initialEntries: ['/beta'] }),
     context: { queryClient },
   })
   render(
@@ -68,7 +68,7 @@ describe('moduleRoute', () => {
   })
 
   it('renders the route when the module is active', async () => {
-    respondWith(['waste'])
+    respondWith(['beta'])
     renderRoute()
 
     expect(await screen.findByText('Waste content')).toBeInTheDocument()
@@ -78,7 +78,7 @@ describe('moduleRoute', () => {
     respondWith([])
     const queryClient = renderRoute(
       {},
-      { modules: ['waste'], organizations: [{ organizationId: 'a', active: ['waste'] }] },
+      { modules: ['beta'], organizations: [{ organizationId: 'a', active: ['beta'] }] },
     )
 
     await waitFor(() =>
@@ -90,7 +90,7 @@ describe('moduleRoute', () => {
   })
 
   it('runs the wrapped beforeLoad after the activation check', async () => {
-    respondWith(['waste'])
+    respondWith(['beta'])
     const beforeLoad = vi.fn()
     renderRoute({ beforeLoad })
 

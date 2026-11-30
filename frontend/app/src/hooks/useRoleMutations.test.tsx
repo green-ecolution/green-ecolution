@@ -42,7 +42,7 @@ describe('useRoleMutations', () => {
       orgId: 'org-1',
       name: 'Bezirksleiter Nord',
       description: 'Kopie von Routenplanung',
-      permissions: ['tree:read', 'watering_plan:read'],
+      permissions: ['region:read', 'setting:read'],
     })
 
     await waitFor(() => expect(createRole).toHaveBeenCalled())
@@ -51,7 +51,7 @@ describe('useRoleMutations', () => {
       roleCreateRequest: {
         name: 'Bezirksleiter Nord',
         description: 'Kopie von Routenplanung',
-        permissions: ['tree:read', 'watering_plan:read'],
+        permissions: ['region:read', 'setting:read'],
       },
     })
     expect(showToast).toHaveBeenCalledWith('Rolle angelegt')
@@ -65,7 +65,7 @@ describe('useRoleMutations', () => {
       roleId: 'role-1',
       name: 'Praktikant',
       description: null,
-      permissions: ['tree:read'],
+      permissions: ['region:read'],
     })
 
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Gespeichert'))
@@ -91,7 +91,7 @@ describe('useRoleMutations', () => {
       orgId: 'org-1',
       name: 'Bezirksleiter Nord',
       description: null,
-      permissions: ['tree:delete'],
+      permissions: ['region:delete'],
     })
 
     await waitFor(() =>
@@ -107,7 +107,7 @@ describe('useRoleMutations', () => {
       orgId: 'org-1',
       name: 'Bezirksleiter Nord',
       description: null,
-      permissions: ['tree:read'],
+      permissions: ['region:read'],
     })
 
     await waitFor(() => expect(createRole).toHaveBeenCalled())

@@ -14,10 +14,10 @@ import { server } from './mocks/server'
 
 const baseUrl = '/api-local'
 
-interface TreeData {
+interface ThingData {
   id: number
   number?: string
-  clusterId?: number
+  groupId?: number
   createdAt?: string
 }
 
@@ -26,7 +26,7 @@ interface PaginatedResponse<T> {
   pagination: { page: number; limit: number; total: number }
 }
 
-interface ClusterData {
+interface GroupData {
   id: number
   name: string
 }
@@ -71,7 +71,7 @@ describe('React Query Integration Tests', () => {
   describe('useQuery lifecycle', () => {
     it('transitions through loading -> success states', async () => {
       server.use(
-        http.get(`${baseUrl}/v1/tree`, async () => {
+        http.get(`${baseUrl}/v1/thing`, async () => {
           await delay(50)
           return HttpResponse.json({
             data: [{ id: 1, number: 'T-001' }],
@@ -83,10 +83,10 @@ describe('React Query Integration Tests', () => {
       const { result } = renderHook(
         () =>
           useQuery({
-            queryKey: ['test-trees'],
-            queryFn: async (): Promise<PaginatedResponse<TreeData>> => {
-              const res = await fetch(`${baseUrl}/v1/tree`)
-              return res.json() as Promise<PaginatedResponse<TreeData>>
+            queryKey: ['test-things'],
+            queryFn: async (): Promise<PaginatedResponse<ThingData>> => {
+              const res = await fetch(`${baseUrl}/v1/thing`)
+              return res.json() as Promise<PaginatedResponse<ThingData>>
             },
           }),
         { wrapper: createWrapper() },
@@ -108,7 +108,7 @@ describe('React Query Integration Tests', () => {
 
     it('transitions to error state on failure', async () => {
       server.use(
-        http.get(`${baseUrl}/v1/tree`, () => {
+        http.get(`${baseUrl}/v1/thing`, () => {
           return HttpResponse.json({ error: 'Not found' }, { status: 404 })
         }),
       )
@@ -116,11 +116,11 @@ describe('React Query Integration Tests', () => {
       const { result } = renderHook(
         () =>
           useQuery({
-            queryKey: ['test-trees-error'],
-            queryFn: async (): Promise<PaginatedResponse<TreeData>> => {
-              const res = await fetch(`${baseUrl}/v1/tree`)
+            queryKey: ['test-things-error'],
+            queryFn: async (): Promise<PaginatedResponse<ThingData>> => {
+              const res = await fetch(`${baseUrl}/v1/thing`)
               if (!res.ok) throw new Error('Request failed')
-              return res.json() as Promise<PaginatedResponse<TreeData>>
+              return res.json() as Promise<PaginatedResponse<ThingData>>
             },
           }),
         { wrapper: createWrapper() },
@@ -136,7 +136,7 @@ describe('React Query Integration Tests', () => {
 
     it('provides fetchStatus correctly', async () => {
       server.use(
-        http.get(`${baseUrl}/v1/tree`, async () => {
+        http.get(`${baseUrl}/v1/thing`, async () => {
           await delay(100)
           return HttpResponse.json({ data: [] })
         }),
@@ -146,9 +146,9 @@ describe('React Query Integration Tests', () => {
         () =>
           useQuery({
             queryKey: ['test-fetch-status'],
-            queryFn: async (): Promise<PaginatedResponse<TreeData>> => {
-              const res = await fetch(`${baseUrl}/v1/tree`)
-              return res.json() as Promise<PaginatedResponse<TreeData>>
+            queryFn: async (): Promise<PaginatedResponse<ThingData>> => {
+              const res = await fetch(`${baseUrl}/v1/thing`)
+              return res.json() as Promise<PaginatedResponse<ThingData>>
             },
           }),
         { wrapper: createWrapper() },
@@ -165,7 +165,7 @@ describe('React Query Integration Tests', () => {
   describe('useMutation', () => {
     it('executes mutation and transitions states correctly', async () => {
       server.use(
-        http.post(`${baseUrl}/v1/tree`, async ({ request }) => {
+        http.post(`${baseUrl}/v1/thing`, async ({ request }) => {
           const body = (await request.json()) as Record<string, unknown>
           return HttpResponse.json(
             { id: 1, ...body, createdAt: new Date().toISOString() },
@@ -177,13 +177,13 @@ describe('React Query Integration Tests', () => {
       const { result } = renderHook(
         () =>
           useMutation({
-            mutationFn: async (data: { number: string }): Promise<TreeData> => {
-              const res = await fetch(`${baseUrl}/v1/tree`, {
+            mutationFn: async (data: { number: string }): Promise<ThingData> => {
+              const res = await fetch(`${baseUrl}/v1/thing`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data),
               })
-              return res.json() as Promise<TreeData>
+              return res.json() as Promise<ThingData>
             },
           }),
         { wrapper: createWrapper() },
@@ -205,7 +205,7 @@ describe('React Query Integration Tests', () => {
 
     it('handles mutation error', async () => {
       server.use(
-        http.post(`${baseUrl}/v1/tree`, () => {
+        http.post(`${baseUrl}/v1/thing`, () => {
           return HttpResponse.json({ error: 'Validation failed' }, { status: 400 })
         }),
       )
@@ -213,14 +213,14 @@ describe('React Query Integration Tests', () => {
       const { result } = renderHook(
         () =>
           useMutation({
-            mutationFn: async (data: { number: string }): Promise<TreeData> => {
-              const res = await fetch(`${baseUrl}/v1/tree`, {
+            mutationFn: async (data: { number: string }): Promise<ThingData> => {
+              const res = await fetch(`${baseUrl}/v1/thing`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data),
               })
               if (!res.ok) throw new Error('Validation failed')
-              return res.json() as Promise<TreeData>
+              return res.json() as Promise<ThingData>
             },
           }),
         { wrapper: createWrapper() },
@@ -241,7 +241,7 @@ describe('React Query Integration Tests', () => {
       const onSuccessMock = vi.fn()
 
       server.use(
-        http.post(`${baseUrl}/v1/tree`, () => {
+        http.post(`${baseUrl}/v1/thing`, () => {
           return HttpResponse.json({ id: 1 }, { status: 201 })
         }),
       )
@@ -249,13 +249,13 @@ describe('React Query Integration Tests', () => {
       const { result } = renderHook(
         () =>
           useMutation({
-            mutationFn: async (data: Record<string, unknown>): Promise<TreeData> => {
-              const res = await fetch(`${baseUrl}/v1/tree`, {
+            mutationFn: async (data: Record<string, unknown>): Promise<ThingData> => {
+              const res = await fetch(`${baseUrl}/v1/thing`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data),
               })
-              return res.json() as Promise<TreeData>
+              return res.json() as Promise<ThingData>
             },
             onSuccess: onSuccessMock,
           }),
@@ -275,7 +275,7 @@ describe('React Query Integration Tests', () => {
       const onErrorMock = vi.fn()
 
       server.use(
-        http.post(`${baseUrl}/v1/tree`, () => {
+        http.post(`${baseUrl}/v1/thing`, () => {
           return HttpResponse.json({ error: 'Failed' }, { status: 500 })
         }),
       )
@@ -283,14 +283,14 @@ describe('React Query Integration Tests', () => {
       const { result } = renderHook(
         () =>
           useMutation({
-            mutationFn: async (data: Record<string, unknown>): Promise<TreeData> => {
-              const res = await fetch(`${baseUrl}/v1/tree`, {
+            mutationFn: async (data: Record<string, unknown>): Promise<ThingData> => {
+              const res = await fetch(`${baseUrl}/v1/thing`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data),
               })
               if (!res.ok) throw new Error('Server error')
-              return res.json() as Promise<TreeData>
+              return res.json() as Promise<ThingData>
             },
             onError: onErrorMock,
           }),
@@ -312,14 +312,14 @@ describe('React Query Integration Tests', () => {
       let fetchCount = 0
 
       server.use(
-        http.get(`${baseUrl}/v1/tree`, () => {
+        http.get(`${baseUrl}/v1/thing`, () => {
           fetchCount++
           return HttpResponse.json({
             data: [{ id: fetchCount }],
             pagination: { page: 1, limit: 10, total: 1 },
           })
         }),
-        http.post(`${baseUrl}/v1/tree`, () => {
+        http.post(`${baseUrl}/v1/thing`, () => {
           return HttpResponse.json({ id: 99 }, { status: 201 })
         }),
       )
@@ -330,21 +330,21 @@ describe('React Query Integration Tests', () => {
         () => {
           const query = useQuery({
             queryKey: ['invalidation-test'],
-            queryFn: async (): Promise<PaginatedResponse<TreeData>> => {
-              const res = await fetch(`${baseUrl}/v1/tree`)
-              return res.json() as Promise<PaginatedResponse<TreeData>>
+            queryFn: async (): Promise<PaginatedResponse<ThingData>> => {
+              const res = await fetch(`${baseUrl}/v1/thing`)
+              return res.json() as Promise<PaginatedResponse<ThingData>>
             },
           })
 
           const client = useQueryClient()
 
           const mutation = useMutation({
-            mutationFn: async (): Promise<TreeData> => {
-              const res = await fetch(`${baseUrl}/v1/tree`, {
+            mutationFn: async (): Promise<ThingData> => {
+              const res = await fetch(`${baseUrl}/v1/thing`, {
                 method: 'POST',
                 body: JSON.stringify({}),
               })
-              return res.json() as Promise<TreeData>
+              return res.json() as Promise<ThingData>
             },
             onSuccess: () => {
               void client.invalidateQueries({ queryKey: ['invalidation-test'] })
@@ -424,56 +424,56 @@ describe('React Query Integration Tests', () => {
 
     it('handles dependent queries correctly', async () => {
       server.use(
-        http.get(`${baseUrl}/v1/tree/1`, () => {
-          return HttpResponse.json({ id: 1, clusterId: 5 })
+        http.get(`${baseUrl}/v1/thing/1`, () => {
+          return HttpResponse.json({ id: 1, groupId: 5 })
         }),
-        http.get(`${baseUrl}/v1/cluster/5`, () => {
-          return HttpResponse.json({ id: 5, name: 'Cluster 5' })
+        http.get(`${baseUrl}/v1/group/5`, () => {
+          return HttpResponse.json({ id: 5, name: 'Group 5' })
         }),
       )
 
       const { result } = renderHook(
         () => {
-          const treeQuery = useQuery({
-            queryKey: ['tree', 1],
-            queryFn: async (): Promise<TreeData> => {
-              const res = await fetch(`${baseUrl}/v1/tree/1`)
-              return res.json() as Promise<TreeData>
+          const thingQuery = useQuery({
+            queryKey: ['thing', 1],
+            queryFn: async (): Promise<ThingData> => {
+              const res = await fetch(`${baseUrl}/v1/thing/1`)
+              return res.json() as Promise<ThingData>
             },
           })
 
-          const clusterQuery = useQuery({
-            queryKey: ['cluster', treeQuery.data?.clusterId],
-            queryFn: async (): Promise<ClusterData> => {
-              const res = await fetch(`${baseUrl}/v1/cluster/${treeQuery.data?.clusterId}`)
-              return res.json() as Promise<ClusterData>
+          const groupQuery = useQuery({
+            queryKey: ['group', thingQuery.data?.groupId],
+            queryFn: async (): Promise<GroupData> => {
+              const res = await fetch(`${baseUrl}/v1/group/${thingQuery.data?.groupId}`)
+              return res.json() as Promise<GroupData>
             },
-            enabled: !!treeQuery.data?.clusterId,
+            enabled: !!thingQuery.data?.groupId,
           })
 
-          return { treeQuery, clusterQuery }
+          return { thingQuery, groupQuery }
         },
         { wrapper: createWrapper() },
       )
 
-      expect(result.current.clusterQuery.fetchStatus).toBe('idle')
+      expect(result.current.groupQuery.fetchStatus).toBe('idle')
 
       await waitFor(() => {
-        expect(result.current.treeQuery.isSuccess).toBe(true)
+        expect(result.current.thingQuery.isSuccess).toBe(true)
       })
 
       await waitFor(() => {
-        expect(result.current.clusterQuery.isSuccess).toBe(true)
+        expect(result.current.groupQuery.isSuccess).toBe(true)
       })
 
-      expect(result.current.clusterQuery.data).toEqual({ id: 5, name: 'Cluster 5' })
+      expect(result.current.groupQuery.data).toEqual({ id: 5, name: 'Group 5' })
     })
   })
 
   describe('useSuspenseQuery', () => {
     it('suspends until data is available', async () => {
       server.use(
-        http.get(`${baseUrl}/v1/tree`, async () => {
+        http.get(`${baseUrl}/v1/thing`, async () => {
           await delay(50)
           return HttpResponse.json({
             data: [{ id: 1 }],
@@ -486,9 +486,9 @@ describe('React Query Integration Tests', () => {
         () =>
           useSuspenseQuery({
             queryKey: ['suspense-test'],
-            queryFn: async (): Promise<PaginatedResponse<TreeData>> => {
-              const res = await fetch(`${baseUrl}/v1/tree`)
-              return res.json() as Promise<PaginatedResponse<TreeData>>
+            queryFn: async (): Promise<PaginatedResponse<ThingData>> => {
+              const res = await fetch(`${baseUrl}/v1/thing`)
+              return res.json() as Promise<PaginatedResponse<ThingData>>
             },
           }),
         { wrapper: createSuspenseWrapper() },
@@ -506,7 +506,7 @@ describe('React Query Integration Tests', () => {
 
     it('throws error to error boundary on failure', async () => {
       server.use(
-        http.get(`${baseUrl}/v1/tree`, () => {
+        http.get(`${baseUrl}/v1/thing`, () => {
           return HttpResponse.json({ error: 'Server error' }, { status: 500 })
         }),
       )
@@ -516,10 +516,10 @@ describe('React Query Integration Tests', () => {
       await expect(
         queryClient.fetchQuery({
           queryKey: ['suspense-error-test'],
-          queryFn: async (): Promise<PaginatedResponse<TreeData>> => {
-            const res = await fetch(`${baseUrl}/v1/tree`)
+          queryFn: async (): Promise<PaginatedResponse<ThingData>> => {
+            const res = await fetch(`${baseUrl}/v1/thing`)
             if (!res.ok) throw new Error('Fetch failed')
-            return res.json() as Promise<PaginatedResponse<TreeData>>
+            return res.json() as Promise<PaginatedResponse<ThingData>>
           },
         }),
       ).rejects.toThrow('Fetch failed')
@@ -531,7 +531,7 @@ describe('React Query Integration Tests', () => {
       let callCount = 0
 
       server.use(
-        http.get(`${baseUrl}/v1/tree`, () => {
+        http.get(`${baseUrl}/v1/thing`, () => {
           callCount++
           return HttpResponse.json({ data: [{ id: callCount }] })
         }),
@@ -541,9 +541,9 @@ describe('React Query Integration Tests', () => {
         () =>
           useQuery({
             queryKey: ['refetch-test'],
-            queryFn: async (): Promise<{ data: TreeData[] }> => {
-              const res = await fetch(`${baseUrl}/v1/tree`)
-              return res.json() as Promise<{ data: TreeData[] }>
+            queryFn: async (): Promise<{ data: ThingData[] }> => {
+              const res = await fetch(`${baseUrl}/v1/thing`)
+              return res.json() as Promise<{ data: ThingData[] }>
             },
           }),
         { wrapper: createWrapper() },
@@ -570,23 +570,23 @@ describe('React Query Integration Tests', () => {
   describe('queryOptions pattern', () => {
     it('works correctly with spread operator', async () => {
       server.use(
-        http.get(`${baseUrl}/v1/tree`, () => {
+        http.get(`${baseUrl}/v1/thing`, () => {
           return HttpResponse.json({ data: [{ id: 1, number: 'T-001' }] })
         }),
       )
 
-      const treeQueryOptions = {
+      const thingQueryOptions = {
         queryKey: ['spread-test'],
-        queryFn: async (): Promise<{ data: TreeData[] }> => {
-          const res = await fetch(`${baseUrl}/v1/tree`)
-          return res.json() as Promise<{ data: TreeData[] }>
+        queryFn: async (): Promise<{ data: ThingData[] }> => {
+          const res = await fetch(`${baseUrl}/v1/thing`)
+          return res.json() as Promise<{ data: ThingData[] }>
         },
       }
 
       const { result } = renderHook(
         () =>
           useQuery({
-            ...treeQueryOptions,
+            ...thingQueryOptions,
             select: (data) => data.data[0],
           }),
         { wrapper: createWrapper() },
@@ -610,7 +610,7 @@ describe('React Query Integration Tests', () => {
         () =>
           useQuery({
             queryKey: ['set-data-test'],
-            queryFn: (): { data: TreeData[] } => ({ data: [] }),
+            queryFn: (): { data: ThingData[] } => ({ data: [] }),
             staleTime: Infinity,
           }),
         { wrapper: createWrapper(queryClient) },
@@ -621,7 +621,7 @@ describe('React Query Integration Tests', () => {
 
     it('getQueryData retrieves cached data', async () => {
       server.use(
-        http.get(`${baseUrl}/v1/tree`, () => {
+        http.get(`${baseUrl}/v1/thing`, () => {
           return HttpResponse.json({ data: [{ id: 1 }] })
         }),
       )
@@ -633,9 +633,9 @@ describe('React Query Integration Tests', () => {
           const client = useQueryClient()
           const query = useQuery({
             queryKey: ['get-data-test'],
-            queryFn: async (): Promise<{ data: TreeData[] }> => {
-              const res = await fetch(`${baseUrl}/v1/tree`)
-              return res.json() as Promise<{ data: TreeData[] }>
+            queryFn: async (): Promise<{ data: ThingData[] }> => {
+              const res = await fetch(`${baseUrl}/v1/thing`)
+              return res.json() as Promise<{ data: ThingData[] }>
             },
           })
           return { client, query }
@@ -653,7 +653,7 @@ describe('React Query Integration Tests', () => {
 
     it('prefetchQuery populates cache', async () => {
       server.use(
-        http.get(`${baseUrl}/v1/tree`, () => {
+        http.get(`${baseUrl}/v1/thing`, () => {
           return HttpResponse.json({ data: [{ id: 1 }] })
         }),
       )
@@ -662,9 +662,9 @@ describe('React Query Integration Tests', () => {
 
       await queryClient.prefetchQuery({
         queryKey: ['prefetch-test'],
-        queryFn: async (): Promise<{ data: TreeData[] }> => {
-          const res = await fetch(`${baseUrl}/v1/tree`)
-          return res.json() as Promise<{ data: TreeData[] }>
+        queryFn: async (): Promise<{ data: ThingData[] }> => {
+          const res = await fetch(`${baseUrl}/v1/thing`)
+          return res.json() as Promise<{ data: ThingData[] }>
         },
       })
 
@@ -672,9 +672,9 @@ describe('React Query Integration Tests', () => {
         () =>
           useQuery({
             queryKey: ['prefetch-test'],
-            queryFn: async (): Promise<{ data: TreeData[] }> => {
-              const res = await fetch(`${baseUrl}/v1/tree`)
-              return res.json() as Promise<{ data: TreeData[] }>
+            queryFn: async (): Promise<{ data: ThingData[] }> => {
+              const res = await fetch(`${baseUrl}/v1/thing`)
+              return res.json() as Promise<{ data: ThingData[] }>
             },
           }),
         { wrapper: createWrapper(queryClient) },

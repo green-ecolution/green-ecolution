@@ -93,9 +93,9 @@ describe('wizardReducer', () => {
     const seeded: WizardState = { ...INITIAL_WIZARD_STATE, selectedTarget: picked }
     const next = wizardReducer(seeded, {
       type: 'targetKindChosen',
-      kind: { module: 'waste', kind: 'bin' },
+      kind: { module: 'beta', kind: 'bin' },
     })
-    expect(next.targetKind).toEqual({ module: 'waste', kind: 'bin' })
+    expect(next.targetKind).toEqual({ module: 'beta', kind: 'bin' })
     expect(next.selectedTarget).toBeUndefined()
   })
 

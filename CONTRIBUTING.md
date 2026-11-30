@@ -712,7 +712,9 @@ only place in `frontend/app/src` that references a module package is the generat
 `virtual:module-manifests`. Core tests stand in for modules with the neutral probe
 manifests and the `probe` catalog in `frontend/app/src/test/` (`probeManifest.ts`,
 `planningManifest.tsx`, `targetManifest.tsx`) and never load a module package or spread
-the real registry into a mock; a test about a module's own texts, permissions or routes
+the real registry into a mock. Core tests and test support name no module key, module
+route, module permission, capacity kind or ability either, not even as plain data: use a
+core resource or a probe key. A test about a module's own texts, permissions or routes
 belongs into that module's package. `GE_MODULES= pnpm --filter frontend exec vitest run`
 runs the core tests alone.
 `frontend/app/src/modules/boundary.test.ts` enforces this and fails with the offending
@@ -724,12 +726,12 @@ wording belongs in the module's catalogs.
 A module package keeps the same devDependencies as the app, including the peer variants
 (`typescript` as alias for `@typescript/typescript6`, `@types/node`, `jsdom`,
 `@vitest/*`). If they drift, pnpm installs a second copy of `react-i18next` or `vitest`
-and translations come back empty in tests. Each module's `src/package.test.ts` checks
-that its package resolves them to the app's instances. Tailwind only finds a module's classes
-through the `@source "../../../modules/*/src/**/*.{ts,tsx}"` line in
-`frontend/app/src/css/site.css`, which the same test guards (helpers in
-`frontend/app/src/test/modulePackage.ts`); a module outside `frontend/modules/` needs its
-own `@source` line. After adding or moving route files,
+and translations come back empty in tests. `frontend/app/src/modules/modulePackages.test.ts`
+checks for every selected module that its package resolves them to the app's instances.
+Tailwind only finds a module's classes through the
+`@source "../../../modules/*/src/**/*.{ts,tsx}"` line in `frontend/app/src/css/site.css`,
+which the same test guards; a module outside `frontend/modules/` needs its own `@source`
+line. After adding or moving route files,
 regenerate `routeTree.gen.ts` by starting the dev server briefly
 (`timeout 30 pnpm exec vite --port 5199` in `frontend/app`) and check the diff.
 

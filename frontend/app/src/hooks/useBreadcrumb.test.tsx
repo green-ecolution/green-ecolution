@@ -34,7 +34,7 @@ const renderBreadcrumbs = () => {
   const thingDetailRoute = createRoute({
     getParentRoute: () => thingsRoute,
     path: '$thingId',
-    loader: () => ({ crumb: { title: 'Eiche #1234' } }),
+    loader: () => ({ crumb: { title: 'Ding #1234' } }),
     component: () => <BreadcrumbList />,
   })
   const router = createRouter({
@@ -82,7 +82,7 @@ describe('useBreadcrumbs', () => {
     renderBreadcrumbs()
 
     await waitFor(() => {
-      expect(screen.getByText('Eiche #1234')).toBeInTheDocument()
+      expect(screen.getByText('Ding #1234')).toBeInTheDocument()
     })
   })
 

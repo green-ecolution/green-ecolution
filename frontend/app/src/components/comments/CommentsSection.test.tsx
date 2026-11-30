@@ -79,7 +79,7 @@ const renderSection = () => {
       <CommentsSection
         subject={{
           kind: 'target',
-          target: { module: 'irrigation', kind: 'cluster', id: CLUSTER_ID },
+          target: { module: 'alpha', kind: 'cluster', id: CLUSTER_ID },
         }}
       />
     </QueryClientProvider>,
@@ -125,7 +125,7 @@ describe('CommentsSection', () => {
 
     await waitFor(() =>
       expect(createTargetComment).toHaveBeenCalledWith({
-        module: 'irrigation',
+        module: 'alpha',
         kind: 'cluster',
         targetId: CLUSTER_ID,
         createCommentRequest: { body: 'Neuer Kommentar' },
@@ -163,7 +163,7 @@ describe('CommentsSection', () => {
   })
 
   it('does not show delete on a foreign comment for a moderator with delete rights', async () => {
-    permissions.mockReturnValue(new Set(['tree_cluster:delete']))
+    permissions.mockReturnValue(new Set(['start_point:delete']))
     listTargetComments.mockResolvedValue(
       pageOf([
         comment({ id: 'own', authorId: ME_ID, body: 'Mein Kommentar' }),
@@ -197,7 +197,7 @@ describe('CommentsSection', () => {
 
     await waitFor(() =>
       expect(deleteTargetComment).toHaveBeenCalledWith({
-        module: 'irrigation',
+        module: 'alpha',
         kind: 'cluster',
         targetId: CLUSTER_ID,
         commentId: 'own',
@@ -222,7 +222,7 @@ describe('CommentsSection', () => {
 
     await waitFor(() => expect(screen.getByText('Seite zwei')).toBeInTheDocument())
     expect(listTargetComments).toHaveBeenCalledWith({
-      module: 'irrigation',
+      module: 'alpha',
       kind: 'cluster',
       targetId: CLUSTER_ID,
       page: 2,

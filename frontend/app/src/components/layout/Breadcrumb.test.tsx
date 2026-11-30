@@ -15,21 +15,21 @@ import Breadcrumb from './Breadcrumb'
 
 const renderBreadcrumb = () => {
   const rootRoute = createRootRoute({ component: () => <Outlet /> })
-  const treesRoute = createRoute({
+  const thingsRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: 'trees',
+    path: 'things',
     loader: () => ({ crumb: { title: 'Bäume' } }),
     component: () => <Outlet />,
   })
-  const treeDetailRoute = createRoute({
-    getParentRoute: () => treesRoute,
-    path: '$treeId',
-    loader: () => ({ crumb: { title: 'Eiche #1234' } }),
+  const thingDetailRoute = createRoute({
+    getParentRoute: () => thingsRoute,
+    path: '$thingId',
+    loader: () => ({ crumb: { title: 'Ding #1234' } }),
     component: () => <Breadcrumb />,
   })
   const router = createRouter({
-    routeTree: rootRoute.addChildren([treesRoute.addChildren([treeDetailRoute])]),
-    history: createMemoryHistory({ initialEntries: ['/trees/1234'] }),
+    routeTree: rootRoute.addChildren([thingsRoute.addChildren([thingDetailRoute])]),
+    history: createMemoryHistory({ initialEntries: ['/things/1234'] }),
   })
 
   return render(<RouterProvider router={router} />)
@@ -43,14 +43,14 @@ describe('Breadcrumb', () => {
       expect(screen.getByText('Dashboard')).toBeInTheDocument()
     })
     expect(screen.getByText('Bäume')).toBeInTheDocument()
-    expect(screen.getByText('Eiche #1234')).toBeInTheDocument()
+    expect(screen.getByText('Ding #1234')).toBeInTheDocument()
   })
 
   it('keeps separators as siblings so the list stays valid HTML', async () => {
     const { container } = renderBreadcrumb()
 
     await waitFor(() => {
-      expect(screen.getByText('Eiche #1234')).toBeInTheDocument()
+      expect(screen.getByText('Ding #1234')).toBeInTheDocument()
     })
 
     expect(container.querySelectorAll('li li')).toHaveLength(0)

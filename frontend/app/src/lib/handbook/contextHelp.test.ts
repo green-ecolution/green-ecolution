@@ -24,11 +24,11 @@ describe('chapterForRoute', () => {
   })
 
   it('maps the trailing-slash form a router match carries', () => {
-    expect(chapterForRoute('/trees/')).toBe('trees')
+    expect(chapterForRoute('/vehicles/')).toBe('vehicles')
   })
 
   it('maps a parameterised route', () => {
-    expect(chapterForRoute('/trees/$treeId/')).toBe('trees')
+    expect(chapterForRoute('/vehicles/$vehicleId/')).toBe('vehicles')
   })
 
   it('maps a nested route', () => {

@@ -5,7 +5,7 @@ import { planInList } from '@/test/plans'
 import { toPlanCreateRequest, toPlanFormUpdateRequest, toUpdateRequest } from './plans'
 
 const form: PlanForm = {
-  module: 'waste',
+  module: 'beta',
   date: new Date('2026-08-01T00:00:00Z'),
   description: 'Altstadt',
   transporterId: 'v-1',
@@ -20,7 +20,7 @@ const form: PlanForm = {
 describe('toPlanCreateRequest', () => {
   it('creates the plan in the chosen module with its stops', () => {
     expect(toPlanCreateRequest(form)).toEqual({
-      module: 'waste',
+      module: 'beta',
       date: '2026-08-01T00:00:00.000Z',
       description: 'Altstadt',
       transporterId: 'v-1',

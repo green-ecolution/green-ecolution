@@ -6,35 +6,35 @@ import type { ModuleManifest } from './types'
 const manifest = (key: string) => ({ key }) as ModuleManifest
 
 const response: ModuleListResponse = {
-  modules: ['irrigation', 'waste'],
+  modules: ['alpha', 'beta'],
   organizations: [
-    { organizationId: 'a', active: ['irrigation'] },
+    { organizationId: 'a', active: ['alpha'] },
     { organizationId: 'b', active: [] },
   ],
 }
 
 describe('activeModuleKeys', () => {
   it('unites the modules active in any reachable organization', () => {
-    expect(activeModuleKeys(response)).toEqual(new Set(['irrigation']))
+    expect(activeModuleKeys(response)).toEqual(new Set(['alpha']))
   })
 
   it('is empty when no organization has a module', () => {
-    expect(activeModuleKeys({ modules: ['waste'], organizations: [] })).toEqual(new Set())
+    expect(activeModuleKeys({ modules: ['beta'], organizations: [] })).toEqual(new Set())
   })
 })
 
 describe('activeManifestsFrom', () => {
-  const manifests = [manifest('irrigation'), manifest('waste')]
+  const manifests = [manifest('alpha'), manifest('beta')]
 
   it('keeps manifests active in at least one visible organization', () => {
-    expect(activeManifestsFrom(manifests, response).map((m) => m.key)).toEqual(['irrigation'])
+    expect(activeManifestsFrom(manifests, response).map((m) => m.key)).toEqual(['alpha'])
   })
 
   it('drops manifests of modules the backend does not register', () => {
     const active = activeManifestsFrom(manifests, {
-      modules: ['irrigation'],
-      organizations: [{ organizationId: 'a', active: ['irrigation', 'waste'] }],
+      modules: ['alpha'],
+      organizations: [{ organizationId: 'a', active: ['alpha', 'beta'] }],
     })
-    expect(active.map((m) => m.key)).toEqual(['irrigation'])
+    expect(active.map((m) => m.key)).toEqual(['alpha'])
   })
 })

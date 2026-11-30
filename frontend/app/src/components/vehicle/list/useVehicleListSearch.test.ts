@@ -46,7 +46,7 @@ describe('useVehicleListSearch', () => {
     result.current.setFilter('types', ['trailer'])
     expect(appliedSearch().page).toBe(1)
 
-    result.current.setSort('capacity:water', 'desc')
+    result.current.setSort('capacity:liquid', 'desc')
     expect(appliedSearch().page).toBe(1)
 
     result.current.setArchive('only')
@@ -74,9 +74,9 @@ describe('useVehicleListSearch', () => {
     result.current.setFilter('drivingLicenses', ['BE'])
     expect(appliedSearch().drivingLicenses).toEqual(['BE'])
 
-    result.current.setSort('capacity:water', 'desc')
+    result.current.setSort('capacity:liquid', 'desc')
     expect(appliedSearch().sort).toBe('capacity')
-    expect(appliedSearch().capacityKind).toBe('water')
+    expect(appliedSearch().capacityKind).toBe('liquid')
     expect(appliedSearch().order).toBe('desc')
 
     result.current.setSort('model', 'asc')
@@ -127,7 +127,7 @@ describe('useVehicleListSearch', () => {
 
 describe('sortOptionOf', () => {
   it('names a capacity sort by its kind', () => {
-    expect(sortOptionOf({ sort: 'capacity', capacityKind: 'water' })).toBe('capacity:water')
+    expect(sortOptionOf({ sort: 'capacity', capacityKind: 'liquid' })).toBe('capacity:liquid')
   })
 
   it('falls back to the number plate without a usable sort', () => {
