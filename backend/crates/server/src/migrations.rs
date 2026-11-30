@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
+use crate::module::Module;
 use futures::future::BoxFuture;
-use server::module::Module;
 use sqlx::{
     error::BoxDynError,
     migrate::{Migration, MigrationSource, Migrator},
@@ -80,8 +80,8 @@ pub async fn migrator_until(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::module::{ModuleBuildError, ModuleContext, ModuleRuntime};
     use domain::module::ModuleKey;
-    use server::module::{ModuleBuildError, ModuleContext, ModuleRuntime};
     use std::borrow::Cow;
 
     struct WithMigrations(Vec<Migration>);

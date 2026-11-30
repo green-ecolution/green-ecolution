@@ -1,9 +1,9 @@
 use std::sync::{Arc, OnceLock};
 
-use app::startup::Application;
 use domain::sensor::SensorId;
 use secrecy::SecretString;
 use serde_json::json;
+use server::startup::Application;
 use server::{
     configuration::{AuthSettings, PluginProxySettings, Settings},
     http::AppState,
@@ -316,7 +316,7 @@ async fn template_database() -> &'static str {
             ))
             .await
             .expect("failed to connect to template database");
-            app::migrations::migrator(&template_modules())
+            server::migrations::migrator(&template_modules())
                 .await
                 .expect("module migrations must merge")
                 .run(&mut conn)
@@ -522,9 +522,7 @@ async fn spawn_modules_with_settings(
 ) -> Result<TestApp, std::io::Error> {
     let container = shared_container().await;
     let (_db_name, db_pool) = create_test_database(container.host_port).await;
-    let app =
-        Application::build_with_modules(db_pool.clone(), "127.0.0.1:0", settings, all_modules)
-            .await?;
+    let app = Application::build(db_pool.clone(), "127.0.0.1:0", settings, all_modules).await?;
     let port = app.port();
     let state = app.state();
     let event_bus = app.event_bus();
@@ -582,14 +580,14 @@ where
     let (_db_name, pool) = clone_database(container.host_port, None).await;
 
     let modules = template_modules();
-    app::migrations::migrator_until(&modules, cutoff)
+    server::migrations::migrator_until(&modules, cutoff)
         .await
         .expect("early migrator")
         .run(&pool)
         .await
         .expect("early migrations");
     seed(&pool).await;
-    app::migrations::migrator(&modules)
+    server::migrations::migrator(&modules)
         .await
         .expect("migrator")
         .run(&pool)
@@ -837,9 +835,14 @@ async fn spawn_with_settings(settings: Settings) -> TestApp {
 }
 
 async fn start_app_on_pool(db_pool: PgPool, settings: Settings) -> TestApp {
-    let app = Application::build_with_pool(db_pool.clone(), "127.0.0.1:0", settings)
-        .await
-        .expect("failed to build application");
+    let app = Application::build(
+        db_pool.clone(),
+        "127.0.0.1:0",
+        settings,
+        app::modules::registered(),
+    )
+    .await
+    .expect("failed to build application");
     let port = app.port();
     let state = app.state();
     let event_bus = app.event_bus();

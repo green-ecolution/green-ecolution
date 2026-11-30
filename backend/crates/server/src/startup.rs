@@ -1,17 +1,12 @@
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use tokio::net::TcpListener;
 
-use domain::info::{
-    HealthSnapshotReader, ReadinessReader, ServiceName, StatisticsReader, SystemInfoProvider,
-};
-use domain::{
-    authorization::ResourceCatalog, capacity::CapacityCatalog, sensor_model::AbilityCatalog,
-};
-use server::{
-    configuration::{CorsSettings, DatabaseSettings, Settings},
+use crate::{
+    configuration::{CorsSettings, DatabaseSettings, ModuleSettings, Settings},
     http::{
         AppOrigins, AppState, FeatureFlags, OidcSwaggerSettings, auth::AuthLayer,
         extractors::PluginAuthenticator, router,
@@ -62,6 +57,13 @@ use server::{
         vehicle_service::VehicleService,
     },
 };
+use domain::info::{
+    HealthSnapshotReader, ReadinessReader, ServiceName, StatisticsReader, SystemInfoProvider,
+};
+use domain::{
+    authorization::ResourceCatalog, capacity::CapacityCatalog, module::ModuleKey,
+    sensor_model::AbilityCatalog,
+};
 
 pub struct Application {
     port: u16,
@@ -75,34 +77,18 @@ pub struct Application {
     _jwks: Arc<JwksProvider>,
     shutdown_tx: tokio::sync::watch::Sender<bool>,
     mqtt_handle: Option<tokio::task::JoinHandle<()>>,
-    module_mounts: Vec<server::module::ModuleMount>,
+    module_mounts: Vec<crate::module::ModuleMount>,
     event_bus: Arc<dyn EventBus>,
 }
 
 impl Application {
-    pub async fn build(config: Settings) -> Result<Self, std::io::Error> {
-        let pool = get_connection_pool(&config.database)
-            .await
-            .expect("failed to connect to database");
-        let address = format!("{}:{}", config.application.host, config.application.port);
-        Self::build_with_modules(pool, &address, config, crate::modules::registered()).await
-    }
-
-    pub async fn build_with_pool(
-        pool: PgPool,
-        address: &str,
-        settings: Settings,
-    ) -> Result<Self, std::io::Error> {
-        Self::build_with_modules(pool, address, settings, crate::modules::registered()).await
-    }
-
-    pub async fn build_with_modules(
+    pub async fn build(
         pool: PgPool,
         address: &str,
         settings: Settings,
         modules: Vec<Box<dyn Module>>,
     ) -> Result<Self, std::io::Error> {
-        server::module::check_modules(&server::http::v1::core_openapi(), &modules).map_err(
+        crate::module::check_modules(&crate::http::v1::core_openapi(), &modules).map_err(
             |err| std::io::Error::new(std::io::ErrorKind::InvalidInput, err.to_string()),
         )?;
         let resource_catalog = Arc::new(
@@ -165,23 +151,23 @@ impl Application {
         let profile_repo = Arc::new(infra::pg_user_profile::PgUserProfileRepository::new(
             pool.clone(),
         ));
-        let settings_service = Arc::new(server::service::settings_service::SettingsService::new(
+        let settings_service = Arc::new(crate::service::settings_service::SettingsService::new(
             settings_repo.clone(),
             settings_repo.clone(),
             settings_repo.clone(),
             profile_repo.clone(),
             defaults,
         ));
-        let activation_defaults = crate::modules::activation_defaults(&modules, &settings.modules);
+        let activation_defaults = activation_defaults(&modules, &settings.modules);
         let module_activation_repo = Arc::new(
-            server::infra::pg_module_activation::PgModuleActivationRepository::new(
+            crate::infra::pg_module_activation::PgModuleActivationRepository::new(
                 pool.clone(),
                 repos.organization_reader.clone(),
                 activation_defaults.clone(),
             ),
         );
         let module_activation_service = Arc::new(
-            server::service::module_activation_service::ModuleActivationService::new(
+            crate::service::module_activation_service::ModuleActivationService::new(
                 module_activation_repo.clone(),
                 module_activation_repo.clone(),
                 repos.organization_reader.clone(),
@@ -196,10 +182,10 @@ impl Application {
             repos.role_writer.clone(),
             repos.organization_reader.clone(),
             repos.organization_writer.clone(),
-            Arc::new(server::infra::initial_password::RandomInitialPassword),
+            Arc::new(crate::infra::initial_password::RandomInitialPassword),
             settings.auth.enabled,
         ));
-        let event_bus = Arc::new(server::service::event_bus::DeferredEventBus::new());
+        let event_bus = Arc::new(crate::service::event_bus::DeferredEventBus::new());
         let route_optimizer: Option<Arc<dyn domain::routing::RouteOptimizer>> =
             settings.routing.enabled.then(|| {
                 Arc::new(infra::streamlet::StreamletRouteOptimizer::new(
@@ -209,9 +195,9 @@ impl Application {
         let turn_by_turn: Arc<dyn domain::routing::TurnByTurnRouter> = Arc::new(
             infra::valhalla::ValhallaTurnByTurnRouter::new(&settings.routing),
         );
-        let targets = Arc::new(server::service::targets::TargetRegistry::new());
+        let targets = Arc::new(crate::service::targets::TargetRegistry::new());
         let planning = Arc::new(PlanningRegistry::new());
-        let statistics = Arc::new(server::service::statistics_registry::StatisticsRegistry::new());
+        let statistics = Arc::new(crate::service::statistics_registry::StatisticsRegistry::new());
         let services = Services::build(
             &repos,
             event_bus.clone(),
@@ -251,12 +237,12 @@ impl Application {
         let mut statistics_providers = std::collections::BTreeMap::new();
         let mut sensor_parsers = Vec::new();
         for module in &modules {
-            let access = server::service::module_access::ModuleAccess::new(
+            let access = crate::service::module_access::ModuleAccess::new(
                 module.key(),
                 services.authorization.clone(),
                 module_activation_repo.clone(),
             );
-            let ctx = server::module::ModuleContext {
+            let ctx = crate::module::ModuleContext {
                 pool: pool.clone(),
                 event_bus: event_bus.clone(),
                 authorization: services.authorization.clone(),
@@ -276,7 +262,7 @@ impl Application {
                 .build(ctx)
                 .map_err(|err| std::io::Error::other(err.to_string()))?;
             handlers.extend(runtime.event_handlers);
-            module_mounts.push(server::module::ModuleMount {
+            module_mounts.push(crate::module::ModuleMount {
                 access,
                 routes: runtime.routes,
                 openapi: module.openapi(),
@@ -287,7 +273,7 @@ impl Application {
                 catalogs.insert(module.key(), catalog);
             }
             if let Some(provider) = runtime.planning {
-                server::module::check_planning_kind(
+                crate::module::check_planning_kind(
                     &module.key(),
                     provider.as_ref(),
                     &capacity_catalog,
@@ -311,7 +297,7 @@ impl Application {
             .install(statistics_providers)
             .map_err(|e| std::io::Error::other(e.to_string()))?;
         let sensor_parsers = Arc::new(
-            server::service::sensor_parsers::SensorParserRegistry::new(sensor_parsers)
+            crate::service::sensor_parsers::SensorParserRegistry::new(sensor_parsers)
                 .map_err(std::io::Error::other)?,
         );
         event_bus
@@ -342,7 +328,7 @@ impl Application {
                     configured = proxy.session_ttl_minutes,
                     effective = proxy.effective_session_ttl_minutes(),
                     "plugins.proxy.session_ttl_minutes lies outside 1..={} and is clamped",
-                    server::configuration::MAX_PLUGIN_SESSION_TTL_MINUTES
+                    crate::configuration::MAX_PLUGIN_SESSION_TTL_MINUTES
                 );
             }
             Arc::new(PluginProxyService::new(
@@ -364,12 +350,12 @@ impl Application {
         let app_origins = AppOrigins::from_settings(&settings.cors, &settings.application.base_url);
         let plugin_proxy = match &settings.plugins.proxy {
             Some(proxy) => {
-                let hosts = server::http::plugin_proxy::PluginHosts::for_app(
+                let hosts = crate::http::plugin_proxy::PluginHosts::for_app(
                     &proxy.public_url,
                     &settings.application.base_url,
                 )
                 .map_err(|reason| std::io::Error::new(std::io::ErrorKind::InvalidInput, reason))?;
-                Some(Arc::new(server::http::plugin_proxy::PluginProxy::new(
+                Some(Arc::new(crate::http::plugin_proxy::PluginProxy::new(
                     hosts,
                     app_origins.frame_ancestors(),
                     proxy.effective_session_ttl_minutes(),
@@ -385,13 +371,13 @@ impl Application {
             comment_service: services.comment,
             operation_plan_service: services.operation_plan,
             navigation_service: Arc::new(
-                server::service::navigation_service::NavigationService::new(
+                crate::service::navigation_service::NavigationService::new(
                     turn_by_turn,
                     repos.vehicle_reader.clone(),
                 ),
             ),
             navigation_throttle: Arc::new(
-                server::http::navigation_throttle::NavigationThrottle::new(
+                crate::http::navigation_throttle::NavigationThrottle::new(
                     std::time::Duration::from_secs(2),
                 ),
             ),
@@ -407,7 +393,7 @@ impl Application {
                 routing_enabled: settings.routing.enabled,
                 plugins_enabled: settings.plugins.enabled,
             },
-            frontend_config_js: server::http::render_frontend_config_js(
+            frontend_config_js: crate::http::render_frontend_config_js(
                 &settings.auth,
                 &settings.analytics,
             )
@@ -557,7 +543,7 @@ struct Repositories {
     start_point_writer: Arc<dyn domain::start_point::StartPointWriter>,
     plugin_reader: Arc<dyn domain::plugin::PluginReader>,
     plugin_writer: Arc<dyn domain::plugin::PluginWriter>,
-    plugin_view_tickets: Arc<dyn server::service::plugin_view_ticket_service::ViewTicketStore>,
+    plugin_view_tickets: Arc<dyn crate::service::plugin_view_ticket_service::ViewTicketStore>,
 }
 
 impl Repositories {
@@ -607,7 +593,7 @@ impl Repositories {
             plugin_reader: plugin_repo.clone(),
             plugin_writer: plugin_repo,
             plugin_view_tickets: Arc::new(
-                server::infra::pg_plugin_view_ticket::PgViewTicketStore::new(pool.clone()),
+                crate::infra::pg_plugin_view_ticket::PgViewTicketStore::new(pool.clone()),
             ),
         }
     }
@@ -634,7 +620,7 @@ impl Services {
     fn build(
         repos: &Repositories,
         event_bus: Arc<dyn EventBus>,
-        targets: Arc<server::service::targets::TargetRegistry>,
+        targets: Arc<crate::service::targets::TargetRegistry>,
         planning: Arc<PlanningRegistry>,
         module_activation: Arc<dyn domain::module::ModuleActivationReader>,
         route_optimizer: Option<Arc<dyn domain::routing::RouteOptimizer>>,
@@ -657,7 +643,7 @@ impl Services {
             repos.plugin_reader.clone(),
             repos.plugin_writer.clone(),
             authorization.clone(),
-            Arc::new(server::infra::plugin_key::RandomPluginKeyFactory),
+            Arc::new(crate::infra::plugin_key::RandomPluginKeyFactory),
             proxy_policy,
             resource_catalog.clone(),
         ));
@@ -736,7 +722,7 @@ impl Services {
             plugin_sensor_ingest,
             plugin_view_tickets: Arc::new(PluginViewTicketService::new(
                 repos.plugin_view_tickets.clone(),
-                Arc::new(server::infra::plugin_view_ticket::RandomViewTicketFactory),
+                Arc::new(crate::infra::plugin_view_ticket::RandomViewTicketFactory),
             )),
         }
     }
@@ -798,7 +784,7 @@ fn build_http_client(timeout: Duration) -> reqwest::Client {
 fn spawn_mqtt_subscriber(
     settings: &Settings,
     sensor_service: Arc<SensorService>,
-    parsers: Arc<server::service::sensor_parsers::SensorParserRegistry>,
+    parsers: Arc<crate::service::sensor_parsers::SensorParserRegistry>,
     shutdown: tokio::sync::watch::Receiver<bool>,
 ) -> (Arc<MqttHealthState>, Option<tokio::task::JoinHandle<()>>) {
     match infra::mqtt::spawn(settings.mqtt.clone(), sensor_service, parsers, shutdown) {
@@ -844,4 +830,109 @@ async fn spawn_health_probes(
     )
     .await;
     (coordinator, readiness)
+}
+
+/// The root organization's switch where it stored none of its own:
+/// `modules.<key>.default_enabled` from the config, else the module's own.
+/// Tenants do not inherit it.
+pub fn activation_defaults(
+    modules: &[Box<dyn Module>],
+    configured: &BTreeMap<String, ModuleSettings>,
+) -> BTreeMap<ModuleKey, bool> {
+    modules
+        .iter()
+        .map(|module| {
+            let key = module.key();
+            let default = configured
+                .get(key.as_str())
+                .and_then(|m| m.default_enabled)
+                .unwrap_or(module.default_enabled());
+            (key, default)
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::module::{ModuleBuildError, ModuleContext, ModuleRuntime};
+
+    struct Fake {
+        key: &'static str,
+        default_enabled: bool,
+    }
+
+    impl Module for Fake {
+        fn key(&self) -> ModuleKey {
+            ModuleKey::new(self.key).unwrap()
+        }
+        fn default_enabled(&self) -> bool {
+            self.default_enabled
+        }
+        fn openapi(&self) -> utoipa::openapi::OpenApi {
+            utoipa::openapi::OpenApiBuilder::new().build()
+        }
+        fn build(&self, _ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
+            unreachable!("activation defaults never build a module")
+        }
+    }
+
+    fn modules() -> Vec<Box<dyn Module>> {
+        vec![
+            Box::new(Fake {
+                key: "on",
+                default_enabled: true,
+            }),
+            Box::new(Fake {
+                key: "off",
+                default_enabled: false,
+            }),
+        ]
+    }
+
+    fn section(default_enabled: Option<bool>) -> ModuleSettings {
+        ModuleSettings {
+            default_enabled,
+            extra: Default::default(),
+        }
+    }
+
+    fn resolved(configured: BTreeMap<String, ModuleSettings>) -> Vec<(String, bool)> {
+        activation_defaults(&modules(), &configured)
+            .into_iter()
+            .map(|(key, enabled)| (key.to_string(), enabled))
+            .collect()
+    }
+
+    #[test]
+    fn without_a_config_section_the_module_decides() {
+        assert_eq!(
+            resolved(BTreeMap::new()),
+            [("off".into(), false), ("on".into(), true)]
+        );
+    }
+
+    #[test]
+    fn a_section_without_default_enabled_keeps_the_module_default() {
+        let configured = BTreeMap::from([
+            ("on".to_string(), section(None)),
+            ("off".to_string(), section(None)),
+        ]);
+        assert_eq!(
+            resolved(configured),
+            [("off".into(), false), ("on".into(), true)]
+        );
+    }
+
+    #[test]
+    fn the_config_overrides_the_module_default_both_ways() {
+        let configured = BTreeMap::from([
+            ("on".to_string(), section(Some(false))),
+            ("off".to_string(), section(Some(true))),
+        ]);
+        assert_eq!(
+            resolved(configured),
+            [("off".into(), true), ("on".into(), false)]
+        );
+    }
 }

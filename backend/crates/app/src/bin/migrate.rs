@@ -72,7 +72,7 @@ async fn run(migrator: &Migrator, pool: &PgPool) -> Result<(), Box<dyn std::erro
         MigrateError::VersionMissing(version) => format!(
             "migration {version} is applied but neither the core nor a registered module \
              ships it. Was a module removed from app::modules::registered()? Its code may \
-             go, its migrations may not: keep them in the history app::migrations \
+             go, its migrations may not: keep them in the history server::migrations \
              assembles and drop its tables with a new migration."
         )
         .into(),
@@ -99,7 +99,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .cloned();
 
     let (app_options, schema) = resolve_options(schema_override)?;
-    let migrator = app::migrations::migrator(&app::modules::registered()).await?;
+    let migrator = server::migrations::migrator(&app::modules::registered()).await?;
 
     match cmd.as_str() {
         "up" | "run" => {
