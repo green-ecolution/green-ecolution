@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT sma.sensor_model_id,\n                  sma.id            AS mapping_id,\n                  sma.depth_cm,\n                  sa.id             AS ability_id,\n                  sa.ability        AS ability_key,\n                  sa.unit\n           FROM sensor_model_abilities sma\n           JOIN sensor_abilities       sa ON sa.id = sma.sensor_ability_id\n           WHERE sma.sensor_model_id = ANY($1::uuid[])\n           ORDER BY sa.id, sma.depth_cm",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sensor_model_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "mapping_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "depth_cm",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 3,
+        "name": "ability_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "ability_key",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "unit",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "cf8effce6a16674d6e4f86061efcf15bb121fdbc81c1bd19b7bde6d964725976"
+}

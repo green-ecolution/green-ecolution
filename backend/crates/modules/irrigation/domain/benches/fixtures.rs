@@ -1,7 +1,8 @@
 use chrono::{DateTime, TimeZone, Utc};
-use domain::{Id, sensor::data::Watermark, shared::coordinates::Coordinate};
+use domain::{Id, shared::coordinates::Coordinate};
 use irrigation_domain::{
     cluster::{SoilCondition, TreeCluster, TreeClusterSnapshot},
+    sensor::Watermark,
     tree::{Tree, snapshot::TreeSnapshot},
     watering_status::WateringStatus,
 };
@@ -85,17 +86,14 @@ pub fn watermarks() -> Vec<Watermark> {
     vec![
         Watermark {
             depth: 30,
-            resistance: 0,
             centibar: 40,
         },
         Watermark {
             depth: 60,
-            resistance: 0,
             centibar: 55,
         },
         Watermark {
             depth: 90,
-            resistance: 0,
             centibar: 70,
         },
     ]

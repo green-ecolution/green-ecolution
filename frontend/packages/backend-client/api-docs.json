@@ -6417,7 +6417,7 @@
           "Sensors"
         ],
         "summary": "List all supported sensor models",
-        "description": "Returns every sensor model registered in the catalogue along with its abilities (e.g. soil tension at 30/60/90 cm).",
+        "description": "Returns every sensor model registered in the catalogue along with its abilities (e.g. temperature at 15 cm).",
         "operationId": "listSensorModels",
         "responses": {
           "200": {
@@ -14765,7 +14765,7 @@
       },
       "SensorModelAbilityResponse": {
         "type": "object",
-        "description": "A single ability (e.g. soil tension at 60 cm) supported by a sensor model.",
+        "description": "A single ability (e.g. temperature at 15 cm) supported by a sensor model.",
         "required": [
           "id",
           "ability",
@@ -14775,7 +14775,7 @@
         "properties": {
           "ability": {
             "type": "string",
-            "example": "soil_tension"
+            "example": "temperature"
           },
           "depth_cm": {
             "type": "integer",
@@ -14862,8 +14862,8 @@
         "properties": {
           "ability": {
             "type": "string",
-            "description": "Measured quantity, e.g. \"soil_moisture\".",
-            "example": "soil_moisture"
+            "description": "Measured quantity, e.g. \"temperature\".",
+            "example": "temperature"
           },
           "depth_cm": {
             "type": "integer",

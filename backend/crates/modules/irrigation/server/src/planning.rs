@@ -89,7 +89,7 @@ mod tests {
     use domain::{
         RepositoryError,
         authorization::{OrgHierarchy, Visibility},
-        sensor::data::{SoilMoistureBucket, SoilMoistureDepthSeries},
+        sensor::data::{DepthSeries, SeriesBucket},
         shared::{
             coordinates::Coordinate,
             pagination::{Pagination, SearchPage},
@@ -171,8 +171,8 @@ mod tests {
             _id: Id<TreeCluster>,
             _from: DateTime<Utc>,
             _to: DateTime<Utc>,
-            _bucket: SoilMoistureBucket,
-        ) -> Result<Vec<SoilMoistureDepthSeries>, RepositoryError> {
+            _bucket: SeriesBucket,
+        ) -> Result<Vec<DepthSeries>, RepositoryError> {
             unimplemented!()
         }
         async fn just_watered_before(

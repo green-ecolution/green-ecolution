@@ -47,8 +47,8 @@ mit dem Behälter um.
 
 Den Füllstand meldet ein Abstandssensor, der von oben die Entfernung zur Füllung misst.
 Als Sensormodell bringt das Modul bislang **GE Distance (simuliert)** mit, einen
-simulierten Ultraschallsensor, der den Abstand vom Deckel zur Füllung meldet. Die
-Zuordnung läuft über die [Sensorverwaltung](./sensor-installation.md). Beim Aktivieren
+simulierten Ultraschallsensor, der den Abstand vom Deckel zur Füllung meldet. Im
+Messprofil seiner Detailseite steht dieser Wert als **Abstand** in cm. Die Zuordnung läuft über die [Sensorverwaltung](./sensor-installation.md). Beim Aktivieren
 eines Sensors wählst du als Ziel einen Abfallbehälter aus, den die Anwendung nach der
 Entfernung zu deinem Standort sortiert. Alternativ weist du in der Sensordetailansicht
 einen anderen Behälter zu oder hebst die Verknüpfung über **Behälterverknüpfung

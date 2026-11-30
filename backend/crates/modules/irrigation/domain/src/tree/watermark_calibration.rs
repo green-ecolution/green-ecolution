@@ -11,7 +11,7 @@
 //! scored 0 (Good) / 1 (Moderate) / 2 (Bad) per depth; the worst score
 //! across the three depths wins.
 
-use domain::sensor::data::Watermark;
+use crate::sensor::Watermark;
 
 use crate::tree::TreeError;
 

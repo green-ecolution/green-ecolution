@@ -5,11 +5,12 @@ use chrono::Utc;
 use crate::targets::is_tree;
 use domain::{
     Id, RepositoryError,
-    events::{DomainEvent, SensorDataReceivedPayload, SensorReadings},
+    events::{DomainEvent, SensorDataReceivedPayload},
     sensor::SensorReadingReader,
 };
 use irrigation_domain::{
     cluster::{SoilCondition, TreeClusterReader},
+    sensor::{self, SOIL_MOISTURE, VolumetricReading},
     tree::{TreeError, TreeReader, TreeWriter},
     watering_status::WateringStatus,
 };
@@ -52,28 +53,30 @@ impl TreeWateringFromSensorHandler {
             Err(e) => return Err(e.into()),
         };
 
-        let outcome = match &payload.readings {
-            SensorReadings::Watermarks(w) => {
-                tree.calculate_watering_status_from_watermarks(w, Utc::now())
-            }
-            SensorReadings::Distances(_) => return Ok(vec![]),
-            SensorReadings::Volumetrics(_) => {
-                let Some(cluster_id) = tree.cluster_id() else {
-                    tracing::debug!("skipping volumetric status; tree has no cluster");
-                    return Ok(vec![]);
-                };
-                let soil = self
-                    .cluster_reader
-                    .by_id(cluster_id)
-                    .await?
-                    .soil_condition
-                    .unwrap_or(SoilCondition::Unknown);
-                let readings = self
-                    .reading_reader
-                    .latest_volumetric_moisture(&payload.sensor_id)
-                    .await?;
-                tree.calculate_watering_status_from_volumetric(&readings, soil, Utc::now())
-            }
+        let watermarks = sensor::watermarks(&payload.readings);
+        let outcome = if !watermarks.is_empty() {
+            tree.calculate_watering_status_from_watermarks(&watermarks, Utc::now())
+        } else if payload.readings_of(SOIL_MOISTURE).next().is_some() {
+            let Some(cluster_id) = tree.cluster_id() else {
+                tracing::debug!("skipping volumetric status; tree has no cluster");
+                return Ok(vec![]);
+            };
+            let soil = self
+                .cluster_reader
+                .by_id(cluster_id)
+                .await?
+                .soil_condition
+                .unwrap_or(SoilCondition::Unknown);
+            let readings: Vec<VolumetricReading> = self
+                .reading_reader
+                .latest_values(&payload.sensor_id, &sensor::soil_moisture())
+                .await?
+                .into_iter()
+                .map(VolumetricReading::from)
+                .collect();
+            tree.calculate_watering_status_from_volumetric(&readings, soil, Utc::now())
+        } else {
+            return Ok(vec![]);
         };
 
         let new_status = match outcome {

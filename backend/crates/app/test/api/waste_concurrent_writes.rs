@@ -4,10 +4,11 @@ use chrono::{DateTime, TimeZone, Utc};
 use domain::{
     Id, RepositoryError,
     authorization::Visibility,
-    events::{DomainEvent, SensorDataReceivedPayload, SensorReadings},
+    events::{DomainEvent, SensorDataReceivedPayload},
     module::ModuleKey,
     planning::{StopOutcome, StopRef},
-    sensor::{SensorId, data::DistanceReading},
+    sensor::{SensorId, data::Measurement},
+    sensor_model::{AbilityKey, SensorAbilityUnit},
     shared::pagination::{Pagination, SearchPage},
     target::TargetRef,
 };
@@ -102,10 +103,12 @@ fn reading(bin: Uuid, centimeters: f64) -> DomainEvent {
     DomainEvent::SensorDataReceived(SensorDataReceivedPayload {
         sensor_id: SensorId::new("eui-concurrent").unwrap(),
         target: Some(TargetRef::new("waste", "bin", bin).unwrap()),
-        readings: SensorReadings::Distances(vec![DistanceReading {
+        readings: vec![Measurement {
+            ability: AbilityKey::new("distance").unwrap(),
             depth_cm: 0,
-            centimeters,
-        }]),
+            value: centimeters,
+            unit: SensorAbilityUnit::Centimeter,
+        }],
     })
 }
 

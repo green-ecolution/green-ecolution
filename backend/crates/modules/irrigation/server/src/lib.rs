@@ -7,13 +7,17 @@ pub mod handlers;
 pub mod http;
 pub mod infra;
 pub mod planning;
+pub mod sensor_parsers;
 pub mod service;
 pub mod settings;
 pub mod targets;
 
 use std::{sync::Arc, time::Duration};
 
-use domain::{authorization::ResourceKey, capacity::CapacityKindSpec, module::ModuleKey};
+use domain::{
+    authorization::ResourceKey, capacity::CapacityKindSpec, module::ModuleKey,
+    sensor_model::AbilitySpec,
+};
 use server::module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime};
 
 use http::state::{IrrigationHttpState, NearestTreeLimits};
@@ -110,6 +114,10 @@ impl Module for IrrigationModule {
         vec![irrigation_domain::capacity_kind_spec()]
     }
 
+    fn sensor_abilities(&self) -> Vec<AbilitySpec> {
+        irrigation_domain::sensor::abilities()
+    }
+
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
         let config: IrrigationConfig = ctx.module_config(&key())?;
         let defaults = IrrigationDefaults::from_config(&config).map_err(|e| ModuleBuildError {
@@ -195,6 +203,7 @@ impl Module for IrrigationModule {
             ctx.sensor_readings.clone(),
             &ctx.sensors,
         );
+        runtime.sensor_parsers = sensor_parsers::all();
         runtime
             .background_tasks
             .push(Box::pin(infra::watering_status_expiry::run(

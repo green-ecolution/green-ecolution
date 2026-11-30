@@ -250,6 +250,7 @@ async fn last_plausible_values_skip_newer_flagged_readings_per_depth() {
         app.db_pool.clone(),
         chrono::Duration::days(1),
         3,
+        &domain::sensor_model::AbilityCatalog::core(),
     );
     let values = repo
         .last_plausible_values(&SensorId::new("eui-ssm-last").unwrap())

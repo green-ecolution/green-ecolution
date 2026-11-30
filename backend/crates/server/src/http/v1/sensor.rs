@@ -474,7 +474,7 @@ pub async fn remove_sensor_target(
     operation_id = "listSensorModels",
     summary = "List all supported sensor models",
     description = "Returns every sensor model registered in the catalogue along with \
-        its abilities (e.g. soil tension at 30/60/90 cm).",
+        its abilities (e.g. temperature at 15 cm).",
     responses(
         (status = 200, description = "Sensor models", body = Vec<SensorModelResponse>),
         (status = 500, description = "Internal server error", body = ErrorBody),

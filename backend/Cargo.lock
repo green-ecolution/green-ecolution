@@ -2224,6 +2224,7 @@ dependencies = [
  "config",
  "domain",
  "irrigation-domain",
+ "rust_decimal",
  "secrecy",
  "serde",
  "serde_json",

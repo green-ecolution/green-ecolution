@@ -86,6 +86,7 @@ mod tests {
 
     use super::*;
     use crate::infra::pg_tree::PgTreeRepository;
+    use domain::sensor_model::AbilityCatalog;
     use server::{
         infra::{
             pg_module_activation::PgModuleActivationRepository,
@@ -106,6 +107,7 @@ mod tests {
             pool.clone(),
             chrono::Duration::hours(24),
             3,
+            &AbilityCatalog::core(),
         ));
         let service = Arc::new(SensorService::new(
             sensors.clone(),
@@ -113,6 +115,7 @@ mod tests {
             sensors.clone(),
             sensors,
             Arc::new(PgSensorModelRepository::new(pool.clone())),
+            Arc::new(AbilityCatalog::core()),
             Arc::new(TargetRegistry::new()),
             Arc::new(PgModuleActivationRepository::new(
                 pool.clone(),

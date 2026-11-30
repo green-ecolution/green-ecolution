@@ -153,6 +153,10 @@
     }
   },
   "sensor": {
+    "ability": {
+      "soil_moisture": "Soil moisture",
+      "soil_tension": "Soil tension"
+    },
     "target": {
       "tree": "Tree"
     },

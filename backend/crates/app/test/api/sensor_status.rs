@@ -178,14 +178,14 @@ async fn three_faulty_uplinks_mark_the_sensor_as_suspect() {
 }
 
 #[tokio::test]
-async fn three_faulty_distance_uplinks_mark_the_sensor_as_suspect() {
+async fn three_faulty_module_level_uplinks_mark_the_sensor_as_suspect() {
     let app =
         spawn_app_with_modules(vec![Box::new(TestModule::new(Arc::new(Probe::default())))]).await;
     let ability_id: Uuid = sqlx::query_scalar(
         "SELECT sma.id FROM sensor_model_abilities sma
          JOIN sensor_models m ON m.id = sma.sensor_model_id
          JOIN sensor_abilities sa ON sa.id = sma.sensor_ability_id
-         WHERE m.name = $1 AND sa.ability = 'distance'",
+         WHERE m.name = $1 AND sa.ability = 'test_level'",
     )
     .bind(LEVEL_MODEL)
     .fetch_one(&app.db_pool)

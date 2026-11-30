@@ -248,6 +248,9 @@
     }
   },
   "sensor": {
+    "ability": {
+      "distance": "Abstand"
+    },
     "target": {
       "bin": "Abfallbehälter"
     },

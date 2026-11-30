@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle, cn } from '@green-ecolution/ui'
 import type { SensorModelAbilityResponse } from '@green-ecolution/backend-client'
 import { sensorQueries } from '@/api/queries'
-import { depthColor } from '@/components/general/charts/soilMoistureChart'
-import { useAbilityMeta, getUnitSymbol } from './abilityMapping'
+import { useAbilityMeta, getUnitSymbol, type AbilityMeta } from './abilityMapping'
 import { compactCardContent, compactCardHeader, compactCardTitle } from './cardDensity'
 import type { Sensor } from '@/api/backendApi'
 
@@ -18,27 +17,33 @@ interface DepthLayer {
   color: string | null
 }
 
-const toDepthLayers = (abilities: SensorModelAbilityResponse[]): DepthLayer[] => {
+const toDepthLayers = (
+  abilities: SensorModelAbilityResponse[],
+  metaOf: (ability: string) => AbilityMeta,
+): DepthLayer[] => {
   const byDepth = new Map<number, SensorModelAbilityResponse[]>()
   for (const ability of abilities) {
     byDepth.set(ability.depthCm, [...(byDepth.get(ability.depthCm) ?? []), ability])
   }
-  // Only depths that also appear as a curve in the soil moisture chart get its colour,
-  // indexed the same way, so dot and curve can be matched at a glance.
-  const chartDepths = abilities
-    .filter((a) => a.ability === 'soil_moisture')
-    .map((a) => a.depthCm)
-    .sort((a, b) => a - b)
+  const depthsOf = (ability: string) =>
+    abilities
+      .filter((a) => a.ability === ability)
+      .map((a) => a.depthCm)
+      .sort((a, b) => a - b)
+  const colorOf = (depthCm: number, layerAbilities: SensorModelAbilityResponse[]) => {
+    for (const { ability } of layerAbilities) {
+      const { depthColor } = metaOf(ability)
+      if (depthColor) return depthColor(depthCm, depthsOf(ability).indexOf(depthCm))
+    }
+    return null
+  }
   return [...byDepth.entries()]
     .sort(([a], [b]) => a - b)
-    .map(([depthCm, layerAbilities]) => {
-      const chartIndex = chartDepths.indexOf(depthCm)
-      return {
-        depthCm,
-        abilities: layerAbilities,
-        color: chartIndex === -1 ? null : depthColor(depthCm, chartIndex),
-      }
-    })
+    .map(([depthCm, layerAbilities]) => ({
+      depthCm,
+      abilities: layerAbilities,
+      color: colorOf(depthCm, layerAbilities),
+    }))
 }
 
 const SensorMeasurementProfile = ({ sensor }: SensorMeasurementProfileProps) => {
@@ -47,11 +52,10 @@ const SensorMeasurementProfile = ({ sensor }: SensorMeasurementProfileProps) => 
   const { data: model, isLoading, isError } = useQuery(sensorQueries.model(sensor.model.id))
 
   if (isError) return null
-  // Battery voltage is device health, already shown in the KPI row, not a soil reading.
-  const abilities = (model?.abilities ?? []).filter((a) => a.ability !== 'battery')
+  const abilities = (model?.abilities ?? []).filter((a) => !getAbilityMeta(a.ability).deviceHealth)
   if (!isLoading && abilities.length === 0) return null
 
-  const layers = toDepthLayers(abilities)
+  const layers = toDepthLayers(abilities, getAbilityMeta)
 
   return (
     <Card variant="outlined" className="h-full">

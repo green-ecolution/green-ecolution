@@ -22,7 +22,7 @@ import {
 } from './SensorAbilityUnitDto';
 
 /**
- * A single ability (e.g. soil tension at 60 cm) supported by a sensor model.
+ * A single ability (e.g. temperature at 15 cm) supported by a sensor model.
  * @export
  * @interface SensorModelAbilityResponse
  */

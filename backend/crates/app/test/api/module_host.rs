@@ -9,7 +9,8 @@ use crate::{
     organizations::ROOT_ORG_ID,
     settings_repo::child_org,
     test_module::{
-        CapacityModule, CollidingModule, KEY, LEVEL_MODEL, ParserOnlyModule, Probe, TestModule,
+        CapacityModule, CollidingModule, KEY, LEVEL_MODEL, ParserOnlyModule, Probe, TEST_LEVEL,
+        TestModule,
     },
 };
 
@@ -243,12 +244,9 @@ async fn ingest_distance(
     sensor_id: &str,
     centimeters: f64,
 ) {
-    use domain::sensor::data::DistanceReading;
-    use domain::sensor_model::SensorAbilityName;
-
     let ability = model
-        .ability_id_for(SensorAbilityName::Distance, 0)
-        .expect("Test-Level measures distance at 0 cm");
+        .ability_id_for(TEST_LEVEL, 0)
+        .expect("Test-Level measures its level at 0 cm");
     app.state
         .sensor_service
         .ingest_reading(server::service::sensor_service::ReadingIngest {
@@ -259,10 +257,6 @@ async fn ingest_distance(
                 value: rust_decimal::Decimal::from_f64_retain(centimeters).unwrap(),
                 issue: None,
             }],
-            typed: domain::events::SensorReadings::Distances(vec![DistanceReading {
-                depth_cm: 0,
-                centimeters,
-            }]),
         })
         .await
         .expect("ingest succeeds");
@@ -278,7 +272,7 @@ async fn wait_for_events(probe: &Probe, expected: usize) {
 }
 
 #[tokio::test]
-async fn a_distance_above_the_physical_range_is_flagged_and_publishes_no_event() {
+async fn a_level_above_the_declared_range_is_flagged_and_publishes_no_event() {
     let (app, probe) = app_with_test_module().await;
     let model = level_sensor(&app, "eui-level-high").await;
 
@@ -298,7 +292,7 @@ async fn a_distance_above_the_physical_range_is_flagged_and_publishes_no_event()
 }
 
 #[tokio::test]
-async fn a_plausible_distance_publishes_the_event() {
+async fn a_plausible_level_publishes_the_event() {
     let (app, probe) = app_with_test_module().await;
     let model = level_sensor(&app, "eui-level-ok").await;
 

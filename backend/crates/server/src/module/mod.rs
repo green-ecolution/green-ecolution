@@ -16,6 +16,7 @@ use domain::{
     planning::PlanningProvider,
     region::RegionReader,
     sensor::SensorReadingReader,
+    sensor_model::AbilitySpec,
     settings::SettingsResolver,
     target::TargetCatalog,
 };
@@ -57,6 +58,11 @@ pub trait Module: Send + Sync {
     /// Static like `resources`: vehicle and station services check against
     /// the catalog before any module is built.
     fn capacity_kinds(&self) -> Vec<CapacityKindSpec> {
+        Vec::new()
+    }
+    /// Static like `resources`: the sensor repository and service read the
+    /// plausibility rules before any module is built.
+    fn sensor_abilities(&self) -> Vec<AbilitySpec> {
         Vec::new()
     }
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError>;

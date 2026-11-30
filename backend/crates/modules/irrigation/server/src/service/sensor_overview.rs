@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use domain::sensor::{SensorId, data::SoilMoistureBucket};
+use domain::sensor::{SensorId, data::SeriesBucket};
 use irrigation_domain::{
     cluster::{SoilMoistureOverview, TreeClusterReader, condition_series},
     tree::{TreeReader, volumetric_thresholds},
@@ -38,11 +38,17 @@ impl IrrigationSensorService {
         id: &SensorId,
         from: DateTime<Utc>,
         to: DateTime<Utc>,
-        bucket: SoilMoistureBucket,
+        bucket: SeriesBucket,
     ) -> Result<SoilMoistureOverview, ServiceError> {
         let series = self
             .sensors
-            .soil_moisture_series(id, from, to, bucket)
+            .series(
+                id,
+                &irrigation_domain::sensor::soil_moisture(),
+                from,
+                to,
+                bucket,
+            )
             .await?;
         let cluster_id = self
             .trees

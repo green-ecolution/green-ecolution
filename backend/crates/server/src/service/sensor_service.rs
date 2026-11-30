@@ -1,23 +1,20 @@
-use std::{
-    collections::{HashMap, HashSet},
-    sync::Arc,
-};
+use std::{collections::HashMap, sync::Arc};
 
 use chrono::{DateTime, Utc};
 use domain::{
     Id, RepositoryError,
-    events::{DomainEvent, SensorDataReceivedPayload, SensorReadings},
+    events::{DomainEvent, SensorDataReceivedPayload},
     module::ModuleActivationReader,
     organization::Organization,
     sensor::{
         AcknowledgementNote, DataHealth, DataQualityAcknowledgement, ReadingQualityIssue, Sensor,
         SensorDraft, SensorError, SensorId, SensorReader, SensorReadingReader, SensorReadingWriter,
         SensorSearchQuery, SensorView, SensorWriter,
-        data::{SensorReadingView, SoilMoistureBucket, SoilMoistureDepthSeries},
+        data::{DepthSeries, Measurement, SensorReadingView, SeriesBucket},
         plausibility::{self, ReadingContext},
         repository::NormalizedValue,
     },
-    sensor_model::{SensorAbilityName, SensorModel, SensorModelReader},
+    sensor_model::{AbilityCatalog, AbilityKey, SensorModel, SensorModelReader},
     shared::pagination::{Page, Pagination, SearchPage},
     target::{TargetPurpose, TargetRef},
 };
@@ -36,6 +33,7 @@ pub struct SensorService {
     reading_reader: Arc<dyn SensorReadingReader>,
     reading_writer: Arc<dyn SensorReadingWriter>,
     model_reader: Arc<dyn SensorModelReader>,
+    abilities: Arc<AbilityCatalog>,
     targets: Arc<TargetRegistry>,
     activation: Arc<dyn ModuleActivationReader>,
     event_bus: Arc<dyn EventBus>,
@@ -54,15 +52,15 @@ pub struct SensorDataQuality {
 
 const QUALITY_ISSUE_LIMIT: i64 = 50;
 
-/// Input for [`SensorService::ingest_reading`]. The MQTT parser builds this
+/// Input for [`SensorService::ingest_reading`]. A payload parser builds this
 /// from the raw bytes plus the looked-up model so the service stays agnostic
 /// of any wire format.
 #[derive(Debug)]
 pub struct ReadingIngest {
     pub sensor_id: SensorId,
     pub raw_payload: serde_json::Value,
+    /// One value per model ability the uplink carried.
     pub normalized: Vec<NormalizedValue>,
-    pub typed: SensorReadings,
 }
 
 impl SensorService {
@@ -73,6 +71,7 @@ impl SensorService {
         reading_reader: Arc<dyn SensorReadingReader>,
         reading_writer: Arc<dyn SensorReadingWriter>,
         model_reader: Arc<dyn SensorModelReader>,
+        abilities: Arc<AbilityCatalog>,
         targets: Arc<TargetRegistry>,
         activation: Arc<dyn ModuleActivationReader>,
         event_bus: Arc<dyn EventBus>,
@@ -83,6 +82,7 @@ impl SensorService {
             reading_reader,
             reading_writer,
             model_reader,
+            abilities,
             targets,
             activation,
             event_bus,
@@ -353,6 +353,9 @@ impl SensorService {
             let Some(ability) = model.model_ability_by_id(value.model_ability_id) else {
                 continue;
             };
+            let Some(rules) = self.abilities.rules_for(&ability.ability) else {
+                continue;
+            };
             let Some(as_f64) = value.value.to_f64() else {
                 continue;
             };
@@ -360,45 +363,26 @@ impl SensorService {
                 previous: previous.get(&value.model_ability_id).copied(),
                 recorded_at,
             };
-            value.issue =
-                plausibility::evaluate(ability.ability.name, ability.ability.unit, as_f64, &ctx);
+            value.issue = plausibility::evaluate(rules, as_f64, &ctx);
         }
 
-        let flagged: HashSet<(SensorAbilityName, i32)> = ingest
+        let counts = |key: &AbilityKey| self.abilities.counts_for_defect_streak(key);
+        let scoreable = ingest
             .normalized
             .iter()
-            .filter(|v| v.issue.is_some())
             .filter_map(|v| model.model_ability_by_id(v.model_ability_id))
-            .map(|a| (a.ability.name, a.depth_cm))
-            .collect();
-
-        let before = typed_len(&ingest.typed);
-        ingest.typed = match ingest.typed {
-            SensorReadings::Watermarks(w) => SensorReadings::Watermarks(
-                w.into_iter()
-                    .filter(|m| !flagged.contains(&(SensorAbilityName::SoilTension, m.depth)))
-                    .collect(),
-            ),
-            SensorReadings::Volumetrics(v) => SensorReadings::Volumetrics(
-                v.into_iter()
-                    .filter(|m| !flagged.contains(&(SensorAbilityName::SoilMoisture, m.depth_cm)))
-                    .collect(),
-            ),
-            SensorReadings::Distances(d) => SensorReadings::Distances(
-                d.into_iter()
-                    .filter(|m| !flagged.contains(&(SensorAbilityName::Distance, m.depth_cm)))
-                    .collect(),
-            ),
-        };
-        let after = typed_len(&ingest.typed);
+            .filter(|a| counts(&a.ability.key))
+            .count();
+        let measurements = plausible_measurements(&model, &ingest.normalized);
+        let scoreable_plausible = measurements.iter().filter(|m| counts(&m.ability)).count();
 
         self.reading_writer
             .record_with_normalized(&ingest.sensor_id, ingest.raw_payload, &ingest.normalized)
             .await?;
 
-        // Only suppress when filtering emptied the payload. An uplink that
-        // carried nothing scoreable to begin with keeps its previous behaviour.
-        if after == 0 && before > 0 {
+        // Only suppress when filtering left nothing scoreable. An uplink that
+        // carried nothing scoreable to begin with is still passed on.
+        if scoreable_plausible == 0 && scoreable > 0 {
             let reasons: Vec<&str> = ingest
                 .normalized
                 .iter()
@@ -416,7 +400,7 @@ impl SensorService {
             .publish(DomainEvent::SensorDataReceived(SensorDataReceivedPayload {
                 sensor_id: ingest.sensor_id,
                 target: sensor.target().cloned(),
-                readings: ingest.typed,
+                readings: measurements,
             }))
             .await;
         Ok(())
@@ -460,21 +444,44 @@ impl SensorService {
         Ok(())
     }
 
-    /// Bucketed volumetric readings per probe depth. An unknown sensor is a
-    /// 404, a known one without readings an empty list.
-    #[tracing::instrument(level = "debug", skip_all, fields(sensor.id = %id))]
-    pub async fn soil_moisture_series(
+    /// Bucketed plausible values of `ability` per depth. An unknown sensor is
+    /// a 404, a known one without readings an empty list.
+    #[tracing::instrument(level = "debug", skip_all, fields(sensor.id = %id, sensor.ability = %ability))]
+    pub async fn series(
         &self,
         id: &SensorId,
+        ability: &AbilityKey,
         from: DateTime<Utc>,
         to: DateTime<Utc>,
-        bucket: SoilMoistureBucket,
-    ) -> Result<Vec<SoilMoistureDepthSeries>, ServiceError> {
+        bucket: SeriesBucket,
+    ) -> Result<Vec<DepthSeries>, ServiceError> {
         self.reader.by_id(id).await?;
         Ok(self
             .reading_reader
-            .soil_moisture_series(id, from, to, bucket)
+            .series(id, ability, from, to, bucket)
             .await?)
+    }
+
+    /// Logs every stored model ability the plausibility rules cannot judge,
+    /// because no module declares it or it is stored in another unit. Such
+    /// values are kept and passed on unchecked.
+    pub async fn warn_about_undeclared_abilities(&self) -> Result<(), ServiceError> {
+        for model in self.model_reader.list().await? {
+            for ability in &model.abilities {
+                let declared = self.abilities.spec(&ability.ability.key);
+                if declared.is_some_and(|spec| spec.unit == ability.ability.unit) {
+                    continue;
+                }
+                tracing::warn!(
+                    sensor.model = %model.name,
+                    sensor.ability = %ability.ability.key,
+                    sensor.unit = %ability.ability.unit,
+                    declared_unit = ?declared.map(|spec| spec.unit.as_str()),
+                    "sensor ability has no plausibility rules"
+                );
+            }
+        }
+        Ok(())
     }
 }
 
@@ -489,10 +496,39 @@ impl From<SensorError> for ServiceError {
     }
 }
 
-fn typed_len(readings: &SensorReadings) -> usize {
-    match readings {
-        SensorReadings::Watermarks(w) => w.len(),
-        SensorReadings::Volumetrics(v) => v.len(),
-        SensorReadings::Distances(d) => d.len(),
+/// `Decimal::to_f64` is not correctly rounded (3.6 comes back as
+/// 3.6000000000000005); going through the decimal text yields the nearest
+/// `f64`, i.e. the value the device sent.
+fn nearest_f64(value: rust_decimal::Decimal) -> Option<f64> {
+    value.to_string().parse().ok()
+}
+
+fn plausible_measurements(model: &SensorModel, normalized: &[NormalizedValue]) -> Vec<Measurement> {
+    normalized
+        .iter()
+        .filter(|v| v.issue.is_none())
+        .filter_map(|v| {
+            let ability = model.model_ability_by_id(v.model_ability_id)?;
+            Some(Measurement {
+                ability: ability.ability.key.clone(),
+                depth_cm: ability.depth_cm,
+                value: nearest_f64(v.value)?,
+                unit: ability.ability.unit,
+            })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::nearest_f64;
+    use rust_decimal::Decimal;
+
+    #[test]
+    fn a_stored_value_comes_back_as_the_value_the_device_sent() {
+        for sent in [3.6, 0.4, 51.6, 6553.5, 42.0] {
+            let stored = Decimal::from_f64_retain(sent).unwrap();
+            assert_eq!(nearest_f64(stored), Some(sent));
+        }
     }
 }

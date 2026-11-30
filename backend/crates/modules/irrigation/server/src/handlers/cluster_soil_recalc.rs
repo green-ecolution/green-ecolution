@@ -6,6 +6,7 @@ use domain::{events::DomainEvent, sensor::SensorReadingReader};
 use irrigation_domain::{
     cluster::{SoilCondition, TreeClusterReader},
     events::IrrigationEvent,
+    sensor::{self, VolumetricReading},
     tree::{TreeError, TreeReader, TreeWriter},
     watering_status::WateringStatus,
 };
@@ -86,12 +87,12 @@ impl EventHandler for ClusterSoilRecalcHandler {
             let Some(sensor_id) = sensors.get(&tree.id) else {
                 continue;
             };
-            let readings = match self
+            let readings: Vec<VolumetricReading> = match self
                 .reading_reader
-                .latest_volumetric_moisture(sensor_id)
+                .latest_values(sensor_id, &sensor::soil_moisture())
                 .await
             {
-                Ok(r) => r,
+                Ok(r) => r.into_iter().map(VolumetricReading::from).collect(),
                 Err(e) => {
                     tracing::debug!(error = %e, sensor.id = %sensor_id, "skipping tree; reading fetch failed");
                     continue;

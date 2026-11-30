@@ -123,6 +123,7 @@ async fn seeded_readings_are_readable_and_spread_over_time() {
         app.db_pool.clone(),
         chrono::Duration::days(1),
         3,
+        &domain::sensor_model::AbilityCatalog::core(),
     );
 
     let latest = repo
@@ -152,7 +153,7 @@ async fn seeded_readings_are_readable_and_spread_over_time() {
     );
 
     let moisture = repo
-        .latest_volumetric_moisture(&sensor_id)
+        .latest_values(&sensor_id, &irrigation_domain::sensor::soil_moisture())
         .await
         .expect("the normalized ability values must read back");
     assert_eq!(

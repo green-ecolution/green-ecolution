@@ -485,12 +485,12 @@ impl From<SensorAbilityUnit> for SensorAbilityUnitDto {
     }
 }
 
-/// A single ability (e.g. soil tension at 60 cm) supported by a sensor model.
+/// A single ability (e.g. temperature at 15 cm) supported by a sensor model.
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct SensorModelAbilityResponse {
     #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000")]
     pub id: uuid::Uuid,
-    #[schema(example = "soil_tension")]
+    #[schema(example = "temperature")]
     pub ability: String,
     pub unit: SensorAbilityUnitDto,
     #[schema(example = 60)]
@@ -501,7 +501,7 @@ impl From<&SensorModelAbility> for SensorModelAbilityResponse {
     fn from(a: &SensorModelAbility) -> Self {
         Self {
             id: a.id,
-            ability: a.ability.name.as_str().to_owned(),
+            ability: a.ability.key.to_string(),
             unit: a.ability.unit.into(),
             depth_cm: a.depth_cm,
         }
@@ -635,8 +635,8 @@ pub struct SensorQualityIssueResponse {
     /// When the uplink carrying the value was recorded (RFC 3339).
     #[schema(example = "2026-08-20T06:15:00+00:00")]
     pub recorded_at: String,
-    /// Measured quantity, e.g. "soil_moisture".
-    #[schema(example = "soil_moisture")]
+    /// Measured quantity, e.g. "temperature".
+    #[schema(example = "temperature")]
     pub ability: String,
     #[schema(example = 40)]
     pub depth_cm: i32,

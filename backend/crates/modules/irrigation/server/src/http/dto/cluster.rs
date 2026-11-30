@@ -438,7 +438,7 @@ impl SoilMoistureParams {
         (
             DateTime<Utc>,
             DateTime<Utc>,
-            domain::sensor::data::SoilMoistureBucket,
+            domain::sensor::data::SeriesBucket,
         ),
         ServiceError,
     > {
@@ -450,8 +450,8 @@ impl SoilMoistureParams {
             ));
         }
         let bucket = match self.bucket.as_deref() {
-            None | Some("day") => domain::sensor::data::SoilMoistureBucket::Day,
-            Some("hour") => domain::sensor::data::SoilMoistureBucket::Hour,
+            None | Some("day") => domain::sensor::data::SeriesBucket::Day,
+            Some("hour") => domain::sensor::data::SeriesBucket::Hour,
             Some(other) => {
                 return Err(ServiceError::InvalidInput(format!(
                     "unknown bucket '{other}' (use hour or day)"
@@ -550,8 +550,8 @@ impl From<irrigation_domain::cluster::SoilMoistureOverview> for SoilMoistureSeri
     fn from(v: irrigation_domain::cluster::SoilMoistureOverview) -> Self {
         Self {
             bucket: match v.bucket {
-                domain::sensor::data::SoilMoistureBucket::Hour => "hour".into(),
-                domain::sensor::data::SoilMoistureBucket::Day => "day".into(),
+                domain::sensor::data::SeriesBucket::Hour => "hour".into(),
+                domain::sensor::data::SeriesBucket::Day => "day".into(),
             },
             series: v
                 .series

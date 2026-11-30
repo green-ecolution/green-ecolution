@@ -621,6 +621,17 @@ no registered module declares is kept and returned unchanged, but cannot be adde
 object which can be a stop must call `OperationPlanService::remove_stop`, so no plan
 keeps a dangling stop.
 
+Sensors work the same way. `Module::sensor_abilities()` declares the measured quantities
+the module evaluates, each as an `AbilitySpec` with its key, unit, physical range, the
+largest plausible change per hour and whether its uplinks count towards the defect
+streak. The core declares only what a device reports about itself (battery, temperature,
+humidity) and rejects a key declared twice. The plausibility check stays in the core and
+reads these declarations. A module that brings its own sensor model also registers a
+`SensorPayloadParser` for it in `ModuleRuntime::sensor_parsers`; the core has no parser
+of its own. A parser returns one normalized value per model ability, and the
+`SensorDataReceived` event carries the plausible ones as a generic list of ability,
+depth, value and unit, from which a module builds its own reading types.
+
 `ModuleStatistics` (in `domain/src/module/statistics.rs`) returns the module's object
 counts as `kind`/`count` pairs; `GET /api/v1/info/statistics` adds the module key and
 lists them under `modules` next to the core counts. The labels come from the frontend,
@@ -675,7 +686,11 @@ A module package consists of:
   the backend its icon, wording (unit, vehicle field, station action, plan texts) and a
   range check for one amount; vehicle form, vehicle card and station dialog show the kinds
   of the modules active in the organization at hand, and a planning module's
-  `capacityKind` must be one of its own `capacities`. `roleTemplates` gives the roles the module's migrations deliver their
+  `capacityKind` must be one of its own `capacities`. `abilities` gives each sensor ability
+  the module declares in the backend its label, icon and, optionally, a colour per depth for
+  the measurement profile; a stored ability keeps its label even where the module is
+  switched off, and the core labels only the device abilities (battery, temperature,
+  humidity). `roleTemplates` gives the roles the module's migrations deliver their
   translated name and icon (without an entry a role shows its stored name), and
   `map.navSection` says under which sidebar headline the map link appears while the module
   is the first one drawing on the map (`assets` by default).

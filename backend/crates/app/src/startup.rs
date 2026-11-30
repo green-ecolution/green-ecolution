@@ -7,7 +7,9 @@ use tokio::net::TcpListener;
 use domain::info::{
     HealthSnapshotReader, ReadinessReader, ServiceName, StatisticsReader, SystemInfoProvider,
 };
-use domain::{authorization::ResourceCatalog, capacity::CapacityCatalog};
+use domain::{
+    authorization::ResourceCatalog, capacity::CapacityCatalog, sensor_model::AbilityCatalog,
+};
 use server::{
     configuration::{CorsSettings, DatabaseSettings, Settings},
     http::{
@@ -116,6 +118,10 @@ impl Application {
             }))
             .map_err(|e| std::io::Error::other(format!("invalid capacity catalog: {e}")))?,
         );
+        let ability_catalog = Arc::new(
+            AbilityCatalog::new(modules.iter().flat_map(|m| m.sensor_abilities()))
+                .map_err(|e| std::io::Error::other(format!("invalid ability catalog: {e}")))?,
+        );
         for configured in settings.modules.keys() {
             if !modules.iter().any(|m| m.key().as_str() == configured) {
                 tracing::warn!(module = %configured, "modules.{configured} is configured but no such module is registered");
@@ -148,6 +154,7 @@ impl Application {
             sensor_offline_after,
             settings.sensor.defect_streak,
             &resource_catalog,
+            &ability_catalog,
         );
         let defaults = instance_defaults(&settings)?;
         let settings_repo = Arc::new(PgSettingsRepository::new(
@@ -225,7 +232,11 @@ impl Application {
             }),
             resource_catalog.clone(),
             capacity_catalog.clone(),
+            ability_catalog,
         );
+        if let Err(e) = services.sensor.warn_about_undeclared_abilities().await {
+            tracing::warn!(error = %e, "could not check the stored sensor abilities");
+        }
 
         let plugin_auth = PluginAuthenticator::new(
             repos.plugin_reader.clone(),
@@ -555,6 +566,7 @@ impl Repositories {
         sensor_offline_after: chrono::Duration,
         defect_streak: usize,
         catalog: &Arc<ResourceCatalog>,
+        abilities: &AbilityCatalog,
     ) -> Self {
         let organization_repo = Arc::new(PgOrganizationRepository::new(pool.clone()));
         let role_repo = Arc::new(PgRoleRepository::new(pool.clone(), catalog.clone()));
@@ -563,6 +575,7 @@ impl Repositories {
             pool.clone(),
             sensor_offline_after,
             defect_streak,
+            abilities,
         ));
         let vehicle_repo = Arc::new(PgVehicleRepository::new(pool.clone()));
         let comment_repo = Arc::new(PgCommentRepository::new(pool.clone()));
@@ -633,6 +646,7 @@ impl Services {
         proxy_policy: Option<ProxyPolicy>,
         resource_catalog: Arc<ResourceCatalog>,
         capacities: Arc<CapacityCatalog>,
+        abilities: Arc<AbilityCatalog>,
     ) -> Self {
         let authorization = Arc::new(AuthorizationService::new(
             repos.organization_reader.clone(),
@@ -653,6 +667,7 @@ impl Services {
             repos.sensor_reading_reader.clone(),
             repos.sensor_reading_writer.clone(),
             repos.sensor_model_reader.clone(),
+            abilities,
             targets.clone(),
             module_activation.clone(),
             event_bus.clone(),

@@ -15,10 +15,7 @@ use crate::{
     organization::Organization,
     planning::{StopOutcome, StopRef},
     role::Role,
-    sensor::{
-        SensorId,
-        data::{DistanceReading, VolumetricReading, Watermark},
-    },
+    sensor::{SensorId, data::Measurement},
     target::TargetRef,
 };
 
@@ -54,18 +51,18 @@ impl ModuleEvent {
 }
 
 #[derive(Debug, Clone)]
-pub enum SensorReadings {
-    Watermarks(Vec<Watermark>),
-    Volumetrics(Vec<VolumetricReading>),
-    Distances(Vec<DistanceReading>),
-}
-
-#[derive(Debug, Clone)]
 pub struct SensorDataReceivedPayload {
     pub sensor_id: SensorId,
     /// Where the sensor was attached when the reading arrived.
     pub target: Option<TargetRef>,
-    pub readings: SensorReadings,
+    /// Only the plausible values; flagged ones are stored but not passed on.
+    pub readings: Vec<Measurement>,
+}
+
+impl SensorDataReceivedPayload {
+    pub fn readings_of<'a>(&'a self, ability: &'a str) -> impl Iterator<Item = &'a Measurement> {
+        self.readings.iter().filter(move |m| m.ability == *ability)
+    }
 }
 
 /// Domain events published after successful aggregate mutations.

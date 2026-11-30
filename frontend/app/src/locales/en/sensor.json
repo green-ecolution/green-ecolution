@@ -132,8 +132,7 @@
     "depthLabel": "{depth} cm"
   },
   "ability": {
-    "soil_moisture": "Soil moisture",
-    "soil_tension": "Soil tension",
+    "battery": "Battery",
     "temperature": "Temperature",
     "humidity": "Humidity"
   },

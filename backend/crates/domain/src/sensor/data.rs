@@ -2,7 +2,11 @@ use chrono::{DateTime, Utc};
 use serde_json::Value;
 use uuid::Uuid;
 
-use crate::{sensor::SensorId, uuid_v7_timestamp};
+use crate::{
+    sensor::SensorId,
+    sensor_model::{AbilityKey, SensorAbilityUnit},
+    uuid_v7_timestamp,
+};
 
 /// A single time-series measurement from a sensor.
 ///
@@ -59,28 +63,22 @@ impl SensorReading {
     }
 }
 
-/// Single Watermark soil-tension reading at a fixed depth in centimetres.
-///
-/// Centibar (kPa) is what calibration tables consume;
-/// resistance is recorded for raw-data archival.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct Watermark {
-    pub depth: i32,
-    pub resistance: i32,
-    pub centibar: i32,
+/// One plausible value of an uplink. Modules build their own reading types
+/// from these; the core only knows the declared ability and its unit.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Measurement {
+    pub ability: AbilityKey,
+    /// The depth of the model's ability (0 for level sensors).
+    pub depth_cm: i32,
+    pub value: f64,
+    pub unit: SensorAbilityUnit,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct VolumetricReading {
+/// The newest stored value of one ability at one depth.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DepthValue {
     pub depth_cm: i32,
-    pub moisture_percent: f64,
-}
-
-/// `depth_cm` is the depth of the model's ability (0 for level sensors).
-#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct DistanceReading {
-    pub depth_cm: i32,
-    pub centimeters: f64,
+    pub value: f64,
 }
 
 /// LoRaWAN radio quality for one received uplink, reduced to the strongest
@@ -92,17 +90,17 @@ pub struct SignalQuality {
     pub gateway_count: u8,
 }
 
-/// Aggregation bucket for the soil-moisture time series.
+/// Aggregation bucket of an ability's time series.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SoilMoistureBucket {
+pub enum SeriesBucket {
     Hour,
     Day,
 }
 
-/// One aggregated bucket: mean/min/max over every in-range reading of every
+/// One aggregated bucket: mean/min/max over every plausible value of every
 /// sensor in the series at one depth.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct SoilMoisturePoint {
+pub struct SeriesPoint {
     pub bucket_start: DateTime<Utc>,
     pub mean: f64,
     pub min: f64,
@@ -111,9 +109,9 @@ pub struct SoilMoisturePoint {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct SoilMoistureDepthSeries {
+pub struct DepthSeries {
     pub depth_cm: i32,
-    pub points: Vec<SoilMoisturePoint>,
+    pub points: Vec<SeriesPoint>,
 }
 
 #[cfg(test)]

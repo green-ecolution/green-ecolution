@@ -7,6 +7,7 @@ import { IRRIGATION } from './lib/targets'
 import { irrigationMap } from './map'
 import { irrigationPlanning } from './planning'
 import { waterCapacity } from './capacity'
+import { irrigationAbilities } from './abilities'
 import { EVALUATION_READ, irrigationResources } from './resources'
 import { treeSensorTarget } from './sensorTargets'
 
@@ -83,6 +84,7 @@ export const irrigationManifest: ModuleManifest = {
   map: irrigationMap,
   planning: irrigationPlanning,
   capacities: [waterCapacity],
+  abilities: irrigationAbilities,
   targets: [treeSensorTarget],
   settingsSection: irrigationSettingsSection,
   // Lazy like the other slots; the series exists for any soil-moisture sensor,

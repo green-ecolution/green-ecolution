@@ -248,6 +248,9 @@
     }
   },
   "sensor": {
+    "ability": {
+      "distance": "Distance"
+    },
     "target": {
       "bin": "Waste bin"
     },
