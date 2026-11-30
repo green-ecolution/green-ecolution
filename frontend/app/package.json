@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node ../handbook/src/cli.mjs && vite",
     "build": "node ../handbook/src/cli.mjs && tsc -b && vite build",
-    "build:core": "node ../handbook/src/cli.mjs && GE_MODULES= vite build && tsc -p tsconfig.core.json --noEmit",
+    "build:core": "node ../handbook/src/cli.mjs && GE_MODULES= vite build && tsc -p tsconfig.core.json --noEmit && node scripts/check-core-program.mjs",
     "build:stage": "node ../handbook/src/cli.mjs && tsc && NODE_ENV=development vite build --mode staging",
     "lint": "tsc -b --noEmit && eslint . --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint . --fix",

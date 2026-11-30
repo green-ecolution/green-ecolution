@@ -1,17 +1,28 @@
 import { defineConfig } from 'vitest/config'
+import { tanstackRouterGenerator } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import wasm from 'vite-plugin-wasm'
 import topLevelAwait from 'vite-plugin-top-level-await'
 import { moduleRegistry } from './src/modules/buildConfig'
 import { MODULE_BUILDS } from './modules.config'
+import { routeTreeAliases, routerConfig, selectionRouteTree } from './routeTree.config'
+
+const selectionTree = selectionRouteTree(process.env.GE_MODULES)
 
 const moduleTests = MODULE_BUILDS.map(
   ({ root }) => `${path.relative(__dirname, root)}/src/**/*.{test,spec}.{ts,tsx}`,
 )
 
 export default defineConfig({
-  plugins: [moduleRegistry(MODULE_BUILDS), react(), wasm(), topLevelAwait()],
+  plugins: [
+    // Only a selection regenerates its tree; the committed tree stays the full build's.
+    ...(selectionTree ? [tanstackRouterGenerator(routerConfig(MODULE_BUILDS, selectionTree))] : []),
+    moduleRegistry(MODULE_BUILDS),
+    react(),
+    wasm(),
+    topLevelAwait(),
+  ],
   test: {
     globals: true,
     environment: 'jsdom',
@@ -33,9 +44,13 @@ export default defineConfig({
     },
   },
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-      'virtual:pwa-register/react': path.resolve(__dirname, './src/test/mocks/pwaRegister.ts'),
-    },
+    alias: [
+      ...routeTreeAliases(selectionTree),
+      { find: '@', replacement: path.resolve(__dirname, './src') },
+      {
+        find: 'virtual:pwa-register/react',
+        replacement: path.resolve(__dirname, './src/test/mocks/pwaRegister.ts'),
+      },
+    ],
   },
 })

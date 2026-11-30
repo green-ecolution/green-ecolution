@@ -23,6 +23,7 @@
     "vite.config.ts",
     "vitest.config.ts",
     "modules.config.ts",
+    "routeTree.config.ts",
     "src/modules/buildConfig.ts"
   ]
 }

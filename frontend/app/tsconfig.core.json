@@ -1,3 +1,4 @@
+// Resolves the route tree that `GE_MODULES= vite build` generates: run it through `build:core`.
 {
   "extends": "./tsconfig.app.json",
   "compilerOptions": {

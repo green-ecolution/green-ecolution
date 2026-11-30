@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { createRouter } from '@tanstack/react-router'
 import { describe, expect, it } from 'vitest'
 import { routeTree } from '@/routeTree.gen'
@@ -7,6 +9,19 @@ import { handbookIndex } from './index'
 const declaredRoutes = () =>
   Object.values(handbookIndex.chapters).flatMap((chapter) =>
     chapter.routes.map((route) => ({ chapter: chapter.slug, route })),
+  )
+
+/**
+ * Every route of the full build. Read as text: importing the committed tree would load
+ * the route files of modules a `GE_MODULES` selection leaves out.
+ */
+const fullBuildRoutes = (): Set<string> =>
+  new Set(
+    [
+      ...readFileSync(path.resolve(import.meta.dirname, '../../routeTree.gen.ts'), 'utf8').matchAll(
+        /fullPath: '([^']*)'/g,
+      ),
+    ].map(([, fullPath]) => normaliseRoute(fullPath)),
   )
 
 /** Every path the router itself can hand a match, index routes included. */
@@ -51,8 +66,11 @@ describe('chapterForRoute', () => {
 describe('chapter route declarations', () => {
   it('only references routes that exist in the router', () => {
     const known = new Set(routerFullPaths().map(normaliseRoute))
+    const leftOut = new Set([...fullBuildRoutes()].filter((route) => !known.has(route)))
 
-    const unknown = declaredRoutes().filter(({ route }) => !known.has(normaliseRoute(route)))
+    const unknown = declaredRoutes()
+      .map(({ chapter, route }) => ({ chapter, route: normaliseRoute(route) }))
+      .filter(({ route }) => !known.has(route) && !leftOut.has(route))
 
     expect(unknown).toEqual([])
   })
