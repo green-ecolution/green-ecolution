@@ -1,4 +1,3 @@
-pub mod benchdb_seed;
 pub mod helpers;
 pub mod module_release;
 pub mod module_release_migration;

@@ -1,12 +1,13 @@
-use app::bench::{
+use domain::{sensor::repository::SensorReadingReader, shared::pagination::Pagination};
+use irrigation_bench::{
     scale::Scale,
     seed::{SeedPlan, seed_core},
 };
-use domain::{sensor::repository::SensorReadingReader, shared::pagination::Pagination};
 use irrigation_domain::tree::{TreeSearchQuery, repository::TreeReader};
 use irrigation_server::infra::pg_tree::PgTreeRepository;
 
-use crate::helpers::spawn_app;
+use irrigation_server::IrrigationModule;
+use testkit::TestAppBuilder;
 
 fn xs_plan() -> SeedPlan {
     SeedPlan {
@@ -254,7 +255,7 @@ async fn seeding_creates_a_user_with_role_grants() {
         )),
         true,
     );
-    let user_id: uuid::Uuid = app::bench::seed::BENCH_USER_ID
+    let user_id: uuid::Uuid = irrigation_bench::seed::BENCH_USER_ID
         .parse()
         .expect("the constant is a valid uuid");
 
@@ -308,4 +309,10 @@ async fn seeded_reference_data_makes_the_dashboard_paths_non_empty() {
             .unwrap_or_else(|e| panic!("the probe for {label} must run: {e}"));
         assert!(count > 0, "expected seeded {label}, got {count}");
     }
+}
+
+async fn spawn_app() -> testkit::TestApp {
+    TestAppBuilder::new(vec![Box::new(IrrigationModule)])
+        .spawn()
+        .await
 }

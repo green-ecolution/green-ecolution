@@ -11,7 +11,7 @@
 
 use sqlx::PgPool;
 
-use crate::bench::scale::Scale;
+use crate::scale::Scale;
 
 /// Seeded by migration; every tenant hangs below it.
 pub const ROOT_ORG_ID: &str = "01980000-0000-7000-8000-000000000001";

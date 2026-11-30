@@ -9,6 +9,7 @@ members = [
     "crates/testkit",
     "crates/modules/*/domain",
     "crates/modules/*/server",
+    "crates/modules/irrigation/bench",
 ]
 
 [workspace.package]

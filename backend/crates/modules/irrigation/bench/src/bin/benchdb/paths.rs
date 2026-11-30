@@ -6,7 +6,6 @@
 
 use std::{sync::Arc, time::Instant};
 
-use app::bench::{scale::Scale, seed::BENCH_USER_ID};
 use domain::{
     Id,
     authorization::ResourceCatalog,
@@ -19,6 +18,7 @@ use domain::{
     sensor_model::AbilityCatalog,
     shared::{coordinates::Coordinate, distance::Distance, pagination::Pagination},
 };
+use irrigation_bench::{scale::Scale, seed::BENCH_USER_ID};
 use irrigation_domain::{
     cluster::{TreeCluster, TreeClusterSearchQuery, repository::TreeClusterReader},
     evaluation::EvaluationRepository,
