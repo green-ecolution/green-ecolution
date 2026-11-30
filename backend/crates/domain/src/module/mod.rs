@@ -50,8 +50,8 @@ mod tests {
 
     #[test]
     fn accepts_lowercase_identifiers() {
-        assert_eq!(ModuleKey::new("irrigation").unwrap().as_str(), "irrigation");
-        assert_eq!(ModuleKey::new("waste_2").unwrap().as_str(), "waste_2");
+        assert_eq!(ModuleKey::new("alpha").unwrap().as_str(), "alpha");
+        assert_eq!(ModuleKey::new("beta_2").unwrap().as_str(), "beta_2");
     }
 
     #[test]
@@ -66,7 +66,7 @@ mod tests {
 
     #[test]
     fn rejects_leading_digit_uppercase_and_dashes() {
-        for bad in ["2waste", "Waste", "waste-bins", "_waste", "wäste"] {
+        for bad in ["2beta", "Beta", "beta-bins", "_beta", "bäta"] {
             assert!(
                 matches!(
                     ModuleKey::new(bad),

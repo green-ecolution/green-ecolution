@@ -247,17 +247,17 @@ mod tests {
     async fn module_errors_keep_their_code_and_status() {
         let conflict = ServiceError::Module {
             kind: ModuleErrorKind::Conflict,
-            code: "conflict.tree_in_cluster",
-            message: "tree is part of a cluster".into(),
+            code: "conflict.thing_in_group",
+            message: "thing is part of a group".into(),
         };
         let response = conflict.into_response();
         assert_eq!(response.status(), StatusCode::CONFLICT);
         let body = body_of(response).await;
-        assert!(body.contains("conflict.tree_in_cluster"));
+        assert!(body.contains("conflict.thing_in_group"));
 
         let unprocessable = ServiceError::Module {
             kind: ModuleErrorKind::Unprocessable,
-            code: "tree.not_yet_planted",
+            code: "thing.not_ready",
             message: "x".into(),
         };
         assert_eq!(
@@ -268,26 +268,26 @@ mod tests {
 
     #[tokio::test]
     async fn repository_conflict_body_hides_database_details() {
-        let detail = "duplicate key value violates unique constraint \"trees_pkey\"";
+        let detail = "duplicate key value violates unique constraint \"things_pkey\"";
         let err = ServiceError::Repository(RepositoryError::AlreadyExists(detail.into()));
         let response = err.into_response();
         assert_eq!(response.status(), StatusCode::CONFLICT);
         let body = body_of(response).await;
         assert!(
-            !body.contains("trees_pkey"),
+            !body.contains("things_pkey"),
             "constraint name must not leak to the client, got: {body}"
         );
     }
 
     #[tokio::test]
     async fn repository_fk_violation_body_hides_database_details() {
-        let detail = "insert or update on table \"trees\" violates foreign key constraint \"trees_tree_cluster_id_fkey\"";
+        let detail = "insert or update on table \"things\" violates foreign key constraint \"things_group_id_fkey\"";
         let err = ServiceError::Repository(RepositoryError::ForeignKeyViolation(detail.into()));
         let response = err.into_response();
         assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
         let body = body_of(response).await;
         assert!(
-            !body.contains("fkey") && !body.contains("\"trees\""),
+            !body.contains("fkey") && !body.contains("\"things\""),
             "table/constraint names must not leak to the client, got: {body}"
         );
     }
@@ -486,10 +486,10 @@ mod validation_tests {
     #[tokio::test]
     async fn an_empty_field_violation_carries_no_parameters() {
         let err = ServiceError::from(ValidationError::EmptyString {
-            field: "tree.species",
+            field: "thing.label",
         });
         let body = body_of(err.into_response()).await;
-        assert_eq!(body["validation"]["key"], "tree.species.empty");
+        assert_eq!(body["validation"]["key"], "thing.label.empty");
         assert_eq!(body["validation"]["params"], serde_json::json!({}));
     }
 

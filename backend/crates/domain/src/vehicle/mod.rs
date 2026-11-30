@@ -328,8 +328,8 @@ mod tests {
     use super::*;
     use claims::{assert_err, assert_ok};
 
-    fn water() -> CapacityKind {
-        CapacityKind::new("water").unwrap()
+    fn fluid() -> CapacityKind {
+        CapacityKind::new("fluid").unwrap()
     }
 
     fn fixed_vehicle() -> Vehicle {
@@ -337,7 +337,7 @@ mod tests {
             id: Id::new_v7(),
             number_plate: NumberPlate::new("FL-AB-123").unwrap(),
             description: None,
-            capacities: BTreeMap::from([(water(), Amount::new(1000.0).unwrap())]),
+            capacities: BTreeMap::from([(fluid(), Amount::new(1000.0).unwrap())]),
             availability: VehicleAvailability::Available,
             vehicle_type: VehicleType::Transporter,
             model: VehicleModel::new("Mercedes Sprinter").unwrap(),
@@ -415,7 +415,7 @@ mod tests {
         v.replace_details(VehicleUpdate {
             number_plate: NumberPlate::new("FL-XY-789").unwrap(),
             description: Some("neu".into()),
-            capacities: BTreeMap::from([(water(), Amount::new(2000.0).unwrap())]),
+            capacities: BTreeMap::from([(fluid(), Amount::new(2000.0).unwrap())]),
             availability: VehicleAvailability::NotAvailable,
             vehicle_type: VehicleType::Trailer,
             model: VehicleModel::new("Schmitz Cargobull").unwrap(),
@@ -425,11 +425,8 @@ mod tests {
         });
         assert_eq!(v.number_plate.as_str(), "FL-XY-789");
         assert_eq!(v.description.as_deref(), Some("neu"));
-        assert_eq!(v.capacity(&water()).unwrap().value(), 2000.0);
-        assert_eq!(
-            v.capacity(&CapacityKind::new("cargo_volume").unwrap()),
-            None
-        );
+        assert_eq!(v.capacity(&fluid()).unwrap().value(), 2000.0);
+        assert_eq!(v.capacity(&CapacityKind::new("bulk").unwrap()), None);
         assert_eq!(v.availability, VehicleAvailability::NotAvailable);
         assert_eq!(v.vehicle_type, VehicleType::Trailer);
         assert_eq!(v.model.as_str(), "Schmitz Cargobull");

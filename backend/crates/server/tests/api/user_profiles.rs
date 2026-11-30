@@ -134,6 +134,7 @@ async fn renaming_the_column_keeps_a_profile_that_is_not_selectable() {
         vec![],
         BEFORE_PLAN_SELECTABLE_RENAME,
         async |pool: &sqlx::PgPool| {
+            // The core column's name before the rename.
             sqlx::query(
                 "INSERT INTO user_profiles (id, organization_id, watering_plan_selectable)
                  VALUES ($1, $2, FALSE)",

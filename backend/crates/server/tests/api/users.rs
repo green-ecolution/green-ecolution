@@ -574,6 +574,7 @@ async fn update_user_rejects_the_former_field_name() {
     let mut body = valid_body();
     let fields = body.as_object_mut().unwrap();
     fields.remove("plan_selectable");
+    // The core field's name before the rename.
     fields.insert("watering_plan_selectable".into(), serde_json::json!(false));
 
     let resp = app

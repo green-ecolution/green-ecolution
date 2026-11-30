@@ -293,10 +293,10 @@ mod tests {
 
     #[test]
     fn a_kind_follows_the_stable_key_format() {
-        assert_eq!(kind("water").as_str(), "water");
-        assert_eq!(kind("cargo_volume").to_string(), "cargo_volume");
+        assert_eq!(kind("fluid").as_str(), "fluid");
+        assert_eq!(kind("bulk").to_string(), "bulk");
         assert_eq!("sand".parse::<CapacityKind>().unwrap(), kind("sand"));
-        for invalid in ["", "Water", "a-b", "Sand", &"a".repeat(33)] {
+        for invalid in ["", "Fluid", "a-b", "Sand", &"a".repeat(33)] {
             assert_err!(CapacityKind::new(invalid), "{invalid:?} must be refused");
         }
     }
@@ -304,104 +304,99 @@ mod tests {
     #[test]
     fn the_catalog_rejects_a_kind_declared_twice() {
         let err = CapacityCatalog::new([
-            (module("irrigation"), spec("water", false)),
-            (module("waste"), spec("water", true)),
+            (module("alpha"), spec("fluid", false)),
+            (module("beta"), spec("fluid", true)),
         ])
         .unwrap_err();
-        assert!(err.to_string().contains("water"), "{err}");
+        assert!(err.to_string().contains("fluid"), "{err}");
     }
 
     #[test]
     fn the_catalog_rejects_an_empty_unit() {
-        let mut no_unit = spec("water", false);
+        let mut no_unit = spec("fluid", false);
         no_unit.unit = "";
-        assert_err!(CapacityCatalog::new([(module("irrigation"), no_unit)]));
+        assert_err!(CapacityCatalog::new([(module("alpha"), no_unit)]));
     }
 
     #[test]
     fn the_catalog_names_owner_and_spec() {
         let catalog = CapacityCatalog::new([
-            (module("irrigation"), spec("water", false)),
-            (module("waste"), spec("cargo_volume", true)),
+            (module("alpha"), spec("fluid", false)),
+            (module("beta"), spec("bulk", true)),
         ])
         .unwrap();
-        assert_eq!(catalog.owner(&kind("water")), Some(&module("irrigation")));
-        assert!(
-            catalog
-                .spec(&kind("cargo_volume"))
-                .unwrap()
-                .returns_replenished
-        );
+        assert_eq!(catalog.owner(&kind("fluid")), Some(&module("alpha")));
+        assert!(catalog.spec(&kind("bulk")).unwrap().returns_replenished);
         assert!(catalog.spec(&kind("sand")).is_none());
-        assert!(CapacityCatalog::empty().spec(&kind("water")).is_none());
+        assert!(CapacityCatalog::empty().spec(&kind("fluid")).is_none());
     }
 
     #[test]
     fn admit_accepts_declared_and_already_stored_kinds() {
-        let catalog = CapacityCatalog::new([(module("irrigation"), spec("water", false))]).unwrap();
+        let catalog = CapacityCatalog::new([(module("alpha"), spec("fluid", false))]).unwrap();
         let stored = BTreeSet::from([kind("sand")]);
-        assert_ok!(catalog.admit([&kind("water"), &kind("sand")], &stored));
+        assert_ok!(catalog.admit([&kind("fluid"), &kind("sand")], &stored));
     }
 
     #[test]
     fn admit_refuses_a_new_undeclared_kind() {
-        let catalog = CapacityCatalog::new([(module("irrigation"), spec("water", false))]).unwrap();
+        let catalog = CapacityCatalog::new([(module("alpha"), spec("fluid", false))]).unwrap();
         let err = catalog
-            .admit([&kind("water"), &kind("sand")], &BTreeSet::new())
+            .admit([&kind("fluid"), &kind("sand")], &BTreeSet::new())
             .unwrap_err();
         assert_eq!(err, UnknownCapacityKind(kind("sand")));
     }
 
     #[test]
     fn route_capacity_adds_trailer_to_transporter() {
-        let transporter = vehicle_with(&[("water", 1000.0)]);
-        let trailer = vehicle_with(&[("water", 500.0)]);
-        let c = route_capacity(&kind("water"), &transporter, Some(&trailer), true).unwrap();
+        let transporter = vehicle_with(&[("fluid", 1000.0)]);
+        let trailer = vehicle_with(&[("fluid", 500.0)]);
+        let c = route_capacity(&kind("fluid"), &transporter, Some(&trailer), true).unwrap();
         assert_eq!(c.value(), 1500.0);
     }
 
     #[test]
     fn route_capacity_skips_unused_transporter_tank() {
-        let transporter = vehicle_with(&[("water", 1000.0)]);
-        let trailer = vehicle_with(&[("water", 500.0)]);
-        let c = route_capacity(&kind("water"), &transporter, Some(&trailer), false).unwrap();
+        let transporter = vehicle_with(&[("fluid", 1000.0)]);
+        let trailer = vehicle_with(&[("fluid", 500.0)]);
+        let c = route_capacity(&kind("fluid"), &transporter, Some(&trailer), false).unwrap();
         assert_eq!(c.value(), 500.0);
     }
 
     #[test]
     fn route_capacity_without_trailer_is_transporter_tank() {
-        let transporter = vehicle_with(&[("water", 1000.0)]);
-        let c = route_capacity(&kind("water"), &transporter, None, true).unwrap();
+        let transporter = vehicle_with(&[("fluid", 1000.0)]);
+        let c = route_capacity(&kind("fluid"), &transporter, None, true).unwrap();
         assert_eq!(c.value(), 1000.0);
     }
 
     #[test]
     fn a_transporter_without_the_kind_does_not_fit_when_used() {
-        let transporter = vehicle_with(&[("cargo_volume", 1000.0)]);
-        let err = route_capacity(&kind("water"), &transporter, None, true).unwrap_err();
-        assert_eq!(err.kind, kind("water"));
+        let transporter = vehicle_with(&[("bulk", 1000.0)]);
+        let err = route_capacity(&kind("fluid"), &transporter, None, true).unwrap_err();
+        assert_eq!(err.kind, kind("fluid"));
     }
 
     #[test]
     fn an_unused_transporter_may_lack_the_kind() {
         let transporter = vehicle_with(&[]);
-        let trailer = vehicle_with(&[("water", 2000.0)]);
-        let c = route_capacity(&kind("water"), &transporter, Some(&trailer), false).unwrap();
+        let trailer = vehicle_with(&[("fluid", 2000.0)]);
+        let c = route_capacity(&kind("fluid"), &transporter, Some(&trailer), false).unwrap();
         assert_eq!(c.value(), 2000.0);
     }
 
     #[test]
     fn a_trailer_without_the_kind_does_not_fit() {
-        let transporter = vehicle_with(&[("water", 500.0)]);
-        let trailer = vehicle_with(&[("cargo_volume", 2000.0)]);
-        assert!(route_capacity(&kind("water"), &transporter, Some(&trailer), true).is_err());
+        let transporter = vehicle_with(&[("fluid", 500.0)]);
+        let trailer = vehicle_with(&[("bulk", 2000.0)]);
+        assert!(route_capacity(&kind("fluid"), &transporter, Some(&trailer), true).is_err());
     }
 
     #[test]
     fn every_kind_is_counted_alike() {
-        let transporter = vehicle_with(&[("cargo_volume", 800.0)]);
-        let trailer = vehicle_with(&[("cargo_volume", 1200.0)]);
-        let c = route_capacity(&kind("cargo_volume"), &transporter, Some(&trailer), true).unwrap();
+        let transporter = vehicle_with(&[("bulk", 800.0)]);
+        let trailer = vehicle_with(&[("bulk", 1200.0)]);
+        let c = route_capacity(&kind("bulk"), &transporter, Some(&trailer), true).unwrap();
         assert_eq!(c.value(), 2000.0);
     }
 }

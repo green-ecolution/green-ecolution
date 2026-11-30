@@ -465,7 +465,7 @@ mod tests {
     fn plan_with(stops: &[u128], status: OperationPlanStatus) -> OperationPlan {
         OperationPlan::reconstitute(OperationPlanSnapshot {
             id: Uuid::now_v7(),
-            module: "irrigation".to_string(),
+            module: "alpha".to_string(),
             date: Utc.with_ymd_and_hms(2026, 6, 1, 8, 0, 0).unwrap(),
             description: None,
             start_point_name: None,
@@ -531,7 +531,7 @@ mod tests {
                 stops: event_stops,
             } => {
                 assert_eq!(*plan_id, p.id);
-                assert_eq!(module.as_str(), "irrigation");
+                assert_eq!(module.as_str(), "alpha");
                 assert_eq!(event_stops, &stops.to_vec());
             }
             other => panic!("expected OperationPlanStarted, got {other:?}"),
@@ -862,7 +862,7 @@ mod tests {
         transporter_capacity_used: bool,
     ) -> OperationPlanDraft {
         OperationPlanDraft {
-            module: ModuleKey::new("irrigation").unwrap(),
+            module: ModuleKey::new("alpha").unwrap(),
             date: Utc.with_ymd_and_hms(2026, 6, 1, 8, 0, 0).unwrap(),
             description: None,
             start_point_name: None,
@@ -931,7 +931,7 @@ mod tests {
                 outcomes,
                 ..
             } => {
-                assert_eq!(module.as_str(), "irrigation");
+                assert_eq!(module.as_str(), "alpha");
                 assert_eq!(stops.len(), 1);
                 assert_eq!(outcomes[0].amount, Some(10.0));
             }

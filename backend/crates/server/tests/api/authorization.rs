@@ -356,7 +356,7 @@ impl UserListFixture {
 ///     │   └── Unter ..... in_sub_org
 ///     └── Schwester ..... in_sibling_org
 /// ```
-async fn seed_user_list_tree(
+async fn seed_user_list_orgs(
     harness: &testkit::auth::AuthHarness,
     app: &testkit::TestApp,
 ) -> UserListFixture {
@@ -415,7 +415,7 @@ async fn user_list_is_forbidden_without_user_read() {
 #[tokio::test]
 async fn user_list_shows_the_visible_subtree_only() {
     let (harness, app) = spawn_with_auth().await;
-    let fixture = seed_user_list_tree(&harness, &app).await;
+    let fixture = seed_user_list_orgs(&harness, &app).await;
     harness.mock_identity_lookups(&fixture.everyone()).await;
     // The unscoped listing endpoint answers with everyone as well, so an
     // unscoped implementation fails on the returned ids instead of erroring
@@ -433,7 +433,7 @@ async fn user_list_shows_the_visible_subtree_only() {
 #[tokio::test]
 async fn user_search_is_intersected_with_the_visible_subtree() {
     let (harness, app) = spawn_with_auth().await;
-    let fixture = seed_user_list_tree(&harness, &app).await;
+    let fixture = seed_user_list_orgs(&harness, &app).await;
     // The IdP answers with everyone regardless of the query — it knows no
     // organizations, so the scoping must happen on our side.
     harness.mock_identity_search(&fixture.everyone()).await;
@@ -449,7 +449,7 @@ async fn user_search_is_intersected_with_the_visible_subtree() {
 #[tokio::test]
 async fn user_list_filtered_by_an_invisible_organization_is_empty() {
     let (harness, app) = spawn_with_auth().await;
-    let fixture = seed_user_list_tree(&harness, &app).await;
+    let fixture = seed_user_list_orgs(&harness, &app).await;
     harness.mock_identity_lookups(&fixture.everyone()).await;
 
     let resp = get_users(
@@ -589,7 +589,7 @@ impl RoleListFixture {
 
 /// Same tree shape as `seed_user_list_tree`, but each org owns one role
 /// instead of a member.
-async fn seed_role_list_tree(
+async fn seed_role_list_orgs(
     harness: &testkit::auth::AuthHarness,
     app: &testkit::TestApp,
 ) -> RoleListFixture {
@@ -623,7 +623,7 @@ fn returned_role_ids(body: &serde_json::Value) -> std::collections::BTreeSet<Uui
 #[tokio::test]
 async fn role_list_shows_the_visible_subtree_only_and_excludes_templates() {
     let (harness, app) = spawn_with_auth().await;
-    let fixture = seed_role_list_tree(&harness, &app).await;
+    let fixture = seed_role_list_orgs(&harness, &app).await;
     // A seeded global template; must never appear regardless of scope.
     let admin_template_id = Uuid::parse_str("01980000-0000-7000-8000-0000000000a1").unwrap();
 

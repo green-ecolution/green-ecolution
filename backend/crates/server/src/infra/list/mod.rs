@@ -350,27 +350,27 @@ mod tests {
 
     #[test]
     fn counts_leave_out_projection_only_joins() {
-        let sql = ListSpec::new("tree_clusters tc", "tc.id")
-            .projection_join("LEFT JOIN trees t ON t.tree_cluster_id = tc.id")
+        let sql = ListSpec::new("thing_groups tc", "tc.id")
+            .projection_join("LEFT JOIN things t ON t.group_id = tc.id")
             .group_by("tc.id")
             .sort("model", false, COLUMNS)
             .page(Pagination::default())
             .count_sql(true);
 
-        assert!(!sql.contains("LEFT JOIN trees"));
+        assert!(!sql.contains("LEFT JOIN things"));
         assert!(!sql.contains("GROUP BY"));
     }
 
     #[test]
     fn a_filtering_join_forces_a_distinct_count() {
-        let sql = ListSpec::new("tree_clusters tc", "tc.id")
-            .join("LEFT JOIN trees t ON t.tree_cluster_id = tc.id")
+        let sql = ListSpec::new("thing_groups tc", "tc.id")
+            .join("LEFT JOIN things t ON t.group_id = tc.id")
             .sort("model", false, COLUMNS)
             .page(Pagination::default())
             .count_sql(true);
 
         assert!(sql.contains("COUNT(DISTINCT tc.id)"));
-        assert!(sql.contains("LEFT JOIN trees"));
+        assert!(sql.contains("LEFT JOIN things"));
     }
 
     #[test]

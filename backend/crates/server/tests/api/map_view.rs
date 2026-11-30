@@ -120,7 +120,7 @@ async fn a_signed_in_user_gets_their_own_organizations_view() {
 }
 
 #[tokio::test]
-async fn an_organization_without_its_own_view_inherits_down_the_tree() {
+async fn an_organization_without_its_own_view_inherits_down_the_hierarchy() {
     let (harness, app) = spawn_with_auth().await;
     let root_writer =
         token_in_org(&harness, &app, root(), "Instanz-Admin", &["setting:update"]).await;

@@ -406,12 +406,12 @@ mod tests {
         };
         let ingest = build_ingest(
             &model,
-            &json!({"distance_cm": 12.0}),
+            &json!({"level_cm": 12.0}),
             SensorId::new("eui-1").unwrap(),
             &registry,
         )
         .unwrap();
-        assert_eq!(ingest.raw_payload["distance_cm"], 12.0);
+        assert_eq!(ingest.raw_payload["level_cm"], 12.0);
     }
 
     #[test]

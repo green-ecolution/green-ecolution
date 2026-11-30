@@ -143,10 +143,15 @@ impl EffectivePermissions {
         self.unrestricted || self.grants.iter().any(|(_, perms)| perms.contains(&p))
     }
 
-    pub fn allows_in(&self, p: Permission, org: Id<Organization>, tree: &OrgHierarchy) -> bool {
+    pub fn allows_in(
+        &self,
+        p: Permission,
+        org: Id<Organization>,
+        hierarchy: &OrgHierarchy,
+    ) -> bool {
         self.unrestricted
             || self.grants.iter().any(|(granted, perms)| {
-                perms.contains(&p) && tree.is_descendant_or_self(org, *granted)
+                perms.contains(&p) && hierarchy.is_descendant_or_self(org, *granted)
             })
     }
 
@@ -154,16 +159,16 @@ impl EffectivePermissions {
         &self,
         required: &BTreeSet<Permission>,
         org: Id<Organization>,
-        tree: &OrgHierarchy,
+        hierarchy: &OrgHierarchy,
     ) -> bool {
-        required.iter().all(|p| self.allows_in(*p, org, tree))
+        required.iter().all(|p| self.allows_in(*p, org, hierarchy))
     }
 
     /// Whether at least one permission, whichever it is, reaches `org`.
-    pub fn holds_any_in(&self, org: Id<Organization>, tree: &OrgHierarchy) -> bool {
+    pub fn holds_any_in(&self, org: Id<Organization>, hierarchy: &OrgHierarchy) -> bool {
         self.unrestricted
             || self.grants.iter().any(|(granted, perms)| {
-                !perms.is_empty() && tree.is_descendant_or_self(org, *granted)
+                !perms.is_empty() && hierarchy.is_descendant_or_self(org, *granted)
             })
     }
 
@@ -313,7 +318,7 @@ mod tests {
         (Id::new_v7(), Id::new_v7(), Id::new_v7())
     }
 
-    fn tree_read() -> Permission {
+    fn widget_read() -> Permission {
         Permission::new(WIDGET, Action::Read)
     }
 
@@ -341,10 +346,10 @@ mod tests {
     fn allows_in_grants_subtree_never_upwards() {
         let (root, tbz, sub) = ids();
         let h = OrgHierarchy::from_pairs([(root, None), (tbz, Some(root)), (sub, Some(tbz))]);
-        let eff = EffectivePermissions::from_grants(vec![(tbz, BTreeSet::from([tree_read()]))]);
-        assert!(eff.allows_in(tree_read(), tbz, &h));
-        assert!(eff.allows_in(tree_read(), sub, &h));
-        assert!(!eff.allows_in(tree_read(), root, &h));
+        let eff = EffectivePermissions::from_grants(vec![(tbz, BTreeSet::from([widget_read()]))]);
+        assert!(eff.allows_in(widget_read(), tbz, &h));
+        assert!(eff.allows_in(widget_read(), sub, &h));
+        assert!(!eff.allows_in(widget_read(), root, &h));
     }
 
     #[test]
@@ -352,10 +357,10 @@ mod tests {
         let (_, tbz, sub) = ids();
         let write = Permission::new(WIDGET, Action::Update);
         let eff = EffectivePermissions::from_grants(vec![
-            (tbz, BTreeSet::from([tree_read()])),
+            (tbz, BTreeSet::from([widget_read()])),
             (sub, BTreeSet::from([write])),
         ]);
-        assert!(eff.allows(tree_read()));
+        assert!(eff.allows(widget_read()));
         assert!(eff.allows(write));
         assert!(!eff.allows(Permission::new(WIDGET, Action::Delete)));
     }
@@ -365,9 +370,9 @@ mod tests {
         let (root, tbz, _) = ids();
         let h = OrgHierarchy::from_pairs([(root, None), (tbz, Some(root))]);
         let write = Permission::new(WIDGET, Action::Update);
-        let eff = EffectivePermissions::from_grants(vec![(tbz, BTreeSet::from([tree_read()]))]);
-        assert!(eff.superset_of(&BTreeSet::from([tree_read()]), tbz, &h));
-        assert!(!eff.superset_of(&BTreeSet::from([tree_read(), write]), tbz, &h));
+        let eff = EffectivePermissions::from_grants(vec![(tbz, BTreeSet::from([widget_read()]))]);
+        assert!(eff.superset_of(&BTreeSet::from([widget_read()]), tbz, &h));
+        assert!(!eff.superset_of(&BTreeSet::from([widget_read(), write]), tbz, &h));
     }
 
     #[test]
@@ -381,7 +386,7 @@ mod tests {
             (sibling, Some(root)),
         ]);
         let eff = EffectivePermissions::from_grants(vec![
-            (tbz, BTreeSet::from([tree_read()])),
+            (tbz, BTreeSet::from([widget_read()])),
             (sibling, BTreeSet::new()),
         ]);
         assert!(eff.holds_any_in(tbz, &h));
@@ -395,7 +400,7 @@ mod tests {
     fn unrestricted_allows_everything_everywhere() {
         let (root, ..) = ids();
         let ctx = AccessContext::unrestricted();
-        assert!(ctx.allows_in(tree_read(), root));
+        assert!(ctx.allows_in(widget_read(), root));
         assert!(
             ctx.superset_of(
                 &BTreeSet::from_iter(
@@ -460,13 +465,13 @@ mod tests {
     fn visible_orgs_unions_subtrees_never_upwards() {
         let (root, tbz, sub) = ids();
         let h = OrgHierarchy::from_pairs([(root, None), (tbz, Some(root)), (sub, Some(tbz))]);
-        let eff = EffectivePermissions::from_grants(vec![(tbz, BTreeSet::from([tree_read()]))]);
+        let eff = EffectivePermissions::from_grants(vec![(tbz, BTreeSet::from([widget_read()]))]);
         let ctx = AccessContext {
             permissions: eff,
             hierarchy: h,
             scope: None,
         };
-        match ctx.visible_orgs(tree_read()) {
+        match ctx.visible_orgs(widget_read()) {
             Visibility::Only(orgs) => {
                 assert!(orgs.contains(&tbz) && orgs.contains(&sub));
                 assert!(!orgs.contains(&root));
@@ -500,7 +505,7 @@ mod tests {
         let ctx = AccessContext {
             permissions: EffectivePermissions::from_grants(vec![(
                 tbz,
-                BTreeSet::from([tree_read()]),
+                BTreeSet::from([widget_read()]),
             )]),
             hierarchy,
             scope: None,
@@ -530,12 +535,12 @@ mod tests {
     #[test]
     fn visible_orgs_unrestricted_for_demo_context() {
         assert_eq!(
-            AccessContext::unrestricted().visible_orgs(tree_read()),
+            AccessContext::unrestricted().visible_orgs(widget_read()),
             Visibility::Unrestricted
         );
     }
 
-    struct ScopeTree {
+    struct ScopeOrgs {
         root: Id<Organization>,
         tbz: Id<Organization>,
         firma_a: Id<Organization>,
@@ -544,7 +549,7 @@ mod tests {
         hierarchy: OrgHierarchy,
     }
 
-    fn scope_tree() -> ScopeTree {
+    fn scope_orgs() -> ScopeOrgs {
         let (root, tbz, firma_a) = ids();
         let (firma_b, firma_a1) = (Id::new_v7(), Id::new_v7());
         let hierarchy = OrgHierarchy::from_pairs([
@@ -554,7 +559,7 @@ mod tests {
             (firma_b, Some(tbz)),
             (firma_a1, Some(firma_a)),
         ]);
-        ScopeTree {
+        ScopeOrgs {
             root,
             tbz,
             firma_a,
@@ -564,11 +569,11 @@ mod tests {
         }
     }
 
-    fn ctx_with_grant(t: &ScopeTree, at: Id<Organization>) -> AccessContext {
+    fn ctx_with_grant(t: &ScopeOrgs, at: Id<Organization>) -> AccessContext {
         AccessContext {
             permissions: EffectivePermissions::from_grants(vec![(
                 at,
-                BTreeSet::from([tree_read()]),
+                BTreeSet::from([widget_read()]),
             )]),
             hierarchy: t.hierarchy.clone(),
             scope: None,
@@ -577,56 +582,56 @@ mod tests {
 
     #[test]
     fn scope_narrows_ancestor_grant() {
-        let t = scope_tree();
+        let t = scope_orgs();
         let ctx = ctx_with_grant(&t, t.tbz).with_scope(t.firma_a);
-        assert!(ctx.allows_in(tree_read(), t.firma_a1));
-        assert!(!ctx.allows_in(tree_read(), t.tbz));
-        assert!(!ctx.allows_in(tree_read(), t.firma_b));
+        assert!(ctx.allows_in(widget_read(), t.firma_a1));
+        assert!(!ctx.allows_in(widget_read(), t.tbz));
+        assert!(!ctx.allows_in(widget_read(), t.firma_b));
         assert_eq!(
-            ctx.visible_orgs(tree_read()),
+            ctx.visible_orgs(widget_read()),
             Visibility::Only(BTreeSet::from([t.firma_a, t.firma_a1]))
         );
     }
 
     #[test]
     fn scope_keeps_descendant_grant() {
-        let t = scope_tree();
+        let t = scope_orgs();
         let ctx = ctx_with_grant(&t, t.firma_a1).with_scope(t.tbz);
-        assert!(ctx.allows_in(tree_read(), t.firma_a1));
+        assert!(ctx.allows_in(widget_read(), t.firma_a1));
     }
 
     #[test]
     fn scope_drops_foreign_grant() {
-        let t = scope_tree();
+        let t = scope_orgs();
         let ctx = ctx_with_grant(&t, t.firma_b).with_scope(t.firma_a);
         assert_eq!(
-            ctx.visible_orgs(tree_read()),
+            ctx.visible_orgs(widget_read()),
             Visibility::Only(BTreeSet::new())
         );
-        assert!(!ctx.allows_anywhere(tree_read()));
+        assert!(!ctx.allows_anywhere(widget_read()));
     }
 
     #[test]
     fn scope_narrows_unrestricted() {
-        let t = scope_tree();
+        let t = scope_orgs();
         let ctx = AccessContext {
             permissions: EffectivePermissions::unrestricted(),
             hierarchy: t.hierarchy.clone(),
             scope: Some(t.firma_a),
         };
         assert_eq!(
-            ctx.visible_orgs(tree_read()),
+            ctx.visible_orgs(widget_read()),
             Visibility::Only(BTreeSet::from([t.firma_a, t.firma_a1]))
         );
-        assert!(!ctx.allows_in(tree_read(), t.tbz));
-        assert!(ctx.allows_in(tree_read(), t.firma_a1));
+        assert!(!ctx.allows_in(widget_read(), t.tbz));
+        assert!(ctx.allows_in(widget_read(), t.firma_a1));
     }
 
     #[test]
     fn scope_narrows_superset_and_holds_any() {
-        let t = scope_tree();
+        let t = scope_orgs();
         let ctx = ctx_with_grant(&t, t.tbz).with_scope(t.firma_a);
-        let required = BTreeSet::from([tree_read()]);
+        let required = BTreeSet::from([widget_read()]);
         assert!(ctx.superset_of(&required, t.firma_a1));
         assert!(!ctx.superset_of(&required, t.firma_b));
         assert!(ctx.holds_any_in(t.firma_a));
@@ -639,15 +644,15 @@ mod tests {
 
     #[test]
     fn without_scope_restores_full_view() {
-        let t = scope_tree();
+        let t = scope_orgs();
         let ctx = ctx_with_grant(&t, t.tbz).with_scope(t.firma_a);
-        assert!(ctx.without_scope().allows_in(tree_read(), t.tbz));
+        assert!(ctx.without_scope().allows_in(widget_read(), t.tbz));
         assert_eq!(ctx.without_scope().scope, None);
     }
 
     #[test]
     fn admits_scope_only_reachable() {
-        let t = scope_tree();
+        let t = scope_orgs();
         let ctx = ctx_with_grant(&t, t.firma_a);
         assert!(ctx.admits_scope(t.firma_a1));
         assert!(!ctx.admits_scope(t.tbz));
@@ -663,10 +668,10 @@ mod tests {
 
     #[test]
     fn allows_anywhere_without_scope_matches_allows() {
-        let t = scope_tree();
+        let t = scope_orgs();
         let ctx = ctx_with_grant(&t, t.firma_a);
-        assert!(ctx.allows_anywhere(tree_read()));
+        assert!(ctx.allows_anywhere(widget_read()));
         assert!(!ctx.allows_anywhere(Permission::new(WIDGET, Action::Delete)));
-        assert!(AccessContext::unrestricted().allows_anywhere(tree_read()));
+        assert!(AccessContext::unrestricted().allows_anywhere(widget_read()));
     }
 }
