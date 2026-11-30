@@ -4,7 +4,7 @@ import './css/site.css'
 import '@splidejs/react-splide/css'
 
 import { createRouter, RouterProvider } from '@tanstack/react-router'
-import { routeTree } from './routeTree.gen'
+import { routeTree } from '@/routeTree.gen'
 import NotFound from './components/layout/NotFound'
 import ErrorFallback from './components/layout/ErrorFallback'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

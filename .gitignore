@@ -331,5 +331,8 @@ backend-rs/target/
 frontend/handbook/generated/
 frontend/app/public/handbook/*.pdf
 
+# Route tree generated for a GE_MODULES selection
+frontend/app/src/routeTree.selection.gen.ts
+
 # geco supervisor state (socket, lock, PIDs)
 .geco/

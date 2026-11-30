@@ -59,6 +59,7 @@ For a reproducible environment, use `nix develop`.
 | Command | Description |
 |---------|-------------|
 | `just test` | Run all tests (Rust workspace + frontend) |
+| `just test-core` | Run the core tests (Rust `domain`, `server`, `testkit`; frontend with `GE_MODULES=`) and build the core frontend without any module |
 | `just test-clean` | Remove testcontainer leftovers (only a hard kill of the test runner can leave any behind) |
 | `just lint` | Lint Rust workspace + frontend |
 | `just generate` | Run code generation |
@@ -716,7 +717,11 @@ the real registry into a mock. Core tests and test support name no module key, m
 route, module permission, capacity kind or ability either, not even as plain data: use a
 core resource or a probe key. A test about a module's own texts, permissions or routes
 belongs into that module's package. `GE_MODULES= pnpm --filter frontend exec vitest run`
-runs the core tests alone.
+runs the core tests alone, and `pnpm --filter frontend build:core` builds the frontend
+without any module and type-checks `frontend/app/src` on its own (`tsconfig.core.json`).
+The committed `routeTree.gen.ts` always holds every module: with `GE_MODULES` set, the
+route generator writes the git-ignored `routeTree.selection.gen.ts` instead and the build
+resolves `@/routeTree.gen` to it, so import the route tree only through `@/routeTree.gen`.
 `frontend/app/src/modules/boundary.test.ts` enforces this and fails with the offending
 files. It derives what it forbids (module keys, routes, API names, permissions) from the
 module packages, so a new module is covered without touching the test; do not add

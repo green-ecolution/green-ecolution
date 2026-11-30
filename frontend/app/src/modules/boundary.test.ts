@@ -23,7 +23,7 @@ const APP_ROOT = path.resolve(SRC, '..')
 const MODULE_PACKAGES = path.resolve(SRC, '../../modules')
 const REGISTRY = path.join(SRC, 'modules/registry')
 // The registry reaches the modules only through `virtual:module-manifests`.
-const COMPOSITION_ROOTS = new Set(['routeTree.gen.ts'])
+const COMPOSITION_ROOTS = new Set(['routeTree.gen.ts', 'routeTree.selection.gen.ts'])
 const ACTIONS = 'read|create|update|delete'
 
 /**
@@ -195,6 +195,20 @@ function spreadsRealRegistry(file: string, source: string): boolean {
   return viaFactory || viaActual
 }
 
+const ROUTE_TREE = path.join(SRC, 'routeTree.gen')
+const ROUTE_TREE_SPECIFIER = '@/routeTree.gen'
+
+/** A build for a module selection swaps the route tree only behind its alias. */
+function loadsRouteTreeBypassingAlias(file: string, source: string): boolean {
+  return loadedSpecifiers(source).some(
+    (specifier) =>
+      specifier !== ROUTE_TREE_SPECIFIER &&
+      resolveSpecifier(file, specifier).some(
+        (target) => target.replace(/\.(ts|tsx|js)$/, '') === ROUTE_TREE,
+      ),
+  )
+}
+
 // Every relative path literal counts, not only import specifiers: a glob or a
 // `new URL(…)` reaches a module package just as well.
 const RELATIVE_PATH = /['"`](\.{1,2}\/[^'"`]*)['"`]/g
@@ -286,6 +300,11 @@ describe('core boundary', () => {
 
   it('no core file spreads the real registry into a mock', () => {
     const offenders = files.filter((f) => spreadsRealRegistry(f, readFileSync(f, 'utf8')))
+    expect(offenders.map((f) => path.relative(SRC, f))).toEqual([])
+  })
+
+  it('every core file loads the route tree through its alias', () => {
+    const offenders = files.filter((f) => loadsRouteTreeBypassingAlias(f, readFileSync(f, 'utf8')))
     expect(offenders.map((f) => path.relative(SRC, f))).toEqual([])
   })
 
@@ -415,6 +434,17 @@ describe('derived terms', () => {
     expect(loads("await import('@green-ecolution/module-a')")).toBe(true)
     expect(loads("const fixture = '../../../modules/a/src/routes'")).toBe(false)
     expect(loads("import { probe } from '@/test/probeManifest'")).toBe(false)
+  })
+
+  it('sees the route tree loaded around its alias', () => {
+    const main = path.join(SRC, 'main.tsx')
+    const bypasses = (source: string) => loadsRouteTreeBypassingAlias(main, source)
+
+    expect(bypasses("import { routeTree } from './routeTree.gen'")).toBe(true)
+    expect(bypasses("import { routeTree } from './routeTree.gen.ts'")).toBe(true)
+    expect(bypasses("await import('/src/routeTree.gen')")).toBe(true)
+    expect(bypasses("import { routeTree } from '@/routeTree.gen'")).toBe(false)
+    expect(bypasses("import { router } from './lib/router'")).toBe(false)
   })
 
   it('sees a test spread the real registry into its mock, however it is spelled', () => {

@@ -16,6 +16,13 @@ import { MODULE_BUILDS } from './modules.config'
 
 const useTraefik = !!process.env.USE_TRAEFIK
 
+// The committed routeTree.gen.ts always holds every module. A selection gets its own
+// git-ignored tree, which the build resolves in place of `@/routeTree.gen`.
+const ROUTE_TREE_FOR_SELECTION =
+  process.env.GE_MODULES === undefined
+    ? undefined
+    : path.resolve(import.meta.dirname, 'src/routeTree.selection.gen.ts')
+
 // Replace Vite's "Local: localhost:5173" banner with the Traefik URL so the
 // dev URL the user should actually open stays visible after Vite starts.
 function publicDevUrlBanner(): Plugin {
@@ -45,6 +52,7 @@ export default defineConfig({
       target: 'react',
       autoCodeSplitting: true,
       quoteStyle: 'single',
+      ...(ROUTE_TREE_FOR_SELECTION && { generatedRouteTree: ROUTE_TREE_FOR_SELECTION }),
       // Tests sit next to the routes they cover and export no Route.
       routeFileIgnorePattern: '\\.(test|spec)\\.[jt]sx?$',
       virtualRouteConfig: rootRoute(
@@ -157,6 +165,11 @@ export default defineConfig({
     },
   },
   resolve: {
-    alias: [{ find: '@', replacement: path.resolve(import.meta.dirname, './src') }],
+    alias: [
+      ...(ROUTE_TREE_FOR_SELECTION
+        ? [{ find: /^@\/routeTree\.gen$/, replacement: ROUTE_TREE_FOR_SELECTION }]
+        : []),
+      { find: '@', replacement: path.resolve(import.meta.dirname, './src') },
+    ],
   },
 })

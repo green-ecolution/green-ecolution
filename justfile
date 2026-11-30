@@ -550,6 +550,16 @@ test:
     @echo "Frontend tests..."
     cd {{ frontend_dir }} && pnpm run test
 
+# Run the core tests and build the core frontend without any module
+[group('check')]
+test-core: build-domain-wasm
+    @echo "Rust core tests..."
+    cd {{ backend_dir }} && SQLX_OFFLINE=true cargo test --locked -p domain -p server -p testkit
+    @echo "Frontend core tests and build..."
+    cd {{ frontend_dir }} && pnpm --filter=!frontend --filter=!@green-ecolution/demo-plugin -r build
+    cd {{ frontend_dir }} && GE_MODULES= pnpm --filter frontend exec vitest run
+    cd {{ frontend_dir }} && pnpm --filter frontend build:core
+
 # Remove testcontainer leftovers; only a hard kill (SIGKILL) can leave any behind
 [group('check')]
 test-clean:

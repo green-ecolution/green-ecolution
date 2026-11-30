@@ -8,6 +8,7 @@ packages/backend-client/**
 packages/domain-wasm/pkg/**
 app/src/animations/**
 app/src/routeTree.gen.ts
+app/src/routeTree.selection.gen.ts
 pnpm-lock.yaml
 **/.__mf__temp
 **/storybook-static

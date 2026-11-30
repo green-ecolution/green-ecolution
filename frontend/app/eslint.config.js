@@ -9,7 +9,7 @@ import i18next from 'eslint-plugin-i18next'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 
 export default tseslint.config(
-  { ignores: ['dist', 'dev-dist'] },
+  { ignores: ['dist', 'dev-dist', 'src/routeTree.selection.gen.ts'] },
   {
     extends: [
       js.configs.recommended,
