@@ -80,7 +80,9 @@ jobs:
         working-directory: ./frontend
         env:
           GE_MODULES: ""
-        run: pnpm --filter frontend exec vitest run
+        run: |
+          export GE_MODULES=
+          pnpm --filter frontend exec vitest run
       - name: Build the core app
         working-directory: ./frontend
         run: pnpm --filter frontend build:core
@@ -245,7 +247,16 @@ jobs:
     name: Frontend PR OK
     if: always()
     needs:
-      [build, core_without_modules, lint, test, handbook, test_dockerfile, keycloak_theme, check_generated]
+      [
+        build,
+        core_without_modules,
+        lint,
+        test,
+        handbook,
+        test_dockerfile,
+        keycloak_theme,
+        check_generated,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:

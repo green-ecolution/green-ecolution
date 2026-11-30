@@ -7,6 +7,12 @@ import type { ModuleManifest } from './types'
 const fake = (key: string, order: number) => ({ key, order }) as ModuleManifest
 
 describe('module registry', () => {
+  // CI runs the core suite with GE_MODULES empty; an unset variable would select every module
+  it.runIf(process.env.GE_MODULES === '')('holds no module when GE_MODULES is empty', () => {
+    expect(MODULE_BUILDS).toEqual([])
+    expect(moduleManifests).toEqual([])
+  })
+
   it('sorts by order', () => {
     expect(sortManifests([fake('b', 20), fake('a', 10)]).map((m) => m.key)).toEqual(['a', 'b'])
   })

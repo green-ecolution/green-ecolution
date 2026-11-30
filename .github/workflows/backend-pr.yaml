@@ -82,14 +82,13 @@ jobs:
         working-directory: ./backend
         run: cargo test -p domain -p server -p testkit --locked
 
-      - name: Check that server and testkit depend on no module
+      - name: Check that the core crates depend on no module
         working-directory: ./backend
         run: |
-          for pkg in server testkit; do
-            found="$(cargo tree -p "$pkg" --edges normal --prefix none --format '{p}' --locked | grep -E '^(irrigation|waste)' || true)"
-            if [[ -n "$found" ]]; then
-              echo "::error::$pkg depends on a module crate:"
-              echo "$found"
+          for pkg in domain server testkit; do
+            tree="$(cargo tree -p "$pkg" --edges normal,dev --prefix none --format '{p}' --locked)"
+            if grep -E '^(irrigation|waste)' <<<"$tree"; then
+              echo "::error::$pkg depends on a module crate"
               exit 1
             fi
           done
