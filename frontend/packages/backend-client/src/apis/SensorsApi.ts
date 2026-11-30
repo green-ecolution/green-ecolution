@@ -538,7 +538,7 @@ export class SensorsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns every sensor model registered in the catalogue along with its abilities (e.g. soil tension at 30/60/90 cm).
+     * Returns every sensor model registered in the catalogue along with its abilities (e.g. temperature at 15 cm).
      * List all supported sensor models
      */
     async listSensorModelsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<SensorModelResponse>>> {
@@ -560,7 +560,7 @@ export class SensorsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns every sensor model registered in the catalogue along with its abilities (e.g. soil tension at 30/60/90 cm).
+     * Returns every sensor model registered in the catalogue along with its abilities (e.g. temperature at 15 cm).
      * List all supported sensor models
      */
     async listSensorModels(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<SensorModelResponse>> {

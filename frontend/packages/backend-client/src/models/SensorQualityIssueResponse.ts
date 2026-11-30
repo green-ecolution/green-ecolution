@@ -20,7 +20,7 @@ import { mapValues } from '../runtime';
  */
 export interface SensorQualityIssueResponse {
     /**
-     * Measured quantity, e.g. "soil_moisture".
+     * Measured quantity, e.g. "temperature".
      * @type {string}
      * @memberof SensorQualityIssueResponse
      */
