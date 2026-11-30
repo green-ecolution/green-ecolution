@@ -35,19 +35,6 @@ pub async fn spawn_app_with_plugins() -> TestApp {
         .await
 }
 
-pub async fn child_org(app: &TestApp, name: &str, parent: Uuid) -> Uuid {
-    let created: Value = app
-        .post_json(
-            "/api/v1/organizations",
-            &json!({ "name": name, "parent_id": parent.to_string() }),
-        )
-        .await
-        .json()
-        .await
-        .unwrap();
-    Uuid::parse_str(created["id"].as_str().unwrap()).unwrap()
-}
-
 pub async fn set_just_watered_ttl(app: &TestApp, org: Uuid, secs: i64) {
     sqlx::query!(
         r#"INSERT INTO irrigation_settings (organization_id, just_watered_ttl_secs)
@@ -60,31 +47,6 @@ pub async fn set_just_watered_ttl(app: &TestApp, org: Uuid, secs: i64) {
     .execute(&app.db_pool)
     .await
     .unwrap();
-}
-
-pub async fn create_vehicle_with(app: &TestApp, capacities: Value) -> Uuid {
-    let plate = format!("FL-{}", &Uuid::now_v7().simple().to_string()[..8]);
-    let res = app
-        .post_json(
-            "/api/v1/vehicles",
-            &json!({
-                "number_plate": plate,
-                "description": "",
-                "capacities": capacities,
-                "type": "transporter",
-                "model": "X",
-                "availability": "available",
-                "driving_license": "B",
-                "height": 2.0, "width": 2.0, "length": 5.0, "weight": 3.5
-            }),
-        )
-        .await;
-    assert_eq!(res.status(), 201, "{}", res.text().await.unwrap());
-    res.json::<Value>().await.unwrap()["id"]
-        .as_str()
-        .unwrap()
-        .parse()
-        .unwrap()
 }
 
 /// Irrigation fixtures on the shared test application.
@@ -251,4 +213,75 @@ pub fn irrigation_catalog() -> Arc<domain::authorization::ResourceCatalog> {
     Arc::new(
         domain::authorization::ResourceCatalog::new(irrigation_server::resources::ALL).unwrap(),
     )
+}
+
+/// A tree written as a row: in the root organization, without a cluster, planted this
+/// year (so the youngest watermark calibration applies and a reading yields a status).
+pub struct NewTree<'a> {
+    number: &'a str,
+    organization: Uuid,
+    cluster: Option<Uuid>,
+    years_ago: i32,
+    latitude: f64,
+    longitude: f64,
+}
+
+impl<'a> NewTree<'a> {
+    pub fn numbered(number: &'a str) -> Self {
+        Self {
+            number,
+            organization: testkit::ROOT_ORG_ID,
+            cluster: None,
+            years_ago: 0,
+            latitude: 54.79,
+            longitude: 9.45,
+        }
+    }
+
+    pub fn in_org(self, organization: Uuid) -> Self {
+        Self {
+            organization,
+            ..self
+        }
+    }
+
+    pub fn in_cluster(self, cluster: Uuid) -> Self {
+        Self {
+            cluster: Some(cluster),
+            ..self
+        }
+    }
+
+    pub fn planted_years_ago(self, years_ago: i32) -> Self {
+        Self { years_ago, ..self }
+    }
+
+    pub fn at(self, latitude: f64, longitude: f64) -> Self {
+        Self {
+            latitude,
+            longitude,
+            ..self
+        }
+    }
+}
+
+pub async fn insert_tree(app: &TestApp, tree: NewTree<'_>) -> Uuid {
+    let planting_year = chrono::Datelike::year(&chrono::Utc::now()) - tree.years_ago;
+    let id = Uuid::now_v7();
+    sqlx::query(
+        r#"INSERT INTO trees
+             (id, tree_cluster_id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
+           VALUES ($1, $2, $3, 'Eiche', $4, $5, $6, ST_SetSRID(ST_MakePoint($6, $5), 4326), 'Test', $7)"#,
+    )
+    .bind(id)
+    .bind(tree.cluster)
+    .bind(planting_year)
+    .bind(tree.number)
+    .bind(tree.latitude)
+    .bind(tree.longitude)
+    .bind(tree.organization)
+    .execute(&app.db_pool)
+    .await
+    .expect("test fixture inserts a tree");
+    id
 }

@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::helpers::{child_org, create_distance_sensor, create_vehicle_with, spawn_app, switch};
-use testkit::{ROOT_ORG_ID, TestApp, set_module};
+use crate::helpers::{create_distance_sensor, spawn_app};
+use testkit::{ROOT_ORG_ID, TestApp, child_org, create_vehicle_with, set_module, switch_module};
 
 const KEY: &str = "waste";
 
@@ -12,7 +12,7 @@ fn root() -> Uuid {
 
 pub async fn waste_app() -> TestApp {
     let app = spawn_app().await;
-    assert_eq!(switch(&app, KEY, root(), Some(true)).await.status(), 200);
+    switch_module(&app, KEY, root(), Some(true)).await;
     app
 }
 
@@ -186,7 +186,7 @@ async fn writes_are_refused_where_the_module_is_off() {
 async fn the_list_hides_bins_where_the_module_is_off() {
     let app = waste_app().await;
     let child = child_org(&app, "Ohne Abfall", root()).await;
-    assert_eq!(switch(&app, KEY, child, Some(false)).await.status(), 200);
+    switch_module(&app, KEY, child, Some(false)).await;
     create_bin(&app, "AB-1").await;
     let hidden = insert_bin(&app, "HIDDEN-1", child).await;
 

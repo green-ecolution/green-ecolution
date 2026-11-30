@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
-use testkit::{ROOT_ORG_ID, TestApp};
+use testkit::{ROOT_ORG_ID, TestApp, switch_module};
 use uuid::Uuid;
 
-use crate::helpers::{IrrigationFixtures, insert_tree, spawn_app, switch, tree_target};
+use crate::helpers::{IrrigationFixtures, insert_tree, spawn_app, tree_target};
 
 async fn create_bin(app: &TestApp) -> Uuid {
     let res = app
@@ -57,12 +57,7 @@ fn bin_target(id: Uuid) -> Value {
 #[tokio::test]
 async fn a_sensor_on_a_tree_is_refused_by_activate_and_moves_by_retarget() {
     let app = spawn_app().await;
-    assert_eq!(
-        switch(&app, "waste", ROOT_ORG_ID, Some(true))
-            .await
-            .status(),
-        200
-    );
+    switch_module(&app, "waste", ROOT_ORG_ID, Some(true)).await;
     let tree = insert_tree(&app, "T-W-1").await;
     let bin = create_bin(&app).await;
     create_distance_sensor(&app, "eui-both").await;

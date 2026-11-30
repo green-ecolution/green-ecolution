@@ -2,8 +2,8 @@ use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::helpers::BEFORE_MODULE_RELEASE;
-use testkit::{ROOT_ORG_ID, TestApp, spawn_on_history_until};
+use crate::helpers::{BEFORE_MODULE_RELEASE, get_json};
+use testkit::{ROOT_ORG_ID, spawn_on_history_until};
 
 const A: Uuid = Uuid::from_u128(0x0198_0000_0000_7000_8000_0000_0000_aa01);
 const B: Uuid = Uuid::from_u128(0x0198_0000_0000_7000_8000_0000_0000_aa02);
@@ -53,12 +53,6 @@ async fn seed_old_schema(pool: &PgPool) {
         .await
         .unwrap();
     }
-}
-
-async fn get_json(app: &TestApp, path: &str) -> Value {
-    let resp = app.get(path).await;
-    assert_eq!(resp.status(), 200, "GET {path}");
-    resp.json().await.unwrap()
 }
 
 fn state(releases: &Value, tenant: Uuid, key: &str) -> (bool, bool) {

@@ -5,8 +5,9 @@ use domain::{
 };
 use uuid::Uuid;
 
-use crate::{helpers::spawn_app, settings_repo::child_org};
+use crate::helpers::spawn_app;
 use testkit::ROOT_ORG_ID;
+use testkit::child_org;
 
 async fn history_rows(
     app: &testkit::TestApp,

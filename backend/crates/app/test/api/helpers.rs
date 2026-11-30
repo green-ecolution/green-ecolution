@@ -1,4 +1,4 @@
-use serde_json::json;
+use serde_json::{Value, json};
 use testkit::{TestApp, TestAppBuilder, auth::AuthHarness};
 use uuid::Uuid;
 
@@ -11,6 +11,12 @@ pub async fn spawn_app() -> TestApp {
     TestAppBuilder::new(app::modules::registered())
         .spawn()
         .await
+}
+
+pub async fn get_json(app: &TestApp, path: &str) -> Value {
+    let response = app.get(path).await;
+    assert_eq!(response.status(), 200, "GET {path}");
+    response.json().await.unwrap()
 }
 
 pub async fn spawn_with_auth() -> (AuthHarness, TestApp) {
@@ -83,17 +89,4 @@ pub async fn insert_tree(app: &TestApp, number: &str) -> Uuid {
     .await
     .unwrap();
     id
-}
-
-pub async fn switch(
-    app: &TestApp,
-    module: &str,
-    org: Uuid,
-    enabled: Option<bool>,
-) -> reqwest::Response {
-    app.put_json(
-        &format!("/api/v1/organizations/{org}/modules"),
-        &json!({ "modules": { module: enabled } }),
-    )
-    .await
 }

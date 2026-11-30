@@ -2,7 +2,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::helpers::spawn_with_auth;
-use testkit::{TestApp, seed_user_with_permissions};
+use testkit::{TestApp, seed_user_in_org, seed_user_with_permissions};
 
 async fn create_cluster(app: &TestApp, token: &str, org: Uuid) -> String {
     let created: serde_json::Value = reqwest::Client::new()
@@ -23,47 +23,6 @@ async fn create_cluster(app: &TestApp, token: &str, org: Uuid) -> String {
         .await
         .unwrap();
     created["id"].as_str().unwrap().to_owned()
-}
-
-/// Seeds a second user in an existing org with the given permissions and
-/// returns their token. Used to test that only the author may edit or delete.
-async fn seed_second_user_in_org(
-    harness: &testkit::auth::AuthHarness,
-    app: &TestApp,
-    org: Uuid,
-    role_name: &str,
-    permissions: &[&str],
-) -> String {
-    let permissions: Vec<String> = permissions.iter().map(|p| p.to_string()).collect();
-    let role_id: Uuid = sqlx::query_scalar!(
-        r#"INSERT INTO roles (id, organization_id, name, permissions)
-           VALUES (gen_random_uuid(), $1, $2, $3)
-           RETURNING id"#,
-        org,
-        role_name,
-        &permissions,
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
-    let user_id = Uuid::new_v4();
-    sqlx::query!(
-        r#"INSERT INTO user_profiles (id, organization_id) VALUES ($1, $2)"#,
-        user_id,
-        org
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    sqlx::query!(
-        r#"INSERT INTO role_assignments (user_id, role_id) VALUES ($1, $2)"#,
-        user_id,
-        role_id
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    harness.sign_token(json!({ "sub": user_id.to_string() }))
 }
 
 async fn post_comment(app: &TestApp, token: &str, cluster_id: &str, body: &str) -> String {
@@ -345,8 +304,9 @@ async fn only_the_author_may_delete_a_cluster_comment() {
         app.address
     );
 
-    let reader_token =
-        seed_second_user_in_org(&harness, &app, org, "Reader", &["tree_cluster:read"]).await;
+    let reader_token = seed_user_in_org(&harness, &app, org, "Reader", &["tree_cluster:read"])
+        .await
+        .1;
     assert_eq!(
         client
             .delete(&url)
@@ -358,14 +318,15 @@ async fn only_the_author_may_delete_a_cluster_comment() {
         403
     );
 
-    let moderator_token = seed_second_user_in_org(
+    let moderator_token = seed_user_in_org(
         &harness,
         &app,
         org,
         "Moderator",
         &["tree_cluster:read", "tree_cluster:delete"],
     )
-    .await;
+    .await
+    .1;
     assert_eq!(
         client
             .delete(&url)
@@ -496,14 +457,15 @@ async fn non_author_with_delete_permission_cannot_edit_a_cluster_comment() {
     let cluster_id = create_cluster(&app, &author_token, org).await;
     let comment_id = post_comment(&app, &author_token, &cluster_id, "nicht deiner").await;
 
-    let moderator_token = seed_second_user_in_org(
+    let moderator_token = seed_user_in_org(
         &harness,
         &app,
         org,
         "Moderator ohne Editrecht",
         &["tree_cluster:read", "tree_cluster:delete"],
     )
-    .await;
+    .await
+    .1;
 
     let response = reqwest::Client::new()
         .put(format!(

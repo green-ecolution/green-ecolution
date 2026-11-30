@@ -1,4 +1,4 @@
-use crate::helpers::{IrrigationFixtures, spawn_app, tree_target};
+use crate::helpers::{IrrigationFixtures, NewTree, insert_tree, spawn_app, tree_target};
 use domain::{
     Id,
     sensor::{SensorId, repository::NormalizedValue},
@@ -44,37 +44,12 @@ async fn ability_value_count(app: &TestApp, sensor_id: &str) -> i64 {
     .unwrap()
 }
 
-async fn insert_tree(app: &TestApp, number: &str) -> Uuid {
-    // planted this year so the year=0 calibration table applies and the
-    // watering handler produces a status (not BeyondMonitoring).
-    let planting_year: i32 = chrono::Utc::now()
-        .date_naive()
-        .format("%Y")
-        .to_string()
-        .parse()
-        .unwrap();
-    let id = Uuid::now_v7();
-    sqlx::query!(
-        r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
-        VALUES ($1, $2, 'Eiche', $3, $4, $5, ST_SetSRID(ST_MakePoint($5, $4), 4326), 'Test', '01980000-0000-7000-8000-000000000001')"#,
-        id,
-        planting_year,
-        number,
-        54.79_f64,
-        9.45_f64,
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    id
-}
-
 #[tokio::test]
 async fn ecodrizzler_ingest_writes_five_normalized_values() {
     let app = spawn_app().await;
     let model_id = app.ecodrizzler_model_id().await;
     create_sensor(&app, "eui-mqtt-eco", model_id).await;
-    let tree_id = insert_tree(&app, "T-MQ-ECO-1").await;
+    let tree_id = insert_tree(&app, NewTree::numbered("T-MQ-ECO-1")).await;
     let r = app
         .post_json(
             "/api/v1/sensors/eui-mqtt-eco/activate",
@@ -97,7 +72,7 @@ async fn ecodrizzler_ingest_updates_linked_tree_watering_status() {
     let app = spawn_app().await;
     let model_id = app.ecodrizzler_model_id().await;
     create_sensor(&app, "eui-mqtt-eco-2", model_id).await;
-    let tree_id = insert_tree(&app, "T-MQ-ECO-2").await;
+    let tree_id = insert_tree(&app, NewTree::numbered("T-MQ-ECO-2")).await;
 
     let r = app
         .post_json(
@@ -129,38 +104,6 @@ async fn insert_cluster_with_soil(app: &TestApp, soil: &str) -> Uuid {
     )
     .bind(id)
     .bind(soil)
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    id
-}
-
-/// Inserts a tree planted `years_ago` years ago, linked to `cluster_id`.
-async fn insert_tree_in_cluster(
-    app: &TestApp,
-    number: &str,
-    cluster_id: Uuid,
-    years_ago: i32,
-) -> Uuid {
-    let planting_year: i32 = chrono::Utc::now()
-        .date_naive()
-        .format("%Y")
-        .to_string()
-        .parse::<i32>()
-        .unwrap()
-        - years_ago;
-    let id = Uuid::now_v7();
-    sqlx::query(
-        r#"INSERT INTO trees
-             (id, tree_cluster_id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
-           VALUES ($1, $2, $3, 'Eiche', $4, $5, $6, ST_SetSRID(ST_MakePoint($6, $5), 4326), 'T', '01980000-0000-7000-8000-000000000001')"#,
-    )
-    .bind(id)
-    .bind(cluster_id)
-    .bind(planting_year)
-    .bind(number)
-    .bind(54.79_f64)
-    .bind(9.45_f64)
     .execute(&app.db_pool)
     .await
     .unwrap();
@@ -240,7 +183,13 @@ async fn volumetric_status_depends_on_soil_and_age() {
 
     // Established tree (5y): worst-case over 40 cm (Good, 25) + 80 cm (Bad, 15) → bad.
     create_sensor(&app, "eui-soil-old", model_id).await;
-    let old_tree = insert_tree_in_cluster(&app, "T-SOIL-OLD", cluster, 5).await;
+    let old_tree = insert_tree(
+        &app,
+        NewTree::numbered("T-SOIL-OLD")
+            .in_cluster(cluster)
+            .planted_years_ago(5),
+    )
+    .await;
     app.post_json(
         "/api/v1/sensors/eui-soil-old/activate",
         &tree_target(old_tree),
@@ -251,7 +200,7 @@ async fn volumetric_status_depends_on_soil_and_age() {
 
     // Young tree (0y): only 40 cm (Good, 25) counts → good, despite the dry 80 cm probe.
     create_sensor(&app, "eui-soil-young", model_id).await;
-    let young_tree = insert_tree_in_cluster(&app, "T-SOIL-YOUNG", cluster, 0).await;
+    let young_tree = insert_tree(&app, NewTree::numbered("T-SOIL-YOUNG").in_cluster(cluster)).await;
     app.post_json(
         "/api/v1/sensors/eui-soil-young/activate",
         &tree_target(young_tree),
@@ -271,7 +220,13 @@ async fn a_ges_1000_ttn_uplink_sets_the_volumetric_status_through_the_module_par
     let model_id = app.ges_1000_model_id().await;
     let cluster = insert_cluster_with_soil(&app, "Uu").await;
     create_sensor(&app, "eui-ges-ttn", model_id).await;
-    let tree = insert_tree_in_cluster(&app, "T-GES-TTN", cluster, 5).await;
+    let tree = insert_tree(
+        &app,
+        NewTree::numbered("T-GES-TTN")
+            .in_cluster(cluster)
+            .planted_years_ago(5),
+    )
+    .await;
     app.post_json("/api/v1/sensors/eui-ges-ttn/activate", &tree_target(tree))
         .await;
     let model = app
@@ -326,7 +281,13 @@ async fn soil_condition_change_retriggers_tree_and_cluster_status() {
     let cluster_id = insert_cluster_with_soil(&app, "Su3").await;
 
     create_sensor(&app, "eui-soil-change", model_id).await;
-    let tree_id = insert_tree_in_cluster(&app, "T-SOIL-CHG", cluster_id, 5).await;
+    let tree_id = insert_tree(
+        &app,
+        NewTree::numbered("T-SOIL-CHG")
+            .in_cluster(cluster_id)
+            .planted_years_ago(5),
+    )
+    .await;
     app.post_json(
         "/api/v1/sensors/eui-soil-change/activate",
         &tree_target(tree_id),
@@ -368,7 +329,13 @@ async fn soil_condition_unknown_invalidates_tree_and_cluster_status() {
     let cluster_id = insert_cluster_with_soil(&app, "Su3").await;
 
     create_sensor(&app, "eui-soil-unknown", model_id).await;
-    let tree_id = insert_tree_in_cluster(&app, "T-SOIL-UNK", cluster_id, 5).await;
+    let tree_id = insert_tree(
+        &app,
+        NewTree::numbered("T-SOIL-UNK")
+            .in_cluster(cluster_id)
+            .planted_years_ago(5),
+    )
+    .await;
     app.post_json(
         "/api/v1/sensors/eui-soil-unknown/activate",
         &tree_target(tree_id),
@@ -404,7 +371,7 @@ async fn soil_condition_unknown_keeps_status_derived_from_watermarks() {
     let cluster_id = insert_cluster_with_soil(&app, "Su3").await;
 
     create_sensor(&app, "eui-soil-eco", model_id).await;
-    let tree_id = insert_tree_in_cluster(&app, "T-SOIL-ECO", cluster_id, 0).await;
+    let tree_id = insert_tree(&app, NewTree::numbered("T-SOIL-ECO").in_cluster(cluster_id)).await;
     app.post_json(
         "/api/v1/sensors/eui-soil-eco/activate",
         &tree_target(tree_id),
@@ -434,7 +401,13 @@ async fn watermark_ingest_beyond_monitoring_drops_stale_status() {
     let cluster_id = insert_cluster_with_soil(&app, "Su3").await;
 
     create_sensor(&app, "eui-soil-old-eco", model_id).await;
-    let tree_id = insert_tree_in_cluster(&app, "T-SOIL-OLD-ECO", cluster_id, 12).await;
+    let tree_id = insert_tree(
+        &app,
+        NewTree::numbered("T-SOIL-OLD-ECO")
+            .in_cluster(cluster_id)
+            .planted_years_ago(12),
+    )
+    .await;
     app.post_json(
         "/api/v1/sensors/eui-soil-old-eco/activate",
         &tree_target(tree_id),
@@ -460,7 +433,7 @@ async fn ingest_flags_a_sentinel_and_leaves_the_tree_status_untouched() {
     let app = spawn_app().await;
     let model_id = app.ges_1000_model_id().await;
     create_sensor(&app, "eui-sentinel", model_id).await;
-    let tree_id = insert_tree(&app, "T-MQ-SENT-1").await;
+    let tree_id = insert_tree(&app, NewTree::numbered("T-MQ-SENT-1")).await;
     let r = app
         .post_json(
             "/api/v1/sensors/eui-sentinel/activate",

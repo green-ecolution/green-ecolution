@@ -1,9 +1,9 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::{create_vehicle_with, spawn_active};
-use testkit::TestApp;
+use crate::helpers::spawn_active;
 use testkit::test_module::{THING_LOAD, THING_SPACE};
+use testkit::{TestApp, create_vehicle_with};
 
 fn vehicle_json(plate: &str) -> serde_json::Value {
     serde_json::json!({

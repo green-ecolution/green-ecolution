@@ -1,7 +1,8 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{helpers::spawn_app, settings_repo::child_org};
+use crate::helpers::spawn_app;
+use testkit::child_org;
 use testkit::{ROOT_ORG_ID, TestApp};
 
 async fn settings_of(app: &TestApp, org: Uuid) -> serde_json::Value {

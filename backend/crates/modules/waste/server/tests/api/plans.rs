@@ -5,9 +5,9 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::{
     bins::{create_bin, id_of, set_fill, waste_app},
-    helpers::{create_vehicle_with, modules, put_status, streamlet_ok, switch, update_body},
+    helpers::{modules, put_status, streamlet_ok, update_body},
 };
-use testkit::{ROOT_ORG_ID, TestApp, TestAppBuilder};
+use testkit::{ROOT_ORG_ID, TestApp, TestAppBuilder, create_vehicle_with, switch_module};
 
 const KEY: &str = "waste";
 
@@ -42,10 +42,7 @@ async fn routing_waste_app() -> (TestApp, MockServer) {
         .routing(&streamlet.uri())
         .spawn()
         .await;
-    assert_eq!(
-        switch(&app, KEY, ROOT_ORG_ID, Some(true)).await.status(),
-        200
-    );
+    switch_module(&app, KEY, ROOT_ORG_ID, Some(true)).await;
     let station = app
         .post_json(
             "/api/v1/routing/start-points",

@@ -3,6 +3,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method, matchers::p
 
 use crate::helpers::{spawn_active_with_routing, spawn_active_with_routing_and_auth};
 use testkit::auth::AuthHarness;
+use testkit::insert_tbz_org;
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
@@ -15,16 +16,6 @@ async fn mock_streamlet() -> MockServer {
         .mount(&server)
         .await;
     server
-}
-
-async fn insert_tbz_org(app: &testkit::TestApp) {
-    sqlx::query!(
-        "INSERT INTO organizations (id, parent_id, name) VALUES ($1, '01980000-0000-7000-8000-000000000001', 'TBZ')",
-        uuid::Uuid::parse_str(TBZ_ORG).unwrap()
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
 }
 
 fn start_point_payload(name: &str, lat: f64, lon: f64, org: Option<&str>) -> serde_json::Value {

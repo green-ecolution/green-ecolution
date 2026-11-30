@@ -1,8 +1,8 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{bins::waste_app, helpers::child_org};
-use testkit::{ROOT_ORG_ID, TestApp, set_module};
+use crate::bins::waste_app;
+use testkit::{ROOT_ORG_ID, TestApp, child_org, set_module};
 
 fn url(org: impl std::fmt::Display) -> String {
     format!("/api/v1/organizations/{org}/settings/waste")

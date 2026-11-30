@@ -1,6 +1,6 @@
 use crate::helpers::spawn_with_auth;
 use serde_json::json;
-use testkit::ROOT_ORG_ID;
+use testkit::{ROOT_ORG_ID, insert_org};
 use uuid::Uuid;
 
 /// Seeds an org + admin-copy role + a user holding it, returns (org_id, token).
@@ -283,17 +283,6 @@ async fn user_organization_change_is_forbidden_without_grants() {
     assert_eq!(resp.status(), 403);
 }
 
-async fn seed_child_org(app: &testkit::TestApp, parent: Uuid, name: &str) -> Uuid {
-    sqlx::query_scalar!(
-        r#"INSERT INTO organizations (id, parent_id, name) VALUES (gen_random_uuid(), $1, $2) RETURNING id"#,
-        parent,
-        name
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap()
-}
-
 /// A member of `org` without any role assignment.
 async fn seed_member(app: &testkit::TestApp, org: Uuid) -> Uuid {
     let user_id = Uuid::new_v4();
@@ -372,10 +361,10 @@ async fn seed_user_list_tree(
     app: &testkit::TestApp,
 ) -> UserListFixture {
     let root = ROOT_ORG_ID;
-    let parent_org = seed_child_org(app, root, "Dach").await;
-    let own_org = seed_child_org(app, parent_org, "Eigene").await;
-    let sub_org = seed_child_org(app, own_org, "Unter").await;
-    let sibling_org = seed_child_org(app, parent_org, "Schwester").await;
+    let parent_org = insert_org(app, root, "Dach").await;
+    let own_org = insert_org(app, parent_org, "Eigene").await;
+    let sub_org = insert_org(app, own_org, "Unter").await;
+    let sibling_org = insert_org(app, parent_org, "Schwester").await;
 
     let caller = seed_member(app, own_org).await;
     grant_in(app, caller, own_org, &["user:read"]).await;
@@ -413,7 +402,7 @@ fn returned_ids(body: &serde_json::Value) -> std::collections::BTreeSet<Uuid> {
 async fn user_list_is_forbidden_without_user_read() {
     let (harness, app) = spawn_with_auth().await;
     let root = ROOT_ORG_ID;
-    let org = seed_child_org(&app, root, "Ohne-User-Read").await;
+    let org = insert_org(&app, root, "Ohne-User-Read").await;
     let caller = seed_member(&app, org).await;
     grant_in(&app, caller, org, &["vehicle:read"]).await;
     let token = harness.sign_token(json!({ "sub": caller.to_string() }));
@@ -481,8 +470,8 @@ async fn user_list_filtered_by_an_invisible_organization_is_empty() {
 async fn listing_roles_of_a_user_outside_the_caller_scope_is_forbidden() {
     let (harness, app) = spawn_with_auth().await;
     let root = ROOT_ORG_ID;
-    let caller_org = seed_child_org(&app, root, "Rollen-Lese-Org").await;
-    let other_org = seed_child_org(&app, root, "Andere-Org").await;
+    let caller_org = insert_org(&app, root, "Rollen-Lese-Org").await;
+    let other_org = insert_org(&app, root, "Andere-Org").await;
 
     let caller = seed_member(&app, caller_org).await;
     grant_in(&app, caller, caller_org, &["user:read"]).await;
@@ -605,10 +594,10 @@ async fn seed_role_list_tree(
     app: &testkit::TestApp,
 ) -> RoleListFixture {
     let root = ROOT_ORG_ID;
-    let parent_org = seed_child_org(app, root, "Rollen-Dach").await;
-    let own_org = seed_child_org(app, parent_org, "Rollen-Eigene").await;
-    let sub_org = seed_child_org(app, own_org, "Rollen-Unter").await;
-    let sibling_org = seed_child_org(app, parent_org, "Rollen-Schwester").await;
+    let parent_org = insert_org(app, root, "Rollen-Dach").await;
+    let own_org = insert_org(app, parent_org, "Rollen-Eigene").await;
+    let sub_org = insert_org(app, own_org, "Rollen-Unter").await;
+    let sibling_org = insert_org(app, parent_org, "Rollen-Schwester").await;
 
     let caller = seed_member(app, own_org).await;
     let callers_own_role = grant_in(app, caller, own_org, &["role:read"]).await;
@@ -658,7 +647,7 @@ async fn role_list_shows_the_visible_subtree_only_and_excludes_templates() {
 async fn role_list_is_forbidden_without_role_read() {
     let (harness, app) = spawn_with_auth().await;
     let root = ROOT_ORG_ID;
-    let org = seed_child_org(&app, root, "Ohne-Role-Read").await;
+    let org = insert_org(&app, root, "Ohne-Role-Read").await;
     let caller = seed_member(&app, org).await;
     grant_in(&app, caller, org, &["vehicle:read"]).await;
     let token = harness.sign_token(json!({ "sub": caller.to_string() }));

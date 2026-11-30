@@ -2,6 +2,7 @@ use serde_json::json;
 
 use crate::helpers::spawn_app;
 use crate::helpers::spawn_with_auth;
+use testkit::insert_tbz_org;
 
 const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
 
@@ -20,16 +21,6 @@ fn numbered_tree_payload(number: &str, org: Option<&str>) -> serde_json::Value {
     let mut p = tree_payload(org);
     p["number"] = json!(number);
     p
-}
-
-async fn insert_tbz_org(app: &testkit::TestApp) {
-    sqlx::query!(
-        "INSERT INTO organizations (id, parent_id, name) VALUES ($1, '01980000-0000-7000-8000-000000000001', 'TBZ')",
-        uuid::Uuid::parse_str(TBZ_ORG).unwrap()
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
 }
 
 #[tokio::test]

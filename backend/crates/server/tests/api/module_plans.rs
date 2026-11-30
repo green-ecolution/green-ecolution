@@ -1,9 +1,8 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::helpers::{child_org, create_vehicle_with, switch};
 use testkit::{
-    TestApp, TestAppBuilder, set_module,
+    TestApp, TestAppBuilder, child_org, create_vehicle_with, set_module, switch_module,
     test_module::{CapacityModule, KEY, THING_LOAD, THING_SPACE, TestModule},
 };
 
@@ -24,7 +23,7 @@ fn modules() -> Vec<Box<dyn server::module::Module>> {
 
 async fn app() -> TestApp {
     let app = TestAppBuilder::new(modules()).spawn().await;
-    switch(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
+    switch_module(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
     app
 }
 
@@ -184,7 +183,7 @@ async fn a_disabled_module_refuses_new_plans() {
     let app = app().await;
     let stop = thing(&app).await;
     let vehicle = cargo_vehicle(&app).await;
-    switch(&app, KEY, ROOT.parse().unwrap(), Some(false)).await;
+    switch_module(&app, KEY, ROOT.parse().unwrap(), Some(false)).await;
     let res = app
         .post_json(
             "/api/v1/plans",
@@ -205,7 +204,7 @@ async fn a_disabled_module_refuses_new_plans() {
 #[tokio::test]
 async fn listing_shows_only_plans_of_the_requested_module() {
     let app = app().await;
-    switch(&app, OTHER, ROOT.parse().unwrap(), Some(true)).await;
+    switch_module(&app, OTHER, ROOT.parse().unwrap(), Some(true)).await;
     plan(&app, &[thing(&app).await], cargo_vehicle(&app).await).await;
     let res: Value = app
         .get(&format!("/api/v1/plans?module={OTHER}"))
@@ -233,7 +232,7 @@ async fn listing_leaves_out_plans_where_the_module_is_switched_off() {
     let root_plan = plan(&app, &[thing(&app).await], vehicle).await;
     plan_in(&app, &[thing_in(&app, child).await], vehicle, child).await;
 
-    switch(&app, KEY, child, Some(false)).await;
+    switch_module(&app, KEY, child, Some(false)).await;
 
     let res: Value = app
         .get("/api/v1/plans?module=test_module")
@@ -313,7 +312,7 @@ async fn a_collection_route_without_an_unloading_station_is_refused() {
         .routing(&streamlet.uri())
         .spawn()
         .await;
-    switch(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
+    switch_module(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
     let stop = thing(&app).await;
     let vehicle = cargo_vehicle(&app).await;
 
@@ -337,7 +336,7 @@ async fn a_collection_route_with_an_unloading_station_asks_the_optimizer_to_retu
         .routing(&streamlet.uri())
         .spawn()
         .await;
-    switch(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
+    switch_module(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
     let station = app
         .post_json(
             "/api/v1/routing/start-points",
@@ -366,7 +365,7 @@ async fn routed_app() -> (TestApp, wiremock::MockServer) {
         .routing(&streamlet.uri())
         .spawn()
         .await;
-    switch(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
+    switch_module(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
     (app, streamlet)
 }
 
@@ -384,7 +383,7 @@ async fn a_plan_of_a_switched_off_module_is_not_readable_by_id() {
     let plan = plan(&app, &[thing(&app).await], cargo_vehicle(&app).await).await;
     let id = plan["id"].as_str().unwrap();
 
-    switch(&app, KEY, ROOT.parse().unwrap(), Some(false)).await;
+    switch_module(&app, KEY, ROOT.parse().unwrap(), Some(false)).await;
 
     for path in [
         format!("/api/v1/plans/{id}"),
@@ -432,7 +431,7 @@ async fn comments_of_such_a_plan_are_closed() {
         .unwrap()
         .to_string();
 
-    switch(&app, KEY, ROOT.parse().unwrap(), Some(false)).await;
+    switch_module(&app, KEY, ROOT.parse().unwrap(), Some(false)).await;
 
     let comments = format!("/api/v1/plans/{id}/comments");
     let one = format!("{comments}/{comment}");

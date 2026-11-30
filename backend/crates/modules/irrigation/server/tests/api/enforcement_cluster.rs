@@ -2,8 +2,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::helpers::spawn_with_auth;
-use testkit::auth::AuthHarness;
-use testkit::{TestApp, seed_user_with_permissions};
+use testkit::{seed_user_in_org, seed_user_with_permissions};
 
 fn cluster_payload(org: Uuid) -> serde_json::Value {
     json!({
@@ -73,41 +72,6 @@ async fn foreign_org_sees_no_clusters_and_gets_404_on_detail() {
     assert_eq!(list_a["data"].as_array().unwrap().len(), 1);
 }
 
-/// Seeds a read-only role in an already-existing org (used to test that
-/// visibility and update permission are checked separately).
-async fn seed_reader_in_org(harness: &AuthHarness, app: &TestApp, org: Uuid) -> (Uuid, String) {
-    let role_id: Uuid = sqlx::query_scalar!(
-        r#"INSERT INTO roles (id, organization_id, name, permissions)
-           VALUES (gen_random_uuid(), $1, 'Reader', ARRAY['tree_cluster:read'])
-           RETURNING id"#,
-        org
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
-    let user_id = Uuid::new_v4();
-    sqlx::query!(
-        r#"INSERT INTO user_profiles (id, organization_id) VALUES ($1, $2)"#,
-        user_id,
-        org
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    sqlx::query!(
-        r#"INSERT INTO role_assignments (user_id, role_id) VALUES ($1, $2)"#,
-        user_id,
-        role_id
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    (
-        user_id,
-        harness.sign_token(json!({ "sub": user_id.to_string() })),
-    )
-}
-
 #[tokio::test]
 async fn visible_without_update_permission_yields_403() {
     let (harness, app) = spawn_with_auth().await;
@@ -122,7 +86,8 @@ async fn visible_without_update_permission_yields_403() {
         ],
     )
     .await;
-    let (_, token_reader) = seed_reader_in_org(&harness, &app, org).await;
+    let (_, token_reader) =
+        seed_user_in_org(&harness, &app, org, "Reader", &["tree_cluster:read"]).await;
 
     let client = reqwest::Client::new();
     let created: serde_json::Value = client

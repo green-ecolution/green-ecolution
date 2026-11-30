@@ -95,55 +95,6 @@ pub async fn spawn_active_with_routing_and_auth(
         .await
 }
 
-pub async fn child_org(app: &TestApp, name: &str, parent: Uuid) -> Uuid {
-    let created: Value = app
-        .post_json(
-            "/api/v1/organizations",
-            &json!({ "name": name, "parent_id": parent.to_string() }),
-        )
-        .await
-        .json()
-        .await
-        .unwrap();
-    Uuid::parse_str(created["id"].as_str().unwrap()).unwrap()
-}
-
-pub async fn switch(app: &TestApp, module: &str, org: Uuid, enabled: Option<bool>) {
-    let res = app
-        .put_json(
-            &format!("/api/v1/organizations/{org}/modules"),
-            &json!({ "modules": { module: enabled } }),
-        )
-        .await;
-    assert_eq!(res.status(), 200, "{}", res.text().await.unwrap());
-}
-
-/// Creates a transporter in the root organization with the given capacities.
-pub async fn create_vehicle_with(app: &TestApp, capacities: Value) -> Uuid {
-    let plate = format!("FL-{}", &Uuid::now_v7().simple().to_string()[..8]);
-    let res = app
-        .post_json(
-            "/api/v1/vehicles",
-            &json!({
-                "number_plate": plate,
-                "description": "",
-                "capacities": capacities,
-                "type": "transporter",
-                "model": "X",
-                "availability": "available",
-                "driving_license": "B",
-                "height": 2.0, "width": 2.0, "length": 5.0, "weight": 3.5
-            }),
-        )
-        .await;
-    assert_eq!(res.status(), 201, "{}", res.text().await.unwrap());
-    res.json::<Value>().await.unwrap()["id"]
-        .as_str()
-        .unwrap()
-        .parse()
-        .unwrap()
-}
-
 /// A thing of the test module, created through its API (needs an unrestricted caller).
 pub async fn create_thing(app: &TestApp, org: Uuid, label: &str) -> Uuid {
     let res = app

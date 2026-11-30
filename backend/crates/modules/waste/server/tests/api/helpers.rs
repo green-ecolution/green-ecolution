@@ -11,57 +11,6 @@ pub async fn spawn_app() -> TestApp {
     TestAppBuilder::new(modules()).spawn().await
 }
 
-pub async fn switch(
-    app: &TestApp,
-    module: &str,
-    org: Uuid,
-    enabled: Option<bool>,
-) -> reqwest::Response {
-    app.put_json(
-        &format!("/api/v1/organizations/{org}/modules"),
-        &json!({ "modules": { module: enabled } }),
-    )
-    .await
-}
-
-pub async fn child_org(app: &TestApp, name: &str, parent: Uuid) -> Uuid {
-    let created: Value = app
-        .post_json(
-            "/api/v1/organizations",
-            &json!({ "name": name, "parent_id": parent.to_string() }),
-        )
-        .await
-        .json()
-        .await
-        .unwrap();
-    Uuid::parse_str(created["id"].as_str().unwrap()).unwrap()
-}
-
-pub async fn create_vehicle_with(app: &TestApp, capacities: Value) -> Uuid {
-    let plate = format!("FL-{}", &Uuid::now_v7().simple().to_string()[..8]);
-    let res = app
-        .post_json(
-            "/api/v1/vehicles",
-            &json!({
-                "number_plate": plate,
-                "description": "",
-                "capacities": capacities,
-                "type": "transporter",
-                "model": "X",
-                "availability": "available",
-                "driving_license": "B",
-                "height": 2.0, "width": 2.0, "length": 5.0, "weight": 3.5
-            }),
-        )
-        .await;
-    assert_eq!(res.status(), 201, "{}", res.text().await.unwrap());
-    res.json::<Value>().await.unwrap()["id"]
-        .as_str()
-        .unwrap()
-        .parse()
-        .unwrap()
-}
-
 pub async fn create_distance_sensor(app: &TestApp, id: &str) -> String {
     let model_id: Uuid = sqlx::query_scalar("SELECT id FROM sensor_models WHERE name = $1")
         .bind(DISTANCE_MODEL)

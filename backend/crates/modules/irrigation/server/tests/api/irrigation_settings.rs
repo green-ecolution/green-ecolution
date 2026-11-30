@@ -1,8 +1,8 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::{child_org, spawn_app};
-use testkit::{ROOT_ORG_ID, TestApp};
+use crate::helpers::spawn_app;
+use testkit::{ROOT_ORG_ID, TestApp, child_org};
 
 fn url(org: impl std::fmt::Display) -> String {
     format!("/api/v1/organizations/{org}/settings/irrigation")

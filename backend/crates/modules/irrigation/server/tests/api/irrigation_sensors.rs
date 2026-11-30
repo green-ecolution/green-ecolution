@@ -1,4 +1,4 @@
-use crate::helpers::{IrrigationFixtures, spawn_app, tree_target};
+use crate::helpers::{IrrigationFixtures, NewTree, insert_tree, spawn_app, tree_target};
 use serde_json::json;
 use testkit::TestApp;
 use uuid::Uuid;
@@ -28,32 +28,13 @@ async fn insert_sensor_with_model(app: &testkit::TestApp, id: &str, model_id: uu
     .unwrap();
 }
 
-// Raw sqlx::query so this fixture doesn't need an offline-cache entry.
-async fn insert_tree(app: &TestApp, number: &str, cluster_id: Option<uuid::Uuid>) -> uuid::Uuid {
-    let tree_id = uuid::Uuid::now_v7();
-    sqlx::query(
-        r#"INSERT INTO trees (id, tree_cluster_id, planting_year, species, number, latitude,
-                              longitude, geometry, description, watering_status, organization_id)
-        VALUES ($1, $2, $3, 'Eiche', $4, 53.55, 9.99,
-                ST_SetSRID(ST_MakePoint(9.99, 53.55), 4326), 'Test', 'unknown',
-                '01980000-0000-7000-8000-000000000001')"#,
-    )
-    .bind(tree_id)
-    .bind(cluster_id)
-    .bind(current_year())
-    .bind(number)
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    tree_id
-}
-
-fn current_year() -> i32 {
-    chrono::Datelike::year(&chrono::Utc::now())
+// The sensor list reports this spot as the tree target's location.
+fn sensor_tree(number: &str) -> NewTree<'_> {
+    NewTree::numbered(number).at(53.55, 9.99)
 }
 
 async fn link_sensor_to_new_tree(app: &TestApp, sensor_id: &str) {
-    let tree_id = insert_tree(app, &format!("T-{sensor_id}"), None).await;
+    let tree_id = insert_tree(app, sensor_tree(&format!("T-{sensor_id}"))).await;
     app.attach_sensor_to_tree(sensor_id, tree_id).await;
 }
 
@@ -76,7 +57,11 @@ async fn link_sensor_to_new_tree_in_cluster(
     .await
     .unwrap();
 
-    let tree_id = insert_tree(app, &format!("T-{sensor_id}"), Some(cluster_id)).await;
+    let tree_id = insert_tree(
+        app,
+        sensor_tree(&format!("T-{sensor_id}")).in_cluster(cluster_id),
+    )
+    .await;
     app.attach_sensor_to_tree(sensor_id, tree_id).await;
     cluster_id
 }
@@ -113,7 +98,7 @@ async fn get_tree_by_sensor_returns_linked_tree() {
     let app = spawn_app().await;
 
     insert_sensor(&app, "sensor-tree").await;
-    let tree_id = insert_tree(&app, "T-LINK", None).await;
+    let tree_id = insert_tree(&app, sensor_tree("T-LINK")).await;
     app.attach_sensor_to_tree("sensor-tree", tree_id).await;
 
     let response = app.get("/api/v1/sensors/sensor-tree/tree").await;
@@ -213,7 +198,7 @@ async fn list_trees_embeds_sensor_latest_reading() {
     let app = spawn_app().await;
 
     insert_sensor(&app, "sensor-tree-data").await;
-    let tree_id = insert_tree(&app, "T-DATA", None).await;
+    let tree_id = insert_tree(&app, sensor_tree("T-DATA")).await;
     app.attach_sensor_to_tree("sensor-tree-data", tree_id).await;
     insert_reading(
         &app,
@@ -242,7 +227,7 @@ async fn ingest_for_known_sensor_updates_tree_watering_status() {
     let app = spawn_app().await;
 
     insert_sensor(&app, "sensor-known").await;
-    let tree_id = insert_tree(&app, "T-KN", None).await;
+    let tree_id = insert_tree(&app, sensor_tree("T-KN")).await;
     app.attach_sensor_to_tree("sensor-known", tree_id).await;
 
     // 5 centibar < 25 lower → score=0 → Good.

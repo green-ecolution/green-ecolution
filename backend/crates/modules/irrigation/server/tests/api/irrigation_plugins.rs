@@ -6,7 +6,7 @@ use irrigation_server::infra::pg_plugin_tree_refs::PgPluginTreeRefs;
 use server::infra::pg_plugin::PgPluginRepository;
 use uuid::Uuid;
 
-use crate::helpers::{irrigation_catalog, spawn_app, spawn_app_with_plugins};
+use crate::helpers::{NewTree, insert_tree, irrigation_catalog, spawn_app, spawn_app_with_plugins};
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 
@@ -34,7 +34,7 @@ async fn tree_refs_pages_over_the_keyset() {
     let refs = PgPluginTreeRefs::new(app.db_pool.clone());
 
     for i in 0..5 {
-        let tree_id = insert_tree(&app.db_pool).await;
+        let tree_id = insert_tree(&app, NewTree::numbered("T-1")).await;
         refs.link_tree(plugin.id, &format!("ext-{i}"), domain::Id::new(tree_id))
             .await
             .unwrap();
@@ -60,7 +60,7 @@ async fn deleting_a_tree_removes_its_ref() {
         .await
         .unwrap();
     let refs = PgPluginTreeRefs::new(app.db_pool.clone());
-    let tree_id = insert_tree(&app.db_pool).await;
+    let tree_id = insert_tree(&app, NewTree::numbered("T-1")).await;
     refs.link_tree(plugin.id, "ext-1", domain::Id::new(tree_id))
         .await
         .unwrap();
@@ -74,22 +74,6 @@ async fn deleting_a_tree_removes_its_ref() {
         refs.tree_ref(plugin.id, "ext-1").await.unwrap().is_none(),
         "the FK must cascade so no ref outlives its tree"
     );
-}
-
-async fn insert_tree(pool: &sqlx::PgPool) -> Uuid {
-    let id = Uuid::now_v7();
-    sqlx::query!(
-        r#"INSERT INTO trees (id, number, species, planting_year, latitude, longitude, geometry,
-                              watering_status, organization_id)
-           VALUES ($1, 'T-1', 'Quercus', 2000, 54.78, 9.43,
-                   ST_SetSRID(ST_MakePoint(9.43, 54.78), 4326), 'unknown', $2)"#,
-        id,
-        Uuid::parse_str(ROOT_ORG).unwrap()
-    )
-    .execute(pool)
-    .await
-    .expect("failed to insert tree");
-    id
 }
 
 #[tokio::test]

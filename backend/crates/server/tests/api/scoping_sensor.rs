@@ -2,21 +2,10 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::helpers::{insert_thing, level_model_id, spawn_active, thing_target};
-use testkit::TestApp;
+use testkit::{TestApp, insert_tbz_org};
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
-
-async fn insert_tbz_org(app: &TestApp) {
-    sqlx::query!(
-        "INSERT INTO organizations (id, parent_id, name) VALUES ($1, $2, 'TBZ')",
-        uuid::Uuid::parse_str(TBZ_ORG).unwrap(),
-        uuid::Uuid::parse_str(ROOT_ORG).unwrap(),
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-}
 
 fn sensor_payload(id: &str, model_id: Uuid, org: Option<&str>) -> serde_json::Value {
     let mut p = json!({

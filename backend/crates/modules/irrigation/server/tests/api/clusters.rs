@@ -1839,8 +1839,7 @@ async fn set_plan_status(
 #[tokio::test]
 async fn a_deleted_cluster_disappears_from_planned_and_finished_plans() {
     let app = spawn_app().await;
-    let vehicle =
-        crate::helpers::create_vehicle_with(&app, serde_json::json!({ "water": 5000.0 })).await;
+    let vehicle = testkit::create_vehicle_with(&app, serde_json::json!({ "water": 5000.0 })).await;
     let (gone, kept) = (create_cluster(&app).await, create_cluster(&app).await);
     let stops = [gone, kept];
 

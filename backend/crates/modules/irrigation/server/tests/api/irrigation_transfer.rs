@@ -2,41 +2,11 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::helpers::{IrrigationFixtures, spawn_app, spawn_with_auth, tree_target};
-use testkit::TestApp;
-
-const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
+use testkit::{TestApp, seed_org_admin, seed_transfer_orgs};
 
 const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
 
 const SUB_ORG: &str = "01980000-0000-7000-8000-000000000003";
-
-/// Returns the sibling org's id (parented directly at root, alongside TBZ).
-async fn insert_org_tree(app: &TestApp) -> Uuid {
-    sqlx::query!(
-        "INSERT INTO organizations (id, parent_id, name) VALUES ($1, $2, 'TBZ')",
-        Uuid::parse_str(TBZ_ORG).unwrap(),
-        Uuid::parse_str(ROOT_ORG).unwrap(),
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    sqlx::query!(
-        "INSERT INTO organizations (id, parent_id, name) VALUES ($1, $2, 'TBZ Unter-Org')",
-        Uuid::parse_str(SUB_ORG).unwrap(),
-        Uuid::parse_str(TBZ_ORG).unwrap(),
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    sqlx::query_scalar!(
-        r#"INSERT INTO organizations (id, parent_id, name) VALUES (gen_random_uuid(), $1::uuid, $2) RETURNING id"#,
-        Uuid::parse_str(ROOT_ORG).unwrap(),
-        "Geschwister-Org",
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap()
-}
 
 fn tree_payload(number: &str, org: &str) -> serde_json::Value {
     json!({
@@ -111,7 +81,7 @@ async fn activate_sensor(app: &TestApp, sensor_id: &str, tree_id: &str) {
 #[tokio::test]
 async fn transfer_clusterless_tree_cascades_attached_sensor() {
     let app = spawn_app().await;
-    insert_org_tree(&app).await;
+    seed_transfer_orgs(&app).await;
 
     let sensor_id = "eui-transfer-a";
     create_sensor(&app, sensor_id, TBZ_ORG).await;
@@ -138,7 +108,7 @@ async fn transfer_clusterless_tree_cascades_attached_sensor() {
 #[tokio::test]
 async fn transfer_tree_in_cluster_returns_409() {
     let app = spawn_app().await;
-    insert_org_tree(&app).await;
+    seed_transfer_orgs(&app).await;
 
     let tree_id = create_tree(&app, "TRANSFER-B-001", TBZ_ORG).await;
     let _cluster_id = create_cluster(&app, &[&tree_id], TBZ_ORG).await;
@@ -155,7 +125,7 @@ async fn transfer_tree_in_cluster_returns_409() {
 #[tokio::test]
 async fn transfer_cluster_cascades_to_trees_and_sensors() {
     let app = spawn_app().await;
-    insert_org_tree(&app).await;
+    seed_transfer_orgs(&app).await;
 
     let sensor_id = "eui-transfer-cluster-a";
     create_sensor(&app, sensor_id, TBZ_ORG).await;
@@ -184,44 +154,12 @@ async fn transfer_cluster_cascades_to_trees_and_sensors() {
     assert_eq!(sensor["organization_id"], SUB_ORG);
 }
 
-/// Seeds an admin-copy role (full permission set) in `org_id` and a user
-/// holding it.
-async fn seed_admin(harness: &testkit::auth::AuthHarness, app: &TestApp, org_id: Uuid) -> String {
-    let role_id: Uuid = sqlx::query_scalar!(
-        r#"INSERT INTO roles (id, organization_id, name, permissions)
-           SELECT gen_random_uuid(), $1, 'Org-Admin', permissions FROM roles WHERE id = '01980000-0000-7000-8000-0000000000a1'
-           RETURNING id"#,
-        org_id
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
-    let user_id = Uuid::new_v4();
-    sqlx::query!(
-        r#"INSERT INTO user_profiles (id, organization_id) VALUES ($1, $2)"#,
-        user_id,
-        org_id
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    sqlx::query!(
-        r#"INSERT INTO role_assignments (user_id, role_id) VALUES ($1, $2)"#,
-        user_id,
-        role_id
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    harness.sign_token(json!({ "sub": user_id.to_string() }))
-}
-
 #[tokio::test]
 async fn tree_transfer_requires_update_permission_in_the_target_organization() {
     let (harness, app) = spawn_with_auth().await;
-    let sibling_org = insert_org_tree(&app).await;
+    let sibling_org = seed_transfer_orgs(&app).await;
 
-    let admin_token = seed_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
+    let admin_token = seed_org_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
 
     let tree_resp = reqwest::Client::new()
         .post(format!("{}/api/v1/trees", app.address))
@@ -252,9 +190,9 @@ async fn tree_transfer_requires_update_permission_in_the_target_organization() {
 #[tokio::test]
 async fn transfer_tree_invisible_to_foreign_org_returns_404() {
     let (harness, app) = spawn_with_auth().await;
-    let sibling_org = insert_org_tree(&app).await;
+    let sibling_org = seed_transfer_orgs(&app).await;
 
-    let admin_token = seed_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
+    let admin_token = seed_org_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
     let tree_resp = reqwest::Client::new()
         .post(format!("{}/api/v1/trees", app.address))
         .bearer_auth(&admin_token)
@@ -268,7 +206,7 @@ async fn transfer_tree_invisible_to_foreign_org_returns_404() {
 
     // The sibling org's admin has tree:update, just not over TBZ_ORG's
     // subtree — the tree must be indistinguishable from a missing one.
-    let foreign_admin_token = seed_admin(&harness, &app, sibling_org).await;
+    let foreign_admin_token = seed_org_admin(&harness, &app, sibling_org).await;
     let resp = reqwest::Client::new()
         .patch(format!(
             "{}/api/v1/trees/{tree_id}/organization",
@@ -289,9 +227,9 @@ async fn transfer_tree_invisible_to_foreign_org_returns_404() {
 #[tokio::test]
 async fn tbz_admin_manages_and_transfers_child_org_trees_via_subtree_grant() {
     let (harness, app) = spawn_with_auth().await;
-    insert_org_tree(&app).await;
+    seed_transfer_orgs(&app).await;
 
-    let admin_token = seed_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
+    let admin_token = seed_org_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
     let client = reqwest::Client::new();
 
     // A tree owned by the child org — the TBZ admin's grant is rooted at

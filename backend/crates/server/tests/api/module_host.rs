@@ -4,9 +4,8 @@ use std::time::Duration;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::child_org;
 use testkit::{
-    ROOT_ORG_ID, TestAppBuilder,
+    ROOT_ORG_ID, TestAppBuilder, child_org, switch_module,
     test_module::{
         CapacityModule, CollidingModule, KEY, LEVEL_MODEL, ParserOnlyModule, Probe, TEST_LEVEL,
         THING_LOAD, TestModule,
@@ -19,19 +18,6 @@ async fn app_with_test_module() -> (testkit::TestApp, Arc<Probe>) {
         .spawn()
         .await;
     (app, probe)
-}
-
-pub async fn switch(
-    app: &testkit::TestApp,
-    module: &str,
-    org: Uuid,
-    enabled: Option<bool>,
-) -> reqwest::Response {
-    app.put_json(
-        &format!("/api/v1/organizations/{org}/modules"),
-        &json!({ "modules": { module: enabled } }),
-    )
-    .await
 }
 
 #[tokio::test]
@@ -71,7 +57,7 @@ async fn writes_into_an_organization_without_the_module_are_refused() {
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["code"], "module.disabled");
 
-    assert_eq!(switch(&app, KEY, org, Some(true)).await.status(), 200);
+    switch_module(&app, KEY, org, Some(true)).await;
     let resp = app
         .post_json(
             "/api/v1/test-module/things",
@@ -89,7 +75,7 @@ async fn a_tenants_switch_reaches_its_sub_organizations() {
     let leaf = child_org(&app, "Blatt", mid).await;
     let deep = child_org(&app, "Tief", leaf).await;
 
-    assert_eq!(switch(&app, KEY, mid, Some(true)).await.status(), 200);
+    switch_module(&app, KEY, mid, Some(true)).await;
 
     for org in [leaf, deep] {
         let body: serde_json::Value = app
@@ -115,8 +101,8 @@ async fn reads_only_show_organizations_with_the_module_active() {
     let root = ROOT_ORG_ID;
     let on = child_org(&app, "An", root).await;
     let off = child_org(&app, "Aus", root).await;
-    assert_eq!(switch(&app, KEY, on, Some(true)).await.status(), 200);
-    assert_eq!(switch(&app, KEY, off, Some(true)).await.status(), 200);
+    switch_module(&app, KEY, on, Some(true)).await;
+    switch_module(&app, KEY, off, Some(true)).await;
     for org in [on, off] {
         let created = app
             .post_json(
@@ -126,7 +112,7 @@ async fn reads_only_show_organizations_with_the_module_active() {
             .await;
         assert_eq!(created.status(), 201);
     }
-    assert_eq!(switch(&app, KEY, off, Some(false)).await.status(), 200);
+    switch_module(&app, KEY, off, Some(false)).await;
 
     let things: Vec<serde_json::Value> = app
         .get("/api/v1/test-module/things")

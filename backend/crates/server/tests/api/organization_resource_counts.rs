@@ -4,19 +4,7 @@ use uuid::Uuid;
 use crate::helpers::{level_model_id, spawn_app, spawn_with_auth};
 use testkit::ROOT_ORG_ID;
 use testkit::test_module::KEY;
-use testkit::{TestApp, seed_user_with_permissions};
-
-async fn insert_org(app: &TestApp, parent: Uuid, name: &str) -> Uuid {
-    let id = Uuid::now_v7();
-    sqlx::query("INSERT INTO organizations (id, parent_id, name) VALUES ($1, $2, $3)")
-        .bind(id)
-        .bind(parent)
-        .bind(name)
-        .execute(&app.db_pool)
-        .await
-        .unwrap();
-    id
-}
+use testkit::{TestApp, insert_org, seed_user_with_permissions};
 
 async fn insert_sensor(app: &TestApp, org: Uuid) {
     let model_id = level_model_id(app).await;

@@ -1,5 +1,6 @@
-use crate::helpers::{self, child_org, create_vehicle_with, spawn_app};
+use crate::helpers::{self, spawn_app};
 use testkit::ROOT_ORG_ID;
+use testkit::{child_org, create_vehicle_with};
 
 async fn create_transporter(app: &testkit::TestApp) -> serde_json::Value {
     let body = serde_json::json!({

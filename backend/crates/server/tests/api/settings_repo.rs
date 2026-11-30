@@ -2,20 +2,7 @@ use domain::{Id, organization::Organization};
 use uuid::Uuid;
 
 use crate::helpers::spawn_app;
-use testkit::ROOT_ORG_ID;
-
-pub(crate) async fn child_org(app: &testkit::TestApp, name: &str, parent: Uuid) -> Uuid {
-    let created: serde_json::Value = app
-        .post_json(
-            "/api/v1/organizations",
-            &serde_json::json!({ "name": name, "parent_id": parent.to_string() }),
-        )
-        .await
-        .json()
-        .await
-        .unwrap();
-    Uuid::parse_str(created["id"].as_str().unwrap()).unwrap()
-}
+use testkit::{ROOT_ORG_ID, child_org};
 
 pub(crate) async fn set_sensor_offline_after(app: &testkit::TestApp, org: Uuid, secs: i64) {
     sqlx::query!(

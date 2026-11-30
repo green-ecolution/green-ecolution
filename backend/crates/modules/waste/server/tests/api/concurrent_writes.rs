@@ -24,11 +24,8 @@ use waste_server::{
     infra::pg_waste_bin::PgWasteBinRepository,
 };
 
-use crate::{
-    bins::{create_bin, id_of, waste_app},
-    helpers::child_org,
-};
-use testkit::{ROOT_ORG_ID, TestApp, set_module};
+use crate::bins::{create_bin, id_of, waste_app};
+use testkit::{ROOT_ORG_ID, TestApp, child_org, set_module};
 
 /// Hands out the bin as it was before a concurrent write, like a handler that
 /// loaded it just before an HTTP request saved.

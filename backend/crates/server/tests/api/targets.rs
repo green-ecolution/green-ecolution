@@ -3,15 +3,15 @@ use serde_json::json;
 use server::service::ServiceError;
 use uuid::Uuid;
 
-use crate::helpers::{create_prepared_sensor, spawn_app, switch, thing_target};
+use crate::helpers::{create_prepared_sensor, spawn_app, thing_target};
 use testkit::{
-    ROOT_ORG_ID, TestApp,
+    ROOT_ORG_ID, TestApp, switch_module,
     test_module::{KEY, PLAIN_KIND, THING_KIND},
 };
 
 async fn app() -> TestApp {
     let app = spawn_app().await;
-    switch(&app, KEY, ROOT_ORG_ID, Some(true)).await;
+    switch_module(&app, KEY, ROOT_ORG_ID, Some(true)).await;
     app
 }
 
@@ -105,7 +105,7 @@ async fn a_sensor_on_one_object_cannot_also_be_linked_to_another() {
 async fn a_disabled_module_refuses_new_attachments() {
     let app = app().await;
     let thing = thing(&app, "a").await;
-    switch(&app, KEY, ROOT_ORG_ID, Some(false)).await;
+    switch_module(&app, KEY, ROOT_ORG_ID, Some(false)).await;
     let sensor = create_prepared_sensor(&app, "eui-d").await;
     let res = app
         .post_json(

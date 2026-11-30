@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::helpers::{spawn_app, spawn_with_auth};
+use crate::helpers::{get_json, spawn_app, spawn_with_auth};
 use testkit::{ROOT_ORG_ID, TestApp, auth::AuthHarness, seed_user_with_permissions, set_module};
 
 const SCOPE_HEADER: &str = "X-Organization-Scope";
@@ -68,12 +68,6 @@ fn modules_path(org: impl std::fmt::Display) -> String {
 async fn release(app: &TestApp, tenant: Uuid, modules: Value) -> reqwest::Response {
     app.put_json(&releases_path(tenant), &json!({ "modules": modules }))
         .await
-}
-
-async fn get_json(app: &TestApp, path: &str) -> Value {
-    let resp = app.get(path).await;
-    assert_eq!(resp.status(), 200, "GET {path}");
-    resp.json().await.unwrap()
 }
 
 fn module_of<'a>(list: &'a Value, key: &str) -> Option<&'a Value> {

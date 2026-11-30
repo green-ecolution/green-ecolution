@@ -6,40 +6,11 @@ use crate::helpers::{
     insert_thing, level_model_id, spawn_active, spawn_active_with_auth, spawn_active_with_routing,
     thing_target,
 };
-use testkit::TestApp;
 use testkit::test_module::THING_LOAD;
+use testkit::{TestApp, seed_org_admin, seed_transfer_orgs};
 
-const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
 const SUB_ORG: &str = "01980000-0000-7000-8000-000000000003";
-
-/// Returns the sibling org's id (parented directly at root, alongside TBZ).
-async fn insert_org_tree(app: &TestApp) -> Uuid {
-    sqlx::query!(
-        "INSERT INTO organizations (id, parent_id, name) VALUES ($1, $2, 'TBZ')",
-        Uuid::parse_str(TBZ_ORG).unwrap(),
-        Uuid::parse_str(ROOT_ORG).unwrap(),
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    sqlx::query!(
-        "INSERT INTO organizations (id, parent_id, name) VALUES ($1, $2, 'TBZ Unter-Org')",
-        Uuid::parse_str(SUB_ORG).unwrap(),
-        Uuid::parse_str(TBZ_ORG).unwrap(),
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    sqlx::query_scalar!(
-        r#"INSERT INTO organizations (id, parent_id, name) VALUES (gen_random_uuid(), $1::uuid, $2) RETURNING id"#,
-        Uuid::parse_str(ROOT_ORG).unwrap(),
-        "Geschwister-Org",
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap()
-}
 
 async fn mock_streamlet() -> MockServer {
     let server = MockServer::start().await;
@@ -91,7 +62,7 @@ async fn activate_sensor(app: &TestApp, sensor_id: &str, thing: Uuid) {
 #[tokio::test]
 async fn transfer_bound_sensor_directly_returns_409() {
     let app = spawn_active().await;
-    insert_org_tree(&app).await;
+    seed_transfer_orgs(&app).await;
 
     let sensor_id = "eui-transfer-c";
     create_sensor(&app, sensor_id, TBZ_ORG).await;
@@ -112,7 +83,7 @@ async fn transfer_bound_sensor_directly_returns_409() {
 #[tokio::test]
 async fn transfer_unbound_sensor_returns_204() {
     let app = spawn_active().await;
-    insert_org_tree(&app).await;
+    seed_transfer_orgs(&app).await;
 
     let sensor_id = "eui-transfer-d";
     create_sensor(&app, sensor_id, TBZ_ORG).await;
@@ -153,7 +124,7 @@ fn vehicle_payload(plate: &str, org: Option<&str>) -> serde_json::Value {
 #[tokio::test]
 async fn transfer_vehicle_returns_204_and_changes_organization() {
     let app = spawn_active().await;
-    insert_org_tree(&app).await;
+    seed_transfer_orgs(&app).await;
 
     let resp = app
         .post_json(
@@ -186,7 +157,7 @@ fn start_point_payload(name: &str, lat: f64, lon: f64, org: &str) -> serde_json:
 async fn transfer_default_start_point_clears_default_and_leaves_target_default_untouched() {
     let streamlet = mock_streamlet().await;
     let app = spawn_active_with_routing(&streamlet.uri()).await;
-    insert_org_tree(&app).await;
+    seed_transfer_orgs(&app).await;
 
     let source: serde_json::Value = app
         .post_json(
@@ -256,38 +227,6 @@ async fn transfer_default_start_point_clears_default_and_leaves_target_default_u
     );
 }
 
-/// Seeds an admin-copy role (full permission set) in `org_id` and a user
-/// holding it.
-async fn seed_admin(harness: &testkit::auth::AuthHarness, app: &TestApp, org_id: Uuid) -> String {
-    let role_id: Uuid = sqlx::query_scalar!(
-        r#"INSERT INTO roles (id, organization_id, name, permissions)
-           SELECT gen_random_uuid(), $1, 'Org-Admin', permissions FROM roles WHERE id = '01980000-0000-7000-8000-0000000000a1'
-           RETURNING id"#,
-        org_id
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
-    let user_id = Uuid::new_v4();
-    sqlx::query!(
-        r#"INSERT INTO user_profiles (id, organization_id) VALUES ($1, $2)"#,
-        user_id,
-        org_id
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    sqlx::query!(
-        r#"INSERT INTO role_assignments (user_id, role_id) VALUES ($1, $2)"#,
-        user_id,
-        role_id
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    harness.sign_token(json!({ "sub": user_id.to_string() }))
-}
-
 async fn create_vehicle_as(app: &TestApp, token: &str, plate: &str, org: &str) -> String {
     let resp = reqwest::Client::new()
         .post(format!("{}/api/v1/vehicles", app.address))
@@ -304,9 +243,9 @@ async fn create_vehicle_as(app: &TestApp, token: &str, plate: &str, org: &str) -
 #[tokio::test]
 async fn transfer_requires_update_permission_in_the_target_organization() {
     let (harness, app) = spawn_active_with_auth().await;
-    let sibling_org = insert_org_tree(&app).await;
+    let sibling_org = seed_transfer_orgs(&app).await;
 
-    let admin_token = seed_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
+    let admin_token = seed_org_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
     let vehicle_id = create_vehicle_as(&app, &admin_token, "FL-TRANSFER E", TBZ_ORG).await;
 
     // The admin has vehicle:update in TBZ_ORG (source) and its subtree, but
@@ -327,14 +266,14 @@ async fn transfer_requires_update_permission_in_the_target_organization() {
 #[tokio::test]
 async fn transfer_vehicle_invisible_to_foreign_org_returns_404() {
     let (harness, app) = spawn_active_with_auth().await;
-    let sibling_org = insert_org_tree(&app).await;
+    let sibling_org = seed_transfer_orgs(&app).await;
 
-    let admin_token = seed_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
+    let admin_token = seed_org_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
     let vehicle_id = create_vehicle_as(&app, &admin_token, "FL-TRANSFER F", TBZ_ORG).await;
 
     // The sibling org's admin has vehicle:update, just not over TBZ_ORG's
     // subtree — the vehicle must be indistinguishable from a missing one.
-    let foreign_admin_token = seed_admin(&harness, &app, sibling_org).await;
+    let foreign_admin_token = seed_org_admin(&harness, &app, sibling_org).await;
     let resp = reqwest::Client::new()
         .patch(format!(
             "{}/api/v1/vehicles/{vehicle_id}/organization",
@@ -355,9 +294,9 @@ async fn transfer_vehicle_invisible_to_foreign_org_returns_404() {
 #[tokio::test]
 async fn parent_admin_manages_and_transfers_child_org_vehicles_via_subtree_grant() {
     let (harness, app) = spawn_active_with_auth().await;
-    insert_org_tree(&app).await;
+    seed_transfer_orgs(&app).await;
 
-    let admin_token = seed_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
+    let admin_token = seed_org_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
     let client = reqwest::Client::new();
 
     // A vehicle owned by the child org — the TBZ admin's grant is rooted at
@@ -444,7 +383,7 @@ async fn parent_admin_manages_and_transfers_child_org_vehicles_via_subtree_grant
 #[tokio::test]
 async fn transfer_with_target_moves_a_bound_sensor_and_keeps_it_attached() {
     let app = spawn_active().await;
-    insert_org_tree(&app).await;
+    seed_transfer_orgs(&app).await;
 
     let sensor_id = "eui-transfer-with-target";
     create_sensor(&app, sensor_id, TBZ_ORG).await;
@@ -473,7 +412,7 @@ async fn transfer_with_target_moves_a_bound_sensor_and_keeps_it_attached() {
 #[tokio::test]
 async fn transfer_with_target_of_an_unknown_sensor_is_not_found() {
     let app = spawn_active().await;
-    insert_org_tree(&app).await;
+    seed_transfer_orgs(&app).await;
 
     let result = app
         .state

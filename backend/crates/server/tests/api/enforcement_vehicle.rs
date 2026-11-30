@@ -5,7 +5,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method, matchers::p
 use crate::helpers::spawn_active_with_routing_and_auth;
 use testkit::auth::AuthHarness;
 use testkit::test_module::THING_LOAD;
-use testkit::{TestApp, seed_user_with_permissions};
+use testkit::{TestApp, seed_user_in_org, seed_user_with_permissions};
 
 const VEHICLE_PERMS: &[&str] = &["vehicle:read", "vehicle:create", "vehicle:update"];
 const START_POINT_PERMS: &[&str] = &[
@@ -45,43 +45,6 @@ async fn create_vehicle(
         .json()
         .await
         .unwrap()
-}
-
-/// Adds a reader-only user (a single permission) in an already-seeded org.
-async fn seed_reader_in_org(
-    harness: &AuthHarness,
-    app: &TestApp,
-    org: Uuid,
-    permission: &str,
-) -> String {
-    let role_id: Uuid = sqlx::query_scalar!(
-        r#"INSERT INTO roles (id, organization_id, name, permissions)
-           VALUES (gen_random_uuid(), $1, 'Reader', $2)
-           RETURNING id"#,
-        org,
-        &[permission.to_string()],
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
-    let user_id = Uuid::new_v4();
-    sqlx::query!(
-        r#"INSERT INTO user_profiles (id, organization_id) VALUES ($1, $2)"#,
-        user_id,
-        org
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    sqlx::query!(
-        r#"INSERT INTO role_assignments (user_id, role_id) VALUES ($1, $2)"#,
-        user_id,
-        role_id
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    harness.sign_token(json!({ "sub": user_id.to_string() }))
 }
 
 async fn spawn() -> (AuthHarness, TestApp) {
@@ -157,7 +120,9 @@ async fn update_without_update_permission_yields_403() {
     let created = create_vehicle(&client, &app, &token_admin, "ENF-VEH-002", org).await;
     let vehicle_id = created["id"].as_str().unwrap().to_owned();
 
-    let token_reader = seed_reader_in_org(&harness, &app, org, "vehicle:read").await;
+    let token_reader = seed_user_in_org(&harness, &app, org, "Reader", &["vehicle:read"])
+        .await
+        .1;
 
     let update_resp = client
         .put(format!("{}/api/v1/vehicles/{vehicle_id}", app.address))
@@ -302,7 +267,9 @@ async fn update_start_point_without_update_permission_yields_403() {
         .unwrap();
     let sp_id = created["id"].as_str().unwrap().to_owned();
 
-    let token_reader = seed_reader_in_org(&harness, &app, org, "start_point:read").await;
+    let token_reader = seed_user_in_org(&harness, &app, org, "Reader", &["start_point:read"])
+        .await
+        .1;
 
     let update_resp = client
         .put(format!(

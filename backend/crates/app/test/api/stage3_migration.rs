@@ -1,9 +1,9 @@
-use serde_json::{Value, json};
+use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::helpers::BEFORE_STAGE_3;
-use testkit::{TestApp, spawn_on_history_until};
+use crate::helpers::{BEFORE_STAGE_3, get_json};
+use testkit::spawn_on_history_until;
 
 const ROOT: &str = "01980000-0000-7000-8000-000000000001";
 const SENSOR: &str = "eui-migration-1";
@@ -18,12 +18,6 @@ async fn seed_old_schema(pool: &PgPool) {
         .execute(pool)
         .await
         .expect("seed old schema");
-}
-
-async fn get_json(app: &TestApp, path: &str) -> Value {
-    let response = app.get(path).await;
-    assert_eq!(response.status(), 200, "GET {path}");
-    response.json().await.unwrap()
 }
 
 #[tokio::test]

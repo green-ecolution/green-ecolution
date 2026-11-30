@@ -2,68 +2,17 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::helpers::{insert_thing, spawn_active_with_auth, spawn_app, spawn_with_auth};
-use testkit::ROOT_ORG_ID;
-use testkit::TestApp;
 use testkit::auth::AuthHarness;
 use testkit::test_module::THING_LOAD;
+use testkit::{ROOT_ORG_ID, ScopeOrgs, TestApp, seed_scope_orgs, seed_user_in_org};
 
 const SCOPE_HEADER: &str = "X-Organization-Scope";
 const VEHICLE_PERMS: &[&str] = &["vehicle:read", "vehicle:create", "vehicle:update"];
 
-struct OrgTree {
-    tbz: Uuid,
-    firma_a: Uuid,
-    firma_b: Uuid,
-}
-
-async fn insert_org(app: &TestApp, parent: Uuid, name: &str) -> Uuid {
-    let id = Uuid::now_v7();
-    sqlx::query("INSERT INTO organizations (id, parent_id, name) VALUES ($1, $2, $3)")
-        .bind(id)
-        .bind(parent)
-        .bind(name)
-        .execute(&app.db_pool)
-        .await
-        .unwrap();
-    id
-}
-
-/// `root → tbz → {firma_a, firma_b}`
-async fn seed_org_tree(app: &TestApp) -> OrgTree {
-    let root = ROOT_ORG_ID;
-    let tbz = insert_org(app, root, "TBZ").await;
-    OrgTree {
-        tbz,
-        firma_a: insert_org(app, tbz, "Firma A").await,
-        firma_b: insert_org(app, tbz, "Firma B").await,
-    }
-}
-
 async fn seed_user(harness: &AuthHarness, app: &TestApp, org: Uuid, perms: &[&str]) -> String {
-    let role_id = Uuid::now_v7();
-    sqlx::query(
-        "INSERT INTO roles (id, organization_id, name, permissions) VALUES ($1, $2, 'Scope-Rolle', $3)",
-    )
-    .bind(role_id)
-    .bind(org)
-    .bind(perms.iter().map(|p| p.to_string()).collect::<Vec<_>>())
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    let user_id = Uuid::new_v4();
-    sqlx::query("INSERT INTO user_profiles (id, organization_id) VALUES ($1, $2)")
-        .bind(user_id)
-        .bind(org)
-        .execute(&app.db_pool)
+    seed_user_in_org(harness, app, org, "Scope-Rolle", perms)
         .await
-        .unwrap();
-    sqlx::query("INSERT INTO role_assignments (user_id, role_id) VALUES ($1, $2)")
-        .bind(user_id)
-        .bind(role_id)
-        .execute(&app.db_pool)
-        .await
-        .unwrap();
-    harness.sign_token(json!({ "sub": user_id.to_string() }))
+        .1
 }
 
 fn vehicle_payload(plate: &str, org: Option<Uuid>) -> Value {
@@ -134,7 +83,7 @@ async fn listed_plates(app: &TestApp, token: Option<&str>, scope: Option<&str>) 
     plates
 }
 
-async fn seed_three_vehicles(app: &TestApp, token: Option<&str>, orgs: &OrgTree) -> [Uuid; 3] {
+async fn seed_three_vehicles(app: &TestApp, token: Option<&str>, orgs: &ScopeOrgs) -> [Uuid; 3] {
     [
         create_vehicle(app, token, "SCP-TBZ", orgs.tbz).await,
         create_vehicle(app, token, "SCP-A", orgs.firma_a).await,
@@ -145,7 +94,7 @@ async fn seed_three_vehicles(app: &TestApp, token: Option<&str>, orgs: &OrgTree)
 #[tokio::test]
 async fn list_with_scope_shows_only_subtree() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.tbz, VEHICLE_PERMS).await;
     seed_three_vehicles(&app, Some(&token), &orgs).await;
 
@@ -159,7 +108,7 @@ async fn list_with_scope_shows_only_subtree() {
 #[tokio::test]
 async fn create_without_org_lands_in_scope() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.tbz, VEHICLE_PERMS).await;
 
     let resp = request(
@@ -180,7 +129,7 @@ async fn create_without_org_lands_in_scope() {
 #[tokio::test]
 async fn write_outside_scope_is_rejected() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.tbz, VEHICLE_PERMS).await;
     let [_, _, vehicle_b] = seed_three_vehicles(&app, Some(&token), &orgs).await;
 
@@ -200,7 +149,7 @@ async fn write_outside_scope_is_rejected() {
 #[tokio::test]
 async fn unreachable_scope_is_rejected() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.firma_a, VEHICLE_PERMS).await;
 
     let resp = request(
@@ -220,7 +169,7 @@ async fn unreachable_scope_is_rejected() {
 #[tokio::test]
 async fn malformed_scope_is_rejected() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.tbz, VEHICLE_PERMS).await;
 
     let resp = request(
@@ -240,7 +189,7 @@ async fn malformed_scope_is_rejected() {
 #[tokio::test]
 async fn demo_bypass_respects_scope() {
     let app = spawn_app().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     seed_three_vehicles(&app, None, &orgs).await;
 
     let scoped = listed_plates(&app, None, Some(&orgs.firma_a.to_string())).await;
@@ -250,7 +199,7 @@ async fn demo_bypass_respects_scope() {
 #[tokio::test]
 async fn create_with_org_outside_scope_is_rejected() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.tbz, VEHICLE_PERMS).await;
 
     let resp = request(
@@ -269,7 +218,7 @@ async fn create_with_org_outside_scope_is_rejected() {
 #[tokio::test]
 async fn module_list_respects_scope() {
     let (harness, app) = spawn_active_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     insert_thing(&app, orgs.firma_a, "SC-A").await;
     insert_thing(&app, orgs.firma_b, "SC-B").await;
     let token = seed_user(&harness, &app, orgs.tbz, &["organization:read"]).await;
@@ -306,7 +255,7 @@ async fn my_organizations(app: &TestApp, token: &str, scope: Option<&str>) -> re
 #[tokio::test]
 async fn my_organizations_ignores_scope() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.tbz, VEHICLE_PERMS).await;
 
     for scope in [orgs.firma_a, Uuid::now_v7()] {
@@ -333,7 +282,7 @@ async fn my_organizations_ignores_scope() {
 #[tokio::test]
 async fn my_organizations_without_organization_read() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.firma_a, &["vehicle:read"]).await;
 
     let resp = my_organizations(&app, &token, None).await;
@@ -387,7 +336,7 @@ async fn move_user(
 #[tokio::test]
 async fn moving_a_member_into_the_scope_from_outside_is_rejected() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.tbz, &["user:update"]).await;
     let member = seed_member(&app, orgs.firma_b).await;
 
@@ -407,7 +356,7 @@ async fn moving_a_member_into_the_scope_from_outside_is_rejected() {
 #[tokio::test]
 async fn moving_a_member_out_of_an_organization_without_rights_is_rejected() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.firma_a, &["user:update"]).await;
     let member = seed_member(&app, orgs.firma_b).await;
 
@@ -420,7 +369,7 @@ async fn moving_a_member_out_of_an_organization_without_rights_is_rejected() {
 #[tokio::test]
 async fn moving_a_member_between_organizations_with_rights_in_both() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.tbz, &["user:update"]).await;
     let member = seed_member(&app, orgs.firma_b).await;
     harness.mock_identity_lookups(&[(member, "member")]).await;
@@ -445,7 +394,7 @@ async fn my_map_view(app: &TestApp, token: &str, scope: Option<&str>) -> reqwest
 #[tokio::test]
 async fn map_view_follows_the_scope() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.tbz, &["setting:update"]).await;
     let hamburg_center = json!([53.55, 9.99]);
     let resp = request(
@@ -477,7 +426,7 @@ async fn map_view_follows_the_scope() {
 #[tokio::test]
 async fn map_view_rejects_an_unreachable_scope() {
     let (harness, app) = spawn_with_auth().await;
-    let orgs = seed_org_tree(&app).await;
+    let orgs = seed_scope_orgs(&app).await;
     let token = seed_user(&harness, &app, orgs.firma_a, &[]).await;
 
     let resp = my_map_view(&app, &token, Some(&orgs.firma_b.to_string())).await;
