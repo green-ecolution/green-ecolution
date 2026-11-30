@@ -103,11 +103,20 @@ function forbidden(
     capacityKinds(manifests),
     (any) => new RegExp(`['"\`.](${any})\\b`),
   )
+  // Only as a literal or an `ability.` key: `plan.distance` is the core's own route length.
+  derive(
+    'names a sensor ability of a module',
+    moduleAbilities(manifests),
+    (any) => new RegExp(`(['"\`]|ability\\.)(${any})\\b`),
+  )
   return rules
 }
 
 const capacityKinds = (manifests: readonly ModuleManifest[]) =>
   manifests.flatMap(({ capacities }) => (capacities ?? []).map(({ kind }) => kind))
+
+const moduleAbilities = (manifests: readonly ModuleManifest[]) =>
+  manifests.flatMap(({ abilities }) => (abilities ?? []).map(({ ability }) => ability))
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
@@ -218,6 +227,14 @@ describe('core boundary', () => {
           .map((key) => `${file}: ${key}`),
       )
     expect(offenders).toEqual([])
+  })
+
+  it.each(languages)('the %s sensor catalog labels no ability of a module', (language) => {
+    const core = coreCatalog(language, 'sensor')
+    const offenders = moduleAbilities(moduleManifests).filter(
+      (ability) => textAt(core, `ability.${ability}`) !== undefined,
+    )
+    expect(offenders.map((ability) => `sensor.json: ability.${ability}`)).toEqual([])
   })
 
   it.each(languages)('the %s settings catalog names no role template of a module', (language) => {
@@ -335,7 +352,11 @@ describe('derived terms', () => {
     file('app/_protected/map/index.tsx')
     file('things/src/routes/_protected/things/index.tsx')
     file('things/src/api/client.ts', 'export const thingApi = 1\n')
-    const manifest = { key: 'things', resources: [{ key: 'thing' }] } as unknown as ModuleManifest
+    const manifest = {
+      key: 'things',
+      resources: [{ key: 'thing' }],
+      abilities: [{ ability: 'fill_level' }],
+    } as unknown as ModuleManifest
     const rules = new Map(
       forbidden(
         [{ key: 'things', root: path.join(dir, 'things'), routesDirectory: 'src/routes' }],
@@ -353,5 +374,12 @@ describe('derived terms', () => {
     expect(rules.get('names a module')?.test("key === 'things'")).toBe(true)
     expect(rules.get('names a module')?.test("key === 'thingsx'")).toBe(false)
     expect(rules.get('names a module resource')?.test("['thing:read']")).toBe(true)
+    expect(
+      rules.get('names a sensor ability of a module')?.test("a.ability === 'fill_level'"),
+    ).toBe(true)
+    expect(
+      rules.get('names a sensor ability of a module')?.test('`sensor:ability.fill_level`'),
+    ).toBe(true)
+    expect(rules.get('names a sensor ability of a module')?.test('plan.fill_level')).toBe(false)
   })
 })
