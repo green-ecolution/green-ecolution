@@ -1,14 +1,24 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { getI18n } from 'react-i18next'
-import { Droplets } from 'lucide-react'
 import type { I18nKey, ModuleManifest } from '@/modules/types'
 import SensorMeasurementProfile from './SensorMeasurementProfile'
 import type { Sensor } from '@/api/backendApi'
 
-const { useQueryMock, activeManifests } = vi.hoisted(() => ({
+const { useQueryMock, probe } = vi.hoisted(() => ({
   useQueryMock: vi.fn(),
-  activeManifests: { current: [] as ModuleManifest[] },
+  probe: {
+    key: 'probe',
+    order: 0,
+    abilities: [
+      {
+        ability: 'probe_moisture',
+        labelKey: 'probe:ability.moisture' as I18nKey,
+        icon: () => null,
+        depthColor: (_depthCm: number, index: number) => ['#000001', '#000002'][index],
+      },
+    ],
+  } as unknown as ModuleManifest,
 }))
 
 vi.mock('@tanstack/react-query', () => ({
@@ -16,22 +26,7 @@ vi.mock('@tanstack/react-query', () => ({
   queryOptions: (options: unknown) => options,
 }))
 
-vi.mock('@/modules/useActiveModules', () => ({
-  useActiveModules: () => ({ manifests: activeManifests.current, isActive: () => true }),
-}))
-
-const probe = {
-  key: 'probe',
-  order: 0,
-  abilities: [
-    {
-      ability: 'probe_moisture',
-      labelKey: 'probe:ability.moisture' as I18nKey,
-      icon: Droplets,
-      depthColor: (_depthCm: number, index: number) => ['#000001', '#000002'][index],
-    },
-  ],
-} as unknown as ModuleManifest
+vi.mock('@/modules/registry', () => ({ moduleManifests: [probe] }))
 
 const sensor = { id: 'eui-test', model: { id: 'model-1', name: 'SMT100' } } as Sensor
 
@@ -44,10 +39,6 @@ const depthRows = () =>
 describe('SensorMeasurementProfile', () => {
   beforeAll(() => {
     getI18n().addResourceBundle('de', 'probe', { ability: { moisture: 'Feuchte' } })
-  })
-
-  beforeEach(() => {
-    activeManifests.current = [probe]
   })
 
   it('lists each depth once, shallowest first, with everything measured there', () => {
@@ -85,11 +76,10 @@ describe('SensorMeasurementProfile', () => {
     ])
   })
 
-  it('leaves out device health and shows an unknown ability by its raw name', () => {
-    activeManifests.current = []
+  it('leaves out device health and shows an undeclared ability by its raw name', () => {
     withAbilities([
       { ability: 'battery', unit: 'volt', depthCm: 0 },
-      { ability: 'probe_moisture', unit: 'percent', depthCm: 40 },
+      { ability: 'probe_unknown', unit: 'percent', depthCm: 40 },
     ])
 
     render(<SensorMeasurementProfile sensor={sensor} />)
@@ -97,7 +87,7 @@ describe('SensorMeasurementProfile', () => {
     const [, only, ...rest] = depthRows()
     expect(rest).toEqual([])
     expect(only).toHaveTextContent('40 cm')
-    expect(within(only).getByText('probe_moisture')).toBeInTheDocument()
+    expect(within(only).getByText('probe_unknown')).toBeInTheDocument()
     expect(screen.queryByText('Batterie')).not.toBeInTheDocument()
   })
 

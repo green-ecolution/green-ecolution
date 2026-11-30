@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BatteryMedium, CloudDrizzle, HelpCircle, Thermometer } from 'lucide-react'
-import { useActiveModules } from '@/modules/useActiveModules'
+import { moduleManifests } from '@/modules/registry'
 import type { ModuleManifest, SensorAbility } from '@/modules/types'
 
 export interface AbilityMeta {
@@ -31,21 +31,21 @@ const UNIT_SYMBOL: Record<string, string> = {
   centimeter: 'cm',
 }
 
+/** A stored ability keeps its module's wording even where the module is switched off. */
 export function sensorAbilityOf(
   ability: string,
-  manifests: readonly ModuleManifest[],
+  manifests: readonly ModuleManifest[] = moduleManifests,
 ): SensorAbility | undefined {
   return [...CORE_ABILITIES, ...manifests.flatMap((m) => m.abilities ?? [])].find(
     (declared) => declared.ability === ability,
   )
 }
 
-/** Core abilities and those of the active modules; any other shows its raw name. */
+/** Core abilities and those of every registered module; any other shows its raw name. */
 export const useAbilityMeta = (): ((ability: string) => AbilityMeta) => {
   const { i18n } = useTranslation()
-  const { manifests } = useActiveModules()
   return (ability: string): AbilityMeta => {
-    const declared = sensorAbilityOf(ability, manifests)
+    const declared = sensorAbilityOf(ability)
     if (!declared) return { label: ability, icon: HelpCircle, deviceHealth: false }
     return {
       label: i18n.t(declared.labelKey),

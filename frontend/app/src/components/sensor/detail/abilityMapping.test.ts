@@ -1,26 +1,28 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { getI18n } from 'react-i18next'
-import { HelpCircle, Ruler, Thermometer } from 'lucide-react'
-import { moduleManifests } from '@/modules/registry'
+import { HelpCircle, Thermometer } from 'lucide-react'
+import type * as Registry from '@/modules/registry'
 import type { I18nKey, ModuleManifest, SensorAbility } from '@/modules/types'
 import { CORE_ABILITIES, getUnitSymbol, sensorAbilityOf, useAbilityMeta } from './abilityMapping'
 
-const { activeManifests } = vi.hoisted(() => ({
-  activeManifests: { current: [] as ModuleManifest[] },
-}))
+const { level, probe } = vi.hoisted(() => {
+  const level: SensorAbility = {
+    ability: 'probe_level',
+    labelKey: 'probe:ability.level' as I18nKey,
+    icon: () => null,
+  }
+  const probe = { key: 'probe', order: 0, abilities: [level] } as unknown as ModuleManifest
+  return { level, probe }
+})
 
+vi.mock('@/modules/registry', () => ({ moduleManifests: [probe] }))
+
+// Activation must not matter: no module is active anywhere.
 vi.mock('@/modules/useActiveModules', () => ({
-  useActiveModules: () => ({ manifests: activeManifests.current, isActive: () => true }),
+  useActiveModules: () => ({ manifests: [], isActive: () => false }),
+  useActiveModulesOptional: () => ({ manifests: [], isActive: () => false }),
 }))
-
-const level: SensorAbility = {
-  ability: 'probe_level',
-  labelKey: 'probe:ability.level' as I18nKey,
-  icon: Ruler,
-}
-
-const probe = { key: 'probe', order: 0, abilities: [level] } as unknown as ModuleManifest
 
 describe('sensorAbilityOf', () => {
   it('knows the core device abilities without any module', () => {
@@ -35,7 +37,8 @@ describe('sensorAbilityOf', () => {
 })
 
 describe('abilities of the registered modules', () => {
-  it('no two declarations name the same ability', () => {
+  it('no two declarations name the same ability', async () => {
+    const { moduleManifests } = await vi.importActual<typeof Registry>('@/modules/registry')
     const abilities = [...CORE_ABILITIES, ...moduleManifests.flatMap((m) => m.abilities ?? [])].map(
       ({ ability }) => ability,
     )
@@ -48,10 +51,6 @@ describe('useAbilityMeta', () => {
     getI18n().addResourceBundle('de', 'probe', { ability: { level: 'Füllhöhe' } })
   })
 
-  beforeEach(() => {
-    activeManifests.current = []
-  })
-
   it('labels a core ability from the core catalog', () => {
     const { result } = renderHook(() => useAbilityMeta())
     expect(result.current('temperature')).toMatchObject({
@@ -62,16 +61,15 @@ describe('useAbilityMeta', () => {
     expect(result.current('battery').deviceHealth).toBe(true)
   })
 
-  it('labels an ability of an active module from its own catalog', () => {
-    activeManifests.current = [probe]
+  it('labels an ability of a module from its own catalog, active or not', () => {
     const { result } = renderHook(() => useAbilityMeta())
-    expect(result.current('probe_level')).toMatchObject({ label: 'Füllhöhe', icon: Ruler })
+    expect(result.current('probe_level')).toMatchObject({ label: 'Füllhöhe', icon: level.icon })
   })
 
-  it('shows an unknown ability by its raw name', () => {
+  it('shows an undeclared ability by its raw name', () => {
     const { result } = renderHook(() => useAbilityMeta())
-    expect(result.current('probe_level')).toEqual({
-      label: 'probe_level',
+    expect(result.current('probe_unknown')).toEqual({
+      label: 'probe_unknown',
       icon: HelpCircle,
       deviceHealth: false,
     })
