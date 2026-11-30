@@ -1,11 +1,11 @@
 use serde_json::json;
+use uuid::Uuid;
 
 use crate::helpers::spawn_app;
+use testkit::TBZ_ORG_ID;
 use testkit::insert_tbz_org;
 
-const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
-
-fn tree_payload(number: &str, org: Option<&str>) -> serde_json::Value {
+fn tree_payload(number: &str, org: Option<Uuid>) -> serde_json::Value {
     let mut p = json!({
         "species": "Quercus robur", "number": number, "planting_year": 2024,
         "latitude": 54.79, "longitude": 9.44, "description": ""
@@ -16,7 +16,7 @@ fn tree_payload(number: &str, org: Option<&str>) -> serde_json::Value {
     p
 }
 
-fn cluster_payload(tree_ids: &[&str], org: Option<&str>) -> serde_json::Value {
+fn cluster_payload(tree_ids: &[&str], org: Option<Uuid>) -> serde_json::Value {
     let mut p = json!({
         "name": "Scope Cluster",
         "address": "Am Testfeld 1",
@@ -37,7 +37,10 @@ async fn create_cluster_with_tree_from_foreign_org_is_unprocessable() {
 
     // tree lives in TBZ, cluster targets ROOT (default) -> purity violation.
     let tree_resp = app
-        .post_json("/api/v1/trees", &tree_payload("SCOPE-C-001", Some(TBZ_ORG)))
+        .post_json(
+            "/api/v1/trees",
+            &tree_payload("SCOPE-C-001", Some(TBZ_ORG_ID)),
+        )
         .await;
     assert_eq!(tree_resp.status(), 201);
     let tree: serde_json::Value = tree_resp.json().await.unwrap();
@@ -57,7 +60,7 @@ async fn update_tree_into_cluster_from_foreign_org_is_unprocessable() {
     insert_tbz_org(&app).await;
 
     let cluster_resp = app
-        .post_json("/api/v1/clusters", &cluster_payload(&[], Some(TBZ_ORG)))
+        .post_json("/api/v1/clusters", &cluster_payload(&[], Some(TBZ_ORG_ID)))
         .await;
     assert_eq!(cluster_resp.status(), 201);
     let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
@@ -89,7 +92,10 @@ async fn create_cluster_with_matching_trees_returns_201_with_organization() {
     insert_tbz_org(&app).await;
 
     let tree_resp = app
-        .post_json("/api/v1/trees", &tree_payload("SCOPE-C-003", Some(TBZ_ORG)))
+        .post_json(
+            "/api/v1/trees",
+            &tree_payload("SCOPE-C-003", Some(TBZ_ORG_ID)),
+        )
         .await;
     assert_eq!(tree_resp.status(), 201);
     let tree: serde_json::Value = tree_resp.json().await.unwrap();
@@ -98,10 +104,10 @@ async fn create_cluster_with_matching_trees_returns_201_with_organization() {
     let resp = app
         .post_json(
             "/api/v1/clusters",
-            &cluster_payload(&[tree_id], Some(TBZ_ORG)),
+            &cluster_payload(&[tree_id], Some(TBZ_ORG_ID)),
         )
         .await;
     assert_eq!(resp.status(), 201);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["organization_id"], TBZ_ORG);
+    assert_eq!(body["organization_id"], TBZ_ORG_ID.to_string());
 }

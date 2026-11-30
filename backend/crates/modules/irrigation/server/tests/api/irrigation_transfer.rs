@@ -2,13 +2,10 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::helpers::{IrrigationFixtures, spawn_app, spawn_with_auth, tree_target};
+use testkit::{TBZ_ORG_ID, TBZ_SUB_ORG_ID};
 use testkit::{TestApp, seed_org_admin, seed_transfer_orgs};
 
-const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
-
-const SUB_ORG: &str = "01980000-0000-7000-8000-000000000003";
-
-fn tree_payload(number: &str, org: &str) -> serde_json::Value {
+fn tree_payload(number: &str, org: Uuid) -> serde_json::Value {
     json!({
         "species": "Quercus robur", "number": number, "planting_year": 2024,
         "latitude": 54.79, "longitude": 9.44, "description": "",
@@ -16,7 +13,7 @@ fn tree_payload(number: &str, org: &str) -> serde_json::Value {
     })
 }
 
-fn cluster_payload(tree_ids: &[&str], org: &str) -> serde_json::Value {
+fn cluster_payload(tree_ids: &[&str], org: Uuid) -> serde_json::Value {
     json!({
         "name": "Transfer Cluster",
         "address": "Am Testfeld 1",
@@ -27,7 +24,7 @@ fn cluster_payload(tree_ids: &[&str], org: &str) -> serde_json::Value {
     })
 }
 
-fn sensor_payload(id: &str, model_id: Uuid, org: &str) -> serde_json::Value {
+fn sensor_payload(id: &str, model_id: Uuid, org: Uuid) -> serde_json::Value {
     json!({
         "id": id,
         "sensor_type": "lorawan",
@@ -42,7 +39,7 @@ fn sensor_payload(id: &str, model_id: Uuid, org: &str) -> serde_json::Value {
     })
 }
 
-async fn create_tree(app: &TestApp, number: &str, org: &str) -> String {
+async fn create_tree(app: &TestApp, number: &str, org: Uuid) -> String {
     let resp = app
         .post_json("/api/v1/trees", &tree_payload(number, org))
         .await;
@@ -51,7 +48,7 @@ async fn create_tree(app: &TestApp, number: &str, org: &str) -> String {
     body["id"].as_str().unwrap().to_owned()
 }
 
-async fn create_cluster(app: &TestApp, tree_ids: &[&str], org: &str) -> String {
+async fn create_cluster(app: &TestApp, tree_ids: &[&str], org: Uuid) -> String {
     let resp = app
         .post_json("/api/v1/clusters", &cluster_payload(tree_ids, org))
         .await;
@@ -60,7 +57,7 @@ async fn create_cluster(app: &TestApp, tree_ids: &[&str], org: &str) -> String {
     body["id"].as_str().unwrap().to_owned()
 }
 
-async fn create_sensor(app: &TestApp, id: &str, org: &str) {
+async fn create_sensor(app: &TestApp, id: &str, org: Uuid) {
     let model_id = app.ecodrizzler_model_id().await;
     let resp = app
         .post_json("/api/v1/sensors", &sensor_payload(id, model_id, org))
@@ -84,25 +81,25 @@ async fn transfer_clusterless_tree_cascades_attached_sensor() {
     seed_transfer_orgs(&app).await;
 
     let sensor_id = "eui-transfer-a";
-    create_sensor(&app, sensor_id, TBZ_ORG).await;
-    let tree_id = create_tree(&app, "TRANSFER-A-001", TBZ_ORG).await;
+    create_sensor(&app, sensor_id, TBZ_ORG_ID).await;
+    let tree_id = create_tree(&app, "TRANSFER-A-001", TBZ_ORG_ID).await;
     activate_sensor(&app, sensor_id, &tree_id).await;
 
     let resp = app
         .patch_json(
             &format!("/api/v1/trees/{tree_id}/organization"),
-            &json!({ "organization_id": SUB_ORG }),
+            &json!({ "organization_id": TBZ_SUB_ORG_ID }),
         )
         .await;
     assert_eq!(resp.status(), 204);
 
     let tree_resp = app.get(&format!("/api/v1/trees/{tree_id}")).await;
     let tree: serde_json::Value = tree_resp.json().await.unwrap();
-    assert_eq!(tree["organization_id"], SUB_ORG);
+    assert_eq!(tree["organization_id"], TBZ_SUB_ORG_ID.to_string());
 
     let sensor_resp = app.get(&format!("/api/v1/sensors/{sensor_id}")).await;
     let sensor: serde_json::Value = sensor_resp.json().await.unwrap();
-    assert_eq!(sensor["organization_id"], SUB_ORG);
+    assert_eq!(sensor["organization_id"], TBZ_SUB_ORG_ID.to_string());
 }
 
 #[tokio::test]
@@ -110,13 +107,13 @@ async fn transfer_tree_in_cluster_returns_409() {
     let app = spawn_app().await;
     seed_transfer_orgs(&app).await;
 
-    let tree_id = create_tree(&app, "TRANSFER-B-001", TBZ_ORG).await;
-    let _cluster_id = create_cluster(&app, &[&tree_id], TBZ_ORG).await;
+    let tree_id = create_tree(&app, "TRANSFER-B-001", TBZ_ORG_ID).await;
+    let _cluster_id = create_cluster(&app, &[&tree_id], TBZ_ORG_ID).await;
 
     let resp = app
         .patch_json(
             &format!("/api/v1/trees/{tree_id}/organization"),
-            &json!({ "organization_id": SUB_ORG }),
+            &json!({ "organization_id": TBZ_SUB_ORG_ID }),
         )
         .await;
     assert_eq!(resp.status(), 409);
@@ -128,30 +125,30 @@ async fn transfer_cluster_cascades_to_trees_and_sensors() {
     seed_transfer_orgs(&app).await;
 
     let sensor_id = "eui-transfer-cluster-a";
-    create_sensor(&app, sensor_id, TBZ_ORG).await;
-    let tree_id = create_tree(&app, "TRANSFER-CLUSTER-A-001", TBZ_ORG).await;
+    create_sensor(&app, sensor_id, TBZ_ORG_ID).await;
+    let tree_id = create_tree(&app, "TRANSFER-CLUSTER-A-001", TBZ_ORG_ID).await;
     activate_sensor(&app, sensor_id, &tree_id).await;
-    let cluster_id = create_cluster(&app, &[&tree_id], TBZ_ORG).await;
+    let cluster_id = create_cluster(&app, &[&tree_id], TBZ_ORG_ID).await;
 
     let resp = app
         .patch_json(
             &format!("/api/v1/clusters/{cluster_id}/organization"),
-            &json!({ "organization_id": SUB_ORG }),
+            &json!({ "organization_id": TBZ_SUB_ORG_ID }),
         )
         .await;
     assert_eq!(resp.status(), 204);
 
     let cluster_resp = app.get(&format!("/api/v1/clusters/{cluster_id}")).await;
     let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
-    assert_eq!(cluster["organization_id"], SUB_ORG);
+    assert_eq!(cluster["organization_id"], TBZ_SUB_ORG_ID.to_string());
 
     let tree_resp = app.get(&format!("/api/v1/trees/{tree_id}")).await;
     let tree: serde_json::Value = tree_resp.json().await.unwrap();
-    assert_eq!(tree["organization_id"], SUB_ORG);
+    assert_eq!(tree["organization_id"], TBZ_SUB_ORG_ID.to_string());
 
     let sensor_resp = app.get(&format!("/api/v1/sensors/{sensor_id}")).await;
     let sensor: serde_json::Value = sensor_resp.json().await.unwrap();
-    assert_eq!(sensor["organization_id"], SUB_ORG);
+    assert_eq!(sensor["organization_id"], TBZ_SUB_ORG_ID.to_string());
 }
 
 #[tokio::test]
@@ -159,12 +156,12 @@ async fn tree_transfer_requires_update_permission_in_the_target_organization() {
     let (harness, app) = spawn_with_auth().await;
     let sibling_org = seed_transfer_orgs(&app).await;
 
-    let admin_token = seed_org_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
+    let admin_token = seed_org_admin(&harness, &app, TBZ_ORG_ID).await;
 
     let tree_resp = reqwest::Client::new()
         .post(format!("{}/api/v1/trees", app.address))
         .bearer_auth(&admin_token)
-        .json(&tree_payload("TRANSFER-E-001", TBZ_ORG))
+        .json(&tree_payload("TRANSFER-E-001", TBZ_ORG_ID))
         .send()
         .await
         .unwrap();
@@ -172,7 +169,7 @@ async fn tree_transfer_requires_update_permission_in_the_target_organization() {
     let tree: serde_json::Value = tree_resp.json().await.unwrap();
     let tree_id = tree["id"].as_str().unwrap();
 
-    // The admin has tree:update in TBZ_ORG (source) and its subtree, but the
+    // The admin has tree:update in TBZ_ORG_ID (source) and its subtree, but the
     // sibling org sits outside that subtree, so the target-org check fails.
     let resp = reqwest::Client::new()
         .patch(format!(
@@ -192,11 +189,11 @@ async fn transfer_tree_invisible_to_foreign_org_returns_404() {
     let (harness, app) = spawn_with_auth().await;
     let sibling_org = seed_transfer_orgs(&app).await;
 
-    let admin_token = seed_org_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
+    let admin_token = seed_org_admin(&harness, &app, TBZ_ORG_ID).await;
     let tree_resp = reqwest::Client::new()
         .post(format!("{}/api/v1/trees", app.address))
         .bearer_auth(&admin_token)
-        .json(&tree_payload("TRANSFER-F-001", TBZ_ORG))
+        .json(&tree_payload("TRANSFER-F-001", TBZ_ORG_ID))
         .send()
         .await
         .unwrap();
@@ -204,7 +201,7 @@ async fn transfer_tree_invisible_to_foreign_org_returns_404() {
     let tree: serde_json::Value = tree_resp.json().await.unwrap();
     let tree_id = tree["id"].as_str().unwrap();
 
-    // The sibling org's admin has tree:update, just not over TBZ_ORG's
+    // The sibling org's admin has tree:update, just not over TBZ_ORG_ID's
     // subtree — the tree must be indistinguishable from a missing one.
     let foreign_admin_token = seed_org_admin(&harness, &app, sibling_org).await;
     let resp = reqwest::Client::new()
@@ -229,15 +226,15 @@ async fn tbz_admin_manages_and_transfers_child_org_trees_via_subtree_grant() {
     let (harness, app) = spawn_with_auth().await;
     seed_transfer_orgs(&app).await;
 
-    let admin_token = seed_org_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
+    let admin_token = seed_org_admin(&harness, &app, TBZ_ORG_ID).await;
     let client = reqwest::Client::new();
 
     // A tree owned by the child org — the TBZ admin's grant is rooted at
-    // TBZ_ORG but reaches SUB_ORG as its subtree.
+    // TBZ_ORG_ID but reaches TBZ_SUB_ORG_ID as its subtree.
     let owned_by_child: serde_json::Value = client
         .post(format!("{}/api/v1/trees", app.address))
         .bearer_auth(&admin_token)
-        .json(&tree_payload("DELEGATION-A-001", SUB_ORG))
+        .json(&tree_payload("DELEGATION-A-001", TBZ_SUB_ORG_ID))
         .send()
         .await
         .unwrap()
@@ -287,7 +284,7 @@ async fn tbz_admin_manages_and_transfers_child_org_trees_via_subtree_grant() {
     let to_transfer_back: serde_json::Value = client
         .post(format!("{}/api/v1/trees", app.address))
         .bearer_auth(&admin_token)
-        .json(&tree_payload("DELEGATION-A-002", SUB_ORG))
+        .json(&tree_payload("DELEGATION-A-002", TBZ_SUB_ORG_ID))
         .send()
         .await
         .unwrap()
@@ -302,7 +299,7 @@ async fn tbz_admin_manages_and_transfers_child_org_trees_via_subtree_grant() {
             app.address
         ))
         .bearer_auth(&admin_token)
-        .json(&json!({ "organization_id": TBZ_ORG }))
+        .json(&json!({ "organization_id": TBZ_ORG_ID }))
         .send()
         .await
         .unwrap();
@@ -321,5 +318,5 @@ async fn tbz_admin_manages_and_transfers_child_org_trees_via_subtree_grant() {
         .json()
         .await
         .unwrap();
-    assert_eq!(after_transfer["organization_id"], TBZ_ORG);
+    assert_eq!(after_transfer["organization_id"], TBZ_ORG_ID.to_string());
 }

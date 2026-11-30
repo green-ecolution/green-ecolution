@@ -1,12 +1,12 @@
 use serde_json::json;
+use uuid::Uuid;
 
 use crate::helpers::spawn_app;
 use crate::helpers::spawn_with_auth;
+use testkit::TBZ_ORG_ID;
 use testkit::insert_tbz_org;
 
-const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
-
-fn tree_payload(org: Option<&str>) -> serde_json::Value {
+fn tree_payload(org: Option<Uuid>) -> serde_json::Value {
     let mut p = json!({
         "species": "Quercus robur", "number": "SCOPE-001", "planting_year": 2024,
         "latitude": 54.79, "longitude": 9.44, "description": ""
@@ -17,7 +17,7 @@ fn tree_payload(org: Option<&str>) -> serde_json::Value {
     p
 }
 
-fn numbered_tree_payload(number: &str, org: Option<&str>) -> serde_json::Value {
+fn numbered_tree_payload(number: &str, org: Option<Uuid>) -> serde_json::Value {
     let mut p = tree_payload(org);
     p["number"] = json!(number);
     p
@@ -29,11 +29,11 @@ async fn create_tree_stores_explicit_organization() {
     // demo bypass: unrestricted, explicit org wins
     insert_tbz_org(&app).await;
     let resp = app
-        .post_json("/api/v1/trees", &tree_payload(Some(TBZ_ORG)))
+        .post_json("/api/v1/trees", &tree_payload(Some(TBZ_ORG_ID)))
         .await;
     assert_eq!(resp.status(), 201);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["organization_id"], TBZ_ORG);
+    assert_eq!(body["organization_id"], TBZ_ORG_ID.to_string());
 }
 
 #[tokio::test]
@@ -56,7 +56,7 @@ async fn create_tree_requires_create_permission_in_target_org() {
     let resp = reqwest::Client::new()
         .post(format!("{}/api/v1/trees", app.address))
         .bearer_auth(&token)
-        .json(&tree_payload(Some("01980000-0000-7000-8000-000000000001")))
+        .json(&tree_payload(Some(testkit::ROOT_ORG_ID)))
         .send()
         .await
         .unwrap();
@@ -75,14 +75,14 @@ async fn tree_markers_can_be_filtered_by_organization() {
     let resp = app
         .post_json(
             "/api/v1/trees",
-            &numbered_tree_payload("SCOPE-M-002", Some(TBZ_ORG)),
+            &numbered_tree_payload("SCOPE-M-002", Some(TBZ_ORG_ID)),
         )
         .await;
     assert_eq!(resp.status(), 201);
 
     let resp = app
         .get(&format!(
-            "/api/v1/trees/markers?bbox=54.78,9.40,54.81,9.46&organization_id={TBZ_ORG}"
+            "/api/v1/trees/markers?bbox=54.78,9.40,54.81,9.46&organization_id={TBZ_ORG_ID}"
         ))
         .await;
     assert_eq!(resp.status(), 200);
@@ -100,7 +100,7 @@ async fn tree_markers_carry_their_organization() {
     let resp = app
         .post_json(
             "/api/v1/trees",
-            &numbered_tree_payload("SCOPE-M-003", Some(TBZ_ORG)),
+            &numbered_tree_payload("SCOPE-M-003", Some(TBZ_ORG_ID)),
         )
         .await;
     assert_eq!(resp.status(), 201);
@@ -113,5 +113,5 @@ async fn tree_markers_carry_their_organization() {
     let body: serde_json::Value = resp.json().await.unwrap();
     let data = body["data"].as_array().unwrap();
     assert_eq!(data.len(), 1);
-    assert_eq!(data[0]["organization_id"], TBZ_ORG);
+    assert_eq!(data[0]["organization_id"], TBZ_ORG_ID.to_string());
 }

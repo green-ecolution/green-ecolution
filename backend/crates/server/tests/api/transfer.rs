@@ -7,10 +7,8 @@ use crate::helpers::{
     thing_target,
 };
 use testkit::test_module::THING_LOAD;
+use testkit::{TBZ_ORG_ID, TBZ_SUB_ORG_ID};
 use testkit::{TestApp, seed_org_admin, seed_transfer_orgs};
-
-const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
-const SUB_ORG: &str = "01980000-0000-7000-8000-000000000003";
 
 async fn mock_streamlet() -> MockServer {
     let server = MockServer::start().await;
@@ -22,7 +20,7 @@ async fn mock_streamlet() -> MockServer {
     server
 }
 
-fn sensor_payload(id: &str, model_id: Uuid, org: &str) -> serde_json::Value {
+fn sensor_payload(id: &str, model_id: Uuid, org: Uuid) -> serde_json::Value {
     json!({
         "id": id,
         "sensor_type": "lorawan",
@@ -37,7 +35,7 @@ fn sensor_payload(id: &str, model_id: Uuid, org: &str) -> serde_json::Value {
     })
 }
 
-async fn create_sensor(app: &TestApp, id: &str, org: &str) {
+async fn create_sensor(app: &TestApp, id: &str, org: Uuid) {
     let model_id = level_model_id(app).await;
     let resp = app
         .post_json("/api/v1/sensors", &sensor_payload(id, model_id, org))
@@ -45,8 +43,8 @@ async fn create_sensor(app: &TestApp, id: &str, org: &str) {
     assert_eq!(resp.status(), 201);
 }
 
-async fn create_thing(app: &TestApp, org: &str) -> Uuid {
-    insert_thing(app, Uuid::parse_str(org).unwrap(), "Übertragungs-Ding").await
+async fn create_thing(app: &TestApp, org: Uuid) -> Uuid {
+    insert_thing(app, org, "Übertragungs-Ding").await
 }
 
 async fn activate_sensor(app: &TestApp, sensor_id: &str, thing: Uuid) {
@@ -65,14 +63,14 @@ async fn transfer_bound_sensor_directly_returns_409() {
     seed_transfer_orgs(&app).await;
 
     let sensor_id = "eui-transfer-c";
-    create_sensor(&app, sensor_id, TBZ_ORG).await;
-    let thing = create_thing(&app, TBZ_ORG).await;
+    create_sensor(&app, sensor_id, TBZ_ORG_ID).await;
+    let thing = create_thing(&app, TBZ_ORG_ID).await;
     activate_sensor(&app, sensor_id, thing).await;
 
     let resp = app
         .patch_json(
             &format!("/api/v1/sensors/{sensor_id}/organization"),
-            &json!({ "organization_id": SUB_ORG }),
+            &json!({ "organization_id": TBZ_SUB_ORG_ID }),
         )
         .await;
     assert_eq!(resp.status(), 409);
@@ -86,22 +84,22 @@ async fn transfer_unbound_sensor_returns_204() {
     seed_transfer_orgs(&app).await;
 
     let sensor_id = "eui-transfer-d";
-    create_sensor(&app, sensor_id, TBZ_ORG).await;
+    create_sensor(&app, sensor_id, TBZ_ORG_ID).await;
 
     let resp = app
         .patch_json(
             &format!("/api/v1/sensors/{sensor_id}/organization"),
-            &json!({ "organization_id": SUB_ORG }),
+            &json!({ "organization_id": TBZ_SUB_ORG_ID }),
         )
         .await;
     assert_eq!(resp.status(), 204);
 
     let sensor_resp = app.get(&format!("/api/v1/sensors/{sensor_id}")).await;
     let sensor: serde_json::Value = sensor_resp.json().await.unwrap();
-    assert_eq!(sensor["organization_id"], SUB_ORG);
+    assert_eq!(sensor["organization_id"], TBZ_SUB_ORG_ID.to_string());
 }
 
-fn vehicle_payload(plate: &str, org: Option<&str>) -> serde_json::Value {
+fn vehicle_payload(plate: &str, org: Option<Uuid>) -> serde_json::Value {
     let mut payload = json!({
         "number_plate": plate,
         "description": "Testfahrzeug",
@@ -129,7 +127,7 @@ async fn transfer_vehicle_returns_204_and_changes_organization() {
     let resp = app
         .post_json(
             "/api/v1/vehicles",
-            &vehicle_payload("FL-TRANSFER 1", Some(TBZ_ORG)),
+            &vehicle_payload("FL-TRANSFER 1", Some(TBZ_ORG_ID)),
         )
         .await;
     assert_eq!(resp.status(), 201);
@@ -139,17 +137,17 @@ async fn transfer_vehicle_returns_204_and_changes_organization() {
     let resp = app
         .patch_json(
             &format!("/api/v1/vehicles/{vehicle_id}/organization"),
-            &json!({ "organization_id": SUB_ORG }),
+            &json!({ "organization_id": TBZ_SUB_ORG_ID }),
         )
         .await;
     assert_eq!(resp.status(), 204);
 
     let vehicle_resp = app.get(&format!("/api/v1/vehicles/{vehicle_id}")).await;
     let vehicle: serde_json::Value = vehicle_resp.json().await.unwrap();
-    assert_eq!(vehicle["organization_id"], SUB_ORG);
+    assert_eq!(vehicle["organization_id"], TBZ_SUB_ORG_ID.to_string());
 }
 
-fn start_point_payload(name: &str, lat: f64, lon: f64, org: &str) -> serde_json::Value {
+fn start_point_payload(name: &str, lat: f64, lon: f64, org: Uuid) -> serde_json::Value {
     json!({ "name": name, "lat": lat, "lon": lon, "replenishes": [], "organization_id": org })
 }
 
@@ -162,7 +160,7 @@ async fn transfer_default_start_point_clears_default_and_leaves_target_default_u
     let source: serde_json::Value = app
         .post_json(
             "/api/v1/routing/start-points",
-            &start_point_payload("Depot TBZ", 54.7, 9.4, TBZ_ORG),
+            &start_point_payload("Depot TBZ", 54.7, 9.4, TBZ_ORG_ID),
         )
         .await
         .json()
@@ -180,7 +178,7 @@ async fn transfer_default_start_point_clears_default_and_leaves_target_default_u
     let target_default: serde_json::Value = app
         .post_json(
             "/api/v1/routing/start-points",
-            &start_point_payload("Depot Unter-Org", 54.75, 9.42, SUB_ORG),
+            &start_point_payload("Depot Unter-Org", 54.75, 9.42, TBZ_SUB_ORG_ID),
         )
         .await
         .json()
@@ -198,7 +196,7 @@ async fn transfer_default_start_point_clears_default_and_leaves_target_default_u
     let resp = app
         .patch_json(
             &format!("/api/v1/routing/start-points/{source_id}/organization"),
-            &json!({ "organization_id": SUB_ORG }),
+            &json!({ "organization_id": TBZ_SUB_ORG_ID }),
         )
         .await;
     assert_eq!(resp.status(), 204);
@@ -209,7 +207,7 @@ async fn transfer_default_start_point_clears_default_and_leaves_target_default_u
             .fetch_one(&app.db_pool)
             .await
             .unwrap();
-    assert_eq!(source_org, Uuid::parse_str(SUB_ORG).unwrap());
+    assert_eq!(source_org, TBZ_SUB_ORG_ID);
     assert!(
         !source_default,
         "transferred depot must lose its default status"
@@ -227,7 +225,7 @@ async fn transfer_default_start_point_clears_default_and_leaves_target_default_u
     );
 }
 
-async fn create_vehicle_as(app: &TestApp, token: &str, plate: &str, org: &str) -> String {
+async fn create_vehicle_as(app: &TestApp, token: &str, plate: &str, org: Uuid) -> String {
     let resp = reqwest::Client::new()
         .post(format!("{}/api/v1/vehicles", app.address))
         .bearer_auth(token)
@@ -245,10 +243,10 @@ async fn transfer_requires_update_permission_in_the_target_organization() {
     let (harness, app) = spawn_active_with_auth().await;
     let sibling_org = seed_transfer_orgs(&app).await;
 
-    let admin_token = seed_org_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
-    let vehicle_id = create_vehicle_as(&app, &admin_token, "FL-TRANSFER E", TBZ_ORG).await;
+    let admin_token = seed_org_admin(&harness, &app, TBZ_ORG_ID).await;
+    let vehicle_id = create_vehicle_as(&app, &admin_token, "FL-TRANSFER E", TBZ_ORG_ID).await;
 
-    // The admin has vehicle:update in TBZ_ORG (source) and its subtree, but
+    // The admin has vehicle:update in TBZ_ORG_ID (source) and its subtree, but
     // the sibling org sits outside that subtree, so the target-org check fails.
     let resp = reqwest::Client::new()
         .patch(format!(
@@ -268,10 +266,10 @@ async fn transfer_vehicle_invisible_to_foreign_org_returns_404() {
     let (harness, app) = spawn_active_with_auth().await;
     let sibling_org = seed_transfer_orgs(&app).await;
 
-    let admin_token = seed_org_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
-    let vehicle_id = create_vehicle_as(&app, &admin_token, "FL-TRANSFER F", TBZ_ORG).await;
+    let admin_token = seed_org_admin(&harness, &app, TBZ_ORG_ID).await;
+    let vehicle_id = create_vehicle_as(&app, &admin_token, "FL-TRANSFER F", TBZ_ORG_ID).await;
 
-    // The sibling org's admin has vehicle:update, just not over TBZ_ORG's
+    // The sibling org's admin has vehicle:update, just not over TBZ_ORG_ID's
     // subtree — the vehicle must be indistinguishable from a missing one.
     let foreign_admin_token = seed_org_admin(&harness, &app, sibling_org).await;
     let resp = reqwest::Client::new()
@@ -296,12 +294,13 @@ async fn parent_admin_manages_and_transfers_child_org_vehicles_via_subtree_grant
     let (harness, app) = spawn_active_with_auth().await;
     seed_transfer_orgs(&app).await;
 
-    let admin_token = seed_org_admin(&harness, &app, Uuid::parse_str(TBZ_ORG).unwrap()).await;
+    let admin_token = seed_org_admin(&harness, &app, TBZ_ORG_ID).await;
     let client = reqwest::Client::new();
 
     // A vehicle owned by the child org — the TBZ admin's grant is rooted at
-    // TBZ_ORG but reaches SUB_ORG as its subtree.
-    let child_vehicle_id = create_vehicle_as(&app, &admin_token, "FL-DELEGATION 1", SUB_ORG).await;
+    // TBZ_ORG_ID but reaches TBZ_SUB_ORG_ID as its subtree.
+    let child_vehicle_id =
+        create_vehicle_as(&app, &admin_token, "FL-DELEGATION 1", TBZ_SUB_ORG_ID).await;
 
     let get_resp = client
         .get(format!(
@@ -350,7 +349,7 @@ async fn parent_admin_manages_and_transfers_child_org_vehicles_via_subtree_grant
     );
 
     // A second child-org vehicle, transferred unilaterally back to TBZ.
-    let vehicle_id = create_vehicle_as(&app, &admin_token, "FL-DELEGATION 2", SUB_ORG).await;
+    let vehicle_id = create_vehicle_as(&app, &admin_token, "FL-DELEGATION 2", TBZ_SUB_ORG_ID).await;
 
     let transfer_resp = client
         .patch(format!(
@@ -358,7 +357,7 @@ async fn parent_admin_manages_and_transfers_child_org_vehicles_via_subtree_grant
             app.address
         ))
         .bearer_auth(&admin_token)
-        .json(&json!({ "organization_id": TBZ_ORG }))
+        .json(&json!({ "organization_id": TBZ_ORG_ID }))
         .send()
         .await
         .unwrap();
@@ -377,7 +376,7 @@ async fn parent_admin_manages_and_transfers_child_org_vehicles_via_subtree_grant
         .json()
         .await
         .unwrap();
-    assert_eq!(after_transfer["organization_id"], TBZ_ORG);
+    assert_eq!(after_transfer["organization_id"], TBZ_ORG_ID.to_string());
 }
 
 #[tokio::test]
@@ -386,15 +385,15 @@ async fn transfer_with_target_moves_a_bound_sensor_and_keeps_it_attached() {
     seed_transfer_orgs(&app).await;
 
     let sensor_id = "eui-transfer-with-target";
-    create_sensor(&app, sensor_id, TBZ_ORG).await;
-    let thing = create_thing(&app, TBZ_ORG).await;
+    create_sensor(&app, sensor_id, TBZ_ORG_ID).await;
+    let thing = create_thing(&app, TBZ_ORG_ID).await;
     activate_sensor(&app, sensor_id, thing).await;
 
     app.state
         .sensor_service
         .transfer_with_target(
             &domain::sensor::SensorId::new(sensor_id).unwrap(),
-            domain::Id::new(Uuid::parse_str(SUB_ORG).unwrap()),
+            domain::Id::new(TBZ_SUB_ORG_ID),
         )
         .await
         .expect("a bound sensor moves along with its target");
@@ -405,7 +404,7 @@ async fn transfer_with_target_moves_a_bound_sensor_and_keeps_it_attached() {
         .json()
         .await
         .unwrap();
-    assert_eq!(sensor["organization_id"], SUB_ORG);
+    assert_eq!(sensor["organization_id"], TBZ_SUB_ORG_ID.to_string());
     assert_eq!(sensor["target"]["id"], thing.to_string());
 }
 
@@ -419,7 +418,7 @@ async fn transfer_with_target_of_an_unknown_sensor_is_not_found() {
         .sensor_service
         .transfer_with_target(
             &domain::sensor::SensorId::new("eui-transfer-missing").unwrap(),
-            domain::Id::new(Uuid::parse_str(SUB_ORG).unwrap()),
+            domain::Id::new(TBZ_SUB_ORG_ID),
         )
         .await;
 

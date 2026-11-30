@@ -1,12 +1,11 @@
 use serde_json::json;
+use uuid::Uuid;
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method, matchers::path};
 
 use crate::helpers::{spawn_active_with_routing, spawn_active_with_routing_and_auth};
 use testkit::auth::AuthHarness;
 use testkit::insert_tbz_org;
-
-const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
-const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
+use testkit::{ROOT_ORG_ID, TBZ_ORG_ID};
 
 async fn mock_streamlet() -> MockServer {
     let server = MockServer::start().await;
@@ -18,7 +17,7 @@ async fn mock_streamlet() -> MockServer {
     server
 }
 
-fn start_point_payload(name: &str, lat: f64, lon: f64, org: Option<&str>) -> serde_json::Value {
+fn start_point_payload(name: &str, lat: f64, lon: f64, org: Option<Uuid>) -> serde_json::Value {
     let mut p = json!({ "name": name, "lat": lat, "lon": lon, "replenishes": [] });
     if let Some(org) = org {
         p["organization_id"] = json!(org);
@@ -35,12 +34,12 @@ async fn create_start_point_stores_explicit_organization() {
     let resp = app
         .post_json(
             "/api/v1/routing/start-points",
-            &start_point_payload("Depot TBZ", 54.7, 9.4, Some(TBZ_ORG)),
+            &start_point_payload("Depot TBZ", 54.7, 9.4, Some(TBZ_ORG_ID)),
         )
         .await;
     assert_eq!(resp.status(), 201);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["organization_id"], TBZ_ORG);
+    assert_eq!(body["organization_id"], TBZ_ORG_ID.to_string());
 }
 
 #[tokio::test]
@@ -61,7 +60,7 @@ async fn two_depots_in_different_orgs_can_both_be_default() {
     let tbz_depot: serde_json::Value = app
         .post_json(
             "/api/v1/routing/start-points",
-            &start_point_payload("Depot TBZ", 54.7, 9.4, Some(TBZ_ORG)),
+            &start_point_payload("Depot TBZ", 54.7, 9.4, Some(TBZ_ORG_ID)),
         )
         .await
         .json()
@@ -95,8 +94,8 @@ async fn two_depots_in_different_orgs_can_both_be_default() {
             .fetch_all(&app.db_pool)
             .await
             .unwrap();
-    let root_org_id = uuid::Uuid::parse_str(ROOT_ORG).unwrap();
-    let tbz_org_id = uuid::Uuid::parse_str(TBZ_ORG).unwrap();
+    let root_org_id = ROOT_ORG_ID;
+    let tbz_org_id = TBZ_ORG_ID;
     assert!(
         defaults
             .iter()
@@ -121,7 +120,7 @@ async fn set_default_in_one_org_leaves_other_orgs_default_untouched() {
     let tbz_depot: serde_json::Value = app
         .post_json(
             "/api/v1/routing/start-points",
-            &start_point_payload("Depot TBZ", 54.7, 9.4, Some(TBZ_ORG)),
+            &start_point_payload("Depot TBZ", 54.7, 9.4, Some(TBZ_ORG_ID)),
         )
         .await
         .json()
@@ -141,7 +140,7 @@ async fn set_default_in_one_org_leaves_other_orgs_default_untouched() {
 
     let root_default: String =
         sqlx::query_scalar("SELECT name FROM depots WHERE is_default AND organization_id = $1")
-            .bind(uuid::Uuid::parse_str(ROOT_ORG).unwrap())
+            .bind(ROOT_ORG_ID)
             .fetch_one(&app.db_pool)
             .await
             .unwrap();
@@ -168,7 +167,12 @@ async fn create_start_point_requires_create_permission_in_target_org() {
     let resp = reqwest::Client::new()
         .post(format!("{}/api/v1/routing/start-points", app.address))
         .bearer_auth(&token)
-        .json(&start_point_payload("Depot X", 54.7, 9.4, Some(ROOT_ORG)))
+        .json(&start_point_payload(
+            "Depot X",
+            54.7,
+            9.4,
+            Some(ROOT_ORG_ID),
+        ))
         .send()
         .await
         .unwrap();
@@ -180,7 +184,7 @@ async fn user_token_with_permissions(
     app: &testkit::TestApp,
     permissions: &[&str],
 ) -> String {
-    let org = uuid::Uuid::parse_str(ROOT_ORG).unwrap();
+    let org = ROOT_ORG_ID;
     let role_id = uuid::Uuid::now_v7();
     let permissions: Vec<String> = permissions.iter().map(|p| p.to_string()).collect();
     sqlx::query(

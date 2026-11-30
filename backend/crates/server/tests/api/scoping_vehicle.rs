@@ -1,11 +1,11 @@
 use serde_json::json;
+use uuid::Uuid;
 
 use crate::helpers::{spawn_active, spawn_active_with_auth};
+use testkit::TBZ_ORG_ID;
 use testkit::test_module::THING_LOAD;
 
-const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
-
-fn vehicle_payload(plate: &str, org: Option<&str>) -> serde_json::Value {
+fn vehicle_payload(plate: &str, org: Option<Uuid>) -> serde_json::Value {
     let mut p = json!({
         "number_plate": plate,
         "description": "Testfahrzeug",
@@ -29,22 +29,16 @@ fn vehicle_payload(plate: &str, org: Option<&str>) -> serde_json::Value {
 async fn create_vehicle_stores_explicit_organization() {
     let app = spawn_active().await;
     // demo bypass: unrestricted, explicit org wins
-    sqlx::query!(
-        "INSERT INTO organizations (id, parent_id, name) VALUES ($1, '01980000-0000-7000-8000-000000000001', 'TBZ')",
-        uuid::Uuid::parse_str(TBZ_ORG).unwrap()
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
+    testkit::insert_tbz_org(&app).await;
     let resp = app
         .post_json(
             "/api/v1/vehicles",
-            &vehicle_payload("SCOPE-001", Some(TBZ_ORG)),
+            &vehicle_payload("SCOPE-001", Some(TBZ_ORG_ID)),
         )
         .await;
     assert_eq!(resp.status(), 201);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["organization_id"], TBZ_ORG);
+    assert_eq!(body["organization_id"], TBZ_ORG_ID.to_string());
 }
 
 #[tokio::test]
@@ -69,10 +63,7 @@ async fn create_vehicle_requires_create_permission_in_target_org() {
     let resp = reqwest::Client::new()
         .post(format!("{}/api/v1/vehicles", app.address))
         .bearer_auth(&token)
-        .json(&vehicle_payload(
-            "SCOPE-003",
-            Some("01980000-0000-7000-8000-000000000001"),
-        ))
+        .json(&vehicle_payload("SCOPE-003", Some(testkit::ROOT_ORG_ID)))
         .send()
         .await
         .unwrap();

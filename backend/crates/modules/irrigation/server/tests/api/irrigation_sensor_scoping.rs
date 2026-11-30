@@ -2,13 +2,10 @@ use crate::helpers::{
     IrrigationFixtures, NewTree, insert_tree, spawn_app, spawn_with_auth, tree_target,
 };
 use serde_json::json;
-use testkit::{TBZ_ORG_ID, insert_tbz_org, seed_user_with_permissions};
+use testkit::{ROOT_ORG_ID, TBZ_ORG_ID, insert_tbz_org, seed_user_with_permissions};
 use uuid::Uuid;
 
-const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
-const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
-
-fn sensor_payload(id: &str, model_id: Uuid, org: Option<&str>) -> serde_json::Value {
+fn sensor_payload(id: &str, model_id: Uuid, org: Option<Uuid>) -> serde_json::Value {
     let mut p = json!({
         "id": id,
         "sensor_type": "lorawan",
@@ -39,7 +36,7 @@ fn tree_update_payload(number: &str, sensor_id: Option<&str>) -> serde_json::Val
 
 fn tree_create_payload(
     number: &str,
-    organization_id: &str,
+    organization_id: Uuid,
     sensor_id: Option<&str>,
 ) -> serde_json::Value {
     let mut p = tree_update_payload(number, sensor_id);
@@ -57,7 +54,7 @@ async fn update_tree_with_sensor_from_foreign_org_is_unprocessable() {
     let sensor_resp = app
         .post_json(
             "/api/v1/sensors",
-            &sensor_payload("eui-scope-005", model_id, Some(TBZ_ORG)),
+            &sensor_payload("eui-scope-005", model_id, Some(TBZ_ORG_ID)),
         )
         .await;
     assert_eq!(sensor_resp.status(), 201);
@@ -85,7 +82,7 @@ async fn create_tree_with_sensor_from_foreign_org_is_unprocessable() {
     let sensor_resp = app
         .post_json(
             "/api/v1/sensors",
-            &sensor_payload("eui-scope-006", model_id, Some(TBZ_ORG)),
+            &sensor_payload("eui-scope-006", model_id, Some(TBZ_ORG_ID)),
         )
         .await;
     assert_eq!(sensor_resp.status(), 201);
@@ -93,7 +90,7 @@ async fn create_tree_with_sensor_from_foreign_org_is_unprocessable() {
     let resp = app
         .post_json(
             "/api/v1/trees",
-            &tree_create_payload("SCOPE-S-006", ROOT_ORG, Some("eui-scope-006")),
+            &tree_create_payload("SCOPE-S-006", ROOT_ORG_ID, Some("eui-scope-006")),
         )
         .await;
     assert_eq!(resp.status(), 422);
@@ -110,7 +107,7 @@ async fn update_tree_with_sensor_from_same_org_returns_200() {
     let sensor_resp = app
         .post_json(
             "/api/v1/sensors",
-            &sensor_payload("eui-scope-007", model_id, Some(TBZ_ORG)),
+            &sensor_payload("eui-scope-007", model_id, Some(TBZ_ORG_ID)),
         )
         .await;
     assert_eq!(sensor_resp.status(), 201);
