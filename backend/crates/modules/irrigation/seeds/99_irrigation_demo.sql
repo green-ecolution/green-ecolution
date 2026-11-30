@@ -1,3 +1,18 @@
+-- Water tanks of the vehicles from 99_demo_data.sql.
+INSERT INTO vehicle_capacities (vehicle_id, kind, amount) VALUES
+  ('019e3fcb-2a51-7e7e-9392-c4e6dfb61845'::uuid, 'water', 500.0),
+  ('019e3fcb-2a51-75fd-818b-913a7cd9cec1'::uuid, 'water', 800.0),
+  ('019e3fcb-2a51-73cf-b612-cd0ccdac6f0d'::uuid, 'water', 300.0),
+  ('019e3fcb-2a51-7b0b-9875-8c51aae80c31'::uuid, 'water', 5000.0),
+  ('019e3fcb-2a51-728a-8d64-5f8b86cf81ad'::uuid, 'water', 10000.0),
+  ('019e3fcb-2a52-7c3c-8ef9-faf356e13d59'::uuid, 'water', 1000.0),
+  ('019e3fcb-2a52-705a-9000-ccd25776cfb9'::uuid, 'water', 2000.0),
+  ('019e3fcb-2a52-773f-9ece-2cc22d45b937'::uuid, 'water', 4000.0),
+  ('019e3fcb-2a52-78ca-aba1-775ddd5ca945'::uuid, 'water', 50000.0),
+  ('019e3fcb-2a52-7572-b3cd-5b59be3d19aa'::uuid, 'water', 100.0),
+  ('019e3fcb-2a52-7547-b44d-33e5c74e10cf'::uuid, 'water', 99999.0),
+  ('019e3fcb-2a52-729c-9bb6-10669401291e'::uuid, 'water', 30000.0);
+
 
 INSERT INTO tree_clusters (id, name, watering_status, moisture_level, region_id, address, description, soil_condition, latitude, longitude, geometry, organization_id) VALUES
   ('019e3fcb-2a53-7fbf-948d-36836e4f42d1'::uuid, 'Solitüde Strand', 'just_watered', 0.85, (SELECT id FROM regions WHERE name = 'Mürwik'), 'Solitüde Strand', 'Alle Bäume am Strand', 'Ss', 54.82128536520703, 9.488152515892045, ST_SetSRID(ST_MakePoint(9.488152515892045, 54.82128536520703), 4326), '01980000-0000-7000-8000-000000000002'),

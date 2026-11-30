@@ -14,3 +14,4 @@ DELETE FROM sensors WHERE id IN (
 DELETE FROM operation_plans;
 DELETE FROM operation_plan_vehicles;
 DELETE FROM operation_plan_stops;
+DELETE FROM vehicle_capacities WHERE kind = 'water';

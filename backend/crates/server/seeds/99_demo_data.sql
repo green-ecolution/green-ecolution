@@ -12,20 +12,6 @@ INSERT INTO vehicles (id, number_plate, description, type, availability, driving
   ('019e3fcb-2a52-7547-b44d-33e5c74e10cf'::uuid, 'FL-TEST-03', '[TEST] Unrealistisch: Extreme Werte für Grenzwert-Tests', 'transporter', 'not_available', 'CE', 'Test Heavy Loader', 4.00, 6.00, 30.0, 150.0, '01980000-0000-7000-8000-000000000002'),
   ('019e3fcb-2a52-729c-9bb6-10669401291e'::uuid, 'FL-TEST-A01', '[TEST] Unrealistisch: Riesiger Testanhänger', 'trailer', 'available', 'CE', 'Test Giant Trailer', 3.00, 4.00, 15.0, 25.0, '01980000-0000-7000-8000-000000000002');
 
-INSERT INTO vehicle_capacities (vehicle_id, kind, amount) VALUES
-  ('019e3fcb-2a51-7e7e-9392-c4e6dfb61845'::uuid, 'water', 500.0),
-  ('019e3fcb-2a51-75fd-818b-913a7cd9cec1'::uuid, 'water', 800.0),
-  ('019e3fcb-2a51-73cf-b612-cd0ccdac6f0d'::uuid, 'water', 300.0),
-  ('019e3fcb-2a51-7b0b-9875-8c51aae80c31'::uuid, 'water', 5000.0),
-  ('019e3fcb-2a51-728a-8d64-5f8b86cf81ad'::uuid, 'water', 10000.0),
-  ('019e3fcb-2a52-7c3c-8ef9-faf356e13d59'::uuid, 'water', 1000.0),
-  ('019e3fcb-2a52-705a-9000-ccd25776cfb9'::uuid, 'water', 2000.0),
-  ('019e3fcb-2a52-773f-9ece-2cc22d45b937'::uuid, 'water', 4000.0),
-  ('019e3fcb-2a52-78ca-aba1-775ddd5ca945'::uuid, 'water', 50000.0),
-  ('019e3fcb-2a52-7572-b3cd-5b59be3d19aa'::uuid, 'water', 100.0),
-  ('019e3fcb-2a52-7547-b44d-33e5c74e10cf'::uuid, 'water', 99999.0),
-  ('019e3fcb-2a52-729c-9bb6-10669401291e'::uuid, 'water', 30000.0);
-
 -- Profile data for the Keycloak demo users. Ids match the user ids in the
 -- imported realm (green-ecolution-realm.json). One user per role per org:
 -- root (ge.admin), TBZ, Extern A and Extern B. Username = password.
