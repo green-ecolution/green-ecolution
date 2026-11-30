@@ -1,6 +1,6 @@
 use serde_json::json;
 use uuid::Uuid;
-use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method, matchers::path};
+use wiremock::ResponseTemplate;
 
 use crate::helpers::{
     insert_thing, level_model_id, spawn_active, spawn_active_with_auth, spawn_active_with_routing,
@@ -8,17 +8,7 @@ use crate::helpers::{
 };
 use testkit::test_module::THING_LOAD;
 use testkit::{TBZ_ORG_ID, TBZ_SUB_ORG_ID};
-use testkit::{TestApp, seed_org_admin, seed_transfer_orgs};
-
-async fn mock_streamlet() -> MockServer {
-    let server = MockServer::start().await;
-    Mock::given(method("POST"))
-        .and(path("/v1/solve"))
-        .respond_with(ResponseTemplate::new(500))
-        .mount(&server)
-        .await;
-    server
-}
+use testkit::{TestApp, mock_streamlet, seed_org_admin, seed_transfer_orgs};
 
 fn sensor_payload(id: &str, model_id: Uuid, org: Uuid) -> serde_json::Value {
     json!({
@@ -153,7 +143,7 @@ fn start_point_payload(name: &str, lat: f64, lon: f64, org: Uuid) -> serde_json:
 
 #[tokio::test]
 async fn transfer_default_start_point_clears_default_and_leaves_target_default_untouched() {
-    let streamlet = mock_streamlet().await;
+    let streamlet = mock_streamlet(ResponseTemplate::new(500)).await;
     let app = spawn_active_with_routing(&streamlet.uri()).await;
     seed_transfer_orgs(&app).await;
 

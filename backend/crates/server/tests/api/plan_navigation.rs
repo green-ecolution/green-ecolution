@@ -5,11 +5,9 @@ use wiremock::{
 };
 
 use crate::helpers::{active, spawn_active};
-use crate::routing::{
-    create_named_stop, create_transporter, mock_streamlet, plan_body, streamlet_ok,
-};
-use testkit::TestApp;
+use crate::routing::{create_named_stop, create_transporter, plan_body};
 use testkit::test_module::THING_LOAD;
+use testkit::{TestApp, mock_streamlet, streamlet_ok};
 
 async fn routed_plan(valhalla: &MockServer) -> (TestApp, String, MockServer) {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;

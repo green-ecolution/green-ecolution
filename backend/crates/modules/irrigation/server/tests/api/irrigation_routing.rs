@@ -1,39 +1,6 @@
 use crate::helpers::spawn_app_with_routing;
-use wiremock::matchers::{method, path};
-use wiremock::{Mock, MockServer, ResponseTemplate};
-
-fn encoded_line() -> String {
-    let line = geo_types::LineString::from(vec![(9.4347, 54.7687), (9.4358, 54.7922)]);
-    polyline::encode_coordinates(line, 6).unwrap()
-}
-
-fn streamlet_ok() -> serde_json::Value {
-    serde_json::json!({
-        "routes": [{
-            "vehicle": 1,
-            "stops": [
-                {"VehicleStart": 1}, {"Refill": 1}, {"Customer": 1}, {"Depot": 1}
-            ],
-            "distance": 12500.0,
-            "travel_time": 3600.0,
-            "wait_time": 0.0,
-            "geometry": {"format": "polyline", "value": encoded_line()}
-        }],
-        "unserved": [],
-        "total_distance": 12500.0,
-        "total_travel_time": 3600.0
-    })
-}
-
-async fn mock_streamlet(response: ResponseTemplate) -> MockServer {
-    let server = MockServer::start().await;
-    Mock::given(method("POST"))
-        .and(path("/v1/solve"))
-        .respond_with(response)
-        .mount(&server)
-        .await;
-    server
-}
+use testkit::{mock_streamlet, streamlet_ok};
+use wiremock::ResponseTemplate;
 
 async fn create_transporter(app: &testkit::TestApp) -> serde_json::Value {
     let body = serde_json::json!({

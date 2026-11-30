@@ -1,4 +1,4 @@
-use serde_json::{Value, json};
+use serde_json::json;
 use testkit::{TestApp, TestAppBuilder};
 use uuid::Uuid;
 use waste_server::{WasteModule, sensor_parser::DISTANCE_MODEL};
@@ -35,45 +35,4 @@ pub async fn create_distance_sensor(app: &TestApp, id: &str) -> String {
         .await;
     assert_eq!(res.status(), 201, "{}", res.text().await.unwrap());
     id.to_owned()
-}
-
-pub async fn put_status(app: &TestApp, id: &str, body: Value) -> reqwest::Response {
-    app.put_json(&format!("/api/v1/plans/{id}"), &body).await
-}
-
-pub fn update_body(plan: &Value, status: &str, outcomes: Option<Value>) -> Value {
-    json!({
-        "date": plan["date"],
-        "description": plan["description"],
-        "transporter_id": plan["transporter"]["id"],
-        "stops": plan["stops"],
-        "user_ids": [],
-        "transporter_capacity_used": true,
-        "status": status,
-        "cancellation_note": "",
-        "outcomes": outcomes
-    })
-}
-
-fn encoded_line() -> String {
-    let line = geo_types::LineString::from(vec![(9.4347, 54.7687), (9.4358, 54.7922)]);
-    polyline::encode_coordinates(line, 6).unwrap()
-}
-
-pub fn streamlet_ok() -> Value {
-    json!({
-        "routes": [{
-            "vehicle": 1,
-            "stops": [
-                {"VehicleStart": 1}, {"Refill": 1}, {"Customer": 1}, {"Depot": 1}
-            ],
-            "distance": 12500.0,
-            "travel_time": 3600.0,
-            "wait_time": 0.0,
-            "geometry": {"format": "polyline", "value": encoded_line()}
-        }],
-        "unserved": [],
-        "total_distance": 12500.0,
-        "total_travel_time": 3600.0
-    })
 }

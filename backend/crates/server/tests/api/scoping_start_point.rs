@@ -1,21 +1,11 @@
 use serde_json::json;
 use uuid::Uuid;
-use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method, matchers::path};
+use wiremock::ResponseTemplate;
 
 use crate::helpers::{spawn_active_with_routing, spawn_active_with_routing_and_auth};
 use testkit::auth::AuthHarness;
 use testkit::insert_tbz_org;
-use testkit::{ROOT_ORG_ID, TBZ_ORG_ID};
-
-async fn mock_streamlet() -> MockServer {
-    let server = MockServer::start().await;
-    Mock::given(method("POST"))
-        .and(path("/v1/solve"))
-        .respond_with(ResponseTemplate::new(500))
-        .mount(&server)
-        .await;
-    server
-}
+use testkit::{ROOT_ORG_ID, TBZ_ORG_ID, mock_streamlet};
 
 fn start_point_payload(name: &str, lat: f64, lon: f64, org: Option<Uuid>) -> serde_json::Value {
     let mut p = json!({ "name": name, "lat": lat, "lon": lon, "replenishes": [] });
@@ -27,7 +17,7 @@ fn start_point_payload(name: &str, lat: f64, lon: f64, org: Option<Uuid>) -> ser
 
 #[tokio::test]
 async fn create_start_point_stores_explicit_organization() {
-    let streamlet = mock_streamlet().await;
+    let streamlet = mock_streamlet(ResponseTemplate::new(500)).await;
     let app = spawn_active_with_routing(&streamlet.uri()).await;
     insert_tbz_org(&app).await;
 
@@ -44,7 +34,7 @@ async fn create_start_point_stores_explicit_organization() {
 
 #[tokio::test]
 async fn two_depots_in_different_orgs_can_both_be_default() {
-    let streamlet = mock_streamlet().await;
+    let streamlet = mock_streamlet(ResponseTemplate::new(500)).await;
     let app = spawn_active_with_routing(&streamlet.uri()).await;
     insert_tbz_org(&app).await;
 
@@ -112,7 +102,7 @@ async fn two_depots_in_different_orgs_can_both_be_default() {
 
 #[tokio::test]
 async fn set_default_in_one_org_leaves_other_orgs_default_untouched() {
-    let streamlet = mock_streamlet().await;
+    let streamlet = mock_streamlet(ResponseTemplate::new(500)).await;
     let app = spawn_active_with_routing(&streamlet.uri()).await;
     insert_tbz_org(&app).await;
 
@@ -159,7 +149,7 @@ async fn set_default_in_one_org_leaves_other_orgs_default_untouched() {
 
 #[tokio::test]
 async fn create_start_point_requires_create_permission_in_target_org() {
-    let streamlet = mock_streamlet().await;
+    let streamlet = mock_streamlet(ResponseTemplate::new(500)).await;
     let harness = AuthHarness::start().await;
     let app =
         spawn_active_with_routing_and_auth(&streamlet.uri(), harness.auth_settings(true)).await;
@@ -215,7 +205,7 @@ async fn user_token_with_permissions(
 
 #[tokio::test]
 async fn start_point_writes_need_the_start_point_resource() {
-    let streamlet = mock_streamlet().await;
+    let streamlet = mock_streamlet(ResponseTemplate::new(500)).await;
     let harness = AuthHarness::start().await;
     let app =
         spawn_active_with_routing_and_auth(&streamlet.uri(), harness.auth_settings(true)).await;

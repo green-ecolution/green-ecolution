@@ -771,37 +771,11 @@ async fn route_geometry_round_trips_through_repository() {
     assert_eq!(reloaded.start_point_name.as_deref(), Some("Depot Nord"));
 }
 
-fn demand_encoded_line() -> String {
-    let line = geo_types::LineString::from(vec![(9.4347, 54.7687), (9.4358, 54.7922)]);
-    polyline::encode_coordinates(line, 6).unwrap()
-}
-
-fn demand_streamlet_ok() -> serde_json::Value {
-    serde_json::json!({
-        "routes": [{
-            "vehicle": 1,
-            "stops": [
-                {"VehicleStart": 1}, {"Customer": 1}, {"Depot": 1}
-            ],
-            "distance": 1000.0,
-            "travel_time": 600.0,
-            "wait_time": 0.0,
-            "geometry": {"format": "polyline", "value": demand_encoded_line()}
-        }],
-        "unserved": [],
-        "total_distance": 1000.0,
-        "total_travel_time": 600.0
-    })
-}
-
 async fn mock_streamlet_ok() -> wiremock::MockServer {
-    let server = wiremock::MockServer::start().await;
-    wiremock::Mock::given(wiremock::matchers::method("POST"))
-        .and(wiremock::matchers::path("/v1/solve"))
-        .respond_with(wiremock::ResponseTemplate::new(200).set_body_json(demand_streamlet_ok()))
-        .mount(&server)
-        .await;
-    server
+    testkit::mock_streamlet(
+        wiremock::ResponseTemplate::new(200).set_body_json(testkit::streamlet_ok_without_refill()),
+    )
+    .await
 }
 
 fn demand_plan_body(

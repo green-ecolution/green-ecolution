@@ -6,6 +6,7 @@ mod app;
 pub mod auth;
 mod database;
 mod fixtures;
+mod routing;
 pub mod test_module;
 
 pub use app::{TestApp, TestAppBuilder, spawn_on_history_until};
@@ -15,4 +16,8 @@ pub use fixtures::{
     seed_org_admin, seed_scope_orgs, seed_transfer_orgs, seed_user_in_org,
     seed_user_with_permissions, seed_user_with_permissions_and_id, set_module, switch_module,
     template_count,
+};
+pub use routing::{
+    encoded_line, mock_streamlet, put_status, streamlet_ok, streamlet_ok_without_refill,
+    update_body,
 };

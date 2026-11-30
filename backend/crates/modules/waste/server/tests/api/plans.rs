@@ -1,13 +1,15 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
-use wiremock::matchers::{method, path};
-use wiremock::{Mock, MockServer, ResponseTemplate};
+use wiremock::{MockServer, ResponseTemplate};
 
 use crate::{
     bins::{create_bin, id_of, set_fill, waste_app},
-    helpers::{modules, put_status, streamlet_ok, update_body},
+    helpers::modules,
 };
-use testkit::{ROOT_ORG_ID, TestApp, TestAppBuilder, create_vehicle_with, switch_module};
+use testkit::{
+    ROOT_ORG_ID, TestApp, TestAppBuilder, create_vehicle_with, mock_streamlet, put_status,
+    streamlet_ok, switch_module, update_body,
+};
 
 const KEY: &str = "waste";
 
@@ -32,12 +34,7 @@ async fn collection_plan(app: &TestApp, stops: &[Uuid], vehicle: Uuid) -> Value 
 }
 
 async fn routing_waste_app() -> (TestApp, MockServer) {
-    let streamlet = MockServer::start().await;
-    Mock::given(method("POST"))
-        .and(path("/v1/solve"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(streamlet_ok()))
-        .mount(&streamlet)
-        .await;
+    let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
     let app = TestAppBuilder::new(modules())
         .routing(&streamlet.uri())
         .spawn()

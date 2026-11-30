@@ -19,8 +19,10 @@ async-trait = { workspace = true }
 axum = { version = "0.8.9", features = ["json"] }
 base64 = "0.23"
 domain = { path = "../domain", features = ["sqlx"] }
+geo-types = "0.7.19"
 jsonwebtoken = { version = "11.0", default-features = false, features = ["use_pem", "aws_lc_rs"] }
 libc = "0.2"
+polyline = "0.11.0"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
 rsa = { version = "0.9", features = ["sha2"] }
 secrecy = { workspace = true }

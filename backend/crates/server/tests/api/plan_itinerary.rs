@@ -1,8 +1,7 @@
 use crate::helpers::{spawn_active, spawn_active_with_routing};
-use crate::routing::{
-    create_named_stop, create_transporter, mock_streamlet, plan_body, streamlet_ok,
-};
+use crate::routing::{create_named_stop, create_transporter, plan_body};
 use testkit::test_module::THING_LOAD;
+use testkit::{mock_streamlet, streamlet_ok};
 use wiremock::ResponseTemplate;
 
 #[tokio::test]

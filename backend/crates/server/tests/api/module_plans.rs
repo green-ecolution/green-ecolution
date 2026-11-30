@@ -2,8 +2,9 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use testkit::{
-    TestApp, TestAppBuilder, child_org, create_vehicle_with, set_module, switch_module,
+    TestApp, TestAppBuilder, child_org, create_vehicle_with, put_status, set_module, switch_module,
     test_module::{CapacityModule, KEY, THING_LOAD, THING_SPACE, TestModule},
+    update_body,
 };
 
 const ROOT: &str = "01980000-0000-7000-8000-000000000001";
@@ -72,24 +73,6 @@ async fn plan_in(app: &TestApp, stops: &[Uuid], vehicle: Uuid, org: Uuid) -> Val
 
 async fn plan(app: &TestApp, stops: &[Uuid], vehicle: Uuid) -> Value {
     plan_in(app, stops, vehicle, ROOT.parse().unwrap()).await
-}
-
-pub async fn put_status(app: &TestApp, id: &str, body: Value) -> reqwest::Response {
-    app.put_json(&format!("/api/v1/plans/{id}"), &body).await
-}
-
-pub fn update_body(plan: &Value, status: &str, outcomes: Option<Value>) -> Value {
-    json!({
-        "date": plan["date"],
-        "description": plan["description"],
-        "transporter_id": plan["transporter"]["id"],
-        "stops": plan["stops"],
-        "user_ids": [],
-        "transporter_capacity_used": true,
-        "status": status,
-        "cancellation_note": "",
-        "outcomes": outcomes
-    })
 }
 
 #[tokio::test]
