@@ -12,6 +12,7 @@ const SCANNED: &[&str] = &[
     "crates/server/tests",
     "crates/testkit/src",
     "crates/testkit/test_module",
+    "crates/server/seeds",
 ];
 
 /// (file suffix, term, reason); an empty suffix allows the term in every file.
@@ -282,6 +283,19 @@ fn sql_tokens(source: &str) -> Vec<(usize, String)> {
     tokens
 }
 
+/// Word for word, except that the last word may carry a plural `s`/`es`,
+/// so table names such as `trees` or `watering_plans` count.
+fn names_term(window: &[String], term_words: &[String]) -> bool {
+    let Some((last, init)) = term_words.split_last() else {
+        return false;
+    };
+    let (window_last, window_init) = window.split_last().expect("window has the term's length");
+    window_init == init
+        && [String::new(), "s".to_string(), "es".to_string()]
+            .iter()
+            .any(|suffix| *window_last == format!("{last}{suffix}"))
+}
+
 fn hits(tokens: &[(usize, String)], terms: &BTreeSet<String>) -> Vec<Hit> {
     let terms: Vec<(&String, Vec<String>)> = terms.iter().map(|t| (t, words(t))).collect();
     let mut hits = Vec::new();
@@ -290,7 +304,7 @@ fn hits(tokens: &[(usize, String)], terms: &BTreeSet<String>) -> Vec<Hit> {
         for (term, term_words) in &terms {
             let found = token_words
                 .windows(term_words.len())
-                .any(|window| window == term_words.as_slice());
+                .any(|window| names_term(window, term_words));
             let hit = Hit {
                 line: *line,
                 term: term.to_string(),
@@ -343,10 +357,65 @@ fn module_terms_come_from_the_registered_modules() {
 
 #[test]
 fn the_scanner_finds_identifiers_and_literals_but_not_comments() {
+    let terms = BTreeSet::from(["tree".to_string(), "watering_plan".to_string()]);
+    let found = scan_rust(
+        "// a tree\nlet x = \"tree\";\nfn org_tree() {}\nlet t = \"trees\";\nfn watering_plans() {}\nfn treeless() {}",
+        &terms,
+    );
+    let lines: Vec<(usize, &str)> = found
+        .iter()
+        .map(|hit| (hit.line, hit.term.as_str()))
+        .collect();
+    assert_eq!(
+        lines,
+        [(2, "tree"), (3, "tree"), (4, "tree"), (5, "watering_plan")]
+    );
+}
+
+#[test]
+fn the_lexer_handles_the_rust_edge_cases() {
     let terms = BTreeSet::from(["tree".to_string()]);
-    let found = scan_rust("// a tree\nlet x = \"tree\";\nfn org_tree() {}", &terms);
-    let lines: Vec<usize> = found.iter().map(|hit| hit.line).collect();
-    assert_eq!(lines, [2, 3]);
+    let cases: &[(&str, &str, bool)] = &[
+        ("raw string", "let s = r#\"a \"tree\" b\"#;", true),
+        (
+            "code after a raw string",
+            "let s = r#\"\"#; fn tree() {}",
+            true,
+        ),
+        (
+            "nested block comment",
+            "/* a /* tree */ tree */ fn x() {}",
+            false,
+        ),
+        (
+            "code after a nested block comment",
+            "/* a /* b */ c */ fn tree() {}",
+            true,
+        ),
+        ("doc comment", "/// a tree\n//! a tree\nfn x() {}", false),
+        ("quote char literal", "let q = '\"'; fn tree() {}", true),
+        (
+            "escaped quote char literal",
+            "let q = '\\''; let s = \"tree\";",
+            true,
+        ),
+        (
+            "char literal does not open a string",
+            "let q = '\"'; // tree",
+            false,
+        ),
+        ("lifetime", "fn f<'a>(x: &'a str) {}", false),
+        ("BTreeSet", "let s: BTreeSet<u8> = BTreeSet::new();", false),
+        ("plural", "let t = \"trees\";", true),
+        ("CamelCase", "struct TreeView;", true),
+    ];
+    for (case, source, expected) in cases {
+        assert_eq!(
+            !scan_rust(source, &terms).is_empty(),
+            *expected,
+            "{case}: {source}"
+        );
+    }
 }
 
 #[test]
@@ -355,7 +424,9 @@ fn the_core_names_no_module() {
     let terms = module_terms();
     let mut files = Vec::new();
     for dir in SCANNED {
+        let before = files.len();
         source_files(&root.join(dir), &mut files);
+        assert!(files.len() > before, "{dir} holds no .rs or .sql file");
     }
     files.sort();
 

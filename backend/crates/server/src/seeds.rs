@@ -141,7 +141,7 @@ mod tests {
     static MODULE_DIR: Dir<'static> = Dir::new(
         "",
         &[
-            DirEntry::File(File::new("02_trees.sql", b"SELECT 2;")),
+            DirEntry::File(File::new("02_things.sql", b"SELECT 2;")),
             DirEntry::File(File::new("00_x.sql", b"SELECT 0;")),
         ],
     );
@@ -190,13 +190,13 @@ mod tests {
     #[test]
     fn merged_seeds_sort_core_and_modules_by_name() {
         let modules: Vec<Box<dyn Module>> = vec![Box::new(SeedModule {
-            key: "trees",
+            key: "things",
             dir: &MODULE_DIR,
         })];
         let merged = merged_from(seeds_from_dir(&CORE_DIR), &modules).unwrap();
         let order: Vec<_> = merged.iter().map(|(_, s)| s.name).collect();
-        assert_eq!(order, ["00_x", "01_org", "02_trees"]);
-        assert_eq!(merged[0].0, "trees");
+        assert_eq!(order, ["00_x", "01_org", "02_things"]);
+        assert_eq!(merged[0].0, "things");
         assert_eq!(merged[1].0, "core");
     }
 
