@@ -742,7 +742,7 @@ mod tests {
                 ItineraryEntry::Depot(visit("Betriebshof")),
                 ItineraryEntry::Station(visit("Klärwerk Kielseng")),
                 ItineraryEntry::Stop(stops[0]),
-                ItineraryEntry::Station(visit("Hydrant Nord")),
+                ItineraryEntry::Station(visit("Station Nord")),
                 ItineraryEntry::Station(visit("Klärwerk Kielseng")),
                 ItineraryEntry::Stop(stops[1]),
                 ItineraryEntry::Depot(visit("Betriebshof")),
@@ -751,7 +751,7 @@ mod tests {
         });
         assert_eq!(
             p.station_visits(),
-            vec![visit("Klärwerk Kielseng"), visit("Hydrant Nord")]
+            vec![visit("Klärwerk Kielseng"), visit("Station Nord")]
         );
     }
 

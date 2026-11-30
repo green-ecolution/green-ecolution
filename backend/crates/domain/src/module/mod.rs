@@ -66,7 +66,7 @@ mod tests {
 
     #[test]
     fn rejects_leading_digit_uppercase_and_dashes() {
-        for bad in ["2beta", "Beta", "beta-bins", "_beta", "bäta"] {
+        for bad in ["2beta", "Beta", "beta-things", "_beta", "bäta"] {
             assert!(
                 matches!(
                     ModuleKey::new(bad),

@@ -455,7 +455,7 @@ mod validation_tests {
     #[tokio::test]
     async fn a_field_violation_travels_as_key_and_params() {
         let err = ServiceError::from(ValidationError::TooLong {
-            field: "cluster.name",
+            field: "thing.name",
             max: 255,
             got: 300,
         });
@@ -464,8 +464,8 @@ mod validation_tests {
 
         let body = body_of(response).await;
         assert_eq!(body["code"], "request.validation_failed");
-        assert_eq!(body["validation"]["field"], "cluster.name");
-        assert_eq!(body["validation"]["key"], "cluster.name.tooLong");
+        assert_eq!(body["validation"]["field"], "thing.name");
+        assert_eq!(body["validation"]["key"], "thing.name.tooLong");
         assert_eq!(body["validation"]["params"]["max"], 255);
         assert_eq!(body["validation"]["params"]["got"], 300);
     }

@@ -65,7 +65,7 @@ INSERT INTO role_assignments (user_id, role_id) VALUES
 -- anonymous user Toni Tester, whose id is the nil UUID. Without these two rows
 -- that user belongs to no organization, and every "your organization" default
 -- in the UI falls back to the alphabetically first one — which owns almost no
--- trees, so the cluster form looks empty. Licenses and selectability mirror the
+-- demo data, so the forms look empty. Licenses and selectability mirror the
 -- static fallback in user_service::demo_user.
 INSERT INTO user_profiles (id, status, driving_licenses, organization_id, plan_selectable) VALUES
   ('00000000-0000-0000-0000-000000000000'::uuid, 'available', ARRAY['B','BE','C','CE']::driving_license[], '01980000-0000-7000-8000-000000000002', true);
