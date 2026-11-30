@@ -60,11 +60,11 @@ describe('useUpdateOrganizationModules', () => {
     const { result, queryClient } = renderHookWithClient(() => useUpdateOrganizationModules())
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
 
-    await act(() => result.current.mutateAsync({ orgId: 'org-1', modules: { irrigation: false } }))
+    await act(() => result.current.mutateAsync({ orgId: 'org-1', modules: { alpha: false } }))
 
     expect(updateOrganizationModules).toHaveBeenCalledWith({
       orgId: 'org-1',
-      organizationModulesUpdateRequest: { modules: { irrigation: false } },
+      organizationModulesUpdateRequest: { modules: { alpha: false } },
     })
     // Navigation and the module route guards read the `modules` root.
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['modules'] })
@@ -79,7 +79,7 @@ describe('useUpdateOrganizationModules', () => {
     queryClient.setQueryDefaults(['organizations', 'sub-1', 'modules'], { gcTime: Infinity })
     queryClient.setQueryData(['organizations', 'sub-1', 'modules'], { modules: [] })
 
-    await act(() => result.current.mutateAsync({ orgId: 'tenant', modules: { irrigation: false } }))
+    await act(() => result.current.mutateAsync({ orgId: 'tenant', modules: { alpha: false } }))
 
     expect(queryClient.getQueryState(['organizations', 'sub-1', 'modules'])?.isInvalidated).toBe(
       true,
@@ -93,7 +93,7 @@ describe('useUpdateOrganizationModules', () => {
 
     await act(async () => {
       await expect(
-        result.current.mutateAsync({ orgId: 'org-1', modules: { irrigation: false } }),
+        result.current.mutateAsync({ orgId: 'org-1', modules: { alpha: false } }),
       ).rejects.toBeDefined()
     })
 

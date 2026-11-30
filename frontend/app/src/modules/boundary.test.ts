@@ -91,7 +91,12 @@ function forbidden(
     builds.flatMap(({ root }) => apiIdentifiers(root)),
     (any) => new RegExp(`\\b(${any})\\b`),
   )
-  derive('names a module', keys, (any) => new RegExp(`['"](${any})['"]`))
+  // As a literal or an unquoted object key: `'things'`, `{ things: false }`.
+  derive(
+    'names a module',
+    keys,
+    (any) => new RegExp(`['"](${any})['"]|(?<![\\w$.])(${any})\\s*:(?!:)`),
+  )
   derive(
     'names a module resource',
     manifests.flatMap(({ resources }) => (resources ?? []).map(({ key }) => key)),
@@ -500,6 +505,10 @@ describe('derived terms', () => {
     expect(rules.get('uses a module api')?.test('thingApi.list()')).toBe(true)
     expect(rules.get('names a module')?.test("key === 'things'")).toBe(true)
     expect(rules.get('names a module')?.test("key === 'thingsx'")).toBe(false)
+    expect(rules.get('names a module')?.test('modules: { things: false }')).toBe(true)
+    expect(rules.get('names a module')?.test('{ alpha: true, things : false }')).toBe(true)
+    expect(rules.get('names a module')?.test('{ otherthings: false }')).toBe(false)
+    expect(rules.get('names a module')?.test('settings.things: x')).toBe(false)
     expect(rules.get('names a module resource')?.test("['thing:read']")).toBe(true)
     expect(
       rules.get('names a sensor ability of a module')?.test("a.ability === 'fill_level'"),
