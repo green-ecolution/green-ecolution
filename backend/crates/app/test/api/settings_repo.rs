@@ -117,17 +117,3 @@ async fn an_own_value_beats_the_inherited_one() {
     assert_eq!(resolution.effective.sensor_offline_after.seconds(), 70_000);
     assert_eq!(resolution.inherited.sensor_offline_after.seconds(), 100_000);
 }
-
-pub(crate) async fn set_just_watered_ttl(app: &testkit::TestApp, org: Uuid, secs: i64) {
-    sqlx::query!(
-        r#"INSERT INTO irrigation_settings (organization_id, just_watered_ttl_secs)
-           VALUES ($1, $2)
-           ON CONFLICT (organization_id)
-           DO UPDATE SET just_watered_ttl_secs = EXCLUDED.just_watered_ttl_secs"#,
-        org,
-        secs,
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-}

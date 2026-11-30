@@ -89,7 +89,7 @@ async fn a_sensor_on_a_thing_cannot_also_go_onto_a_tree() {
     )
     .await;
 
-    let res = crate::trees::create_tree_with_sensor(&app, &sensor).await;
+    let res = crate::helpers::create_tree_with_sensor(&app, &sensor).await;
     assert_eq!(res.status(), 409);
     assert_eq!(
         res.json::<serde_json::Value>().await.unwrap()["code"],
@@ -137,7 +137,7 @@ async fn a_kind_that_takes_no_sensors_is_not_accepted() {
 async fn deleting_a_tree_frees_its_sensor() {
     let app = crate::helpers::spawn_app().await;
     let sensor = crate::sensors::create_prepared_sensor(&app, "eui-f").await;
-    let res = crate::trees::create_tree_with_sensor(&app, &sensor).await;
+    let res = crate::helpers::create_tree_with_sensor(&app, &sensor).await;
     assert_eq!(res.status(), 201);
     let tree: serde_json::Value = res.json().await.unwrap();
     app.delete(&format!("/api/v1/trees/{}", tree["id"].as_str().unwrap()))
@@ -156,7 +156,7 @@ async fn deleting_a_tree_frees_its_sensor() {
 async fn releasing_a_tree_sensor_forgets_the_measured_status() {
     let app = crate::helpers::spawn_app().await;
     let sensor = crate::sensors::create_prepared_sensor(&app, "eui-g").await;
-    let res = crate::trees::create_tree_with_sensor(&app, &sensor).await;
+    let res = crate::helpers::create_tree_with_sensor(&app, &sensor).await;
     let tree: serde_json::Value = res.json().await.unwrap();
     let tree_id = tree["id"].as_str().unwrap();
     let res = app
@@ -217,7 +217,7 @@ async fn a_tree_is_not_commentable() {
 #[tokio::test]
 async fn cluster_comments_are_target_comments() {
     let app = app().await;
-    let cluster = crate::clusters::create_cluster(&app).await;
+    let cluster = crate::helpers::create_cluster(&app).await;
     let res = app
         .post_json(
             &format!("/api/v1/clusters/{cluster}/comments"),

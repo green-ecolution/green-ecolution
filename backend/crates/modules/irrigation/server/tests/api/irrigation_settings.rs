@@ -1,7 +1,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{helpers::spawn_app, settings_repo::child_org};
+use crate::helpers::{child_org, spawn_app};
 use testkit::{ROOT_ORG_ID, TestApp};
 
 fn url(org: impl std::fmt::Display) -> String {

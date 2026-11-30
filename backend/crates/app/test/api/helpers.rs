@@ -87,7 +87,6 @@ pub(crate) trait IrrigationFixtures {
     /// would have written; no events fire.
     async fn attach_sensor_to_tree(&self, sensor_id: &str, tree_id: Uuid);
     async fn sensor_of_tree(&self, tree_id: Uuid) -> Option<String>;
-    async fn set_last_watered(&self, tree_id: &str, watered_at: &str);
 }
 
 impl IrrigationFixtures for TestApp {
@@ -170,15 +169,6 @@ impl IrrigationFixtures for TestApp {
         .await
         .expect("test fixture reads an attachment")
     }
-
-    async fn set_last_watered(&self, tree_id: &str, watered_at: &str) {
-        sqlx::query("UPDATE trees SET last_watered = $2::timestamptz WHERE id = $1::uuid")
-            .bind(tree_id)
-            .bind(watered_at)
-            .execute(&self.db_pool)
-            .await
-            .expect("test fixture updates last_watered");
-    }
 }
 
 pub fn irrigation_catalog() -> Arc<domain::authorization::ResourceCatalog> {
@@ -238,4 +228,35 @@ pub fn registered_resources() -> Vec<domain::authorization::ResourceKey> {
         .iter()
         .flat_map(|module| module.resources().iter().copied())
         .collect()
+}
+
+pub async fn create_cluster(app: &TestApp) -> Uuid {
+    let resp = app
+        .post_json(
+            "/api/v1/clusters",
+            &json!({
+                "name": "Testcluster",
+                "address": "Parkweg 1",
+                "description": "Test",
+                "soil_condition": "Su3",
+                "tree_ids": []
+            }),
+        )
+        .await;
+    assert_eq!(resp.status().as_u16(), 201);
+    let cluster: serde_json::Value = resp.json().await.unwrap();
+    cluster["id"].as_str().unwrap().parse().unwrap()
+}
+
+pub async fn create_tree_with_sensor(app: &TestApp, sensor_id: &str) -> reqwest::Response {
+    let body = json!({
+        "species": "Eiche",
+        "number": format!("T-{sensor_id}"),
+        "planting_year": 2020,
+        "latitude": 53.56,
+        "longitude": 9.98,
+        "description": "Testbaum",
+        "sensor_id": sensor_id
+    });
+    app.post_json("/api/v1/trees", &body).await
 }

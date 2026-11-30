@@ -1675,8 +1675,8 @@ async fn the_sweep_expires_each_organization_on_its_own_ttl() {
     let short = Id::<Organization>::new(uuid::Uuid::parse_str(ROOT_ORG_ID).unwrap());
     let long = insert_sibling_org(&app, "Lange Nachwirkzeit").await;
 
-    crate::settings_repo::set_just_watered_ttl(&app, short.value(), 3_600).await;
-    crate::settings_repo::set_just_watered_ttl(&app, long.value(), 1_209_600).await;
+    crate::helpers::set_just_watered_ttl(&app, short.value(), 3_600).await;
+    crate::helpers::set_just_watered_ttl(&app, long.value(), 1_209_600).await;
 
     let watered_at = Utc::now() - Duration::hours(2);
     let due = create_just_watered_cluster(&app, short, watered_at).await;
@@ -1840,7 +1840,7 @@ async fn set_plan_status(
 async fn a_deleted_cluster_disappears_from_planned_and_finished_plans() {
     let app = spawn_app().await;
     let vehicle =
-        crate::vehicle::create_vehicle_with(&app, serde_json::json!({ "water": 5000.0 })).await;
+        crate::helpers::create_vehicle_with(&app, serde_json::json!({ "water": 5000.0 })).await;
     let (gone, kept) = (create_cluster(&app).await, create_cluster(&app).await);
     let stops = [gone, kept];
 

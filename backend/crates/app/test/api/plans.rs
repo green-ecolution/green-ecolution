@@ -35,7 +35,7 @@ async fn create_trailer(app: &testkit::TestApp) -> serde_json::Value {
 #[tokio::test]
 async fn a_transporter_without_the_plan_kind_is_refused() {
     let app = spawn_app().await;
-    let cluster = crate::clusters::create_cluster(&app).await;
+    let cluster = crate::helpers::create_cluster(&app).await;
     let transporter =
         crate::vehicle::create_vehicle_with(&app, serde_json::json!({ "cargo_volume": 6000.0 }))
             .await;
