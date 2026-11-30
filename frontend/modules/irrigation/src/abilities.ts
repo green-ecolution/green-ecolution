@@ -1,6 +1,6 @@
 import { Droplets, Gauge } from 'lucide-react'
 import type { SensorAbility } from '@/modules/types'
-import { depthColor } from '@/components/general/charts/soilMoistureChart'
+import { depthColor } from './lib/soilMoistureChart'
 
 export const irrigationAbilities: readonly SensorAbility[] = [
   {

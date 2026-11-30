@@ -25,11 +25,10 @@ import {
   windowStart,
   type TimeWindowKey,
 } from '@/components/general/charts/timeWindows'
-import { depthColor, toChartRows } from '@/components/general/charts/soilMoistureChart'
 import { useDateLocale } from '@/lib/i18n/useFormatters'
 import type { SensorResponse } from '@green-ecolution/backend-client'
 import { sensorSoilMoistureQuery } from '../../api/queries'
-import { wateringEventMarkers } from '../../lib/soilMoistureChart'
+import { depthColor, toChartRows, wateringEventMarkers } from '../../lib/soilMoistureChart'
 
 const RANGE_KEYS = ['24h', '7d', '30d'] satisfies TimeWindowKey[]
 type RangeKey = (typeof RANGE_KEYS)[number]
