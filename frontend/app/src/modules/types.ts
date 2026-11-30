@@ -270,6 +270,22 @@ export interface ModuleCapacityKind {
   texts: ModuleCapacityTexts
 }
 
+/** A measured quantity of a sensor model, as the sensor page names and draws it. */
+export interface SensorAbility {
+  /** The backend's ability name, e.g. `temperature`. */
+  ability: string
+  labelKey: I18nKey
+  icon: ComponentType<{ className?: string }>
+  /** Device health rather than a reading; the measurement profile leaves it out. */
+  deviceHealth?: boolean
+  /**
+   * Colour of the curve a chart draws for one depth of this ability; the
+   * measurement profile paints that depth the same. `index` ranks the depth
+   * among the model's depths of this ability, shallowest first.
+   */
+  depthColor?: (depthCm: number, index: number) => string
+}
+
 export interface ModuleManifest {
   key: string
   /** Sorts the modules wherever their order shows: error lookup, dashboard texts, chart colors. Ties fall back to the key. */
@@ -292,6 +308,8 @@ export interface ModuleManifest {
   planning?: ModulePlanning
   /** Capacity kinds the module declares in the backend, as vehicles and stations show them. */
   capacities?: readonly ModuleCapacityKind[]
+  /** Abilities of the module's sensor models; the core describes only device abilities itself. */
+  abilities?: readonly SensorAbility[]
   targets?: readonly ModuleTarget[]
   settingsSection?: ModuleSettingsSection
   /** Rendered on every sensor's detail page; the module decides itself whether it has something to show. */

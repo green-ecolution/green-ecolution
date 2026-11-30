@@ -153,6 +153,10 @@
     }
   },
   "sensor": {
+    "ability": {
+      "soil_moisture": "Bodenfeuchtigkeit",
+      "soil_tension": "Bodenspannung"
+    },
     "target": {
       "tree": "Baum"
     },
