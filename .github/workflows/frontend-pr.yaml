@@ -82,7 +82,7 @@ jobs:
           GE_MODULES: ""
         run: |
           export GE_MODULES=
-          pnpm --filter frontend exec vitest run
+          pnpm --filter frontend run test:run
       - name: Build the core app
         working-directory: ./frontend
         run: pnpm --filter frontend build:core

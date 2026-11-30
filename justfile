@@ -557,7 +557,7 @@ test-core: build-domain-wasm
     cd {{ backend_dir }} && SQLX_OFFLINE=true cargo test --locked -p domain -p server -p testkit
     @echo "Frontend core tests and build..."
     cd {{ frontend_dir }} && pnpm --filter=!frontend --filter=!@green-ecolution/demo-plugin -r build
-    cd {{ frontend_dir }} && GE_MODULES= pnpm --filter frontend exec vitest run
+    cd {{ frontend_dir }} && GE_MODULES= pnpm --filter frontend run test:run
     cd {{ frontend_dir }} && pnpm --filter frontend build:core
 
 # Remove testcontainer leftovers; only a hard kill (SIGKILL) can leave any behind
