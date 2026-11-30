@@ -116,7 +116,6 @@ dependencies = [
  "testkit",
  "tokio",
  "tracing",
- "url",
  "uuid",
  "waste-server",
 ]
