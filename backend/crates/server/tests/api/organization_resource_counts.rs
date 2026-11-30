@@ -1,10 +1,9 @@
-use crate::helpers::IrrigationFixtures;
 use serde_json::Value;
 use uuid::Uuid;
 
-use crate::helpers::spawn_app;
-use crate::helpers::spawn_with_auth;
+use crate::helpers::{level_model_id, spawn_app, spawn_with_auth};
 use testkit::ROOT_ORG_ID;
+use testkit::test_module::KEY;
 use testkit::{TestApp, seed_user_with_permissions};
 
 async fn insert_org(app: &TestApp, parent: Uuid, name: &str) -> Uuid {
@@ -20,7 +19,7 @@ async fn insert_org(app: &TestApp, parent: Uuid, name: &str) -> Uuid {
 }
 
 async fn insert_sensor(app: &TestApp, org: Uuid) {
-    let model_id = app.ecodrizzler_model_id().await;
+    let model_id = level_model_id(app).await;
     sqlx::query(
         "INSERT INTO sensors (id, activated_at, type, model_id, organization_id)
          VALUES ($1, NOW(), 'lorawan', $2, $3)",
@@ -52,9 +51,10 @@ async fn insert_vehicle(app: &TestApp, org: Uuid, archived: bool) {
 async fn insert_plan(app: &TestApp, org: Uuid) {
     sqlx::query(
         "INSERT INTO operation_plans (id, module_key, date, description, status, organization_id)
-         VALUES ($1, 'irrigation', '2026-05-01', '', 'planned', $2)",
+         VALUES ($1, $2, '2026-05-01', '', 'planned', $3)",
     )
     .bind(Uuid::now_v7())
+    .bind(KEY)
     .bind(org)
     .execute(&app.db_pool)
     .await

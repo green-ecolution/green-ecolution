@@ -4,18 +4,20 @@ use std::time::Duration;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::{child_org, registered_and, spawn_app_with_modules};
+use crate::helpers::child_org;
 use testkit::{
     ROOT_ORG_ID, TestAppBuilder,
     test_module::{
         CapacityModule, CollidingModule, KEY, LEVEL_MODEL, ParserOnlyModule, Probe, TEST_LEVEL,
-        TestModule,
+        THING_LOAD, TestModule,
     },
 };
 
 async fn app_with_test_module() -> (testkit::TestApp, Arc<Probe>) {
     let probe = Arc::new(Probe::default());
-    let app = spawn_app_with_modules(vec![Box::new(TestModule::new(probe.clone()))]).await;
+    let app = TestAppBuilder::new(vec![Box::new(TestModule::new(probe.clone()))])
+        .spawn()
+        .await;
     (app, probe)
 }
 
@@ -36,7 +38,7 @@ pub async fn switch(
 async fn a_registered_module_is_listed_and_off_by_default() {
     let (app, _) = app_with_test_module().await;
     let body: serde_json::Value = app.get("/api/v1/modules").await.json().await.unwrap();
-    assert_eq!(body["modules"], json!(crate::helpers::module_keys(&[KEY])));
+    assert_eq!(body["modules"], json!([KEY]));
 
     let org: serde_json::Value = app
         .get(&format!("/api/v1/organizations/{ROOT_ORG_ID}/modules"))
@@ -153,7 +155,7 @@ async fn module_handlers_receive_core_events_and_tasks_run() {
 
 #[tokio::test]
 async fn a_module_shadowing_a_core_route_stops_the_start() {
-    let err = match TestAppBuilder::new(registered_and(vec![Box::new(CollidingModule)]))
+    let err = match TestAppBuilder::new(vec![Box::new(CollidingModule)])
         .try_spawn()
         .await
     {
@@ -165,27 +167,26 @@ async fn a_module_shadowing_a_core_route_stops_the_start() {
 
 #[tokio::test]
 async fn a_capacity_kind_declared_twice_stops_the_start() {
-    let err = match TestAppBuilder::new(registered_and(vec![Box::new(CapacityModule::new(
-        "water_twin",
-        &["water"],
-        None,
-    ))]))
+    let err = match TestAppBuilder::new(vec![
+        Box::new(TestModule::new(Default::default())),
+        Box::new(CapacityModule::new("load_twin", &[THING_LOAD], None)),
+    ])
     .try_spawn()
     .await
     {
         Ok(_) => panic!("startup must refuse a capacity kind declared twice"),
         Err(err) => err,
     };
-    assert!(err.to_string().contains("water"), "{err}");
+    assert!(err.to_string().contains(THING_LOAD), "{err}");
 }
 
 #[tokio::test]
 async fn planning_with_an_undeclared_kind_stops_the_start() {
-    let err = match TestAppBuilder::new(registered_and(vec![Box::new(CapacityModule::new(
+    let err = match TestAppBuilder::new(vec![Box::new(CapacityModule::new(
         "sand_planner",
         &[],
         Some("sand"),
-    ))]))
+    ))])
     .try_spawn()
     .await
     {
@@ -197,10 +198,10 @@ async fn planning_with_an_undeclared_kind_stops_the_start() {
 
 #[tokio::test]
 async fn a_second_parser_for_the_same_model_stops_the_start() {
-    let err = match TestAppBuilder::new(registered_and(vec![
+    let err = match TestAppBuilder::new(vec![
         Box::new(TestModule::new(Default::default())),
         Box::new(ParserOnlyModule::new("parser_twin", LEVEL_MODEL)),
-    ]))
+    ])
     .try_spawn()
     .await
     {
@@ -240,7 +241,7 @@ async fn level_sensor(app: &testkit::TestApp, id: &str) -> domain::sensor_model:
         .expect("model loads")
 }
 
-async fn ingest_distance(
+async fn ingest_level_reading(
     app: &testkit::TestApp,
     model: &domain::sensor_model::SensorModel,
     sensor_id: &str,
@@ -278,7 +279,7 @@ async fn a_level_above_the_declared_range_is_flagged_and_publishes_no_event() {
     let (app, probe) = app_with_test_module().await;
     let model = level_sensor(&app, "eui-level-high").await;
 
-    ingest_distance(&app, &model, "eui-level-high", 1200.0).await;
+    ingest_level_reading(&app, &model, "eui-level-high", 1200.0).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
 
     assert_eq!(probe.sensor_data_received.load(Ordering::SeqCst), 0);
@@ -298,7 +299,7 @@ async fn a_plausible_level_publishes_the_event() {
     let (app, probe) = app_with_test_module().await;
     let model = level_sensor(&app, "eui-level-ok").await;
 
-    ingest_distance(&app, &model, "eui-level-ok", 50.0).await;
+    ingest_level_reading(&app, &model, "eui-level-ok", 50.0).await;
     wait_for_events(&probe, 1).await;
 
     assert_eq!(probe.sensor_data_received.load(Ordering::SeqCst), 1);

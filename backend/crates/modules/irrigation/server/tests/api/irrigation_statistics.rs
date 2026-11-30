@@ -1,5 +1,4 @@
 use crate::helpers::spawn_app;
-use testkit::TestAppBuilder;
 
 fn module_count(body: &serde_json::Value, kind: &str) -> Option<i64> {
     body["modules"]
@@ -11,7 +10,7 @@ fn module_count(body: &serde_json::Value, kind: &str) -> Option<i64> {
 }
 
 #[tokio::test]
-async fn statistics_returns_zero_for_empty_database() {
+async fn statistics_count_no_trees_or_clusters_in_an_empty_database() {
     let app = spawn_app().await;
 
     let body: serde_json::Value = app
@@ -21,9 +20,6 @@ async fn statistics_returns_zero_for_empty_database() {
         .await
         .unwrap();
 
-    assert_eq!(body["sensorCount"], 0);
-    assert_eq!(body["vehicleCount"], 0);
-    assert_eq!(body["planCount"], 0);
     assert_eq!(module_count(&body, "tree"), Some(0));
     assert_eq!(module_count(&body, "cluster"), Some(0));
 }
@@ -60,21 +56,4 @@ async fn statistics_report_module_counts_for_trees_and_clusters() {
 
     assert_eq!(module_count(&body, "tree"), Some(2));
     assert_eq!(module_count(&body, "cluster"), Some(1));
-}
-
-#[tokio::test]
-async fn statistics_without_modules_list_only_core_counts() {
-    let app = TestAppBuilder::new(vec![]).spawn().await;
-
-    let body: serde_json::Value = app
-        .get("/api/v1/info/statistics")
-        .await
-        .json()
-        .await
-        .unwrap();
-
-    assert!(body["modules"].as_array().unwrap().is_empty());
-    assert_eq!(body["sensorCount"], 0);
-    assert_eq!(body["vehicleCount"], 0);
-    assert_eq!(body["planCount"], 0);
 }

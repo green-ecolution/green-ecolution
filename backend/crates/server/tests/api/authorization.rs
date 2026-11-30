@@ -85,14 +85,15 @@ async fn delegation_cannot_exceed_own_permissions() {
     .fetch_one(&app.db_pool)
     .await
     .unwrap();
-    // role:create lets the request reach the superset check; tree:delete is
-    // deliberately withheld so the caller cannot delegate it.
-    let role_id: Uuid = sqlx::query_scalar!(
-        r#"INSERT INTO roles (id, organization_id, name, permissions)
-           VALUES (gen_random_uuid(), $1, 'Limited', ARRAY['tree:read', 'role:create'])
-           RETURNING id"#,
-        org_id
+    // role:create lets the request reach the superset check;
+    // test_module_thing:delete is deliberately withheld so the caller cannot
+    // delegate it.
+    let role_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO roles (id, organization_id, name, permissions)
+         VALUES (gen_random_uuid(), $1, 'Limited', ARRAY['test_module_thing:read', 'role:create'])
+         RETURNING id",
     )
+    .bind(org_id)
     .fetch_one(&app.db_pool)
     .await
     .unwrap();
@@ -122,7 +123,7 @@ async fn delegation_cannot_exceed_own_permissions() {
             app.address
         ))
         .bearer_auth(&token)
-        .json(&json!({ "name": "Erlaubt", "permissions": ["tree:read"] }))
+        .json(&json!({ "name": "Erlaubt", "permissions": ["test_module_thing:read"] }))
         .send()
         .await
         .unwrap();
@@ -135,7 +136,7 @@ async fn delegation_cannot_exceed_own_permissions() {
             app.address
         ))
         .bearer_auth(&token)
-        .json(&json!({ "name": "Zuviel", "permissions": ["tree:read", "tree:delete"] }))
+        .json(&json!({ "name": "Zuviel", "permissions": ["test_module_thing:read", "test_module_thing:delete"] }))
         .send()
         .await
         .unwrap();
@@ -170,13 +171,13 @@ async fn seed_org_and_role(
     .fetch_one(&app.db_pool)
     .await
     .unwrap();
-    let role_id: Uuid = sqlx::query_scalar!(
-        r#"INSERT INTO roles (id, organization_id, name, permissions)
-           VALUES (gen_random_uuid(), $1, $2, ARRAY['tree:read'])
-           RETURNING id"#,
-        org_id,
-        role_name
+    let role_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO roles (id, organization_id, name, permissions)
+         VALUES (gen_random_uuid(), $1, $2, ARRAY['vehicle:read'])
+         RETURNING id",
     )
+    .bind(org_id)
+    .bind(role_name)
     .fetch_one(&app.db_pool)
     .await
     .unwrap();
@@ -414,7 +415,7 @@ async fn user_list_is_forbidden_without_user_read() {
     let root = ROOT_ORG_ID;
     let org = seed_child_org(&app, root, "Ohne-User-Read").await;
     let caller = seed_member(&app, org).await;
-    grant_in(&app, caller, org, &["tree:read"]).await;
+    grant_in(&app, caller, org, &["vehicle:read"]).await;
     let token = harness.sign_token(json!({ "sub": caller.to_string() }));
 
     let resp = get_users(&app, &token, "").await;
@@ -566,13 +567,13 @@ async fn organization_change_on_self_with_zero_grants_returns_403_not_409() {
 }
 
 async fn seed_role(app: &testkit::TestApp, org: Uuid, name: &str) -> Uuid {
-    sqlx::query_scalar!(
-        r#"INSERT INTO roles (id, organization_id, name, permissions)
-           VALUES (gen_random_uuid(), $1, $2, ARRAY['tree:read'])
-           RETURNING id"#,
-        org,
-        name
+    sqlx::query_scalar(
+        "INSERT INTO roles (id, organization_id, name, permissions)
+         VALUES (gen_random_uuid(), $1, $2, ARRAY['vehicle:read'])
+         RETURNING id",
     )
+    .bind(org)
+    .bind(name)
     .fetch_one(&app.db_pool)
     .await
     .unwrap()
@@ -659,7 +660,7 @@ async fn role_list_is_forbidden_without_role_read() {
     let root = ROOT_ORG_ID;
     let org = seed_child_org(&app, root, "Ohne-Role-Read").await;
     let caller = seed_member(&app, org).await;
-    grant_in(&app, caller, org, &["tree:read"]).await;
+    grant_in(&app, caller, org, &["vehicle:read"]).await;
     let token = harness.sign_token(json!({ "sub": caller.to_string() }));
 
     let resp = reqwest::Client::new()

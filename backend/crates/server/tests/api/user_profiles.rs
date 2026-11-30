@@ -9,6 +9,7 @@ use server::infra::pg_user_profile::PgUserProfileRepository;
 use uuid::Uuid;
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
+const BEFORE_PLAN_SELECTABLE_RENAME: i64 = 20261123120000;
 
 async fn seed_profile_row(repo: &PgUserProfileRepository, id: Uuid) {
     repo.set_organization(id, Id::new(Uuid::parse_str(ROOT_ORG).unwrap()))
@@ -130,8 +131,8 @@ async fn deleting_a_profile_removes_its_role_assignments() {
 async fn renaming_the_column_keeps_a_profile_that_is_not_selectable() {
     let id = Uuid::now_v7();
     let app = testkit::spawn_on_history_until(
-        app::modules::registered(),
-        crate::helpers::BEFORE_PLAN_SELECTABLE_RENAME,
+        vec![],
+        BEFORE_PLAN_SELECTABLE_RENAME,
         async |pool: &sqlx::PgPool| {
             sqlx::query(
                 "INSERT INTO user_profiles (id, organization_id, watering_plan_selectable)

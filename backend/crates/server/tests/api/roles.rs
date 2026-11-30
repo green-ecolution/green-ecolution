@@ -1,7 +1,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::spawn_app;
+use crate::helpers::{spawn_app, test_module_catalog};
 use testkit::ROOT_ORG_ID;
 
 /// Seeds an org under root, a role carrying `permissions`, and a user in
@@ -103,19 +103,17 @@ async fn templates_endpoint_lists_every_seeded_template() {
 async fn permissions_endpoint_lists_the_catalog() {
     let app = spawn_app().await;
     let perms: serde_json::Value = app.get("/api/v1/permissions").await.json().await.unwrap();
-    let expected: Vec<String> =
-        domain::authorization::ResourceCatalog::new(crate::helpers::registered_resources())
-            .unwrap()
-            .permissions()
-            .iter()
-            .map(ToString::to_string)
-            .collect();
+    let expected: Vec<String> = test_module_catalog()
+        .permissions()
+        .iter()
+        .map(ToString::to_string)
+        .collect();
     assert_eq!(perms, serde_json::json!(expected));
     assert!(
         perms
             .as_array()
             .unwrap()
-            .contains(&serde_json::json!("tree:read"))
+            .contains(&serde_json::json!("test_module_thing:read"))
     );
 }
 
@@ -123,8 +121,7 @@ async fn permissions_endpoint_lists_the_catalog() {
 async fn create_role_from_scratch_and_duplicate_name_conflicts() {
     let app = spawn_app().await;
     let org = create_org(&app, "TBZ").await;
-    let body =
-        serde_json::json!({ "name": "Gießtrupp", "permissions": ["tree:read", "tree:update"] });
+    let body = serde_json::json!({ "name": "Sammeltrupp", "permissions": ["test_module_thing:read", "test_module_thing:update"] });
     let resp = app
         .post_json(&format!("/api/v1/organizations/{org}/roles"), &body)
         .await;
@@ -182,7 +179,7 @@ async fn update_and_delete_work_for_org_roles_but_not_templates() {
     let role: serde_json::Value = app
         .post_json(
             &format!("/api/v1/organizations/{org}/roles"),
-            &serde_json::json!({ "name": "Temp", "permissions": ["tree:read"] }),
+            &serde_json::json!({ "name": "Temp", "permissions": ["test_module_thing:read"] }),
         )
         .await
         .json()
@@ -193,7 +190,7 @@ async fn update_and_delete_work_for_org_roles_but_not_templates() {
     let resp = app
         .patch_json(
             &format!("/api/v1/roles/{role_id}"),
-            &serde_json::json!({ "name": "Umbenannt", "description": "Neu", "permissions": ["tree:read", "sensor:read"] }),
+            &serde_json::json!({ "name": "Umbenannt", "description": "Neu", "permissions": ["test_module_thing:read", "sensor:read"] }),
         )
         .await;
     assert_eq!(resp.status(), 200);
@@ -267,14 +264,14 @@ mod self_lockout {
             .unwrap()
     }
 
-    const ADMIN: [&str; 4] = ["role:update", "role:delete", "user:update", "tree:read"];
+    const ADMIN: [&str; 4] = ["role:update", "role:delete", "user:update", "vehicle:read"];
 
     #[tokio::test]
     async fn emptying_your_own_administration_role_returns_409() {
         let (harness, app) = spawn_with_auth().await;
         let (_org, role_id, token) = seed_user_holding(&harness, &app, "TBZ", &ADMIN).await;
 
-        let resp = patch_role(&app, &token, role_id, "Org-Admin", &["tree:read"]).await;
+        let resp = patch_role(&app, &token, role_id, "Org-Admin", &["vehicle:read"]).await;
 
         assert_eq!(resp.status(), 409);
         let body: serde_json::Value = resp.json().await.unwrap();
@@ -336,9 +333,9 @@ mod self_lockout {
     async fn editing_a_role_you_do_not_hold_stays_allowed() {
         let (harness, app) = spawn_with_auth().await;
         let (org, _own_role, token) = seed_user_holding(&harness, &app, "TBZ", &ADMIN).await;
-        let other = insert_role(&app, org, "Gießtrupp", &["tree:read"]).await;
+        let other = insert_role(&app, org, "Sammeltrupp", &["vehicle:read"]).await;
 
-        let resp = patch_role(&app, &token, other, "Gießtrupp", &[]).await;
+        let resp = patch_role(&app, &token, other, "Sammeltrupp", &[]).await;
 
         assert_eq!(resp.status(), 200);
         assert!(permissions_of(&app, other).await.is_empty());
@@ -382,7 +379,7 @@ mod cross_org_reads {
         let (_org_a, _role_a, token) = seed_user_holding(&harness, &app, "TBZ", &READER).await;
         let (org_b, _role_b, _other) =
             seed_user_holding(&harness, &app, "Stadtwerke", &READER).await;
-        let foreign_role = insert_role(&app, org_b, "Gießtrupp", &["tree:read"]).await;
+        let foreign_role = insert_role(&app, org_b, "Sammeltrupp", &["vehicle:read"]).await;
 
         let resp = get(&app, &token, &format!("/api/v1/roles/{foreign_role}")).await;
 
@@ -477,12 +474,12 @@ async fn a_hand_edited_role_is_left_alone_by_the_setting_migration() {
     let app = spawn_app().await;
     let id = uuid::Uuid::now_v7();
     let root = testkit::ROOT_ORG_ID;
-    sqlx::query!(
-        r#"INSERT INTO roles (id, organization_id, name, permissions, template_key)
-           VALUES ($1, $2, 'Handgemacht', ARRAY['tree:read'], NULL)"#,
-        id,
-        root,
+    sqlx::query(
+        "INSERT INTO roles (id, organization_id, name, permissions, template_key)
+         VALUES ($1, $2, 'Handgemacht', ARRAY['vehicle:read'], NULL)",
     )
+    .bind(id)
+    .bind(root)
     .execute(&app.db_pool)
     .await
     .unwrap();
@@ -492,7 +489,7 @@ async fn a_hand_edited_role_is_left_alone_by_the_setting_migration() {
         .await
         .unwrap();
 
-    assert_eq!(permissions, vec!["tree:read".to_string()]);
+    assert_eq!(permissions, vec!["vehicle:read".to_string()]);
 }
 
 // The settings section sits on the organization page, which loads the whole

@@ -6,12 +6,13 @@ use domain::{
     target::TargetRef,
 };
 use server::infra::pg_comment::PgCommentRepository;
+use testkit::test_module::{KEY, PLAIN_KIND, THING_KIND};
 use uuid::Uuid;
 
 use crate::helpers::spawn_app;
 
-fn cluster_subject() -> CommentSubject {
-    CommentSubject::Target(TargetRef::new("irrigation", "cluster", Uuid::now_v7()).unwrap())
+fn thing_subject() -> CommentSubject {
+    CommentSubject::Target(TargetRef::new(KEY, THING_KIND, Uuid::now_v7()).unwrap())
 }
 
 fn draft(subject: CommentSubject, author: Uuid, body: &str) -> CommentDraft {
@@ -26,7 +27,7 @@ fn draft(subject: CommentSubject, author: Uuid, body: &str) -> CommentDraft {
 async fn saves_and_lists_newest_first() {
     let app = spawn_app().await;
     let repo = PgCommentRepository::new(app.db_pool.clone());
-    let subject = cluster_subject();
+    let subject = thing_subject();
     let author = Uuid::new_v4();
 
     repo.save_new(draft(subject.clone(), author, "erster"))
@@ -53,22 +54,22 @@ async fn saves_and_lists_newest_first() {
 async fn list_is_scoped_to_the_subject() {
     let app = spawn_app().await;
     let repo = PgCommentRepository::new(app.db_pool.clone());
-    let cluster = cluster_subject();
+    let thing = thing_subject();
     let plan = CommentSubject::Plan(Id::new_v7());
 
-    repo.save_new(draft(cluster.clone(), Uuid::new_v4(), "an der gruppe"))
+    repo.save_new(draft(thing.clone(), Uuid::new_v4(), "am ding"))
         .await
         .unwrap();
     repo.save_new(draft(plan.clone(), Uuid::new_v4(), "am plan"))
         .await
         .unwrap();
 
-    let cluster_page = repo
-        .list_for_subject(cluster.clone(), Pagination::new(1, 25))
+    let thing_page = repo
+        .list_for_subject(thing.clone(), Pagination::new(1, 25))
         .await
         .unwrap();
-    assert_eq!(cluster_page.total, 1);
-    assert_eq!(cluster_page.items[0].body, "an der gruppe");
+    assert_eq!(thing_page.total, 1);
+    assert_eq!(thing_page.items[0].body, "am ding");
 
     let plan_page = repo
         .list_for_subject(plan.clone(), Pagination::new(1, 25))
@@ -103,7 +104,7 @@ async fn list_paginates() {
 async fn by_id_returns_the_aggregate_and_not_found_after_delete() {
     let app = spawn_app().await;
     let repo = PgCommentRepository::new(app.db_pool.clone());
-    let subject = cluster_subject();
+    let subject = thing_subject();
     let author = Uuid::new_v4();
 
     let created = repo
@@ -125,7 +126,7 @@ async fn by_id_returns_the_aggregate_and_not_found_after_delete() {
 async fn freshly_created_comment_has_no_edited_at() {
     let app = spawn_app().await;
     let repo = PgCommentRepository::new(app.db_pool.clone());
-    let subject = cluster_subject();
+    let subject = thing_subject();
 
     let created = repo
         .save_new(draft(subject.clone(), Uuid::new_v4(), "frisch"))
@@ -141,7 +142,7 @@ async fn freshly_created_comment_has_no_edited_at() {
 async fn save_persists_body_and_timestamp_and_by_id_reads_both_back() {
     let app = spawn_app().await;
     let repo = PgCommentRepository::new(app.db_pool.clone());
-    let subject = cluster_subject();
+    let subject = thing_subject();
 
     let mut comment = repo
         .save_new(draft(subject.clone(), Uuid::new_v4(), "alter Text"))
@@ -165,7 +166,7 @@ async fn save_persists_body_and_timestamp_and_by_id_reads_both_back() {
 async fn save_on_unknown_id_is_an_error() {
     let app = spawn_app().await;
     let repo = PgCommentRepository::new(app.db_pool.clone());
-    let subject = cluster_subject();
+    let subject = thing_subject();
 
     let mut comment = repo
         .save_new(draft(subject.clone(), Uuid::new_v4(), "wird geloescht"))
@@ -182,24 +183,24 @@ async fn save_on_unknown_id_is_an_error() {
 async fn delete_for_subject_removes_only_that_subject() {
     let app = spawn_app().await;
     let repo = PgCommentRepository::new(app.db_pool.clone());
-    let cluster = cluster_subject();
+    let thing = thing_subject();
     let plan = CommentSubject::Plan(Id::new_v7());
 
-    repo.save_new(draft(cluster.clone(), Uuid::new_v4(), "a"))
+    repo.save_new(draft(thing.clone(), Uuid::new_v4(), "a"))
         .await
         .unwrap();
-    repo.save_new(draft(cluster.clone(), Uuid::new_v4(), "b"))
+    repo.save_new(draft(thing.clone(), Uuid::new_v4(), "b"))
         .await
         .unwrap();
     repo.save_new(draft(plan.clone(), Uuid::new_v4(), "c"))
         .await
         .unwrap();
 
-    let removed = repo.delete_for_subject(cluster.clone()).await.unwrap();
+    let removed = repo.delete_for_subject(thing.clone()).await.unwrap();
     assert_eq!(removed, 2);
 
     assert_eq!(
-        repo.list_for_subject(cluster.clone(), Pagination::new(1, 25))
+        repo.list_for_subject(thing.clone(), Pagination::new(1, 25))
             .await
             .unwrap()
             .total,
@@ -219,10 +220,10 @@ async fn targets_with_the_same_id_in_different_kinds_do_not_share_comments() {
     let app = spawn_app().await;
     let repo = PgCommentRepository::new(app.db_pool.clone());
     let raw = Uuid::now_v7();
-    let cluster = CommentSubject::Target(TargetRef::new("irrigation", "cluster", raw).unwrap());
-    let thing = CommentSubject::Target(TargetRef::new("test_module", "thing", raw).unwrap());
+    let plain = CommentSubject::Target(TargetRef::new(KEY, PLAIN_KIND, raw).unwrap());
+    let thing = CommentSubject::Target(TargetRef::new(KEY, THING_KIND, raw).unwrap());
 
-    repo.save_new(draft(cluster.clone(), Uuid::new_v4(), "a"))
+    repo.save_new(draft(plain.clone(), Uuid::new_v4(), "a"))
         .await
         .unwrap();
     repo.save_new(draft(thing.clone(), Uuid::new_v4(), "b"))
@@ -238,7 +239,7 @@ async fn targets_with_the_same_id_in_different_kinds_do_not_share_comments() {
 
     assert_eq!(repo.delete_for_subject(thing).await.unwrap(), 1);
     let remaining = repo
-        .list_for_subject(cluster, Pagination::new(1, 25))
+        .list_for_subject(plain, Pagination::new(1, 25))
         .await
         .unwrap();
     assert_eq!(remaining.total, 1);

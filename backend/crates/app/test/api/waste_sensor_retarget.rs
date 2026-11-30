@@ -2,10 +2,7 @@ use serde_json::{Value, json};
 use testkit::{ROOT_ORG_ID, TestApp};
 use uuid::Uuid;
 
-use crate::{
-    helpers::IrrigationFixtures, helpers::insert_tree, helpers::spawn_app, helpers::tree_target,
-    module_host::switch,
-};
+use crate::helpers::{IrrigationFixtures, insert_tree, spawn_app, switch, tree_target};
 
 async fn create_bin(app: &TestApp) -> Uuid {
     let res = app

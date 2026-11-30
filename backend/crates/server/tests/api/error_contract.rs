@@ -16,7 +16,7 @@ fn content_type(response: &reqwest::Response) -> Option<&str> {
 async fn a_malformed_uuid_in_the_path_is_rejected_as_json() {
     let app = spawn_app().await;
 
-    let response = app.get("/api/v1/trees/not-a-uuid").await;
+    let response = app.get("/api/v1/vehicles/not-a-uuid").await;
 
     assert_eq!(response.status(), 400);
     assert!(
@@ -33,7 +33,7 @@ async fn a_malformed_uuid_in_the_path_is_rejected_as_json() {
 async fn a_malformed_query_parameter_is_rejected_as_json() {
     let app = spawn_app().await;
 
-    let response = app.get("/api/v1/trees?page=not-a-number").await;
+    let response = app.get("/api/v1/vehicles?page=not-a-number").await;
 
     assert_eq!(response.status(), 400);
     assert!(
@@ -68,7 +68,7 @@ async fn a_wrong_method_answers_with_a_json_body() {
     let app = spawn_app().await;
 
     let response = reqwest::Client::new()
-        .delete(format!("{}/api/v1/trees", app.address))
+        .delete(format!("{}/api/v1/vehicles", app.address))
         .send()
         .await
         .expect("failed to execute request");

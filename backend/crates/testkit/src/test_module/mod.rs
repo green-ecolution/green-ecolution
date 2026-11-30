@@ -13,7 +13,7 @@ use domain::{
     capacity::{CapacityKind, CapacityKindSpec},
     event_bus::{EventHandler, EventHandlerError},
     events::DomainEvent,
-    module::ModuleKey,
+    module::{ModuleCount, ModuleKey, ModuleStatistics},
     organization::{Organization, OrganizationReader},
     planning::{PlanningError, PlanningProvider, ResolvedStop, StopRef},
     sensor_model::{AbilityKey, AbilityRange, AbilitySpec, SensorAbilityUnit},
@@ -355,6 +355,24 @@ impl TargetCatalog for ThingCatalog {
     }
 }
 
+/// Counts things, so the statistics endpoint has a module count to report.
+struct ThingStatistics {
+    pool: PgPool,
+}
+
+#[async_trait::async_trait]
+impl ModuleStatistics for ThingStatistics {
+    async fn counts(&self) -> Result<Vec<ModuleCount>, RepositoryError> {
+        let things: i64 = sqlx::query_scalar("SELECT count(*) FROM test_module_things")
+            .fetch_one(&self.pool)
+            .await?;
+        Ok(vec![ModuleCount {
+            kind: THING_KIND,
+            count: things,
+        }])
+    }
+}
+
 struct CountOrganizations(Arc<Probe>);
 
 #[async_trait::async_trait]
@@ -442,6 +460,9 @@ impl Module for TestModule {
         runtime.planning = Some(Arc::new(ThingPlanning {
             pool: ctx.pool.clone(),
             organizations: ctx.organizations.clone(),
+        }));
+        runtime.statistics = Some(Arc::new(ThingStatistics {
+            pool: ctx.pool.clone(),
         }));
         runtime
             .event_handlers

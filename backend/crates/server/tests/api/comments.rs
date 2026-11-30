@@ -1,34 +1,37 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::spawn_with_auth;
-use testkit::{TestApp, seed_user_with_permissions, seed_user_with_permissions_and_id};
+use crate::helpers::{insert_thing, spawn_active_with_auth};
+use testkit::{
+    TestApp, seed_user_with_permissions, seed_user_with_permissions_and_id,
+    test_module::{KEY, THING_KIND, THING_LOAD},
+};
 
-async fn create_cluster(app: &TestApp, token: &str, org: Uuid) -> String {
-    let created: serde_json::Value = reqwest::Client::new()
-        .post(format!("{}/api/v1/clusters", app.address))
-        .bearer_auth(token)
-        .json(&json!({
-            "name": "Kommentar-Gruppe",
-            "address": "Am Testfeld 1",
-            "description": "",
-            "soil_condition": "Su3",
-            "tree_ids": [],
-            "organization_id": org,
-        }))
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
-    created["id"].as_str().unwrap().to_owned()
+const THING_PERMS: &[&str] = &[
+    "test_module_thing:read",
+    "test_module_thing:create",
+    "test_module_thing:update",
+];
+
+fn comments_url(app: &TestApp, thing: &str) -> String {
+    format!(
+        "{}/api/v1/targets/{KEY}/{THING_KIND}/{thing}/comments",
+        app.address
+    )
+}
+
+fn comment_url(app: &TestApp, thing: &str, comment: &str) -> String {
+    format!("{}/{comment}", comments_url(app, thing))
+}
+
+async fn create_thing(app: &TestApp, org: Uuid) -> String {
+    insert_thing(app, org, "Kommentar-Ding").await.to_string()
 }
 
 const PLAN_PERMS: &[&str] = &[
-    "watering_plan:read",
-    "watering_plan:create",
-    "watering_plan:update",
+    "test_module_plan:read",
+    "test_module_plan:create",
+    "test_module_plan:update",
     "vehicle:read",
     "vehicle:create",
 ];
@@ -36,8 +39,8 @@ const PLAN_PERMS: &[&str] = &[
 fn transporter_payload() -> serde_json::Value {
     json!({
         "number_plate": format!("FL-GE {}", &Uuid::new_v4().to_string()[..8]),
-        "description": "Giesswagen",
-        "capacities": { "water": 5000.0 },
+        "description": "Sammelwagen",
+        "capacities": { THING_LOAD: 5000.0 },
         "model": "MAN TGS",
         "availability": "available",
         "type": "transporter",
@@ -47,7 +50,7 @@ fn transporter_payload() -> serde_json::Value {
 }
 
 /// Creates a transporter and a plan owned by `org`, and returns the plan id.
-/// `stops` stays empty — the comment tests do not need a cluster.
+/// `stops` stays empty — the comment tests do not need a stop.
 async fn create_plan(app: &TestApp, token: &str, org: Uuid) -> String {
     let client = reqwest::Client::new();
     let transporter: serde_json::Value = client
@@ -69,7 +72,7 @@ async fn create_plan(app: &TestApp, token: &str, org: Uuid) -> String {
             "date": "2026-09-15T08:00:00Z",
             "description": "Kommentar-Plan",
             "transporter_id": transporter_id,
-            "module": "irrigation",
+            "module": KEY,
             "stops": [],
             "user_ids": [],
             "organization_id": org,
@@ -84,42 +87,27 @@ async fn create_plan(app: &TestApp, token: &str, org: Uuid) -> String {
 }
 
 #[tokio::test]
-async fn creates_and_lists_a_cluster_comment() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Kommentar Org",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
-    let cluster_id = create_cluster(&app, &token, org).await;
+async fn creates_and_lists_a_target_comment() {
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, token) =
+        seed_user_with_permissions(&harness, &app, "Kommentar Org", THING_PERMS).await;
+    let thing = create_thing(&app, org).await;
     let client = reqwest::Client::new();
 
     let created = client
-        .post(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .post(comments_url(&app, &thing))
         .bearer_auth(&token)
-        .json(&json!({ "body": "  Boden war noch feucht  " }))
+        .json(&json!({ "body": "  Deckel klemmt noch  " }))
         .send()
         .await
         .unwrap();
     assert_eq!(created.status(), 201);
     let created: serde_json::Value = created.json().await.unwrap();
-    assert_eq!(created["body"], "Boden war noch feucht");
+    assert_eq!(created["body"], "Deckel klemmt noch");
     assert!(created["created_at"].as_str().is_some());
 
     let list: serde_json::Value = client
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .get(comments_url(&app, &thing))
         .bearer_auth(&token)
         .send()
         .await
@@ -129,35 +117,23 @@ async fn creates_and_lists_a_cluster_comment() {
         .unwrap();
 
     assert_eq!(list["pagination"]["total_records"], 1);
-    assert_eq!(list["data"][0]["body"], "Boden war noch feucht");
+    assert_eq!(list["data"][0]["body"], "Deckel klemmt noch");
     assert_eq!(list["data"][0]["id"], created["id"]);
     assert_eq!(list["data"][0]["author_id"], created["author_id"]);
 }
 
 #[tokio::test]
 async fn created_comment_carries_the_authors_display_name() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token, user_id) = seed_user_with_permissions_and_id(
-        &harness,
-        &app,
-        "Autorenname",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, token, user_id) =
+        seed_user_with_permissions_and_id(&harness, &app, "Autorenname", THING_PERMS).await;
     harness
         .mock_identity_lookups(&[(user_id, "tbz-autor")])
         .await;
-    let cluster_id = create_cluster(&app, &token, org).await;
+    let thing = create_thing(&app, org).await;
 
     let created: serde_json::Value = reqwest::Client::new()
-        .post(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .post(comments_url(&app, &thing))
         .bearer_auth(&token)
         .json(&json!({ "body": "wer war das" }))
         .send()
@@ -169,10 +145,7 @@ async fn created_comment_carries_the_authors_display_name() {
     assert_eq!(created["author_name"], "Test tbz-autor");
 
     let list: serde_json::Value = reqwest::Client::new()
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .get(comments_url(&app, &thing))
         .bearer_auth(&token)
         .send()
         .await
@@ -185,7 +158,7 @@ async fn created_comment_carries_the_authors_display_name() {
 
 #[tokio::test]
 async fn creates_and_lists_a_plan_comment() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (org, token) = seed_user_with_permissions(&harness, &app, "Plan Org", PLAN_PERMS).await;
     let plan_id = create_plan(&app, &token, org).await;
     let client = reqwest::Client::new();
@@ -193,7 +166,7 @@ async fn creates_and_lists_a_plan_comment() {
     let created = client
         .post(format!("{}/api/v1/plans/{plan_id}/comments", app.address))
         .bearer_auth(&token)
-        .json(&json!({ "body": "Tank war nur halb voll" }))
+        .json(&json!({ "body": "Ladefläche war nur halb voll" }))
         .send()
         .await
         .unwrap();
@@ -209,29 +182,19 @@ async fn creates_and_lists_a_plan_comment() {
         .await
         .unwrap();
     assert_eq!(list["pagination"]["total_records"], 1);
-    assert_eq!(list["data"][0]["body"], "Tank war nur halb voll");
+    assert_eq!(list["data"][0]["body"], "Ladefläche war nur halb voll");
 }
 
 #[tokio::test]
-async fn cluster_comments_are_not_visible_on_another_cluster() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Zwei Gruppen",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
-    let first = create_cluster(&app, &token, org).await;
-    let second = create_cluster(&app, &token, org).await;
+async fn target_comments_are_not_visible_on_another_target() {
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, token) = seed_user_with_permissions(&harness, &app, "Zwei Dinge", THING_PERMS).await;
+    let first = create_thing(&app, org).await;
+    let second = create_thing(&app, org).await;
     let client = reqwest::Client::new();
 
     let posted = client
-        .post(format!("{}/api/v1/clusters/{first}/comments", app.address))
+        .post(comments_url(&app, &first))
         .bearer_auth(&token)
         .json(&json!({ "body": "nur hier" }))
         .send()
@@ -240,7 +203,7 @@ async fn cluster_comments_are_not_visible_on_another_cluster() {
     assert_eq!(posted.status(), 201);
 
     let list: serde_json::Value = client
-        .get(format!("{}/api/v1/clusters/{second}/comments", app.address))
+        .get(comments_url(&app, &second))
         .bearer_auth(&token)
         .send()
         .await
@@ -257,25 +220,12 @@ async fn cluster_comments_are_not_visible_on_another_cluster() {
 /// comment-specific about that mapping.
 #[tokio::test]
 async fn rejects_empty_body_with_400() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Leerer Text",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
-    let cluster_id = create_cluster(&app, &token, org).await;
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, token) = seed_user_with_permissions(&harness, &app, "Leerer Text", THING_PERMS).await;
+    let thing = create_thing(&app, org).await;
 
     let response = reqwest::Client::new()
-        .post(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .post(comments_url(&app, &thing))
         .bearer_auth(&token)
         .json(&json!({ "body": "   " }))
         .send()
@@ -293,21 +243,13 @@ async fn rejects_empty_body_with_400() {
 
 #[tokio::test]
 async fn create_only_requires_read_permission_on_the_parent() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Nur Lesen",
-        &["tree_cluster:read", "tree_cluster:create"],
-    )
-    .await;
-    let cluster_id = create_cluster(&app, &token, org).await;
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, token) =
+        seed_user_with_permissions(&harness, &app, "Nur Lesen", &["test_module_thing:read"]).await;
+    let thing = create_thing(&app, org).await;
 
     let response = reqwest::Client::new()
-        .post(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .post(comments_url(&app, &thing))
         .bearer_auth(&token)
         .json(&json!({ "body": "darf ich jetzt" }))
         .send()
@@ -318,10 +260,7 @@ async fn create_only_requires_read_permission_on_the_parent() {
     let created: serde_json::Value = response.json().await.unwrap();
 
     let list: serde_json::Value = reqwest::Client::new()
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .get(comments_url(&app, &thing))
         .bearer_auth(&token)
         .send()
         .await
@@ -335,33 +274,20 @@ async fn create_only_requires_read_permission_on_the_parent() {
 
 #[tokio::test]
 async fn foreign_org_gets_404_on_list_and_create() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org_a, token_a) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Org A",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org_a, _token_a) = seed_user_with_permissions(&harness, &app, "Org A", THING_PERMS).await;
     let (_org_b, token_b) = seed_user_with_permissions(
         &harness,
         &app,
         "Org B",
-        &["tree_cluster:read", "tree_cluster:update"],
+        &["test_module_thing:read", "test_module_thing:update"],
     )
     .await;
-    let cluster_id = create_cluster(&app, &token_a, org_a).await;
+    let thing = create_thing(&app, org_a).await;
     let client = reqwest::Client::new();
 
     let list = client
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .get(comments_url(&app, &thing))
         .bearer_auth(&token_b)
         .send()
         .await
@@ -369,10 +295,7 @@ async fn foreign_org_gets_404_on_list_and_create() {
     assert_eq!(list.status(), 404);
 
     let create = client
-        .post(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .post(comments_url(&app, &thing))
         .bearer_auth(&token_b)
         .json(&json!({ "body": "fremd" }))
         .send()
@@ -383,16 +306,13 @@ async fn foreign_org_gets_404_on_list_and_create() {
 
 #[tokio::test]
 async fn unknown_parent_gets_404() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (_org, token) =
-        seed_user_with_permissions(&harness, &app, "Unbekannt", &["tree_cluster:read"]).await;
-    let missing = Uuid::now_v7();
+        seed_user_with_permissions(&harness, &app, "Unbekannt", &["test_module_thing:read"]).await;
+    let missing = Uuid::now_v7().to_string();
 
     let response = reqwest::Client::new()
-        .get(format!(
-            "{}/api/v1/clusters/{missing}/comments",
-            app.address
-        ))
+        .get(comments_url(&app, &missing))
         .bearer_auth(&token)
         .send()
         .await
@@ -403,27 +323,14 @@ async fn unknown_parent_gets_404() {
 
 #[tokio::test]
 async fn list_is_newest_first_and_paginated() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Sortierung",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
-    let cluster_id = create_cluster(&app, &token, org).await;
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, token) = seed_user_with_permissions(&harness, &app, "Sortierung", THING_PERMS).await;
+    let thing = create_thing(&app, org).await;
     let client = reqwest::Client::new();
 
     for body in ["eins", "zwei", "drei"] {
         client
-            .post(format!(
-                "{}/api/v1/clusters/{cluster_id}/comments",
-                app.address
-            ))
+            .post(comments_url(&app, &thing))
             .bearer_auth(&token)
             .json(&json!({ "body": body }))
             .send()
@@ -432,10 +339,7 @@ async fn list_is_newest_first_and_paginated() {
     }
 
     let first_page: serde_json::Value = client
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments?page=1&per_page=2",
-            app.address
-        ))
+        .get(format!("{}?page=1&per_page=2", comments_url(&app, &thing)))
         .bearer_auth(&token)
         .send()
         .await
@@ -449,10 +353,7 @@ async fn list_is_newest_first_and_paginated() {
     assert_eq!(first_page["data"][1]["body"], "zwei");
 
     let second_page: serde_json::Value = client
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments?page=2&per_page=2",
-            app.address
-        ))
+        .get(format!("{}?page=2&per_page=2", comments_url(&app, &thing)))
         .bearer_auth(&token)
         .send()
         .await
@@ -505,12 +406,9 @@ async fn seed_second_user_in_org(
     harness.sign_token(json!({ "sub": user_id.to_string() }))
 }
 
-async fn post_comment(app: &TestApp, token: &str, cluster_id: &str, body: &str) -> String {
+async fn post_comment(app: &TestApp, token: &str, thing: &str, body: &str) -> String {
     let created: serde_json::Value = reqwest::Client::new()
-        .post(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .post(comments_url(app, thing))
         .bearer_auth(token)
         .json(&json!({ "body": body }))
         .send()
@@ -538,27 +436,15 @@ async fn post_plan_comment(app: &TestApp, token: &str, plan_id: &str, body: &str
 
 #[tokio::test]
 async fn author_deletes_own_comment_without_delete_permission() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Autor löscht",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
-    let cluster_id = create_cluster(&app, &token, org).await;
-    let comment_id = post_comment(&app, &token, &cluster_id, "weg damit").await;
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, token) =
+        seed_user_with_permissions(&harness, &app, "Autor löscht", THING_PERMS).await;
+    let thing = create_thing(&app, org).await;
+    let comment_id = post_comment(&app, &token, &thing, "weg damit").await;
     let client = reqwest::Client::new();
 
     let response = client
-        .delete(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments/{comment_id}",
-            app.address
-        ))
+        .delete(comment_url(&app, &thing, &comment_id))
         .bearer_auth(&token)
         .send()
         .await
@@ -566,10 +452,7 @@ async fn author_deletes_own_comment_without_delete_permission() {
     assert_eq!(response.status(), 204);
 
     let list: serde_json::Value = client
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .get(comments_url(&app, &thing))
         .bearer_auth(&token)
         .send()
         .await
@@ -582,25 +465,13 @@ async fn author_deletes_own_comment_without_delete_permission() {
 
 #[tokio::test]
 async fn deleting_twice_gets_404() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Doppelt löschen",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
-    let cluster_id = create_cluster(&app, &token, org).await;
-    let comment_id = post_comment(&app, &token, &cluster_id, "einmalig").await;
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, token) =
+        seed_user_with_permissions(&harness, &app, "Doppelt löschen", THING_PERMS).await;
+    let thing = create_thing(&app, org).await;
+    let comment_id = post_comment(&app, &token, &thing, "einmalig").await;
     let client = reqwest::Client::new();
-    let url = format!(
-        "{}/api/v1/clusters/{cluster_id}/comments/{comment_id}",
-        app.address
-    );
+    let url = comment_url(&app, &thing, &comment_id);
 
     assert_eq!(
         client
@@ -625,29 +496,17 @@ async fn deleting_twice_gets_404() {
 }
 
 #[tokio::test]
-async fn only_the_author_may_delete_a_cluster_comment() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, author_token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Fremdlöschung",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
-    let cluster_id = create_cluster(&app, &author_token, org).await;
-    let comment_id = post_comment(&app, &author_token, &cluster_id, "nicht deiner").await;
+async fn only_the_author_may_delete_a_target_comment() {
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, author_token) =
+        seed_user_with_permissions(&harness, &app, "Fremdlöschung", THING_PERMS).await;
+    let thing = create_thing(&app, org).await;
+    let comment_id = post_comment(&app, &author_token, &thing, "nicht deiner").await;
     let client = reqwest::Client::new();
-    let url = format!(
-        "{}/api/v1/clusters/{cluster_id}/comments/{comment_id}",
-        app.address
-    );
+    let url = comment_url(&app, &thing, &comment_id);
 
     let reader_token =
-        seed_second_user_in_org(&harness, &app, org, "Reader", &["tree_cluster:read"]).await;
+        seed_second_user_in_org(&harness, &app, org, "Reader", &["test_module_thing:read"]).await;
     assert_eq!(
         client
             .delete(&url)
@@ -664,7 +523,7 @@ async fn only_the_author_may_delete_a_cluster_comment() {
         &app,
         org,
         "Moderator",
-        &["tree_cluster:read", "tree_cluster:delete"],
+        &["test_module_thing:read", "test_module_thing:delete"],
     )
     .await;
     assert_eq!(
@@ -679,10 +538,7 @@ async fn only_the_author_may_delete_a_cluster_comment() {
     );
 
     let list: serde_json::Value = client
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .get(comments_url(&app, &thing))
         .bearer_auth(&author_token)
         .send()
         .await
@@ -695,28 +551,16 @@ async fn only_the_author_may_delete_a_cluster_comment() {
 
 #[tokio::test]
 async fn comment_id_of_another_parent_gets_404() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Falscher Elternpfad",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
-    let first = create_cluster(&app, &token, org).await;
-    let second = create_cluster(&app, &token, org).await;
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, token) =
+        seed_user_with_permissions(&harness, &app, "Falscher Elternpfad", THING_PERMS).await;
+    let first = create_thing(&app, org).await;
+    let second = create_thing(&app, org).await;
     let comment_id = post_comment(&app, &token, &first, "gehört zu first").await;
     let client = reqwest::Client::new();
 
     let response = client
-        .delete(format!(
-            "{}/api/v1/clusters/{second}/comments/{comment_id}",
-            app.address
-        ))
+        .delete(comment_url(&app, &second, &comment_id))
         .bearer_auth(&token)
         .send()
         .await
@@ -724,7 +568,7 @@ async fn comment_id_of_another_parent_gets_404() {
     assert_eq!(response.status(), 404);
 
     let list: serde_json::Value = client
-        .get(format!("{}/api/v1/clusters/{first}/comments", app.address))
+        .get(comments_url(&app, &first))
         .bearer_auth(&token)
         .send()
         .await
@@ -737,7 +581,7 @@ async fn comment_id_of_another_parent_gets_404() {
 
 #[tokio::test]
 async fn plan_comment_can_be_deleted_by_its_author() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (org, token) = seed_user_with_permissions(&harness, &app, "Plan löschen", PLAN_PERMS).await;
     let plan_id = create_plan(&app, &token, org).await;
     let client = reqwest::Client::new();
@@ -768,14 +612,14 @@ async fn plan_comment_can_be_deleted_by_its_author() {
 
 #[tokio::test]
 async fn create_plan_comment_only_requires_read_permission_on_the_parent() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (org, token) = seed_user_with_permissions(
         &harness,
         &app,
         "Plan Nur Lesen",
         &[
-            "watering_plan:read",
-            "watering_plan:create",
+            "test_module_plan:read",
+            "test_module_plan:create",
             "vehicle:read",
             "vehicle:create",
         ],
@@ -809,7 +653,7 @@ async fn create_plan_comment_only_requires_read_permission_on_the_parent() {
 
 #[tokio::test]
 async fn only_the_author_may_delete_a_plan_comment() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (org, author_token) =
         seed_user_with_permissions(&harness, &app, "Plan Fremdlöschung", PLAN_PERMS).await;
     let plan_id = create_plan(&app, &author_token, org).await;
@@ -820,8 +664,14 @@ async fn only_the_author_may_delete_a_plan_comment() {
         app.address
     );
 
-    let reader_token =
-        seed_second_user_in_org(&harness, &app, org, "Plan Reader", &["watering_plan:read"]).await;
+    let reader_token = seed_second_user_in_org(
+        &harness,
+        &app,
+        org,
+        "Plan Reader",
+        &["test_module_plan:read"],
+    )
+    .await;
     assert_eq!(
         client
             .delete(&url)
@@ -838,7 +688,7 @@ async fn only_the_author_may_delete_a_plan_comment() {
         &app,
         org,
         "Plan Moderator",
-        &["watering_plan:read", "watering_plan:delete"],
+        &["test_module_plan:read", "test_module_plan:delete"],
     )
     .await;
     assert_eq!(
@@ -865,55 +715,17 @@ async fn only_the_author_may_delete_a_plan_comment() {
 }
 
 #[tokio::test]
-async fn deleting_a_cluster_removes_its_comments() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Gruppe entfernen",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-            "tree_cluster:delete",
-        ],
-    )
-    .await;
-    let cluster_id = create_cluster(&app, &token, org).await;
-    post_comment(&app, &token, &cluster_id, "verschwindet mit").await;
-    let client = reqwest::Client::new();
-
-    let deleted = client
-        .delete(format!("{}/api/v1/clusters/{cluster_id}", app.address))
-        .bearer_auth(&token)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(deleted.status(), 204);
-
-    let remaining: i64 = sqlx::query_scalar!(
-        r#"SELECT COUNT(*) AS "count!: i64" FROM comments
-           WHERE subject_type = 'target' AND target_kind = 'cluster' AND subject_id = $1"#,
-        Uuid::parse_str(&cluster_id).unwrap()
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
-    assert_eq!(remaining, 0);
-}
-
-#[tokio::test]
 async fn deleting_a_plan_removes_its_comments() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (org, token) = seed_user_with_permissions(
         &harness,
         &app,
         "Plan entfernen",
         &[
-            "watering_plan:read",
-            "watering_plan:create",
-            "watering_plan:update",
-            "watering_plan:delete",
+            "test_module_plan:read",
+            "test_module_plan:create",
+            "test_module_plan:update",
+            "test_module_plan:delete",
             "vehicle:read",
             "vehicle:create",
         ],
@@ -951,28 +763,16 @@ async fn deleting_a_plan_removes_its_comments() {
 }
 
 #[tokio::test]
-async fn author_edits_own_cluster_comment() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Autor bearbeitet",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
-    let cluster_id = create_cluster(&app, &token, org).await;
-    let comment_id = post_comment(&app, &token, &cluster_id, "erste fassung").await;
+async fn author_edits_own_target_comment() {
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, token) =
+        seed_user_with_permissions(&harness, &app, "Autor bearbeitet", THING_PERMS).await;
+    let thing = create_thing(&app, org).await;
+    let comment_id = post_comment(&app, &token, &thing, "erste fassung").await;
     let client = reqwest::Client::new();
 
     let response = client
-        .put(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments/{comment_id}",
-            app.address
-        ))
+        .put(comment_url(&app, &thing, &comment_id))
         .bearer_auth(&token)
         .json(&json!({ "body": "zweite fassung" }))
         .send()
@@ -984,10 +784,7 @@ async fn author_edits_own_cluster_comment() {
     assert!(updated["edited_at"].as_str().is_some());
 
     let list: serde_json::Value = client
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .get(comments_url(&app, &thing))
         .bearer_auth(&token)
         .send()
         .await
@@ -1001,7 +798,7 @@ async fn author_edits_own_cluster_comment() {
 
 #[tokio::test]
 async fn author_edits_own_plan_comment() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (org, token) =
         seed_user_with_permissions(&harness, &app, "Plan bearbeiten", PLAN_PERMS).await;
     let plan_id = create_plan(&app, &token, org).await;
@@ -1037,36 +834,24 @@ async fn author_edits_own_plan_comment() {
 }
 
 #[tokio::test]
-async fn non_author_with_delete_permission_cannot_edit_a_cluster_comment() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, author_token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Kein Moderieren beim Edit",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
-    let cluster_id = create_cluster(&app, &author_token, org).await;
-    let comment_id = post_comment(&app, &author_token, &cluster_id, "nicht deiner").await;
+async fn non_author_with_delete_permission_cannot_edit_a_target_comment() {
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, author_token) =
+        seed_user_with_permissions(&harness, &app, "Kein Moderieren beim Edit", THING_PERMS).await;
+    let thing = create_thing(&app, org).await;
+    let comment_id = post_comment(&app, &author_token, &thing, "nicht deiner").await;
 
     let moderator_token = seed_second_user_in_org(
         &harness,
         &app,
         org,
         "Moderator ohne Editrecht",
-        &["tree_cluster:read", "tree_cluster:delete"],
+        &["test_module_thing:read", "test_module_thing:delete"],
     )
     .await;
 
     let response = reqwest::Client::new()
-        .put(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments/{comment_id}",
-            app.address
-        ))
+        .put(comment_url(&app, &thing, &comment_id))
         .bearer_auth(&moderator_token)
         .json(&json!({ "body": "fremdbearbeitung" }))
         .send()
@@ -1077,7 +862,7 @@ async fn non_author_with_delete_permission_cannot_edit_a_cluster_comment() {
 
 #[tokio::test]
 async fn non_author_with_delete_permission_cannot_edit_a_plan_comment() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (org, author_token) =
         seed_user_with_permissions(&harness, &app, "Plan kein Moderieren", PLAN_PERMS).await;
     let plan_id = create_plan(&app, &author_token, org).await;
@@ -1088,7 +873,7 @@ async fn non_author_with_delete_permission_cannot_edit_a_plan_comment() {
         &app,
         org,
         "Plan Moderator ohne Editrecht",
-        &["watering_plan:read", "watering_plan:delete"],
+        &["test_module_plan:read", "test_module_plan:delete"],
     )
     .await;
 
@@ -1107,28 +892,17 @@ async fn non_author_with_delete_permission_cannot_edit_a_plan_comment() {
 
 #[tokio::test]
 async fn editing_through_the_wrong_parent_gets_404_and_leaves_the_comment_unchanged() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Falscher Elternpfad beim Edit",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
-    let first = create_cluster(&app, &token, org).await;
-    let second = create_cluster(&app, &token, org).await;
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, token) =
+        seed_user_with_permissions(&harness, &app, "Falscher Elternpfad beim Edit", THING_PERMS)
+            .await;
+    let first = create_thing(&app, org).await;
+    let second = create_thing(&app, org).await;
     let comment_id = post_comment(&app, &token, &first, "gehört zu first").await;
     let client = reqwest::Client::new();
 
     let response = client
-        .put(format!(
-            "{}/api/v1/clusters/{second}/comments/{comment_id}",
-            app.address
-        ))
+        .put(comment_url(&app, &second, &comment_id))
         .bearer_auth(&token)
         .json(&json!({ "body": "sollte nicht klappen" }))
         .send()
@@ -1137,7 +911,7 @@ async fn editing_through_the_wrong_parent_gets_404_and_leaves_the_comment_unchan
     assert_eq!(response.status(), 404);
 
     let list: serde_json::Value = client
-        .get(format!("{}/api/v1/clusters/{first}/comments", app.address))
+        .get(comments_url(&app, &first))
         .bearer_auth(&token)
         .send()
         .await
@@ -1151,26 +925,19 @@ async fn editing_through_the_wrong_parent_gets_404_and_leaves_the_comment_unchan
 
 #[tokio::test]
 async fn editing_an_unknown_comment_gets_404() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (org, token) = seed_user_with_permissions(
         &harness,
         &app,
         "Unbekannter Kommentar beim Edit",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
+        THING_PERMS,
     )
     .await;
-    let cluster_id = create_cluster(&app, &token, org).await;
-    let missing = Uuid::now_v7();
+    let thing = create_thing(&app, org).await;
+    let missing = Uuid::now_v7().to_string();
 
     let response = reqwest::Client::new()
-        .put(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments/{missing}",
-            app.address
-        ))
+        .put(comment_url(&app, &thing, &missing))
         .bearer_auth(&token)
         .json(&json!({ "body": "gibt es nicht" }))
         .send()
@@ -1181,26 +948,14 @@ async fn editing_an_unknown_comment_gets_404() {
 
 #[tokio::test]
 async fn editing_with_empty_body_gets_400() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Leerer Text beim Edit",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-        ],
-    )
-    .await;
-    let cluster_id = create_cluster(&app, &token, org).await;
-    let comment_id = post_comment(&app, &token, &cluster_id, "wird geleert").await;
+    let (harness, app) = spawn_active_with_auth().await;
+    let (org, token) =
+        seed_user_with_permissions(&harness, &app, "Leerer Text beim Edit", THING_PERMS).await;
+    let thing = create_thing(&app, org).await;
+    let comment_id = post_comment(&app, &token, &thing, "wird geleert").await;
 
     let response = reqwest::Client::new()
-        .put(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments/{comment_id}",
-            app.address
-        ))
+        .put(comment_url(&app, &thing, &comment_id))
         .bearer_auth(&token)
         .json(&json!({ "body": "   " }))
         .send()
@@ -1212,51 +967,9 @@ async fn editing_with_empty_body_gets_400() {
     assert_eq!(body["validation"]["key"], "comment.body.empty");
 }
 
-#[tokio::test]
-async fn deleting_a_cluster_keeps_comments_of_other_clusters() {
-    let (harness, app) = spawn_with_auth().await;
-    let (org, token) = seed_user_with_permissions(
-        &harness,
-        &app,
-        "Nur eine Gruppe",
-        &[
-            "tree_cluster:read",
-            "tree_cluster:create",
-            "tree_cluster:update",
-            "tree_cluster:delete",
-        ],
-    )
-    .await;
-    let doomed = create_cluster(&app, &token, org).await;
-    let kept = create_cluster(&app, &token, org).await;
-    post_comment(&app, &token, &doomed, "geht").await;
-    post_comment(&app, &token, &kept, "bleibt").await;
-
-    let deleted = reqwest::Client::new()
-        .delete(format!("{}/api/v1/clusters/{doomed}", app.address))
-        .bearer_auth(&token)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(deleted.status(), 204);
-
-    let remaining: i64 = sqlx::query_scalar!(
-        r#"SELECT COUNT(*) AS "count!: i64" FROM comments
-           WHERE subject_type = 'target' AND target_kind = 'cluster' AND subject_id = $1"#,
-        Uuid::parse_str(&kept).unwrap()
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
-    assert_eq!(remaining, 1);
-}
-
-async fn cluster_comment_total(app: &TestApp, token: &str, cluster_id: &str) -> u64 {
+async fn target_comment_total(app: &TestApp, token: &str, thing: &str) -> u64 {
     let list: serde_json::Value = reqwest::Client::new()
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .get(comments_url(app, thing))
         .bearer_auth(token)
         .send()
         .await
@@ -1269,23 +982,22 @@ async fn cluster_comment_total(app: &TestApp, token: &str, cluster_id: &str) -> 
 
 #[tokio::test]
 async fn delete_for_target_removes_only_that_targets_comments() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (org, token) = seed_user_with_permissions(
         &harness,
         &app,
         "Kommentar Aufräumen Org",
-        &["tree_cluster:read", "tree_cluster:create"],
+        &["test_module_thing:read", "test_module_thing:create"],
     )
     .await;
-    let doomed = create_cluster(&app, &token, org).await;
-    let kept = create_cluster(&app, &token, org).await;
+    let doomed = create_thing(&app, org).await;
+    let kept = create_thing(&app, org).await;
     post_comment(&app, &token, &doomed, "erster").await;
     post_comment(&app, &token, &doomed, "zweiter").await;
     post_comment(&app, &token, &kept, "bleibt").await;
 
-    let target = irrigation_server::targets::cluster_target(domain::Id::new(
-        Uuid::parse_str(&doomed).unwrap(),
-    ));
+    let target =
+        domain::target::TargetRef::new(KEY, THING_KIND, Uuid::parse_str(&doomed).unwrap()).unwrap();
     let deleted = app
         .state
         .comment_service
@@ -1294,6 +1006,6 @@ async fn delete_for_target_removes_only_that_targets_comments() {
         .unwrap();
 
     assert_eq!(deleted, 2);
-    assert_eq!(cluster_comment_total(&app, &token, &doomed).await, 0);
-    assert_eq!(cluster_comment_total(&app, &token, &kept).await, 1);
+    assert_eq!(target_comment_total(&app, &token, &doomed).await, 0);
+    assert_eq!(target_comment_total(&app, &token, &kept).await, 1);
 }

@@ -3,7 +3,6 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::helpers::registered_and;
 use testkit::{
     TestApp, TestAppBuilder,
     auth::AuthHarness,
@@ -14,7 +13,7 @@ use testkit::{
 async fn app_with_auth() -> (AuthHarness, TestApp) {
     let harness = AuthHarness::start().await;
     let module = TestModule::new(Arc::new(Probe::default()));
-    let app = TestAppBuilder::new(registered_and(vec![Box::new(module)]))
+    let app = TestAppBuilder::new(vec![Box::new(module)])
         .auth(harness.auth_settings(true))
         .spawn()
         .await;
@@ -59,7 +58,7 @@ async fn the_module_list_only_covers_the_callers_subtree() {
     let resp = app.get_with_bearer("/api/v1/modules", &token).await;
     assert_eq!(resp.status(), 200);
     let body: Value = resp.json().await.unwrap();
-    assert_eq!(body["modules"], json!(crate::helpers::module_keys(&[KEY])));
+    assert_eq!(body["modules"], json!([KEY]));
     let orgs: Vec<String> = body["organizations"]
         .as_array()
         .unwrap()

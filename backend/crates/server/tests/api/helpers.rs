@@ -29,6 +29,10 @@ pub async fn spawn_with_auth() -> (AuthHarness, TestApp) {
     testkit::auth::spawn_with_auth(test_module()).await
 }
 
+pub async fn spawn_app_with_auth(auth: AuthSettings) -> TestApp {
+    TestAppBuilder::new(test_module()).auth(auth).spawn().await
+}
+
 pub async fn spawn_app_with_plugins() -> TestApp {
     spawn_app_with_plugins_and_auth(disabled_auth_settings()).await
 }

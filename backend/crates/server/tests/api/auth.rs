@@ -24,7 +24,7 @@ async fn public_info_route_does_not_require_auth() {
 async fn protected_route_rejects_missing_bearer() {
     let (_harness, app) = spawn_with_auth().await;
 
-    let response = app.get("/api/v1/trees").await;
+    let response = app.get("/api/v1/vehicles").await;
     assert_eq!(response.status(), reqwest::StatusCode::UNAUTHORIZED);
 }
 
@@ -36,7 +36,7 @@ async fn protected_route_rejects_invalid_signature() {
     let token = other.sign_token(Value::Null);
 
     let response = reqwest::Client::new()
-        .get(format!("{}/api/v1/trees", app.address))
+        .get(format!("{}/api/v1/vehicles", app.address))
         .bearer_auth(token)
         .send()
         .await
@@ -58,7 +58,7 @@ async fn protected_route_rejects_expired_token() {
     }));
 
     let response = reqwest::Client::new()
-        .get(format!("{}/api/v1/trees", app.address))
+        .get(format!("{}/api/v1/vehicles", app.address))
         .bearer_auth(token)
         .send()
         .await
@@ -69,10 +69,10 @@ async fn protected_route_rejects_expired_token() {
 #[tokio::test]
 async fn protected_route_accepts_valid_token() {
     let (harness, app) = spawn_with_auth().await;
-    let (_, token) = seed_user_with_permissions(&harness, &app, "Mandant", &["tree:read"]).await;
+    let (_, token) = seed_user_with_permissions(&harness, &app, "Mandant", &["vehicle:read"]).await;
 
     let response = reqwest::Client::new()
-        .get(format!("{}/api/v1/trees", app.address))
+        .get(format!("{}/api/v1/vehicles", app.address))
         .bearer_auth(token)
         .send()
         .await
@@ -110,7 +110,7 @@ async fn create_user_without_any_granted_role_returns_403() {
 async fn auth_disabled_lets_protected_routes_through() {
     use testkit::disabled_auth_settings;
     let app = spawn_app_with_auth(disabled_auth_settings()).await;
-    let response = app.get("/api/v1/trees").await;
+    let response = app.get("/api/v1/vehicles").await;
     assert_eq!(response.status(), reqwest::StatusCode::OK);
 }
 

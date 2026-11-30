@@ -1,16 +1,16 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::helpers::spawn_app;
-use crate::helpers::spawn_with_auth;
+use crate::helpers::{insert_thing, spawn_active_with_auth, spawn_app, spawn_with_auth};
 use testkit::ROOT_ORG_ID;
+use testkit::TestApp;
 use testkit::auth::AuthHarness;
-use testkit::{TestApp, set_module};
+use testkit::test_module::THING_LOAD;
 
 const SCOPE_HEADER: &str = "X-Organization-Scope";
 const VEHICLE_PERMS: &[&str] = &["vehicle:read", "vehicle:create", "vehicle:update"];
 
-struct Tree {
+struct OrgTree {
     tbz: Uuid,
     firma_a: Uuid,
     firma_b: Uuid,
@@ -29,10 +29,10 @@ async fn insert_org(app: &TestApp, parent: Uuid, name: &str) -> Uuid {
 }
 
 /// `root → tbz → {firma_a, firma_b}`
-async fn seed_tree(app: &TestApp) -> Tree {
+async fn seed_org_tree(app: &TestApp) -> OrgTree {
     let root = ROOT_ORG_ID;
     let tbz = insert_org(app, root, "TBZ").await;
-    Tree {
+    OrgTree {
         tbz,
         firma_a: insert_org(app, tbz, "Firma A").await,
         firma_b: insert_org(app, tbz, "Firma B").await,
@@ -70,7 +70,7 @@ fn vehicle_payload(plate: &str, org: Option<Uuid>) -> Value {
     let mut payload = json!({
         "number_plate": plate,
         "description": "Testfahrzeug",
-        "capacities": { "water": 5000.0 },
+        "capacities": { THING_LOAD: 5000.0 },
         "model": "MAN TGS",
         "availability": "available",
         "type": "transporter",
@@ -134,22 +134,22 @@ async fn listed_plates(app: &TestApp, token: Option<&str>, scope: Option<&str>) 
     plates
 }
 
-async fn seed_three_vehicles(app: &TestApp, token: Option<&str>, tree: &Tree) -> [Uuid; 3] {
+async fn seed_three_vehicles(app: &TestApp, token: Option<&str>, orgs: &OrgTree) -> [Uuid; 3] {
     [
-        create_vehicle(app, token, "SCP-TBZ", tree.tbz).await,
-        create_vehicle(app, token, "SCP-A", tree.firma_a).await,
-        create_vehicle(app, token, "SCP-B", tree.firma_b).await,
+        create_vehicle(app, token, "SCP-TBZ", orgs.tbz).await,
+        create_vehicle(app, token, "SCP-A", orgs.firma_a).await,
+        create_vehicle(app, token, "SCP-B", orgs.firma_b).await,
     ]
 }
 
 #[tokio::test]
 async fn list_with_scope_shows_only_subtree() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.tbz, VEHICLE_PERMS).await;
-    seed_three_vehicles(&app, Some(&token), &tree).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.tbz, VEHICLE_PERMS).await;
+    seed_three_vehicles(&app, Some(&token), &orgs).await;
 
-    let scoped = listed_plates(&app, Some(&token), Some(&tree.firma_a.to_string())).await;
+    let scoped = listed_plates(&app, Some(&token), Some(&orgs.firma_a.to_string())).await;
     assert_eq!(scoped, vec!["SCP-A"]);
 
     let unscoped = listed_plates(&app, Some(&token), None).await;
@@ -159,13 +159,13 @@ async fn list_with_scope_shows_only_subtree() {
 #[tokio::test]
 async fn create_without_org_lands_in_scope() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.tbz, VEHICLE_PERMS).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.tbz, VEHICLE_PERMS).await;
 
     let resp = request(
         reqwest::Client::new().post(format!("{}/api/v1/vehicles", app.address)),
         Some(&token),
-        Some(&tree.firma_a.to_string()),
+        Some(&orgs.firma_a.to_string()),
     )
     .json(&vehicle_payload("SCP-NEW", None))
     .send()
@@ -174,20 +174,20 @@ async fn create_without_org_lands_in_scope() {
 
     assert_eq!(resp.status(), 201);
     let body: Value = resp.json().await.unwrap();
-    assert_eq!(body["organization_id"], json!(tree.firma_a));
+    assert_eq!(body["organization_id"], json!(orgs.firma_a));
 }
 
 #[tokio::test]
 async fn write_outside_scope_is_rejected() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.tbz, VEHICLE_PERMS).await;
-    let [_, _, vehicle_b] = seed_three_vehicles(&app, Some(&token), &tree).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.tbz, VEHICLE_PERMS).await;
+    let [_, _, vehicle_b] = seed_three_vehicles(&app, Some(&token), &orgs).await;
 
     let resp = request(
         reqwest::Client::new().put(format!("{}/api/v1/vehicles/{vehicle_b}", app.address)),
         Some(&token),
-        Some(&tree.firma_a.to_string()),
+        Some(&orgs.firma_a.to_string()),
     )
     .json(&vehicle_payload("SCP-B", None))
     .send()
@@ -200,13 +200,13 @@ async fn write_outside_scope_is_rejected() {
 #[tokio::test]
 async fn unreachable_scope_is_rejected() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.firma_a, VEHICLE_PERMS).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.firma_a, VEHICLE_PERMS).await;
 
     let resp = request(
         reqwest::Client::new().get(format!("{}/api/v1/vehicles", app.address)),
         Some(&token),
-        Some(&tree.tbz.to_string()),
+        Some(&orgs.tbz.to_string()),
     )
     .send()
     .await
@@ -220,8 +220,8 @@ async fn unreachable_scope_is_rejected() {
 #[tokio::test]
 async fn malformed_scope_is_rejected() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.tbz, VEHICLE_PERMS).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.tbz, VEHICLE_PERMS).await;
 
     let resp = request(
         reqwest::Client::new().get(format!("{}/api/v1/vehicles", app.address)),
@@ -240,25 +240,25 @@ async fn malformed_scope_is_rejected() {
 #[tokio::test]
 async fn demo_bypass_respects_scope() {
     let app = spawn_app().await;
-    let tree = seed_tree(&app).await;
-    seed_three_vehicles(&app, None, &tree).await;
+    let orgs = seed_org_tree(&app).await;
+    seed_three_vehicles(&app, None, &orgs).await;
 
-    let scoped = listed_plates(&app, None, Some(&tree.firma_a.to_string())).await;
+    let scoped = listed_plates(&app, None, Some(&orgs.firma_a.to_string())).await;
     assert_eq!(scoped, vec!["SCP-A"]);
 }
 
 #[tokio::test]
 async fn create_with_org_outside_scope_is_rejected() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.tbz, VEHICLE_PERMS).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.tbz, VEHICLE_PERMS).await;
 
     let resp = request(
         reqwest::Client::new().post(format!("{}/api/v1/vehicles", app.address)),
         Some(&token),
-        Some(&tree.firma_a.to_string()),
+        Some(&orgs.firma_a.to_string()),
     )
-    .json(&vehicle_payload("SCP-OUT", Some(tree.firma_b)))
+    .json(&vehicle_payload("SCP-OUT", Some(orgs.firma_b)))
     .send()
     .await
     .unwrap();
@@ -268,41 +268,28 @@ async fn create_with_org_outside_scope_is_rejected() {
 
 #[tokio::test]
 async fn module_list_respects_scope() {
-    let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    set_module(&app, tree.tbz, "waste", true, true).await;
-    for (number, org) in [("SC-A", tree.firma_a), ("SC-B", tree.firma_b)] {
-        sqlx::query(
-            "INSERT INTO waste_bins (id, number, latitude, longitude, geometry, volume_liters, depth_cm, organization_id)
-             VALUES ($1, $2, 54.79, 9.44, ST_SetSRID(ST_MakePoint(9.44, 54.79), 4326), 1100, 120, $3)",
-        )
-        .bind(Uuid::now_v7())
-        .bind(number)
-        .bind(org)
-        .execute(&app.db_pool)
-        .await
-        .unwrap();
-    }
-    let token = seed_user(&harness, &app, tree.tbz, &["waste_bin:read"]).await;
+    let (harness, app) = spawn_active_with_auth().await;
+    let orgs = seed_org_tree(&app).await;
+    insert_thing(&app, orgs.firma_a, "SC-A").await;
+    insert_thing(&app, orgs.firma_b, "SC-B").await;
+    let token = seed_user(&harness, &app, orgs.tbz, &["organization:read"]).await;
 
     let resp = request(
-        reqwest::Client::new().get(format!("{}/api/v1/waste-bins", app.address)),
+        reqwest::Client::new().get(format!("{}/api/v1/test-module/things", app.address)),
         Some(&token),
-        Some(&tree.firma_a.to_string()),
+        Some(&orgs.firma_a.to_string()),
     )
     .send()
     .await
     .unwrap();
 
     assert_eq!(resp.status(), 200);
-    let body: Value = resp.json().await.unwrap();
-    let numbers: Vec<&str> = body["data"]
-        .as_array()
-        .unwrap()
+    let body: Vec<Value> = resp.json().await.unwrap();
+    let owners: Vec<&str> = body
         .iter()
-        .map(|b| b["number"].as_str().unwrap())
+        .map(|thing| thing["organization_id"].as_str().unwrap())
         .collect();
-    assert_eq!(numbers, vec!["SC-A"]);
+    assert_eq!(owners, vec![orgs.firma_a.to_string()]);
 }
 
 async fn my_organizations(app: &TestApp, token: &str, scope: Option<&str>) -> reqwest::Response {
@@ -319,10 +306,10 @@ async fn my_organizations(app: &TestApp, token: &str, scope: Option<&str>) -> re
 #[tokio::test]
 async fn my_organizations_ignores_scope() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.tbz, VEHICLE_PERMS).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.tbz, VEHICLE_PERMS).await;
 
-    for scope in [tree.firma_a, Uuid::now_v7()] {
+    for scope in [orgs.firma_a, Uuid::now_v7()] {
         let resp = my_organizations(&app, &token, Some(&scope.to_string())).await;
         assert_eq!(resp.status(), 200);
         let body: Vec<Value> = resp.json().await.unwrap();
@@ -332,12 +319,12 @@ async fn my_organizations_ignores_scope() {
                 .map(|o| o["parent_id"].clone())
         };
         assert_eq!(body.len(), 3);
-        assert_eq!(parent_of(tree.tbz), Some(json!(ROOT_ORG_ID)));
-        assert_eq!(parent_of(tree.firma_a), Some(json!(tree.tbz)));
-        assert_eq!(parent_of(tree.firma_b), Some(json!(tree.tbz)));
+        assert_eq!(parent_of(orgs.tbz), Some(json!(ROOT_ORG_ID)));
+        assert_eq!(parent_of(orgs.firma_a), Some(json!(orgs.tbz)));
+        assert_eq!(parent_of(orgs.firma_b), Some(json!(orgs.tbz)));
         let name = body
             .iter()
-            .find(|o| o["id"] == json!(tree.firma_a))
+            .find(|o| o["id"] == json!(orgs.firma_a))
             .unwrap();
         assert_eq!(name["name"], "Firma A");
     }
@@ -346,15 +333,15 @@ async fn my_organizations_ignores_scope() {
 #[tokio::test]
 async fn my_organizations_without_organization_read() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.firma_a, &["vehicle:read"]).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.firma_a, &["vehicle:read"]).await;
 
     let resp = my_organizations(&app, &token, None).await;
 
     assert_eq!(resp.status(), 200);
     let body: Vec<Value> = resp.json().await.unwrap();
     assert_eq!(body.len(), 1);
-    assert_eq!(body[0]["id"], json!(tree.firma_a));
+    assert_eq!(body[0]["id"], json!(orgs.firma_a));
 }
 
 async fn seed_member(app: &TestApp, org: Uuid) -> Uuid {
@@ -400,48 +387,48 @@ async fn move_user(
 #[tokio::test]
 async fn moving_a_member_into_the_scope_from_outside_is_rejected() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.tbz, &["user:update"]).await;
-    let member = seed_member(&app, tree.firma_b).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.tbz, &["user:update"]).await;
+    let member = seed_member(&app, orgs.firma_b).await;
 
     let resp = move_user(
         &app,
         &token,
-        Some(&tree.firma_a.to_string()),
+        Some(&orgs.firma_a.to_string()),
         member,
-        tree.firma_a,
+        orgs.firma_a,
     )
     .await;
 
     assert_eq!(resp.status(), 403);
-    assert_eq!(organization_of(&app, member).await, tree.firma_b);
+    assert_eq!(organization_of(&app, member).await, orgs.firma_b);
 }
 
 #[tokio::test]
 async fn moving_a_member_out_of_an_organization_without_rights_is_rejected() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.firma_a, &["user:update"]).await;
-    let member = seed_member(&app, tree.firma_b).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.firma_a, &["user:update"]).await;
+    let member = seed_member(&app, orgs.firma_b).await;
 
-    let resp = move_user(&app, &token, None, member, tree.firma_a).await;
+    let resp = move_user(&app, &token, None, member, orgs.firma_a).await;
 
     assert_eq!(resp.status(), 403);
-    assert_eq!(organization_of(&app, member).await, tree.firma_b);
+    assert_eq!(organization_of(&app, member).await, orgs.firma_b);
 }
 
 #[tokio::test]
 async fn moving_a_member_between_organizations_with_rights_in_both() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.tbz, &["user:update"]).await;
-    let member = seed_member(&app, tree.firma_b).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.tbz, &["user:update"]).await;
+    let member = seed_member(&app, orgs.firma_b).await;
     harness.mock_identity_lookups(&[(member, "member")]).await;
 
-    let resp = move_user(&app, &token, None, member, tree.firma_a).await;
+    let resp = move_user(&app, &token, None, member, orgs.firma_a).await;
 
     assert_eq!(resp.status(), 200);
-    assert_eq!(organization_of(&app, member).await, tree.firma_a);
+    assert_eq!(organization_of(&app, member).await, orgs.firma_a);
 }
 
 async fn my_map_view(app: &TestApp, token: &str, scope: Option<&str>) -> reqwest::Response {
@@ -458,13 +445,13 @@ async fn my_map_view(app: &TestApp, token: &str, scope: Option<&str>) -> reqwest
 #[tokio::test]
 async fn map_view_follows_the_scope() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.tbz, &["setting:update"]).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.tbz, &["setting:update"]).await;
     let hamburg_center = json!([53.55, 9.99]);
     let resp = request(
         reqwest::Client::new().put(format!(
             "{}/api/v1/organizations/{}/settings",
-            app.address, tree.firma_a
+            app.address, orgs.firma_a
         )),
         Some(&token),
         None,
@@ -478,7 +465,7 @@ async fn map_view_follows_the_scope() {
     .unwrap();
     assert_eq!(resp.status(), 200, "storing Firma A's view");
 
-    let scoped = my_map_view(&app, &token, Some(&tree.firma_a.to_string())).await;
+    let scoped = my_map_view(&app, &token, Some(&orgs.firma_a.to_string())).await;
     assert_eq!(scoped.status(), 200);
     let scoped: Value = scoped.json().await.unwrap();
     assert_eq!(scoped["center"], hamburg_center);
@@ -490,10 +477,10 @@ async fn map_view_follows_the_scope() {
 #[tokio::test]
 async fn map_view_rejects_an_unreachable_scope() {
     let (harness, app) = spawn_with_auth().await;
-    let tree = seed_tree(&app).await;
-    let token = seed_user(&harness, &app, tree.firma_a, &[]).await;
+    let orgs = seed_org_tree(&app).await;
+    let token = seed_user(&harness, &app, orgs.firma_a, &[]).await;
 
-    let resp = my_map_view(&app, &token, Some(&tree.firma_b.to_string())).await;
+    let resp = my_map_view(&app, &token, Some(&orgs.firma_b.to_string())).await;
 
     assert_eq!(resp.status(), 403);
     let body: Value = resp.json().await.unwrap();

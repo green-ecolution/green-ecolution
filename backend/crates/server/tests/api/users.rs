@@ -21,7 +21,7 @@ async fn create_role(app: &testkit::TestApp, org: &str, name: &str) -> String {
     let resp = app
         .post_json(
             &format!("/api/v1/organizations/{org}/roles"),
-            &json!({ "name": name, "permissions": ["tree:read"] }),
+            &json!({ "name": name, "permissions": ["vehicle:read"] }),
         )
         .await;
     assert_eq!(resp.status(), 201);
