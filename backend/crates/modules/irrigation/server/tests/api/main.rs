@@ -6,6 +6,8 @@ mod enforcement_tree;
 mod evaluation;
 mod helpers;
 mod irrigation_module_access;
+mod irrigation_plans;
+mod irrigation_routing;
 mod irrigation_settings;
 mod plugin_ingest;
 mod scoping_cluster;

@@ -4,24 +4,27 @@ use wiremock::{
     matchers::{body_partial_json, method, path},
 };
 
+use crate::helpers::{planning, spawn_planning};
 use crate::routing::{
-    create_named_cluster_with_tree, create_transporter, mock_streamlet, plan_body, streamlet_ok,
+    create_named_stop, create_transporter, mock_streamlet, plan_body, streamlet_ok,
 };
-use testkit::{TestApp, TestAppBuilder};
+use testkit::TestApp;
+use testkit::test_module::THING_LOAD;
 
 async fn routed_plan(valhalla: &MockServer) -> (TestApp, String, MockServer) {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = TestAppBuilder::new(app::modules::registered())
+    let app = planning()
         .routing(&streamlet.uri())
+        .station_kinds(&[THING_LOAD])
         .valhalla(&valhalla.uri())
         .spawn()
         .await;
     let transporter = create_transporter(&app).await;
-    let cluster = create_named_cluster_with_tree(&app, "Nav").await;
+    let stop = create_named_stop(&app, "Nav").await;
     let plan: serde_json::Value = app
         .post_json(
             "/api/v1/plans",
-            &plan_body(transporter["id"].as_str().unwrap(), &cluster),
+            &plan_body(transporter["id"].as_str().unwrap(), &stop),
         )
         .await
         .json()
@@ -111,7 +114,7 @@ async fn valhalla_down_is_502() {
 
 #[tokio::test]
 async fn navigation_is_503_while_routing_is_disabled() {
-    let app = crate::helpers::spawn_app().await;
+    let app = spawn_planning().await;
     let resp = app
         .post_json(
             &format!("/api/v1/plans/{}/navigation", uuid::Uuid::now_v7()),

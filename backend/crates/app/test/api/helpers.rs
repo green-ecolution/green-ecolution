@@ -45,12 +45,7 @@ pub async fn spawn_app_with_modules(extra: Vec<Box<dyn Module>>) -> TestApp {
 }
 
 pub async fn spawn_app_with_routing(streamlet_url: &str) -> TestApp {
-    spawn_app_with_routing_and_auth(streamlet_url, disabled_auth_settings()).await
-}
-
-pub async fn spawn_app_with_routing_and_auth(streamlet_url: &str, auth: AuthSettings) -> TestApp {
     TestAppBuilder::new(app::modules::registered())
-        .auth(auth)
         .routing(streamlet_url)
         .spawn()
         .await
@@ -174,31 +169,6 @@ impl IrrigationFixtures for TestApp {
 pub fn irrigation_catalog() -> Arc<domain::authorization::ResourceCatalog> {
     Arc::new(
         domain::authorization::ResourceCatalog::new(irrigation_server::resources::ALL).unwrap(),
-    )
-}
-
-/// Built like `IrrigationModule::build` builds it, on the server's own bus,
-/// so follow-up events run as they would behind the HTTP surface.
-pub fn irrigation_cluster_service(
-    app: &TestApp,
-) -> Arc<irrigation_server::service::cluster_service::ClusterService> {
-    use irrigation_server::infra::{
-        pg_cluster::PgTreeClusterRepository, pg_tree::PgTreeRepository,
-    };
-
-    let clusters = Arc::new(PgTreeClusterRepository::new(app.db_pool.clone()));
-    let trees = Arc::new(PgTreeRepository::new(app.db_pool.clone()));
-    Arc::new(
-        irrigation_server::service::cluster_service::ClusterService::new(
-            clusters.clone(),
-            clusters,
-            trees.clone(),
-            trees,
-            app.state.sensor_service.clone(),
-            app.event_bus.clone(),
-            app.state.comment_service.clone(),
-            app.state.operation_plan_service.clone(),
-        ),
     )
 }
 

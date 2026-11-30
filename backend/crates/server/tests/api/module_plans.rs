@@ -1,19 +1,29 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::{
-    helpers::{child_org, registered_and, spawn_app_with_modules},
-    module_host::switch,
-};
+use crate::helpers::{child_org, create_vehicle_with, switch};
 use testkit::{
     TestApp, TestAppBuilder, set_module,
-    test_module::{KEY, THING_LOAD, TestModule},
+    test_module::{CapacityModule, KEY, THING_LOAD, THING_SPACE, TestModule},
 };
 
 const ROOT: &str = "01980000-0000-7000-8000-000000000001";
+const OTHER: &str = "other_module";
+
+/// The test module beside a second planning module, so listings have one to leave out.
+fn modules() -> Vec<Box<dyn server::module::Module>> {
+    vec![
+        Box::new(TestModule::new(Default::default())),
+        Box::new(CapacityModule::new(
+            OTHER,
+            &["other_load"],
+            Some("other_load"),
+        )),
+    ]
+}
 
 async fn app() -> TestApp {
-    let app = spawn_app_with_modules(vec![Box::new(TestModule::new(Default::default()))]).await;
+    let app = TestAppBuilder::new(modules()).spawn().await;
     switch(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
     app
 }
@@ -38,7 +48,7 @@ async fn thing(app: &TestApp) -> Uuid {
 }
 
 async fn cargo_vehicle(app: &TestApp) -> Uuid {
-    crate::vehicle::create_vehicle_with(app, json!({ THING_LOAD: 6000.0 })).await
+    create_vehicle_with(app, json!({ THING_LOAD: 6000.0 })).await
 }
 
 async fn plan_in(app: &TestApp, stops: &[Uuid], vehicle: Uuid, org: Uuid) -> Value {
@@ -197,7 +207,7 @@ async fn listing_shows_only_plans_of_the_requested_module() {
     let app = app().await;
     plan(&app, &[thing(&app).await], cargo_vehicle(&app).await).await;
     let res: Value = app
-        .get("/api/v1/plans?module=irrigation")
+        .get(&format!("/api/v1/plans?module={OTHER}"))
         .await
         .json()
         .await
@@ -277,13 +287,13 @@ async fn deleting_a_stop_object_removes_it_from_finished_plans_too() {
 async fn a_vehicle_without_the_module_kind_does_not_fit_its_plan() {
     let app = app().await;
     let stop = thing(&app).await;
-    let water_only = crate::vehicle::create_vehicle_with(&app, json!({ "water": 3000.0 })).await;
+    let space_only = create_vehicle_with(&app, json!({ THING_SPACE: 3000.0 })).await;
     let res = app
         .post_json(
             "/api/v1/plans",
             &json!({
                 "module": "test_module", "date": "2026-11-02T08:00:00Z", "description": "",
-                "transporter_id": water_only, "stops": [stop], "user_ids": [],
+                "transporter_id": space_only, "stops": [stop], "user_ids": [],
                 "transporter_capacity_used": true, "organization_id": ROOT
             }),
         )
@@ -298,12 +308,10 @@ async fn a_vehicle_without_the_module_kind_does_not_fit_its_plan() {
 #[tokio::test]
 async fn a_collection_route_without_an_unloading_station_is_refused() {
     let streamlet = wiremock::MockServer::start().await;
-    let app = TestAppBuilder::new(registered_and(vec![Box::new(TestModule::new(
-        Default::default(),
-    ))]))
-    .routing(&streamlet.uri())
-    .spawn()
-    .await;
+    let app = TestAppBuilder::new(modules())
+        .routing(&streamlet.uri())
+        .spawn()
+        .await;
     switch(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
     let stop = thing(&app).await;
     let vehicle = cargo_vehicle(&app).await;
@@ -324,12 +332,10 @@ async fn a_collection_route_without_an_unloading_station_is_refused() {
 #[tokio::test]
 async fn a_collection_route_with_an_unloading_station_asks_the_optimizer_to_return_full() {
     let streamlet = wiremock::MockServer::start().await;
-    let app = TestAppBuilder::new(registered_and(vec![Box::new(TestModule::new(
-        Default::default(),
-    ))]))
-    .routing(&streamlet.uri())
-    .spawn()
-    .await;
+    let app = TestAppBuilder::new(modules())
+        .routing(&streamlet.uri())
+        .spawn()
+        .await;
     switch(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
     let station = app
         .post_json(
@@ -355,12 +361,10 @@ async fn a_collection_route_with_an_unloading_station_asks_the_optimizer_to_retu
 
 async fn routed_app() -> (TestApp, wiremock::MockServer) {
     let streamlet = wiremock::MockServer::start().await;
-    let app = TestAppBuilder::new(registered_and(vec![Box::new(TestModule::new(
-        Default::default(),
-    ))]))
-    .routing(&streamlet.uri())
-    .spawn()
-    .await;
+    let app = TestAppBuilder::new(modules())
+        .routing(&streamlet.uri())
+        .spawn()
+        .await;
     switch(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
     (app, streamlet)
 }

@@ -98,8 +98,12 @@ async fn template_database(modules: &[Box<dyn Module>]) -> String {
     cell.get_or_init(|| build_template(modules)).await.clone()
 }
 
+/// The release fixture bakes each module's default state into the template.
 fn template_key(modules: &[Box<dyn Module>]) -> String {
-    let mut keys: Vec<String> = modules.iter().map(|m| m.key().to_string()).collect();
+    let mut keys: Vec<String> = modules
+        .iter()
+        .map(|m| format!("{}={}", m.key(), m.default_enabled()))
+        .collect();
     keys.sort();
     keys.join(",")
 }

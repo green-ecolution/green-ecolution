@@ -2,8 +2,9 @@ use serde_json::json;
 use uuid::Uuid;
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method, matchers::path};
 
-use crate::helpers::spawn_app_with_routing_and_auth;
+use crate::helpers::spawn_planning_with_routing_and_auth;
 use testkit::auth::AuthHarness;
+use testkit::test_module::THING_LOAD;
 use testkit::{TestApp, seed_user_with_permissions};
 
 const VEHICLE_PERMS: &[&str] = &["vehicle:read", "vehicle:create", "vehicle:update"];
@@ -17,7 +18,7 @@ fn vehicle_payload(plate: &str, org: Uuid) -> serde_json::Value {
     json!({
         "number_plate": plate,
         "description": "Testfahrzeug",
-        "capacities": { "water": 5000.0 },
+        "capacities": { THING_LOAD: 5000.0 },
         "model": "MAN TGS",
         "availability": "available",
         "type": "transporter",
@@ -92,7 +93,8 @@ async fn spawn() -> (AuthHarness, TestApp) {
         .mount(&mock_streamlet)
         .await;
     let app =
-        spawn_app_with_routing_and_auth(&mock_streamlet.uri(), harness.auth_settings(true)).await;
+        spawn_planning_with_routing_and_auth(&mock_streamlet.uri(), harness.auth_settings(true))
+            .await;
     (harness, app)
 }
 
@@ -163,7 +165,7 @@ async fn update_without_update_permission_yields_403() {
         .json(&json!({
             "number_plate": "ENF-VEH-002",
             "description": "Geaendert",
-            "capacities": { "water": 6000.0 },
+            "capacities": { THING_LOAD: 6000.0 },
             "model": "MAN TGS",
             "availability": "available",
             "type": "transporter",

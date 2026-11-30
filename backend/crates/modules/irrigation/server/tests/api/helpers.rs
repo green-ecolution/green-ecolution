@@ -14,6 +14,13 @@ pub async fn spawn_app() -> TestApp {
     TestAppBuilder::new(modules()).spawn().await
 }
 
+pub async fn spawn_app_with_routing(streamlet_url: &str) -> TestApp {
+    TestAppBuilder::new(modules())
+        .routing(streamlet_url)
+        .spawn()
+        .await
+}
+
 pub async fn spawn_with_auth() -> (AuthHarness, TestApp) {
     testkit::auth::spawn_with_auth(modules()).await
 }

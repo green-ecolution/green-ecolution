@@ -128,6 +128,7 @@ pub struct TestAppBuilder {
     modules: Vec<Box<dyn Module>>,
     settings: Settings,
     seed_depots: bool,
+    station_kinds: Vec<String>,
 }
 
 impl TestAppBuilder {
@@ -136,6 +137,7 @@ impl TestAppBuilder {
             modules,
             settings: test_settings(),
             seed_depots: false,
+            station_kinds: vec!["water".to_string()],
         }
     }
 
@@ -150,6 +152,12 @@ impl TestAppBuilder {
         self.settings.routing.enabled = true;
         self.settings.routing.streamlet_url = streamlet_url.to_string();
         self.seed_depots = true;
+        self
+    }
+
+    /// The capacity kinds the two seeded stations replenish; `water` unless set.
+    pub fn station_kinds(mut self, kinds: &[&str]) -> Self {
+        self.station_kinds = kinds.iter().map(ToString::to_string).collect();
         self
     }
 
@@ -187,7 +195,7 @@ impl TestAppBuilder {
         let pool = migrated_database(&self.modules).await;
         let app = start(pool, self.settings, self.modules).await?;
         if self.seed_depots {
-            seed_routing_depots(&app.db_pool).await;
+            seed_routing_depots(&app.db_pool, &self.station_kinds).await;
         }
         Ok(app)
     }

@@ -2212,8 +2212,10 @@ dependencies = [
  "chrono",
  "config",
  "domain",
+ "geo-types",
  "include_dir",
  "irrigation-domain",
+ "polyline",
  "reqwest",
  "rust_decimal",
  "secrecy",
@@ -2229,6 +2231,7 @@ dependencies = [
  "utoipa",
  "utoipa-axum",
  "uuid",
+ "wiremock",
 ]
 
 [[package]]

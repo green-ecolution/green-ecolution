@@ -1,6 +1,7 @@
 use serde_json::json;
 
-use crate::helpers::spawn_app;
+use crate::helpers::{create_thing, spawn_planning};
+use testkit::test_module::THING_LOAD;
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
@@ -25,22 +26,17 @@ async fn insert_tbz_and_sub_org(app: &testkit::TestApp) {
     .unwrap();
 }
 
-fn cluster_payload(org: &str) -> serde_json::Value {
-    json!({
-        "name": "Scope Plan Cluster",
-        "address": "Am Testfeld 1",
-        "description": "",
-        "soil_condition": "Su3",
-        "tree_ids": [],
-        "organization_id": org,
-    })
+async fn create_stop(app: &testkit::TestApp, org: &str) -> String {
+    create_thing(app, org.parse().unwrap(), "Scope Plan Stopp")
+        .await
+        .to_string()
 }
 
 async fn create_transporter(app: &testkit::TestApp) -> serde_json::Value {
     let body = json!({
         "number_plate": "FL-GE 300",
-        "description": "Giesswagen",
-        "capacities": { "water": 5000.0 },
+        "description": "Sammelwagen",
+        "capacities": { THING_LOAD: 5000.0 },
         "model": "MAN TGS",
         "availability": "available",
         "type": "transporter",
@@ -52,31 +48,26 @@ async fn create_transporter(app: &testkit::TestApp) -> serde_json::Value {
     resp.json().await.unwrap()
 }
 
-fn plan_payload(transporter_id: &str, cluster_ids: &[&str], org: &str) -> serde_json::Value {
+fn plan_payload(transporter_id: &str, stop_ids: &[&str], org: &str) -> serde_json::Value {
     json!({
         "date": "2026-05-01T08:00:00Z",
         "description": "Scope Plan",
         "transporter_id": transporter_id,
-        "module": "irrigation",
-        "stops": cluster_ids,
+        "module": "test_module",
+        "stops": stop_ids,
         "user_ids": [],
         "organization_id": org,
     })
 }
 
 #[tokio::test]
-async fn create_plan_over_cluster_in_org_subtree_returns_201() {
-    let app = spawn_app().await;
+async fn create_plan_over_stop_in_org_subtree_returns_201() {
+    let app = spawn_planning().await;
     insert_tbz_and_sub_org(&app).await;
 
-    // cluster lives in the sub-org of TBZ, plan targets TBZ -> subtree is
+    // the stop lives in the sub-org of TBZ, plan targets TBZ -> subtree is
     // reachable from the plan's org.
-    let cluster_resp = app
-        .post_json("/api/v1/clusters", &cluster_payload(SUB_ORG))
-        .await;
-    assert_eq!(cluster_resp.status(), 201);
-    let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
-    let cluster_id = cluster["id"].as_str().unwrap();
+    let stop_id = create_stop(&app, SUB_ORG).await;
 
     let transporter = create_transporter(&app).await;
     let transporter_id = transporter["id"].as_str().unwrap();
@@ -84,7 +75,7 @@ async fn create_plan_over_cluster_in_org_subtree_returns_201() {
     let resp = app
         .post_json(
             "/api/v1/plans",
-            &plan_payload(transporter_id, &[cluster_id], TBZ_ORG),
+            &plan_payload(transporter_id, &[&stop_id], TBZ_ORG),
         )
         .await;
 
@@ -94,18 +85,13 @@ async fn create_plan_over_cluster_in_org_subtree_returns_201() {
 }
 
 #[tokio::test]
-async fn create_plan_over_cluster_outside_org_subtree_is_unprocessable() {
-    let app = spawn_app().await;
+async fn create_plan_over_stop_outside_org_subtree_is_unprocessable() {
+    let app = spawn_planning().await;
     insert_tbz_and_sub_org(&app).await;
 
-    // cluster lives in TBZ, plan targets the sub-org -> TBZ is an ancestor,
+    // the stop lives in TBZ, plan targets the sub-org -> TBZ is an ancestor,
     // not reachable from the plan's org.
-    let cluster_resp = app
-        .post_json("/api/v1/clusters", &cluster_payload(TBZ_ORG))
-        .await;
-    assert_eq!(cluster_resp.status(), 201);
-    let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
-    let cluster_id = cluster["id"].as_str().unwrap();
+    let stop_id = create_stop(&app, TBZ_ORG).await;
 
     let transporter = create_transporter(&app).await;
     let transporter_id = transporter["id"].as_str().unwrap();
@@ -113,7 +99,7 @@ async fn create_plan_over_cluster_outside_org_subtree_is_unprocessable() {
     let resp = app
         .post_json(
             "/api/v1/plans",
-            &plan_payload(transporter_id, &[cluster_id], SUB_ORG),
+            &plan_payload(transporter_id, &[&stop_id], SUB_ORG),
         )
         .await;
 

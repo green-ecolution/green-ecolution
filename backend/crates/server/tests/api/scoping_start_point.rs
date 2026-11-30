@@ -1,8 +1,7 @@
 use serde_json::json;
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method, matchers::path};
 
-use crate::helpers::spawn_app_with_routing;
-use crate::helpers::spawn_app_with_routing_and_auth;
+use crate::helpers::{spawn_planning_with_routing, spawn_planning_with_routing_and_auth};
 use testkit::auth::AuthHarness;
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
@@ -39,7 +38,7 @@ fn start_point_payload(name: &str, lat: f64, lon: f64, org: Option<&str>) -> ser
 #[tokio::test]
 async fn create_start_point_stores_explicit_organization() {
     let streamlet = mock_streamlet().await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     insert_tbz_org(&app).await;
 
     let resp = app
@@ -56,7 +55,7 @@ async fn create_start_point_stores_explicit_organization() {
 #[tokio::test]
 async fn two_depots_in_different_orgs_can_both_be_default() {
     let streamlet = mock_streamlet().await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     insert_tbz_org(&app).await;
 
     let root_depot: serde_json::Value = app
@@ -124,7 +123,7 @@ async fn two_depots_in_different_orgs_can_both_be_default() {
 #[tokio::test]
 async fn set_default_in_one_org_leaves_other_orgs_default_untouched() {
     let streamlet = mock_streamlet().await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     insert_tbz_org(&app).await;
 
     // Root org already has a seeded default ("Betriebshof Schleswiger Straße").
@@ -172,7 +171,8 @@ async fn set_default_in_one_org_leaves_other_orgs_default_untouched() {
 async fn create_start_point_requires_create_permission_in_target_org() {
     let streamlet = mock_streamlet().await;
     let harness = AuthHarness::start().await;
-    let app = spawn_app_with_routing_and_auth(&streamlet.uri(), harness.auth_settings(true)).await;
+    let app =
+        spawn_planning_with_routing_and_auth(&streamlet.uri(), harness.auth_settings(true)).await;
     let token = harness.sign_token(json!({ "sub": uuid::Uuid::now_v7().to_string() }));
     let resp = reqwest::Client::new()
         .post(format!("{}/api/v1/routing/start-points", app.address))
@@ -222,7 +222,8 @@ async fn user_token_with_permissions(
 async fn start_point_writes_need_the_start_point_resource() {
     let streamlet = mock_streamlet().await;
     let harness = AuthHarness::start().await;
-    let app = spawn_app_with_routing_and_auth(&streamlet.uri(), harness.auth_settings(true)).await;
+    let app =
+        spawn_planning_with_routing_and_auth(&streamlet.uri(), harness.auth_settings(true)).await;
     let depot: uuid::Uuid = sqlx::query_scalar("SELECT id FROM depots LIMIT 1")
         .fetch_one(&app.db_pool)
         .await
@@ -233,7 +234,7 @@ async fn start_point_writes_need_the_start_point_resource() {
     let planner = user_token_with_permissions(
         &harness,
         &app,
-        &["watering_plan:read", "watering_plan:update"],
+        &["test_module_plan:read", "test_module_plan:update"],
     )
     .await;
     let response = reqwest::Client::new()
@@ -252,7 +253,7 @@ async fn start_point_writes_need_the_start_point_resource() {
     let reader_only_for_write = user_token_with_permissions(
         &harness,
         &app,
-        &["start_point:read", "watering_plan:update"],
+        &["start_point:read", "test_module_plan:update"],
     )
     .await;
     let response = reqwest::Client::new()

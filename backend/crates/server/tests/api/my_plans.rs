@@ -1,11 +1,11 @@
 use serde_json::json;
 
-use crate::helpers::spawn_with_auth;
+use crate::helpers::spawn_planning_with_auth;
 use crate::plan_execution::{DISPATCH, DRIVER, planned_plan, seed_user_in_org};
 
 #[tokio::test]
 async fn lists_only_plans_assigned_to_the_caller_within_the_window() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_planning_with_auth().await;
     let (dispatcher, _) = seed_user_in_org(&harness, &app, DISPATCH).await;
     let (driver, driver_id) = seed_user_in_org(&harness, &app, DRIVER).await;
     let (mine, _) = planned_plan(&app, &dispatcher, Some(driver_id), "2026-08-15T06:00:00Z").await;
@@ -33,17 +33,17 @@ async fn lists_only_plans_assigned_to_the_caller_within_the_window() {
 
 #[tokio::test]
 async fn finished_plans_are_hidden_by_default() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_planning_with_auth().await;
     let (dispatcher, _) = seed_user_in_org(&harness, &app, DISPATCH).await;
     let (driver, driver_id) = seed_user_in_org(&harness, &app, DRIVER).await;
-    let (plan, cluster) =
+    let (plan, stop) =
         planned_plan(&app, &dispatcher, Some(driver_id), "2026-08-15T06:00:00Z").await;
     app.post_json_with_bearer(&format!("/api/v1/plans/{plan}/start"), &json!({}), &driver)
         .await;
     let finished = app
         .post_json_with_bearer(
             &format!("/api/v1/plans/{plan}/finish"),
-            &json!({ "outcomes": [{ "stop": cluster, "completed": true, "amount": 80.0 }] }),
+            &json!({ "outcomes": [{ "stop": stop, "completed": true, "amount": 80.0 }] }),
             &driver,
         )
         .await;
@@ -75,7 +75,7 @@ async fn finished_plans_are_hidden_by_default() {
 
 #[tokio::test]
 async fn a_window_over_31_days_is_400() {
-    let (harness, app) = spawn_with_auth().await;
+    let (harness, app) = spawn_planning_with_auth().await;
     let (driver, _) = seed_user_in_org(&harness, &app, DRIVER).await;
     let resp = app
         .get_with_bearer(

@@ -81,14 +81,15 @@ pub async fn install_plugin(app: &TestApp, slug: &str, permissions: &[&str]) -> 
 
 /// Seeds the same start points the production seed file provides, plus a
 /// "Depot Nord" the routing tests select by name (lat≈54.81).
-pub(crate) async fn seed_routing_depots(pool: &sqlx::PgPool) {
+pub(crate) async fn seed_routing_depots(pool: &sqlx::PgPool, station_kinds: &[String]) {
     sqlx::query(
         r#"INSERT INTO depots (id, name, latitude, longitude, geometry, replenishes, is_default, organization_id) VALUES
-           (gen_random_uuid(), 'Betriebshof Schleswiger Straße', 54.76879146396569, 9.434803531218018, ST_SetSRID(ST_MakePoint(9.434803531218018, 54.76879146396569), 4326), '{water}', TRUE, $1),
-           (gen_random_uuid(), 'Klärwerk Kielseng', 54.80518123149477, 9.447145106541388, ST_SetSRID(ST_MakePoint(9.447145106541388, 54.80518123149477), 4326), '{water}', FALSE, $1),
+           (gen_random_uuid(), 'Betriebshof Schleswiger Straße', 54.76879146396569, 9.434803531218018, ST_SetSRID(ST_MakePoint(9.434803531218018, 54.76879146396569), 4326), $2, TRUE, $1),
+           (gen_random_uuid(), 'Klärwerk Kielseng', 54.80518123149477, 9.447145106541388, ST_SetSRID(ST_MakePoint(9.447145106541388, 54.80518123149477), 4326), $2, FALSE, $1),
            (gen_random_uuid(), 'Depot Nord', 54.81, 9.45, ST_SetSRID(ST_MakePoint(9.45, 54.81), 4326), '{}', FALSE, $1)"#,
     )
     .bind(ROOT_ORG_ID)
+    .bind(station_kinds)
     .execute(pool)
     .await
     .expect("failed to seed depots");

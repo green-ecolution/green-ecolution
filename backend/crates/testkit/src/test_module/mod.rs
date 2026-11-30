@@ -52,11 +52,21 @@ pub struct Probe {
 
 pub struct TestModule {
     pub probe: Arc<Probe>,
+    default_enabled: bool,
 }
 
 impl TestModule {
     pub fn new(probe: Arc<Probe>) -> Self {
-        Self { probe }
+        Self {
+            probe,
+            default_enabled: false,
+        }
+    }
+
+    /// On by default, so the root and every new tenant may use it without a switch.
+    pub fn switched_on(mut self) -> Self {
+        self.default_enabled = true;
+        self
     }
 }
 
@@ -190,6 +200,8 @@ fn routes() -> OpenApiRouter<Arc<TestState>> {
 
 /// The test module's own capacity kind; a tour must unload before it returns.
 pub const THING_LOAD: &str = "thing_load";
+/// A second declared kind no plan uses, so a vehicle can carry two kinds.
+pub const THING_SPACE: &str = "thing_space";
 
 /// Collection tours over things: every thing takes one unit of load.
 struct ThingPlanning {
@@ -365,11 +377,18 @@ impl Module for TestModule {
     }
 
     fn capacity_kinds(&self) -> Vec<CapacityKindSpec> {
-        vec![CapacityKindSpec {
-            kind: CapacityKind::new(THING_LOAD).expect("valid kind"),
-            unit: "units",
-            returns_replenished: true,
-        }]
+        vec![
+            CapacityKindSpec {
+                kind: CapacityKind::new(THING_LOAD).expect("valid kind"),
+                unit: "units",
+                returns_replenished: true,
+            },
+            CapacityKindSpec {
+                kind: CapacityKind::new(THING_SPACE).expect("valid kind"),
+                unit: "units",
+                returns_replenished: false,
+            },
+        ]
     }
 
     fn sensor_abilities(&self) -> Vec<AbilitySpec> {
@@ -386,7 +405,7 @@ impl Module for TestModule {
     }
 
     fn default_enabled(&self) -> bool {
-        false
+        self.default_enabled
     }
 
     fn openapi(&self) -> utoipa::openapi::OpenApi {

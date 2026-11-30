@@ -1,4 +1,6 @@
-use crate::helpers::{spawn_app, spawn_app_with_routing};
+use crate::helpers::{create_thing, spawn_planning, spawn_planning_with_routing};
+use testkit::ROOT_ORG_ID;
+use testkit::test_module::THING_LOAD;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -39,7 +41,7 @@ pub(crate) async fn create_transporter(app: &testkit::TestApp) -> serde_json::Va
     let body = serde_json::json!({
         "number_plate": format!("FL RT {}", &uuid::Uuid::now_v7().simple().to_string()[..4]),
         "description": "Routing-Transporter",
-        "capacities": { "water": 2000.0 },
+        "capacities": { THING_LOAD: 2000.0 },
         "model": "Unimog",
         "availability": "available",
         "type": "transporter",
@@ -51,41 +53,21 @@ pub(crate) async fn create_transporter(app: &testkit::TestApp) -> serde_json::Va
     resp.json().await.unwrap()
 }
 
-/// A cluster only gets coordinates (centroid) when it contains trees.
-async fn create_cluster_with_tree(app: &testkit::TestApp) -> String {
-    create_named_cluster_with_tree(app, "Routing-Cluster").await
+async fn create_stop(app: &testkit::TestApp) -> String {
+    create_named_stop(app, "Routing-Stopp").await
 }
 
-pub(crate) async fn create_named_cluster_with_tree(app: &testkit::TestApp, name: &str) -> String {
-    let tree_id = uuid::Uuid::now_v7();
-    sqlx::query(
-        r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
-        VALUES ($1, 2020, 'Eiche', 'RT-001', 54.79, 9.44, ST_SetSRID(ST_MakePoint(9.44, 54.79), 4326), 'Routing', '01980000-0000-7000-8000-000000000001')"#,
-    )
-    .bind(tree_id)
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    let body = serde_json::json!({
-        "name": name,
-        "address": "Testweg 1",
-        "description": "Routing",
-        "soil_condition": "Su3",
-        "tree_ids": [tree_id]
-    });
-    let resp = app.post_json("/api/v1/clusters", &body).await;
-    assert_eq!(resp.status().as_u16(), 201, "cluster setup failed");
-    let cluster: serde_json::Value = resp.json().await.unwrap();
-    cluster["id"].as_str().unwrap().to_string()
+pub(crate) async fn create_named_stop(app: &testkit::TestApp, name: &str) -> String {
+    create_thing(app, ROOT_ORG_ID, name).await.to_string()
 }
 
-pub(crate) fn plan_body(transporter_id: &str, cluster_id: &str) -> serde_json::Value {
+pub(crate) fn plan_body(transporter_id: &str, stop_id: &str) -> serde_json::Value {
     serde_json::json!({
         "date": "2026-08-15T06:00:00+00:00",
         "description": "Routing-Plan",
         "transporter_id": transporter_id,
-        "module": "irrigation",
-        "stops": [cluster_id],
+        "module": "test_module",
+        "stops": [stop_id],
         "user_ids": []
     })
 }
@@ -93,10 +75,10 @@ pub(crate) fn plan_body(transporter_id: &str, cluster_id: &str) -> serde_json::V
 #[tokio::test]
 async fn create_plan_computes_route_metrics_and_geometry() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree(&app).await;
+    let cid = create_stop(&app).await;
 
     let resp = app.post_json("/api/v1/plans", &plan_body(tid, &cid)).await;
     assert_eq!(resp.status().as_u16(), 201);
@@ -104,7 +86,7 @@ async fn create_plan_computes_route_metrics_and_geometry() {
     assert_eq!(plan["distance"], 12500.0);
     assert_eq!(plan["duration"], 3600.0);
     assert_eq!(plan["refill_count"], 1);
-    assert_eq!(plan["total_demand"], 80.0); // 1 tree × 80 l
+    assert_eq!(plan["total_demand"], 1.0); // one thing, one unit
     let plan_id = plan["id"].as_str().unwrap();
     assert_eq!(plan["gpx_url"], format!("/v1/plans/{plan_id}/route/gpx"));
 
@@ -128,10 +110,10 @@ async fn create_plan_computes_route_metrics_and_geometry() {
 #[tokio::test]
 async fn streamlet_failure_does_not_block_plan_creation() {
     let streamlet = mock_streamlet(ResponseTemplate::new(500)).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree(&app).await;
+    let cid = create_stop(&app).await;
 
     let resp = app.post_json("/api/v1/plans", &plan_body(tid, &cid)).await;
     assert_eq!(resp.status().as_u16(), 201);
@@ -143,10 +125,10 @@ async fn streamlet_failure_does_not_block_plan_creation() {
 #[tokio::test]
 async fn route_endpoint_returns_404_without_route() {
     let streamlet = mock_streamlet(ResponseTemplate::new(500)).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree(&app).await;
+    let cid = create_stop(&app).await;
 
     let resp = app.post_json("/api/v1/plans", &plan_body(tid, &cid)).await;
     assert_eq!(resp.status().as_u16(), 201);
@@ -160,15 +142,15 @@ async fn route_endpoint_returns_404_without_route() {
 #[tokio::test]
 async fn preview_route_returns_route_response() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree(&app).await;
+    let cid = create_stop(&app).await;
 
     let resp = app
         .post_json(
             "/api/v1/plans/route/preview",
-            &serde_json::json!({ "module": "irrigation", "stops": [cid], "transporter_id": tid }),
+            &serde_json::json!({ "module": "test_module", "stops": [cid], "transporter_id": tid }),
         )
         .await;
     assert_eq!(resp.status().as_u16(), 200);
@@ -188,10 +170,10 @@ async fn route_without_refill_stops_has_empty_station_visits() {
         {"VehicleStart": 1}, {"Customer": 1}, {"Depot": 1}
     ]);
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(body)).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree(&app).await;
+    let cid = create_stop(&app).await;
 
     let resp = app.post_json("/api/v1/plans", &plan_body(tid, &cid)).await;
     assert_eq!(resp.status().as_u16(), 201);
@@ -207,10 +189,10 @@ async fn route_without_refill_stops_has_empty_station_visits() {
 #[tokio::test]
 async fn gpx_download_renders_track_from_geometry() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree(&app).await;
+    let cid = create_stop(&app).await;
 
     let resp = app.post_json("/api/v1/plans", &plan_body(tid, &cid)).await;
     let plan: serde_json::Value = resp.json().await.unwrap();
@@ -235,11 +217,11 @@ async fn gpx_download_lists_depot_stops_and_stations_in_driving_order() {
         {"VehicleStart": 1}, {"Refill": 1}, {"Customer": 2}, {"Customer": 1}, {"Depot": 1}
     ]);
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(body)).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let stadtpark = create_named_cluster_with_tree(&app, "Stadtpark").await;
-    let hafen = create_named_cluster_with_tree(&app, "Hafen & Mole").await;
+    let stadtpark = create_named_stop(&app, "Stadtpark").await;
+    let hafen = create_named_stop(&app, "Hafen & Mole").await;
 
     let mut plan_body = plan_body(tid, &stadtpark);
     plan_body["stops"] = serde_json::json!([stadtpark, hafen]);
@@ -271,10 +253,10 @@ async fn gpx_download_lists_depot_stops_and_stations_in_driving_order() {
 #[tokio::test]
 async fn editing_plan_clears_stale_route_when_recompute_fails() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree(&app).await;
+    let cid = create_stop(&app).await;
 
     // Create plan — first solve succeeds, plan gets route metrics.
     let resp = app.post_json("/api/v1/plans", &plan_body(tid, &cid)).await;
@@ -317,7 +299,7 @@ async fn editing_plan_clears_stale_route_when_recompute_fails() {
 
 #[tokio::test]
 async fn route_endpoint_returns_503_when_routing_disabled() {
-    let app = spawn_app().await;
+    let app = spawn_planning().await;
 
     let response = app
         .get("/api/v1/plans/0190a8e9-7c4f-7000-8000-000000000000/route")
@@ -334,7 +316,7 @@ async fn route_endpoint_returns_503_when_routing_disabled() {
 #[tokio::test]
 async fn start_points_endpoint_lists_configured_points() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
 
     let resp = app.get("/api/v1/routing/start-points").await;
     assert_eq!(resp.status().as_u16(), 200);
@@ -346,7 +328,7 @@ async fn start_points_endpoint_lists_configured_points() {
 
 #[tokio::test]
 async fn start_points_endpoint_returns_503_when_disabled() {
-    let app = spawn_app().await;
+    let app = spawn_planning().await;
     let resp = app.get("/api/v1/routing/start-points").await;
     assert_eq!(resp.status().as_u16(), 503);
 }
@@ -354,10 +336,10 @@ async fn start_points_endpoint_returns_503_when_disabled() {
 #[tokio::test]
 async fn plan_with_start_point_name_routes_from_that_depot() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree(&app).await;
+    let cid = create_stop(&app).await;
 
     let mut body = plan_body(tid, &cid);
     body["start_point_name"] = serde_json::Value::String("Depot Nord".to_string());
@@ -382,16 +364,16 @@ async fn plan_with_start_point_name_routes_from_that_depot() {
 #[tokio::test]
 async fn preview_with_start_point_name_uses_that_depot() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree(&app).await;
+    let cid = create_stop(&app).await;
 
     let resp = app
         .post_json(
             "/api/v1/plans/route/preview",
             &serde_json::json!({
-                "module": "irrigation",
+                "module": "test_module",
                 "stops": [cid],
                 "transporter_id": tid,
                 "start_point_name": "Depot Nord"
@@ -415,7 +397,7 @@ async fn preview_with_start_point_name_uses_that_depot() {
 #[tokio::test]
 async fn start_point_without_replenishes_is_rejected() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
 
     let resp = app
         .post_json(
@@ -430,19 +412,19 @@ async fn start_point_without_replenishes_is_rejected() {
 #[tokio::test]
 async fn create_and_list_start_point() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
 
     let resp = app
         .post_json(
             "/api/v1/routing/start-points",
-            &serde_json::json!({"name": "Depot Süd", "lat": 54.75, "lon": 9.43, "replenishes": ["water"]}),
+            &serde_json::json!({"name": "Depot Süd", "lat": 54.75, "lon": 9.43, "replenishes": [THING_LOAD]}),
         )
         .await;
     assert_eq!(resp.status().as_u16(), 201);
     let created: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(created["name"], "Depot Süd");
     assert_eq!(created["is_default"], false);
-    assert_eq!(created["replenishes"], serde_json::json!(["water"]));
+    assert_eq!(created["replenishes"], serde_json::json!([THING_LOAD]));
 
     let list = app.get("/api/v1/routing/start-points").await;
     let arr: serde_json::Value = list.json().await.unwrap();
@@ -458,7 +440,7 @@ async fn create_and_list_start_point() {
 #[tokio::test]
 async fn a_station_refuses_a_new_undeclared_kind() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
 
     let resp = app
         .post_json(
@@ -474,18 +456,18 @@ async fn a_station_refuses_a_new_undeclared_kind() {
 #[tokio::test]
 async fn a_station_keeps_a_stored_kind_no_module_declares() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let created: serde_json::Value = app
         .post_json(
             "/api/v1/routing/start-points",
-            &serde_json::json!({"name": "Hof", "lat": 54.75, "lon": 9.43, "replenishes": ["water"]}),
+            &serde_json::json!({"name": "Hof", "lat": 54.75, "lon": 9.43, "replenishes": [THING_LOAD]}),
         )
         .await
         .json()
         .await
         .unwrap();
     let id = created["id"].as_str().unwrap();
-    sqlx::query("UPDATE depots SET replenishes = '{water,sand}' WHERE id = $1::uuid")
+    sqlx::query("UPDATE depots SET replenishes = '{thing_load,sand}' WHERE id = $1::uuid")
         .bind(id)
         .execute(&app.db_pool)
         .await
@@ -494,7 +476,7 @@ async fn a_station_keeps_a_stored_kind_no_module_declares() {
     let resp = app
         .put_json(
             &format!("/api/v1/routing/start-points/{id}"),
-            &serde_json::json!({"name": "Hof", "lat": 54.75, "lon": 9.43, "replenishes": ["water", "sand"]}),
+            &serde_json::json!({"name": "Hof", "lat": 54.75, "lon": 9.43, "replenishes": [THING_LOAD, "sand"]}),
         )
         .await;
     assert_eq!(
@@ -516,13 +498,16 @@ async fn a_station_keeps_a_stored_kind_no_module_declares() {
         .iter()
         .find(|p| p["id"] == id)
         .unwrap();
-    assert_eq!(station["replenishes"], serde_json::json!(["sand", "water"]));
+    assert_eq!(
+        station["replenishes"],
+        serde_json::json!(["sand", THING_LOAD])
+    );
 }
 
 #[tokio::test]
 async fn set_default_moves_default_flag() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
 
     let list: serde_json::Value = app
         .get("/api/v1/routing/start-points")
@@ -566,7 +551,7 @@ async fn set_default_moves_default_flag() {
 #[tokio::test]
 async fn set_default_back_to_lower_ctid_row_succeeds() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
 
     let list: serde_json::Value = app
         .get("/api/v1/routing/start-points")
@@ -627,7 +612,7 @@ async fn set_default_back_to_lower_ctid_row_succeeds() {
 #[tokio::test]
 async fn delete_default_start_point_is_rejected() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
 
     let list: serde_json::Value = app
         .get("/api/v1/routing/start-points")
@@ -652,7 +637,7 @@ async fn delete_default_start_point_is_rejected() {
 #[tokio::test]
 async fn delete_non_default_start_point_succeeds() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
 
     let list: serde_json::Value = app
         .get("/api/v1/routing/start-points")
@@ -677,7 +662,7 @@ async fn delete_non_default_start_point_succeeds() {
 #[tokio::test]
 async fn set_default_unknown_id_returns_404() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
 
     let resp = app
         .post_json(
@@ -689,12 +674,12 @@ async fn set_default_unknown_id_returns_404() {
 }
 
 #[tokio::test]
-async fn refill_stations_sent_to_streamlet_are_only_stations_that_replenish_water() {
+async fn refill_stations_sent_to_streamlet_are_only_stations_that_replenish_the_plan_kind() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree(&app).await;
+    let cid = create_stop(&app).await;
 
     let resp = app.post_json("/api/v1/plans", &plan_body(tid, &cid)).await;
     assert_eq!(resp.status().as_u16(), 201);
@@ -706,7 +691,7 @@ async fn refill_stations_sent_to_streamlet_are_only_stations_that_replenish_wate
     assert_eq!(
         refills.len(),
         2,
-        "only the two depots that replenish water are refill stations"
+        "only the two depots that replenish the plan kind are refill stations"
     );
     assert!(
         refills
@@ -719,16 +704,16 @@ async fn refill_stations_sent_to_streamlet_are_only_stations_that_replenish_wate
 #[tokio::test]
 async fn preview_with_unknown_start_point_name_falls_back_to_default() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree(&app).await;
+    let cid = create_stop(&app).await;
 
     let resp = app
         .post_json(
             "/api/v1/plans/route/preview",
             &serde_json::json!({
-                "module": "irrigation",
+                "module": "test_module",
                 "stops": [cid],
                 "transporter_id": tid,
                 "start_point_name": "Kein solcher Punkt"
@@ -749,13 +734,11 @@ async fn preview_with_unknown_start_point_name_falls_back_to_default() {
     );
 }
 
-const ROOT_ORG_ID: &str = "01980000-0000-7000-8000-000000000001";
-
 async fn create_tenant(app: &testkit::TestApp, name: &str) -> String {
     let created: serde_json::Value = app
         .post_json(
             "/api/v1/organizations",
-            &serde_json::json!({ "name": name, "parent_id": ROOT_ORG_ID }),
+            &serde_json::json!({ "name": name, "parent_id": ROOT_ORG_ID.to_string() }),
         )
         .await
         .json()
@@ -787,29 +770,10 @@ async fn insert_depot(
     .unwrap();
 }
 
-async fn create_cluster_with_tree_in(app: &testkit::TestApp, org_id: &str) -> String {
-    let tree_id = uuid::Uuid::now_v7();
-    sqlx::query(
-        r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
-        VALUES ($1, 2020, 'Eiche', 'RT-ORG', 54.79, 9.44, ST_SetSRID(ST_MakePoint(9.44, 54.79), 4326), 'Routing', $2)"#,
-    )
-    .bind(tree_id)
-    .bind(uuid::Uuid::parse_str(org_id).unwrap())
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    let body = serde_json::json!({
-        "name": "Routing-Cluster Mandant",
-        "address": "Testweg 1",
-        "description": "Routing",
-        "soil_condition": "Su3",
-        "tree_ids": [tree_id],
-        "organization_id": org_id
-    });
-    let resp = app.post_json("/api/v1/clusters", &body).await;
-    assert_eq!(resp.status().as_u16(), 201, "cluster setup failed");
-    let cluster: serde_json::Value = resp.json().await.unwrap();
-    cluster["id"].as_str().unwrap().to_string()
+async fn create_stop_in(app: &testkit::TestApp, org_id: &str) -> String {
+    create_thing(app, org_id.parse().unwrap(), "Routing-Stopp Mandant")
+        .await
+        .to_string()
 }
 
 async fn last_streamlet_problem(streamlet: &MockServer) -> serde_json::Value {
@@ -824,7 +788,7 @@ async fn preview_in(app: &testkit::TestApp, org_id: &str, tid: &str, cid: &str) 
         .post_json(
             "/api/v1/plans/route/preview",
             &serde_json::json!({
-                "module": "irrigation",
+                "module": "test_module",
                 "stops": [cid],
                 "transporter_id": tid,
                 "organization_id": org_id
@@ -839,13 +803,13 @@ async fn preview_in(app: &testkit::TestApp, org_id: &str, tid: &str, cid: &str) 
 #[tokio::test]
 async fn preview_never_starts_from_another_tenants_default_depot() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let tenant_a = create_tenant(&app, "Mandant A").await;
     let tenant_b = create_tenant(&app, "Mandant B").await;
-    insert_depot(&app, &tenant_b, "Altes Depot B", 54.90, &["water"], true).await;
+    insert_depot(&app, &tenant_b, "Altes Depot B", 54.90, &[THING_LOAD], true).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree_in(&app, &tenant_a).await;
+    let cid = create_stop_in(&app, &tenant_a).await;
 
     preview_in(&app, &tenant_a, tid, &cid).await;
 
@@ -860,12 +824,12 @@ async fn preview_never_starts_from_another_tenants_default_depot() {
 #[tokio::test]
 async fn preview_prefers_the_plans_own_default_over_an_ancestors() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let tenant_a = create_tenant(&app, "Mandant A").await;
-    insert_depot(&app, &tenant_a, "Zz Depot A", 54.95, &["water"], true).await;
+    insert_depot(&app, &tenant_a, "Zz Depot A", 54.95, &[THING_LOAD], true).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree_in(&app, &tenant_a).await;
+    let cid = create_stop_in(&app, &tenant_a).await;
 
     preview_in(&app, &tenant_a, tid, &cid).await;
 
@@ -880,13 +844,13 @@ async fn preview_prefers_the_plans_own_default_over_an_ancestors() {
 #[tokio::test]
 async fn preview_never_refills_at_another_tenants_station() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_routing(&streamlet.uri()).await;
+    let app = spawn_planning_with_routing(&streamlet.uri()).await;
     let tenant_a = create_tenant(&app, "Mandant A").await;
     let tenant_b = create_tenant(&app, "Mandant B").await;
-    insert_depot(&app, &tenant_b, "Anlage B", 54.90, &["water"], false).await;
+    insert_depot(&app, &tenant_b, "Anlage B", 54.90, &[THING_LOAD], false).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
-    let cid = create_cluster_with_tree_in(&app, &tenant_a).await;
+    let cid = create_stop_in(&app, &tenant_a).await;
 
     preview_in(&app, &tenant_a, tid, &cid).await;
 
