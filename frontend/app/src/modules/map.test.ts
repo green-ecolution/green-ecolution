@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { manifestOf } from '@/test/moduleFixtures'
+import { probeModule } from '@/test/probeManifest'
 import { interactiveLayerIdsFor, mapSearchSchemaFor } from './map'
 import type { ModuleManifest, ModuleMap } from './types'
 
-const irrigationManifest = manifestOf('irrigation')
-
 const probe = (key: string, map: Partial<ModuleMap> = {}): ModuleManifest => ({
-  key,
-  order: 0,
-  labelKey: 'irrigation:label',
-  icon: () => null,
-  descriptionKey: 'irrigation:label',
-  i18n: { namespaces: [], load: () => Promise.resolve({}) },
+  ...probeModule(key),
   map: {
     permissions: [],
     searchSchema: z.object({}),
@@ -44,16 +37,6 @@ describe('mapSearchSchemaFor', () => {
   it('ignores the parameters of a manifest it was not given', () => {
     expect(mapSearchSchemaFor([]).parse({ probeId: 'p-1' })).not.toHaveProperty('probeId')
   })
-
-  it('keeps existing irrigation links with ?cluster= valid', () => {
-    const search = mapSearchSchemaFor([irrigationManifest]).parse({
-      cluster: 'c-1',
-      tree: 't-1',
-      wateringStatuses: ['bad'],
-      q: 'Nord',
-    })
-    expect(search).toEqual({ cluster: 'c-1', tree: 't-1', wateringStatuses: ['bad'], q: 'Nord' })
-  })
 })
 
 describe('interactiveLayerIdsFor', () => {
@@ -65,13 +48,5 @@ describe('interactiveLayerIdsFor', () => {
         probe('beta', { interactiveLayerIds: ['beta-fill', 'beta-line'] }),
       ]),
     ).toEqual(['alpha-points', 'beta-fill', 'beta-line'])
-  })
-
-  it('names the irrigation tree, cluster and boundary layers', () => {
-    expect(interactiveLayerIdsFor([irrigationManifest])).toEqual([
-      'gec-tree-points',
-      'gec-cluster-markers',
-      'gec-boundary-fill',
-    ])
   })
 })

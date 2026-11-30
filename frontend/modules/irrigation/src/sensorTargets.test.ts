@@ -1,6 +1,10 @@
 import { QueryClient } from '@tanstack/react-query'
+import { SensorStatus } from '@green-ecolution/backend-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { queryRoots } from '@/api/queries'
+import { mapActivateError, mapReassignError } from '@/api/sensorErrors'
+import { getI18n } from '@/lib/i18n'
+import { legacyPreparedRedirect } from '@/components/sensor/list/sensorListView'
 import { irrigationRoots } from './api/roots'
 import { irrigationManifest } from './manifest'
 import { treeSensorTarget } from './sensorTargets'
@@ -27,6 +31,16 @@ describe('treeSensorTarget', () => {
     expect(irrigationManifest.sensorInsights).toBeDefined()
   })
 
+  it('drops the cluster filter when an old link moves to the prepared view', () => {
+    expect(
+      legacyPreparedRedirect({
+        page: 2,
+        statuses: [SensorStatus.Prepared],
+        clusterIds: ['cluster-1'],
+      }),
+    ).toMatchObject({ page: 1, view: 'prepared', clusterIds: undefined })
+  })
+
   it('keeps the cluster filter on the search param existing links use', () => {
     expect(treeSensorTarget.listFilter?.param).toBe('clusterIds')
   })
@@ -45,5 +59,28 @@ describe('treeSensorTarget', () => {
   it('sits under the sensor root, so a sensor change refreshes the filter', () => {
     const { queryKey } = treeSensorTarget.listFilter!.sensorIds(['c1'])
     expect(queryRoots.sensor.some((root) => root[0] === queryKey[0])).toBe(true)
+  })
+})
+
+describe('tree target wording in the core sensor flows', () => {
+  const responseError = (status: number) => new Response(null, { status })
+
+  it('words the sensor actions for a tree', () => {
+    const t = getI18n().t
+    const texts = treeSensorTarget.texts!
+    expect(t(texts.reassignAction!)).toBe('Anderen Baum zuweisen')
+    expect(t(texts.removeLinkAction!)).toBe('Baumverknüpfung aufheben')
+  })
+
+  it('words the link conflicts for a tree', () => {
+    expect(mapActivateError(responseError(409), treeSensorTarget)).toBe(
+      'Sensor ist bereits einem Baum zugeordnet.',
+    )
+    expect(mapReassignError(responseError(409), treeSensorTarget)).toBe(
+      'Der Baum ist bereits einem anderen Sensor zugeordnet.',
+    )
+    expect(mapReassignError(new Error('boom'), treeSensorTarget)).toBe(
+      'Baumwechsel fehlgeschlagen. Bitte erneut versuchen.',
+    )
   })
 })

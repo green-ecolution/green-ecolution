@@ -4,6 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { PluginInstallDialog } from './PluginInstallDialog'
 
+vi.mock('@/modules/registry', async () => ({
+  moduleManifests: [(await import('@/test/probeManifest')).probeResourcesModule()],
+}))
+
 const renderDialog = (props: Partial<ComponentProps<typeof PluginInstallDialog>> = {}) =>
   render(
     <PluginInstallDialog
@@ -49,9 +53,9 @@ describe('PluginInstallDialog', { timeout: 20_000 }, () => {
       <PluginInstallDialog open organizationId="org-1" onSubmit={vi.fn()} onOpenChange={vi.fn()} />,
     )
 
-    await user.click(pluginMatrixOf().getByRole('checkbox', { name: /bäume.*anlegen/i }))
+    await user.click(pluginMatrixOf().getByRole('checkbox', { name: /dinge.*anlegen/i }))
 
-    expect(accessMatrixOf().getByRole('checkbox', { name: /bäume.*anlegen/i })).toBeChecked()
+    expect(accessMatrixOf().getByRole('checkbox', { name: /dinge.*anlegen/i })).toBeChecked()
   })
 
   it('stops mirroring once the access permissions were touched', async () => {
@@ -60,10 +64,10 @@ describe('PluginInstallDialog', { timeout: 20_000 }, () => {
       <PluginInstallDialog open organizationId="org-1" onSubmit={vi.fn()} onOpenChange={vi.fn()} />,
     )
 
-    await user.click(accessMatrixOf().getByRole('checkbox', { name: /bäume.*lesen/i }))
-    await user.click(pluginMatrixOf().getByRole('checkbox', { name: /bäume.*anlegen/i }))
+    await user.click(accessMatrixOf().getByRole('checkbox', { name: /dinge.*lesen/i }))
+    await user.click(pluginMatrixOf().getByRole('checkbox', { name: /dinge.*anlegen/i }))
 
-    expect(accessMatrixOf().getByRole('checkbox', { name: /bäume.*anlegen/i })).not.toBeChecked()
+    expect(accessMatrixOf().getByRole('checkbox', { name: /dinge.*anlegen/i })).not.toBeChecked()
   })
 
   it('rejects a non-https external url', async () => {
@@ -93,8 +97,8 @@ describe('PluginInstallDialog', { timeout: 20_000 }, () => {
   })
 
   it('keeps an access permission the plugin itself does not hold', async () => {
-    // The Kataster shape: a plugin that only imports (needs tree:create/update/delete)
-    // but whose status view should only require tree:read, so anyone allowed to look at
+    // The import shape: a plugin that only imports (needs thing:create/update/delete)
+    // but whose status view should only require thing:read, so anyone allowed to look at
     // an import log doesn't also need delete rights. The two sets must not be coupled in
     // either direction.
     const user = userEvent.setup()
@@ -112,14 +116,14 @@ describe('PluginInstallDialog', { timeout: 20_000 }, () => {
     await user.type(screen.getByLabelText(/name/i), 'TBZ Baumkataster')
 
     // Grants the access requirement directly, without the plugin ever holding it.
-    await user.click(accessMatrixOf().getByRole('checkbox', { name: /bäume.*lesen/i }))
+    await user.click(accessMatrixOf().getByRole('checkbox', { name: /dinge.*lesen/i }))
 
     await user.click(screen.getByRole('button', { name: /installieren/i }))
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         permissions: [],
-        requiredPermissions: ['tree:read'],
+        requiredPermissions: ['thing:read'],
       }),
     )
   })

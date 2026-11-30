@@ -76,7 +76,7 @@ describe('SensorPlacementCard', () => {
   it('shows the core label without a link for a target of an unknown module', () => {
     render(
       <SensorPlacementCard
-        sensor={sensorWith({ target: { module: 'waste', kind: 'bin', id: 'b-1' } })}
+        sensor={sensorWith({ target: { module: 'beta', kind: 'bin', id: 'b-1' } })}
       />,
     )
 

@@ -30,27 +30,27 @@ const { default: PlanDashboard } = await import('./PlanDashboard')
 
 describe('PlanDashboard', () => {
   beforeEach(() => {
-    activeManifests.mockReturnValue([probeManifest('waste'), probeManifest('irrigation')])
+    activeManifests.mockReturnValue([probeManifest('beta'), probeManifest('alpha')])
   })
 
   it('renders the summary and the stop list of the plan module', async () => {
     const user = userEvent.setup()
-    render(<PlanDashboard plan={planResponse({ module: 'irrigation' })} />)
+    render(<PlanDashboard plan={planResponse({ module: 'alpha' })} />)
 
-    expect(await screen.findByTestId('plan-summary-irrigation')).toBeInTheDocument()
-    expect(screen.queryByTestId('plan-summary-waste')).not.toBeInTheDocument()
+    expect(await screen.findByTestId('plan-summary-alpha')).toBeInTheDocument()
+    expect(screen.queryByTestId('plan-summary-beta')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('tab', { name: 'Bewässerungsgruppen' }))
-    expect(await screen.findByTestId('stop-list-irrigation')).toBeInTheDocument()
-    expect(screen.queryByTestId('stop-list-waste')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Prüfstopps' }))
+    expect(await screen.findByTestId('stop-list-alpha')).toBeInTheDocument()
+    expect(screen.queryByTestId('stop-list-beta')).not.toBeInTheDocument()
   })
 
   it('leaves the module parts out when the plan module is not active', () => {
-    activeManifests.mockReturnValue([probeManifest('waste')])
-    render(<PlanDashboard plan={planResponse({ module: 'irrigation' })} />)
+    activeManifests.mockReturnValue([probeManifest('beta')])
+    render(<PlanDashboard plan={planResponse({ module: 'alpha' })} />)
 
-    expect(screen.queryByTestId('plan-summary-waste')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('plan-summary-irrigation')).not.toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'Bewässerungsgruppen' })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('plan-summary-beta')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('plan-summary-alpha')).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Prüfstopps' })).not.toBeInTheDocument()
   })
 })

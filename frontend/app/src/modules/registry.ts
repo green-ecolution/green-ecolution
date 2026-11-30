@@ -1,9 +1,5 @@
+import found from 'virtual:module-manifests'
 import type { ModuleManifest } from './types'
-
-const found = import.meta.glob<ModuleManifest>('../../../modules/*/src/manifest.tsx', {
-  eager: true,
-  import: 'default',
-})
 
 export function sortManifests(manifests: readonly ModuleManifest[]): ModuleManifest[] {
   // By code point: `localeCompare` would order the same keys differently per browser locale.
@@ -12,4 +8,4 @@ export function sortManifests(manifests: readonly ModuleManifest[]): ModuleManif
   )
 }
 
-export const moduleManifests: readonly ModuleManifest[] = sortManifests(Object.values(found))
+export const moduleManifests: readonly ModuleManifest[] = sortManifests(found)

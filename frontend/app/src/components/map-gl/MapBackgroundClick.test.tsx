@@ -14,14 +14,10 @@ vi.mock('@/lib/auth/session', () => ({
   getAuthSession: () => ({ getAccessToken: () => Promise.resolve(null) }),
 }))
 
-vi.mock('@/modules/registry', () => {
+vi.mock('@/modules/registry', async () => {
+  const { probeModule } = await import('@/test/probeManifest')
   const probe = (key: string, interactiveLayerIds: string[]): ModuleManifest => ({
-    key,
-    order: 0,
-    labelKey: 'irrigation:label',
-    icon: () => null,
-    descriptionKey: 'irrigation:label',
-    i18n: { namespaces: [], load: () => Promise.resolve({}) },
+    ...probeModule(key),
     map: {
       permissions: [],
       searchSchema: z.object({}),

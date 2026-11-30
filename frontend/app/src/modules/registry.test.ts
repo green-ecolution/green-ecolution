@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CORE_ABILITIES } from '@/components/sensor/detail/abilityMapping'
 import { MODULE_BUILDS } from '../../modules.config'
 import { moduleManifests, sortManifests } from './registry'
 import type { ModuleManifest } from './types'
@@ -24,5 +25,14 @@ describe('module registry', () => {
 
   it('is sorted', () => {
     expect(moduleManifests).toEqual(sortManifests(moduleManifests))
+  })
+})
+
+describe('registered modules', () => {
+  it('declare no ability twice, neither among themselves nor against the core', () => {
+    const abilities = [...CORE_ABILITIES, ...moduleManifests.flatMap((m) => m.abilities ?? [])].map(
+      ({ ability }) => ability,
+    )
+    expect(new Set(abilities).size).toBe(abilities.length)
   })
 })

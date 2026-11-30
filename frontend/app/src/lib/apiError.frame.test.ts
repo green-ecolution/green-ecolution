@@ -18,12 +18,12 @@ function errorWith(status: number, body: unknown): ResponseError {
 
 it('prefers the named code over the status', async () => {
   const info = await resolveApiError(
-    errorWith(409, { error: 'conflict', code: 'conflict.tree_in_cluster' }),
+    errorWith(422, { error: 'mismatch', code: 'organization_mismatch.role_vs_user' }),
   )
   expect(info.message).toBe(
-    'Der Baum gehört zu einer Bewässerungsgruppe und muss erst daraus entfernt werden.',
+    'Die Rolle gehört zu einer anderen Organisation als die ausgewählte Person.',
   )
-  expect(info.messageKey).toBe('code.conflict.tree_in_cluster')
+  expect(info.messageKey).toBe('code.organization_mismatch.role_vs_user')
 })
 
 it('points messageKey at the validation catalog for field errors', async () => {
@@ -31,11 +31,16 @@ it('points messageKey at the validation catalog for field errors', async () => {
     errorWith(422, {
       error: 'validation failed',
       code: 'request.validation_failed',
-      validation: { path: 'species', field: 'species', key: 'tree.species.empty', params: {} },
+      validation: {
+        path: 'number_plate',
+        field: 'number_plate',
+        key: 'vehicle.number_plate.empty',
+        params: {},
+      },
     }),
   )
-  expect(info.messageKey).toBe('validation:tree.species.empty')
-  expect(info.message).toBe('Art ist erforderlich.')
+  expect(info.messageKey).toBe('validation:vehicle.number_plate.empty')
+  expect(info.message).toBe('Kennzeichen ist erforderlich.')
 })
 
 it('renders a frame sentence with the resolved reason', async () => {

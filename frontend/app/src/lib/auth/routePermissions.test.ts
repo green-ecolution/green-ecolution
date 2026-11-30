@@ -14,24 +14,43 @@ import {
   routePermissionsFor,
   visibleNavSections as visibleNavSectionsIn,
 } from './routePermissions'
-import { manifestOf } from '@/test/moduleFixtures'
 import type { ModuleManifest, ModuleMap } from '@/modules/types'
 import { probeManifest } from '@/test/planningManifest'
-
-const irrigationManifest = manifestOf('irrigation')
+import { probeModule, probePermission, probeResourcesModule } from '@/test/probeManifest'
 
 const perms = (...granted: string[]): Permissions => new Set(granted)
 
-const irrigationTable = routePermissionsFor([irrigationManifest])
+const mapOf = (permissions: ModuleMap['permissions']): ModuleMap => ({
+  permissions,
+  searchSchema: z.object({}),
+  interactiveLayerIds: [],
+  Overview: () => null,
+})
+
+const thingRead = probePermission('thing', 'read')
+const groupRead = probePermission('group', 'read')
+const thingsResources = probeResourcesModule().resources
+const thingsModule: ModuleManifest = {
+  ...probeManifest('alpha'),
+  resources: thingsResources,
+  routePermissions: {
+    '/things': [thingRead],
+    '/groups': [groupRead],
+    '/report': readPermissionsOf(resourcesFor([probeResourcesModule()])),
+  },
+  map: mapOf([thingRead, groupRead]),
+}
+
+const thingsTable = routePermissionsFor([thingsModule])
 const canAccessRoute = (path: unknown, granted: Permissions) =>
-  canAccessRouteIn(path, granted, irrigationTable)
+  canAccessRouteIn(path, granted, thingsTable)
 const visibleNavSections = <S extends { links: readonly { to?: unknown }[] }>(
   sections: readonly S[],
   granted: Permissions,
-) => visibleNavSectionsIn(sections, granted, irrigationTable)
+) => visibleNavSectionsIn(sections, granted, thingsTable)
 
 describe('CORE_ROUTE_PERMISSIONS', () => {
-  it('carries no irrigation route', () => {
+  it('carries no module route', () => {
     expect(Object.keys(CORE_ROUTE_PERMISSIONS).sort()).toEqual([
       '/admin',
       '/sensors',
@@ -44,15 +63,7 @@ describe('CORE_ROUTE_PERMISSIONS', () => {
 })
 
 describe('routePermissionsFor', () => {
-  const probe: ModuleManifest = {
-    key: 'probe',
-    order: 0,
-    labelKey: 'irrigation:label',
-    icon: () => null,
-    descriptionKey: 'irrigation:label',
-    i18n: { namespaces: [], load: () => Promise.resolve({}) },
-    routePermissions: { '/probe': ['sensor:read'] },
-  }
+  const probe = probeModule('probe', { routePermissions: { '/probe': ['sensor:read'] } })
 
   it('adds the routes of the given manifests to the core table', () => {
     const table = routePermissionsFor([probe])
@@ -63,20 +74,18 @@ describe('routePermissionsFor', () => {
   it('leaves module routes out when no manifest is active', () => {
     const table = routePermissionsFor([])
     expect(Object.keys(table).sort()).toEqual(Object.keys(CORE_ROUTE_PERMISSIONS).sort())
-    expect(table['/trees']).toBeUndefined()
+    expect(table['/things']).toBeUndefined()
     expect(table['/plans']).toBeUndefined()
   })
 
-  it('takes the irrigation routes from its manifest', () => {
-    expect(irrigationTable['/trees']).toEqual(['tree:read'])
-    expect(irrigationTable['/treecluster']).toEqual(['tree_cluster:read'])
-    expect(irrigationTable['/evaluations']).toEqual(
-      readPermissionsOf(resourcesFor([irrigationManifest])),
-    )
+  it('takes the routes of a module from its manifest', () => {
+    expect(thingsTable['/things']).toEqual([thingRead])
+    expect(thingsTable['/groups']).toEqual([groupRead])
+    expect(thingsTable['/report']).toEqual(readPermissionsOf(resourcesFor([thingsModule])))
   })
 
   it('guards the plans with the plan resource of the active modules', () => {
-    expect(irrigationTable['/plans']).toEqual(['watering_plan:read'])
+    expect(thingsTable['/plans']).toEqual([probePermission('probe_plan', 'read')])
   })
 
   it('opens the plans only for a module that can plan', () => {
@@ -88,7 +97,7 @@ describe('routePermissionsFor', () => {
     }
     expect(routePermissionsFor([operationsOnly])['/plans']).toBeUndefined()
     expect(
-      routePermissionsFor([probeManifest('waste', { planResource: 'sensor' })])['/plans'],
+      routePermissionsFor([probeManifest('beta', { planResource: 'sensor' })])['/plans'],
     ).toEqual(['sensor:read'])
   })
 
@@ -101,20 +110,8 @@ describe('routePermissionsFor', () => {
 })
 
 describe('mapPermissionsFor', () => {
-  const withMap = (key: string, permissions: ModuleMap['permissions']): ModuleManifest => ({
-    key,
-    order: 0,
-    labelKey: 'irrigation:label',
-    icon: () => null,
-    descriptionKey: 'irrigation:label',
-    i18n: { namespaces: [], load: () => Promise.resolve({}) },
-    map: {
-      permissions,
-      searchSchema: z.object({}),
-      interactiveLayerIds: [],
-      Overview: () => null,
-    },
-  })
+  const withMap = (key: string, permissions: ModuleMap['permissions']): ModuleManifest =>
+    probeModule(key, { map: mapOf(permissions) })
 
   it('unites the map requirements of the given manifests without duplicates', () => {
     expect(
@@ -125,8 +122,8 @@ describe('mapPermissionsFor', () => {
     ).toEqual(['sensor:read', 'vehicle:read', 'region:read'])
   })
 
-  it('asks the same as before for the map with irrigation active', () => {
-    expect(irrigationTable['/map']).toEqual(['tree:read', 'tree_cluster:read'])
+  it('asks for the map what the active module asks', () => {
+    expect(thingsTable['/map']).toEqual([thingRead, groupRead])
   })
 
   it('takes the map requirement from the active manifests only', () => {
@@ -142,22 +139,22 @@ describe('mapPermissionsFor', () => {
 
 describe('canAccessRoute', () => {
   it('allows a mapped route when the permission is granted', () => {
-    expect(canAccessRoute('/trees', perms('tree:read'))).toBe(true)
+    expect(canAccessRoute('/things', perms('thing:read'))).toBe(true)
   })
 
   it('denies a mapped route when the permission is missing', () => {
-    expect(canAccessRoute('/trees', perms('vehicle:read'))).toBe(false)
+    expect(canAccessRoute('/things', perms('vehicle:read'))).toBe(false)
   })
 
-  it('allows the map with either tree or cluster read', () => {
-    expect(canAccessRoute('/map', perms('tree:read'))).toBe(true)
-    expect(canAccessRoute('/map', perms('tree_cluster:read'))).toBe(true)
+  it('allows the map with any of the read grants the module asks for', () => {
+    expect(canAccessRoute('/map', perms('thing:read'))).toBe(true)
+    expect(canAccessRoute('/map', perms('group:read'))).toBe(true)
     expect(canAccessRoute('/map', perms('vehicle:update'))).toBe(false)
   })
 
-  it('allows evaluations with any read grant', () => {
-    expect(canAccessRoute('/evaluations', perms('vehicle:read'))).toBe(true)
-    expect(canAccessRoute('/evaluations', perms('vehicle:update'))).toBe(false)
+  it('allows a route guarded by every read grant with any of them', () => {
+    expect(canAccessRoute('/report', perms('vehicle:read'))).toBe(true)
+    expect(canAccessRoute('/report', perms('vehicle:update'))).toBe(false)
   })
 
   it('treats unmapped routes as open', () => {
@@ -212,8 +209,8 @@ describe('visibleNavSections', () => {
       headline: 'Grünflächen',
       links: [
         { key: 'map', to: '/map' },
-        { key: 'trees', to: '/trees' },
-        { key: 'cluster', to: '/treecluster' },
+        { key: 'things', to: '/things' },
+        { key: 'groups', to: '/groups' },
       ],
     },
     {
@@ -227,10 +224,10 @@ describe('visibleNavSections', () => {
   ]
 
   it('keeps only the links the user may reach', () => {
-    const visible = visibleNavSections(sections, perms('tree:read'))
+    const visible = visibleNavSections(sections, perms('thing:read'))
 
     expect(visible).toHaveLength(1)
-    expect(visible[0].links.map((link) => link.key)).toEqual(['map', 'trees'])
+    expect(visible[0].links.map((link) => link.key)).toEqual(['map', 'things'])
   })
 
   it('drops sections that end up without links so no empty headline remains', () => {

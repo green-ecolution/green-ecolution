@@ -1,6 +1,25 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DataHealth, SensorStatus } from '@green-ecolution/backend-client'
 import { probeTarget, probeTargetManifest } from '@/test/targetManifest'
+
+vi.mock('@/modules/registry', async () => {
+  const { probeTarget, probeTargetManifest } = await import('@/test/targetManifest')
+  const Nothing = () => null
+  return {
+    moduleManifests: [
+      probeTargetManifest('alpha', [
+        probeTarget('alpha', 'thing', {
+          listFilter: {
+            param: 'groupIds',
+            Control: Nothing,
+            Chips: Nothing,
+            sensorIds: (value) => ({ queryKey: ['group', value] }),
+          },
+        }),
+      ]),
+    ],
+  }
+})
 import {
   legacyHasTreeRedirect,
   legacyPreparedRedirect,
@@ -53,7 +72,7 @@ describe('legacyPreparedRedirect', () => {
         statuses: [SensorStatus.Prepared],
         attached: false,
         dataHealth: [DataHealth.Ok],
-        clusterIds: ['cluster-1'],
+        groupIds: ['group-1'],
       }),
     ).toEqual({
       page: 1,
@@ -62,7 +81,7 @@ describe('legacyPreparedRedirect', () => {
       statuses: undefined,
       attached: undefined,
       dataHealth: undefined,
-      clusterIds: undefined,
+      groupIds: undefined,
     })
   })
 

@@ -18,6 +18,10 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   }
 })
 
+vi.mock('@/modules/registry', async () => ({
+  moduleManifests: (await import('@/test/probeManifest')).probeCapacityModules(),
+}))
+
 const { default: TabGeneralData } = await import('./TabGeneralData')
 
 const plan = (userIds: string[]) =>
@@ -40,39 +44,34 @@ describe('TabGeneralData', () => {
     expect(assignedValue()).toBe('Keine Angabe')
   })
 
-  it('says when only the trailer carries water', () => {
+  it('says when only the trailer carries the load', () => {
     const trailerOnly = planResponse({
       trailer: { numberPlate: 'FL-TR 1' } as never,
       transporterCapacityUsed: false,
     })
     render(<TabGeneralData plan={trailerOnly} planning={planning} />)
 
-    expect(screen.getByText('Wassertank des Fahrzeugs').nextElementSibling?.textContent).toBe(
-      'Bleibt leer, nur der Anhänger führt Wasser',
+    expect(screen.getByText('Flüssigkeitstank des Fahrzeugs').nextElementSibling?.textContent).toBe(
+      'Bleibt leer, nur der Anhänger führt Flüssigkeit',
     )
   })
 
-  it('words the vehicle row as cargo space for a cargo volume plan', () => {
+  it('words the vehicle row after the capacity kind of the plan module', () => {
     const trailerOnly = planResponse({
       trailer: { numberPlate: 'FL-TR 1' } as never,
       transporterCapacityUsed: false,
     })
-    render(
-      <TabGeneralData
-        plan={trailerOnly}
-        planning={probePlanning({ capacityKind: 'cargo_volume' })}
-      />,
-    )
+    render(<TabGeneralData plan={trailerOnly} planning={probePlanning({ capacityKind: 'bulk' })} />)
 
-    expect(screen.getByText('Laderaum des Fahrzeugs').nextElementSibling?.textContent).toBe(
-      'Bleibt leer, nur der Anhänger lädt',
+    expect(screen.getByText('Schüttgutraum des Fahrzeugs').nextElementSibling?.textContent).toBe(
+      'Bleibt leer, nur der Anhänger führt Schüttgut',
     )
   })
 
   it('leaves out the tank row for a plan without trailer', () => {
     render(<TabGeneralData plan={plan([])} planning={planning} />)
 
-    expect(screen.queryByText('Wassertank des Fahrzeugs')).not.toBeInTheDocument()
+    expect(screen.queryByText('Flüssigkeitstank des Fahrzeugs')).not.toBeInTheDocument()
   })
 
   it('renders the summary of the plan module and counts its stops in its words', async () => {
@@ -84,10 +83,10 @@ describe('TabGeneralData', () => {
     )
 
     expect(await screen.findByTestId('plan-summary')).toBeInTheDocument()
-    expect(screen.getByText('Anzahl der Bewässerungsgruppen').nextElementSibling?.textContent).toBe(
-      '2 Gruppen',
+    expect(screen.getByText('Anzahl der Prüfstopps').nextElementSibling?.textContent).toBe(
+      '2 Prüfstopps',
     )
-    expect(screen.getByText('Benötigtes Wasser').nextElementSibling?.textContent).toBe('160 Liter')
+    expect(screen.getByText('Flüssigkeitsbedarf').nextElementSibling?.textContent).toBe('160 Liter')
   })
 
   it('leaves out the capacity rows of a kind no module declares', () => {
@@ -98,7 +97,7 @@ describe('TabGeneralData', () => {
     })
     render(<TabGeneralData plan={trailerOnly} planning={probePlanning({ capacityKind: 'sand' })} />)
 
-    expect(screen.queryByText(/^Benötigtes/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/bedarf$/)).not.toBeInTheDocument()
     expect(screen.queryByText(/des Fahrzeugs$/)).not.toBeInTheDocument()
     expect(screen.getByText('Zusätzlicher Anhänger')).toBeInTheDocument()
   })

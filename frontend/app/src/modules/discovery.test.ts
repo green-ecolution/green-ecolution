@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { discoverModules } from '../../modules.config'
+import { discoverModules, selectModules } from '../../modules.config'
 import { moduleRouteNodes } from './buildConfig'
 
 describe('module discovery', () => {
@@ -56,5 +56,32 @@ describe('module discovery', () => {
 
   it('builds no route node for a module without routes', () => {
     expect(moduleRouteNodes('/app/src/routes', [{ key: 'a', root: '/modules/a' }])).toHaveLength(1)
+  })
+})
+
+describe('module selection', () => {
+  const builds = [
+    { key: 'alpha', root: '/modules/alpha' },
+    { key: 'beta', root: '/modules/beta' },
+  ]
+
+  it('takes every module while GE_MODULES is unset', () => {
+    expect(selectModules(builds, undefined)).toEqual(builds)
+  })
+
+  it('takes no module for an empty GE_MODULES', () => {
+    expect(selectModules(builds, '')).toEqual([])
+  })
+
+  it('takes the named modules', () => {
+    expect(selectModules(builds, 'beta')).toEqual([builds[1]])
+  })
+
+  it('reads a comma separated list and ignores blanks around the keys', () => {
+    expect(selectModules(builds, ' beta , alpha ')).toEqual(builds)
+  })
+
+  it('refuses a key no module package carries', () => {
+    expect(() => selectModules(builds, 'nope')).toThrow('GE_MODULES names unknown module "nope"')
   })
 })

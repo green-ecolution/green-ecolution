@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { probeTarget, probeTargetManifest } from '@/test/targetManifest'
 import { sensorTargetKinds, soleTargetKind, targetDescriptor, targetTextKey } from './targets'
+import { probeKey } from '@/test/probeManifest'
 
 const probe = probeTarget('probe', 'probe')
-const bin = probeTarget('waste', 'bin')
-const manifests = [probeTargetManifest('probe', [probe]), probeTargetManifest('waste', [bin])]
+const bin = probeTarget('beta', 'bin')
+const manifests = [probeTargetManifest('probe', [probe]), probeTargetManifest('beta', [bin])]
 
 describe('targetDescriptor', () => {
   it('finds the target kind of the module the reference names', () => {
-    expect(targetDescriptor(manifests, { module: 'waste', kind: 'bin', id: 'b-1' })).toBe(bin)
+    expect(targetDescriptor(manifests, { module: 'beta', kind: 'bin', id: 'b-1' })).toBe(bin)
   })
 
   it('does not mix up a kind of the same name in another module', () => {
@@ -26,7 +27,7 @@ describe('sensorTargetKinds', () => {
   it('lists every target kind together with its module', () => {
     expect(sensorTargetKinds(manifests)).toEqual([
       { module: 'probe', target: probe },
-      { module: 'waste', target: bin },
+      { module: 'beta', target: bin },
     ])
   })
 })
@@ -44,9 +45,9 @@ describe('soleTargetKind', () => {
 
 describe('targetTextKey', () => {
   it('takes the wording the target module gives', () => {
-    const worded = probeTarget('probe', 'probe', { texts: { reassignAction: 'irrigation:label' } })
+    const worded = probeTarget('probe', 'probe', { texts: { reassignAction: probeKey('label') } })
     expect(targetTextKey(worded, 'reassignAction', 'sensor:actions.reassign')).toBe(
-      'irrigation:label',
+      probeKey('label'),
     )
   })
 

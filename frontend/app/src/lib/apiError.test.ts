@@ -1,12 +1,31 @@
-import { describe, it, expect } from 'vitest'
+import { beforeAll, describe, it, expect, vi } from 'vitest'
 import { FetchError, ResponseError } from '@green-ecolution/backend-client'
+import { getI18n } from '@/lib/i18n'
 import { resolveApiError } from './apiError'
 import errors from '@/locales/de/errors.json'
-import { germanCatalogOf } from '@/test/moduleFixtures'
 
-const irrigationDe = germanCatalogOf('irrigation')
+const alphaDe = {
+  errors: {
+    code: {
+      conflict: { thing_in_group: 'Das Ding gehört zu einer Gruppe.' },
+      plan: { unknown_stop: 'Ein ausgewähltes Ding existiert nicht mehr.' },
+    },
+  },
+  validation: { thing: { name: { tooLong: 'Name darf maximal {max} Zeichen lang sein.' } } },
+}
 
-const { irrigation } = irrigationDe
+vi.mock('@/modules/registry', async () => ({
+  moduleManifests: [
+    (await import('@/test/probeManifest')).probeModule('alpha', {
+      i18n: { namespaces: ['alpha'], load: () => Promise.resolve({}) },
+    }),
+  ],
+}))
+
+// The test setup created the i18n instance before this file's registry mock applied.
+beforeAll(() => {
+  getI18n().addResourceBundle('de', 'alpha', alphaDe)
+})
 
 const respond = (status: number, body?: unknown, contentType = 'application/json') =>
   new ResponseError(
@@ -34,13 +53,13 @@ describe('resolveApiError', () => {
   it('finds a code only a module raises in that module catalog', async () => {
     const info = await resolveApiError(
       respond(422, {
-        error: 'the selected trees belong to a different organization than the cluster',
-        code: 'organization_mismatch.trees_vs_cluster',
+        error: 'the thing belongs to a group',
+        code: 'conflict.thing_in_group',
       }),
     )
 
-    expect(info.messageKey).toBe('code.organization_mismatch.trees_vs_cluster')
-    expect(info.message).toBe(irrigation.errors.code.organization_mismatch.trees_vs_cluster)
+    expect(info.messageKey).toBe('code.conflict.thing_in_group')
+    expect(info.message).toBe(alphaDe.errors.code.conflict.thing_in_group)
   })
 
   it('words a core code neutrally without the module of the request', async () => {
@@ -51,11 +70,10 @@ describe('resolveApiError', () => {
 
   it('takes the wording of the module the request belonged to', async () => {
     const info = await resolveApiError(respond(422, { error: 'x', code: 'plan.unknown_stop' }), {
-      module: 'irrigation',
+      module: 'alpha',
     })
 
-    expect(info.message).toBe(irrigation.errors.code.plan.unknown_stop)
-    expect(info.message).toBe('Eine ausgewählte Bewässerungsgruppe existiert nicht mehr.')
+    expect(info.message).toBe(alphaDe.errors.code.plan.unknown_stop)
   })
 
   it('falls back to the status text for an unknown code', async () => {
@@ -112,28 +130,28 @@ describe('resolveApiError', () => {
 describe('field validation reported by the backend', () => {
   const violation = (validation: unknown) =>
     respond(400, {
-      error: 'cluster.name length 300 exceeds max 255',
+      error: 'thing.name length 300 exceeds max 255',
       code: 'request.validation_failed',
       validation,
     })
 
   it('renders the broken rule instead of the generic 400 text', async () => {
     const info = await resolveApiError(
-      violation({ field: 'cluster.name', key: 'cluster.name.tooLong', params: { max: 255 } }),
+      violation({ field: 'thing.name', key: 'thing.name.tooLong', params: { max: 255 } }),
     )
 
     expect(info.message).toBe('Name darf maximal 255 Zeichen lang sein.')
-    expect(info.messageKey).toBe('validation:cluster.name.tooLong')
+    expect(info.messageKey).toBe('validation:thing.name.tooLong')
   })
 
   it('exposes the issue so a form can attach it to the field', async () => {
     const info = await resolveApiError(
-      violation({ field: 'tree.species', key: 'tree.species.empty', params: {} }),
+      violation({ field: 'thing.species', key: 'thing.species.empty', params: {} }),
     )
 
     expect(info.validation).toEqual({
-      field: 'tree.species',
-      key: 'tree.species.empty',
+      field: 'thing.species',
+      key: 'thing.species.empty',
       params: {},
     })
   })
@@ -147,7 +165,7 @@ describe('field validation reported by the backend', () => {
   })
 
   it('ignores a malformed validation block rather than throwing', async () => {
-    const info = await resolveApiError(violation({ key: 'cluster.name.tooLong' }))
+    const info = await resolveApiError(violation({ key: 'thing.name.tooLong' }))
 
     expect(info.validation).toBeUndefined()
     expect(info.messageKey).toBe('status.400')

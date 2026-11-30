@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { manifestOf } from '@/test/moduleFixtures'
+import { probeKey } from '@/test/probeManifest'
+import { probeTarget } from '@/test/targetManifest'
 import { mapActivateError, mapReassignError, mapDeactivateError } from './sensorErrors'
-
-const irrigationManifest = manifestOf('irrigation')
 
 const responseError = (status: number) => new Response(null, { status })
 
@@ -19,15 +18,25 @@ describe('sensorErrors', () => {
     )
   })
   it('lets the target module word the conflicts', () => {
-    const tree = irrigationManifest.targets?.[0]
-    expect(mapActivateError(responseError(409), tree)).toBe(
-      'Sensor ist bereits einem Baum zugeordnet.',
+    const thing = probeTarget('probe', 'thing', {
+      texts: {
+        activateConflict: probeKey('target.activateConflict'),
+        reassignConflict: probeKey('target.reassignConflict'),
+        reassignFailed: probeKey('target.reassignFailed'),
+      },
+    })
+    expect(mapActivateError(responseError(409), thing)).toBe(
+      'Sensor ist bereits einem Prüfobjekt zugeordnet.',
     )
-    expect(mapReassignError(responseError(409), tree)).toBe(
-      'Der Baum ist bereits einem anderen Sensor zugeordnet.',
+    expect(mapReassignError(responseError(409), thing)).toBe(
+      'Das Prüfobjekt ist bereits einem anderen Sensor zugeordnet.',
     )
-    expect(mapReassignError(new Error('boom'), tree)).toBe(
-      'Baumwechsel fehlgeschlagen. Bitte erneut versuchen.',
+    expect(mapReassignError(new Error('boom'), thing)).toBe('Prüfobjektwechsel fehlgeschlagen.')
+  })
+  it('keeps the core wording for a text the target module leaves out', () => {
+    const thing = probeTarget('probe', 'thing')
+    expect(mapReassignError(responseError(409), thing)).toBe(
+      'Das Objekt ist bereits einem anderen Sensor zugeordnet.',
     )
   })
   it('names the organization mismatch on activate and reassign', () => {

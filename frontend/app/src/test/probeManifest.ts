@@ -1,0 +1,153 @@
+import type { i18n as I18n } from 'i18next'
+import { validateCapacityAmount, type ValidationIssue } from '@green-ecolution/domain-wasm'
+import type { Action, Permission, Resource } from '@/lib/auth/permissions'
+import type { I18nKey, ModuleCapacityKind, ModuleManifest } from '@/modules/types'
+
+/**
+ * Probe modules stand in for real ones in core tests: the core must work with
+ * whatever module a build ships, so its tests never lean on a real module.
+ */
+export const PROBE_NAMESPACE = 'probe'
+
+const capacityTexts = (noun: string, field: string, action: string, demand: string) => ({
+  label: noun,
+  vehicleField: field,
+  unit: 'Liter',
+  stationAction: action,
+  demand,
+  transporter: `${field} des Fahrzeugs`,
+  transporterUnused: `Bleibt leer, nur der Anhänger führt ${noun}`,
+  transporterUsedFormLabel: `${field} des Fahrzeugs mitnutzen`,
+  transporterUsedHint: `Abwählen, wenn nur der Anhänger ${noun} mitführt.`,
+})
+
+const resourceTexts = (plural: string, singular: string, description: string) => ({
+  label: plural,
+  pluralNoun: plural,
+  singular,
+  description,
+  hint: {
+    read: `${plural} einsehen`,
+    create: `${singular} erfassen`,
+    update: `${singular} ändern`,
+    delete: `${singular} entfernen`,
+  },
+})
+
+export const probeCatalog = {
+  label: 'Probe',
+  description: 'Prüfmodul für Tests',
+  alpha: { label: 'Alpha', description: 'Erstes Prüfmodul' },
+  beta: { label: 'Beta', description: 'Zweites Prüfmodul' },
+  planning: {
+    stopsLabel: 'Prüfstopps',
+    stopCountLabel: 'Anzahl der Prüfstopps',
+    stopCount_one: '{count} Prüfstopp',
+    stopCount_other: '{count} Prüfstopps',
+    plansLabel: 'Prüfpläne',
+  },
+  statistics: {
+    thing: { label: 'Dinge gesamt', chartLabel: 'Dinge' },
+    group: { label: 'Dinggruppen', chartLabel: 'Gruppen', subtitle: 'Verwaltete Dinggruppen' },
+    hero: {
+      viewAllLink: 'Alle Dinggruppen ansehen',
+      managedIn: 'in {count} Dinggruppen verwaltet',
+    },
+  },
+  target: {
+    label: 'Prüfobjekt',
+    activateConflict: 'Sensor ist bereits einem Prüfobjekt zugeordnet.',
+    reassignConflict: 'Das Prüfobjekt ist bereits einem anderen Sensor zugeordnet.',
+    reassignFailed: 'Prüfobjektwechsel fehlgeschlagen.',
+    reassignAction: 'Anderes Prüfobjekt zuweisen',
+    removeLinkAction: 'Prüfobjektverknüpfung aufheben',
+  },
+  roleTemplate: 'Prüfplanung',
+  detail: { title: 'Ding: {number}' },
+  nav: { things: 'Dinge', groups: 'Dinggruppen', report: 'Bericht', boxes: 'Kisten' },
+  resource: {
+    thing: resourceTexts('Dinge', 'Ding', 'Dinge & Orte'),
+    probe_plan: resourceTexts('Prüfpläne', 'Prüfplan', 'Planung & Touren'),
+  },
+  capacity: {
+    liquid: capacityTexts(
+      'Flüssigkeit',
+      'Flüssigkeitstank',
+      'Flüssigkeit auffüllen',
+      'Flüssigkeitsbedarf',
+    ),
+    bulk: capacityTexts('Schüttgut', 'Schüttgutraum', 'Schüttgut entladen', 'Schüttgutbedarf'),
+  },
+}
+
+export const probeKey = (key: string): I18nKey => `${PROBE_NAMESPACE}:${key}` as I18nKey
+
+/** A resource no build declares; the cast stands in for a module's own augmentation. */
+export const probeResource = (key: string): Resource => key as Resource
+
+export const probePermission = (resource: string, action: Action): Permission =>
+  `${resource}:${action}` as Permission
+
+export function registerProbeCatalog(instance: I18n): void {
+  for (const lng of ['de', 'en']) {
+    instance.addResourceBundle(lng, PROBE_NAMESPACE, probeCatalog, true, true)
+  }
+}
+
+export function probeCapacity(kind: 'liquid' | 'bulk'): ModuleCapacityKind {
+  const text = (name: keyof ReturnType<typeof capacityTexts>) =>
+    probeKey(`capacity.${kind}.${name}`)
+  return {
+    kind,
+    icon: () => null,
+    validate: (amount) => validateCapacityAmount(amount) as ValidationIssue | null,
+    texts: {
+      label: text('label'),
+      vehicleField: text('vehicleField'),
+      unit: text('unit'),
+      stationAction: text('stationAction'),
+      demand: text('demand'),
+      transporter: text('transporter'),
+      transporterUnused: text('transporterUnused'),
+      transporterUsedFormLabel: text('transporterUsedFormLabel'),
+      transporterUsedHint: text('transporterUsedHint'),
+    },
+  }
+}
+
+export function probeModule(key: string, overrides: Partial<ModuleManifest> = {}): ModuleManifest {
+  return {
+    key,
+    order: 0,
+    labelKey: probeKey('label'),
+    icon: () => null,
+    descriptionKey: probeKey('description'),
+    i18n: { namespaces: [], load: () => Promise.resolve({}) },
+    ...overrides,
+  }
+}
+
+/** `alpha` owns the liquid kind, `beta` the bulk kind; for core code that looks a kind's owner up in the registry. */
+export function probeCapacityModules(): ModuleManifest[] {
+  return [
+    probeModule('alpha', {
+      labelKey: probeKey('alpha.label'),
+      capacities: [probeCapacity('liquid')],
+    }),
+    probeModule('beta', { labelKey: probeKey('beta.label'), capacities: [probeCapacity('bulk')] }),
+  ]
+}
+
+/** Declares a greenspaces resource `thing` and an operations resource `probe_plan`. */
+export function probeResourcesModule(key = 'alpha'): ModuleManifest {
+  return probeModule(key, {
+    resources: [
+      { key: probeResource('thing'), area: 'greenspaces', textsKey: probeKey('resource.thing') },
+      {
+        key: probeResource('probe_plan'),
+        area: 'operations',
+        textsKey: probeKey('resource.probe_plan'),
+      },
+    ],
+  })
+}

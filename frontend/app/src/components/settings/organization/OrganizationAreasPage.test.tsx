@@ -14,6 +14,7 @@ import type {
 } from '@/hooks/useSettingsMutations'
 import { defineSettingsSection } from '@/modules/settings'
 import type { ModuleManifest, ModuleSettingsDraft } from '@/modules/types'
+import { probeModule } from '@/test/probeManifest'
 
 const BASE_ORGS: OrganizationResponse[] = [
   { id: 'root', name: 'Stadt Flensburg', memberCount: 1 },
@@ -93,12 +94,7 @@ const useProbeDraft = (organizationId: string, { enabled }: { enabled: boolean }
 }
 
 const probeManifest: ModuleManifest = {
-  key: 'probe',
-  order: 0,
-  labelKey: 'irrigation:label',
-  icon: () => null,
-  descriptionKey: 'irrigation:label',
-  i18n: { namespaces: [], load: () => Promise.resolve({}) },
+  ...probeModule('probe'),
   settingsSection: defineSettingsSection<ProbeDraft>({
     useDraft: useProbeDraft,
     Section: ({ draft, locked }) => (
@@ -209,7 +205,7 @@ describe('OrganizationAreasPage', () => {
 
   it('shows a card per module and the sensors card', async () => {
     await renderLoaded()
-    expect(await screen.findByRole('switch', { name: 'Bewässerung' })).toBeChecked()
+    expect(await screen.findByRole('switch', { name: 'Probe' })).toBeChecked()
     expect(screen.getByText('Eingeschaltet')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Sensoren' })).toBeInTheDocument()
     expect(screen.getByLabelText('Sensor gilt als offline nach')).toHaveValue(24)
@@ -217,7 +213,7 @@ describe('OrganizationAreasPage', () => {
 
   it('carries no inheritance vocabulary', async () => {
     await renderLoaded()
-    await screen.findByRole('switch', { name: 'Bewässerung' })
+    await screen.findByRole('switch', { name: 'Probe' })
     expect(
       screen.queryByText(
         /erben|Eigenen Wert|Untereinheiten|Zuletzt geändert|Geerbt|Vorgabe der Instanz/,
@@ -229,7 +225,7 @@ describe('OrganizationAreasPage', () => {
     modulesMap.nord = modulesOf([{ enabled: false }])
     await renderLoaded()
     expect(screen.queryByLabelText('Probewert')).toBeNull()
-    await userEvent.click(await screen.findByRole('switch', { name: 'Bewässerung' }))
+    await userEvent.click(await screen.findByRole('switch', { name: 'Probe' }))
     expect(await screen.findByLabelText('Probewert')).toBeInTheDocument()
   })
 
@@ -239,7 +235,7 @@ describe('OrganizationAreasPage', () => {
       { key: 'other', enabled: true },
     ])
     await renderLoaded()
-    await userEvent.click(await screen.findByRole('switch', { name: 'Bewässerung' }))
+    await userEvent.click(await screen.findByRole('switch', { name: 'Probe' }))
     await userEvent.click(screen.getByRole('switch', { name: 'other' }))
     await userEvent.type(await screen.findByLabelText('Probewert'), 'x')
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }))
@@ -254,7 +250,7 @@ describe('OrganizationAreasPage', () => {
   it('writes no module values for a module switched off in the same save', async () => {
     await renderLoaded()
     await userEvent.type(await screen.findByLabelText('Probewert'), 'x')
-    await userEvent.click(screen.getByRole('switch', { name: 'Bewässerung' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Probe' }))
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }))
     await waitFor(() => expect(calls).toHaveLength(1))
     expect(calls).toEqual([['modules', { probe: false }]])
@@ -268,14 +264,14 @@ describe('OrganizationAreasPage', () => {
       await screen.findByText('Diesen Aufgabenbereich schaltet die übergeordnete Organisation.'),
     ).toBeInTheDocument()
     expect(screen.getByText('Eingeschaltet')).toBeInTheDocument()
-    expect(screen.queryByRole('switch', { name: 'Bewässerung' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Probe' })).toBeNull()
   })
 
   it('shows no card for a module the response does not list', async () => {
     modulesMap.nord = modulesOf([{ key: 'probe' }])
     await renderLoaded()
-    await screen.findByRole('switch', { name: 'Bewässerung' })
-    expect(screen.getAllByRole('switch', { name: 'Bewässerung' })).toHaveLength(1)
+    await screen.findByRole('switch', { name: 'Probe' })
+    expect(screen.getAllByRole('switch', { name: 'Probe' })).toHaveLength(1)
   })
 
   it('keeps save disabled while a value is invalid and explains it at the field', async () => {
@@ -290,7 +286,7 @@ describe('OrganizationAreasPage', () => {
   it('is read-only without setting:update', async () => {
     context.perms = new Set(['setting:read'])
     await renderLoaded()
-    expect(await screen.findByRole('switch', { name: 'Bewässerung' })).toBeDisabled()
+    expect(await screen.findByRole('switch', { name: 'Probe' })).toBeDisabled()
     expect(screen.getByLabelText('Sensor gilt als offline nach')).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull()
     expect(

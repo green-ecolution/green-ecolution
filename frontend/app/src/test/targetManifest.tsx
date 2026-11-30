@@ -1,4 +1,5 @@
 import type { ModuleManifest, ModuleTarget, SelectedTarget } from '@/modules/types'
+import { probeKey, probeModule } from './probeManifest'
 
 export const probeSelection = (module: string, kind: string): SelectedTarget => ({
   target: { module, kind, id: `${kind}-1` },
@@ -14,7 +15,7 @@ export function probeTarget(
 ): ModuleTarget {
   return {
     kind,
-    labelKey: 'irrigation:label',
+    labelKey: probeKey('label'),
     invalidate: [[`${kind}-root`]],
     AssignDialog: ({ open, mode, onConfirm }) =>
       open ? (
@@ -41,13 +42,5 @@ export function probeTarget(
 }
 
 export function probeTargetManifest(key: string, targets: ModuleTarget[]): ModuleManifest {
-  return {
-    key,
-    order: 0,
-    labelKey: 'irrigation:label',
-    icon: () => null,
-    descriptionKey: 'irrigation:label',
-    i18n: { namespaces: [], load: () => Promise.resolve({}) },
-    targets,
-  }
+  return probeModule(key, { targets })
 }

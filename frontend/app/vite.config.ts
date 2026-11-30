@@ -11,7 +11,7 @@ import wasm from 'vite-plugin-wasm'
 import topLevelAwait from 'vite-plugin-top-level-await'
 import { handbook } from '../handbook/src/vite-plugin.mjs'
 import { navigateFallbackDenylist } from './src/lib/pwaNavigateFallback'
-import { moduleRouteNodes } from './src/modules/buildConfig'
+import { moduleRegistry, moduleRouteNodes } from './src/modules/buildConfig'
 import { MODULE_BUILDS } from './modules.config'
 
 const useTraefik = !!process.env.USE_TRAEFIK
@@ -52,6 +52,7 @@ export default defineConfig({
         moduleRouteNodes(path.resolve(import.meta.dirname, 'src/routes'), MODULE_BUILDS),
       ),
     }),
+    moduleRegistry(MODULE_BUILDS),
     tailwindcss(),
     react(),
     babel({ presets: [reactCompilerPreset()] }),

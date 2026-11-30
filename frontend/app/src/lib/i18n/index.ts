@@ -29,7 +29,8 @@ export async function createI18n(): Promise<I18n> {
       fallbackLng: FALLBACK_LANGUAGE,
       supportedLngs: SUPPORTED_LANGUAGES,
       nonExplicitSupportedLngs: true,
-      ns: ALL_NAMESPACES,
+      // i18next pushes every namespace added later into this array; keep the export intact.
+      ns: [...ALL_NAMESPACES],
       defaultNS: DEFAULT_NAMESPACE,
       resources: {},
       detection: {

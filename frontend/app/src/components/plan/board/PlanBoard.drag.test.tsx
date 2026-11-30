@@ -5,7 +5,7 @@ import { render, screen, act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 vi.mock('@/lib/auth/usePermissions', () => ({
-  usePermissions: () => new Set(['watering_plan:update']),
+  usePermissions: () => new Set(['probe_plan:update']),
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -16,14 +16,14 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/modules/useActiveModules', async () => {
   const { probeManifest } = await import('@/test/planningManifest')
   return {
-    useActiveModules: () => ({ manifests: [probeManifest('irrigation')], isActive: () => true }),
+    useActiveModules: () => ({ manifests: [probeManifest('alpha')], isActive: () => true }),
   }
 })
 
 const activePlan = {
   id: 'p1',
   date: new Date().toISOString(),
-  module: 'irrigation',
+  module: 'alpha',
   stops: [],
   status: 'active',
   userIds: [],

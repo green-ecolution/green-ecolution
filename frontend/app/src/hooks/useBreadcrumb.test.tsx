@@ -25,21 +25,21 @@ function BreadcrumbList() {
 
 const renderBreadcrumbs = () => {
   const rootRoute = createRootRoute({ component: () => <Outlet /> })
-  const treesRoute = createRoute({
+  const thingsRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: 'trees',
+    path: 'things',
     loader: () => ({ crumb: { titleKey: 'vehicles' } }),
     component: () => <Outlet />,
   })
-  const treeDetailRoute = createRoute({
-    getParentRoute: () => treesRoute,
-    path: '$treeId',
+  const thingDetailRoute = createRoute({
+    getParentRoute: () => thingsRoute,
+    path: '$thingId',
     loader: () => ({ crumb: { title: 'Eiche #1234' } }),
     component: () => <BreadcrumbList />,
   })
   const router = createRouter({
-    routeTree: rootRoute.addChildren([treesRoute.addChildren([treeDetailRoute])]),
-    history: createMemoryHistory({ initialEntries: ['/trees/1234'] }),
+    routeTree: rootRoute.addChildren([thingsRoute.addChildren([thingDetailRoute])]),
+    history: createMemoryHistory({ initialEntries: ['/things/1234'] }),
   })
 
   return render(<RouterProvider router={router} />)
@@ -47,23 +47,23 @@ const renderBreadcrumbs = () => {
 
 const renderEntityBreadcrumb = () => {
   const rootRoute = createRootRoute({ component: () => <Outlet /> })
-  const treesRoute = createRoute({
+  const thingsRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: 'trees',
+    path: 'things',
     loader: () => ({ crumb: { titleKey: 'vehicles' } }),
     component: () => <Outlet />,
   })
-  const treeDetailRoute = createRoute({
-    getParentRoute: () => treesRoute,
-    path: '$treeId',
+  const thingDetailRoute = createRoute({
+    getParentRoute: () => thingsRoute,
+    path: '$thingId',
     loader: () => ({
-      crumb: { titleKey: 'tree:detail.title', params: { number: 1234 } },
+      crumb: { titleKey: 'probe:detail.title', params: { number: 1234 } },
     }),
     component: () => <BreadcrumbList />,
   })
   const router = createRouter({
-    routeTree: rootRoute.addChildren([treesRoute.addChildren([treeDetailRoute])]),
-    history: createMemoryHistory({ initialEntries: ['/trees/1234'] }),
+    routeTree: rootRoute.addChildren([thingsRoute.addChildren([thingDetailRoute])]),
+    history: createMemoryHistory({ initialEntries: ['/things/1234'] }),
   })
 
   return render(<RouterProvider router={router} />)
@@ -90,7 +90,7 @@ describe('useBreadcrumbs', () => {
     renderEntityBreadcrumb()
 
     await waitFor(() => {
-      expect(screen.getByText('Baum: 1234')).toBeInTheDocument()
+      expect(screen.getByText('Ding: 1234')).toBeInTheDocument()
     })
   })
 })

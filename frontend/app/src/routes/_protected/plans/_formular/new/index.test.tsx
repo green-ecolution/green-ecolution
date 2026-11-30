@@ -25,7 +25,7 @@ vi.mock('@/api/queries', () => ({
   vehicleQueries: { list: vehicleListSpy },
 }))
 vi.mock('@/modules/useActiveModules', () => ({
-  useActiveModules: () => ({ manifests: [probeManifest('irrigation'), probeManifest('waste')] }),
+  useActiveModules: () => ({ manifests: [probeManifest('alpha'), probeManifest('beta')] }),
 }))
 vi.mock('@/hooks/form/usePlanForm', () => ({
   usePlanForm: (
@@ -60,7 +60,7 @@ describe('/plans/new module choice', () => {
     formSpy.mockClear()
     useStore.getState().clearAllFormDrafts()
     useStore.getState().setFormDraft('plan-create', {
-      module: 'waste',
+      module: 'beta',
       description: 'stored',
       stopIds: ['s1'],
     })
@@ -70,21 +70,21 @@ describe('/plans/new module choice', () => {
     search.value = {}
     render(<NewPlan />)
     const args = formSpy.mock.lastCall![0]
-    expect(args.planManifest.key).toBe('waste')
+    expect(args.planManifest.key).toBe('beta')
     expect(args.initForm.description).toBe('stored')
   })
 
   it('starts a fresh form when the requested module differs from the draft', () => {
-    search.value = { module: 'irrigation' }
+    search.value = { module: 'alpha' }
     render(<NewPlan />)
     const args = formSpy.mock.lastCall![0]
-    expect(args.planManifest.key).toBe('irrigation')
-    expect(args.initForm.module).toBe('irrigation')
+    expect(args.planManifest.key).toBe('alpha')
+    expect(args.initForm.module).toBe('alpha')
     expect(args.initForm.description).toBe('')
   })
 
   it('loads transporters and trailers as separate, type-filtered lists', () => {
-    search.value = { module: 'irrigation' }
+    search.value = { module: 'alpha' }
     vehicleListSpy.mockClear()
     render(<NewPlan />)
     const requestedTypes = vehicleListSpy.mock.calls.map(

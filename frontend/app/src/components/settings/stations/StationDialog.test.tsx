@@ -3,11 +3,11 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ModuleCapacityKind } from '@/modules/types'
-import { manifestOf } from '@/test/moduleFixtures'
+import { probeCapacity } from '@/test/probeManifest'
 
-const water = manifestOf('irrigation').capacities![0]
-const cargo = manifestOf('waste').capacities![0]
-const offered = vi.fn((): ModuleCapacityKind[] => [water, cargo])
+const liquid = probeCapacity('liquid')
+const bulk = probeCapacity('bulk')
+const offered = vi.fn((): ModuleCapacityKind[] => [liquid, bulk])
 const offeredFor = vi.fn()
 vi.mock('@/modules/capacities', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/modules/capacities')>()),
@@ -34,7 +34,7 @@ describe('StationDialog', { timeout: 20_000 }, () => {
 
   beforeEach(() => {
     onSubmit.mockClear()
-    offered.mockReturnValue([water, cargo])
+    offered.mockReturnValue([liquid, bulk])
   })
 
   const editStation = (replenishes: string[]) => (
@@ -57,12 +57,14 @@ describe('StationDialog', { timeout: 20_000 }, () => {
   )
 
   it("offers the actions of the modules active in the station's organization", () => {
-    offered.mockReturnValue([cargo])
+    offered.mockReturnValue([bulk])
     render(editStation([]))
 
     expect(offeredFor).toHaveBeenCalledWith('org-2')
-    expect(screen.getByRole('checkbox', { name: 'Laderaum entladen' })).toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: 'Wasser auffüllen' })).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Schüttgut entladen' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('checkbox', { name: 'Flüssigkeit auffüllen' }),
+    ).not.toBeInTheDocument()
   })
 
   it("asks for the kinds of the station's own organization, not the page's", () => {
@@ -90,14 +92,14 @@ describe('StationDialog', { timeout: 20_000 }, () => {
 
   it('keeps a stored kind that is not offered', async () => {
     const user = userEvent.setup()
-    offered.mockReturnValue([cargo])
-    render(editStation(['water']))
+    offered.mockReturnValue([bulk])
+    render(editStation(['liquid']))
 
-    await user.click(screen.getByRole('checkbox', { name: 'Laderaum entladen' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Schüttgut entladen' }))
     await user.click(screen.getByRole('button', { name: 'Speichern' }))
 
     expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ replenishes: ['water', 'cargo_volume'] }),
+      expect.objectContaining({ replenishes: ['liquid', 'bulk'] }),
     )
   })
 
@@ -153,14 +155,14 @@ describe('StationDialog', { timeout: 20_000 }, () => {
     const user = userEvent.setup()
     renderDialog()
     await user.type(screen.getByLabelText('Name'), 'Wertstoffhof')
-    await user.click(screen.getByRole('checkbox', { name: 'Laderaum entladen' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Schüttgut entladen' }))
     await user.click(screen.getByRole('button', { name: 'Speichern' }))
     expect(onSubmit).toHaveBeenCalledWith({
       name: 'Wertstoffhof',
       lat: 54.78,
       lon: 9.43,
       organizationId: 'org-1',
-      replenishes: ['cargo_volume'],
+      replenishes: ['bulk'],
     })
   })
 
@@ -180,18 +182,18 @@ describe('StationDialog', { timeout: 20_000 }, () => {
           lon: 9.4,
           isDefault: false,
           organizationId: 'org-2',
-          replenishes: ['water'],
+          replenishes: ['liquid'],
         }}
       />,
     )
     expect(screen.getByLabelText('Name')).toHaveValue('Betriebshof')
-    expect(screen.getByRole('checkbox', { name: 'Wasser auffüllen' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Flüssigkeit auffüllen' })).toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Speichern' }))
     expect(onSubmit).toHaveBeenCalledWith({
       name: 'Betriebshof',
       lat: 54.7,
       lon: 9.4,
-      replenishes: ['water'],
+      replenishes: ['liquid'],
     })
   })
 })

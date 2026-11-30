@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { manifestOf } from '@/test/moduleFixtures'
 import { probeManifest } from '@/test/planningManifest'
 import { cardDescriptionKeys, coreCardsShown } from './dashboard'
 import type { I18nKey, ModuleManifest } from './types'
-
-const irrigationManifest = manifestOf('irrigation')
 
 const withoutMap = (key: string): ModuleManifest => ({ ...probeManifest(key), planning: undefined })
 
@@ -22,11 +19,12 @@ describe('cardDescriptionKeys', () => {
     })
   })
 
-  it('takes the irrigation wording while irrigation is active', () => {
-    expect(cardDescriptionKeys([irrigationManifest])).toEqual({
-      map: 'irrigation:dashboard.mapCardDescription',
-      plans: 'irrigation:dashboard.plansCardDescription',
-    })
+  it('takes the wording of a module that both draws on the map and plans', () => {
+    const both = {
+      ...probeManifest('a', { cardDescriptionKey: 'a:plansText' as I18nKey }),
+      map: { cardDescriptionKey: 'a:mapText' },
+    } as unknown as ModuleManifest
+    expect(cardDescriptionKeys([both])).toEqual({ map: 'a:mapText', plans: 'a:plansText' })
   })
 
   it('uses the text of the only module that draws on the map', () => {
@@ -65,7 +63,10 @@ describe('coreCardsShown', () => {
     expect(coreCardsShown([probeManifest('probe')])).toEqual({ map: false, plans: true })
   })
 
-  it('shows both while irrigation is active', () => {
-    expect(coreCardsShown([irrigationManifest])).toEqual({ map: true, plans: true })
+  it('shows both for a module that draws on the map and plans', () => {
+    expect(coreCardsShown([{ ...probeManifest('probe'), map: {} } as ModuleManifest])).toEqual({
+      map: true,
+      plans: true,
+    })
   })
 })

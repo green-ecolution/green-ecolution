@@ -8,28 +8,32 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
 }))
 
+vi.mock('@/modules/registry', async () => ({
+  moduleManifests: (await import('@/test/probeManifest')).probeCapacityModules(),
+}))
+
 const { default: PlanBoardCard } = await import('./PlanBoardCard')
 
 describe('PlanBoardCard', () => {
   it('counts the stops with the module wording and shows the demand in its capacity', () => {
     const plan = planInList({ stops: ['c1', 'c2', 'c3'], totalDemand: 4200 })
     render(
-      <PlanBoardCard plan={plan} planning={probePlanning({ capacityKind: 'water' })} users={[]} />,
+      <PlanBoardCard plan={plan} planning={probePlanning({ capacityKind: 'liquid' })} users={[]} />,
     )
 
-    expect(screen.getByText('3 Gruppen')).toBeInTheDocument()
-    expect(screen.getByTitle('Benötigtes Wasser')).toHaveTextContent('4.200 Liter')
+    expect(screen.getByText('3 Prüfstopps')).toBeInTheDocument()
+    expect(screen.getByTitle('Flüssigkeitsbedarf')).toHaveTextContent('4.200 Liter')
   })
 
   it('names the demand after the capacity kind of the module', () => {
     render(
       <PlanBoardCard
         plan={planInList({ totalDemand: 900 })}
-        planning={probePlanning({ capacityKind: 'cargo_volume' })}
+        planning={probePlanning({ capacityKind: 'bulk' })}
         users={[]}
       />,
     )
 
-    expect(screen.getByTitle('Benötigtes Ladevolumen')).toHaveTextContent('900 Liter')
+    expect(screen.getByTitle('Schüttgutbedarf')).toHaveTextContent('900 Liter')
   })
 })

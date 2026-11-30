@@ -26,7 +26,6 @@ it('registers every module namespace without colliding with the core', () => {
   const registered = new Set<string>(ALL_NAMESPACES)
   const core = new Set<string>(NAMESPACES)
   const moduleNamespaces = moduleManifests.flatMap((manifest) => manifest.i18n.namespaces)
-  expect(moduleNamespaces).toContain('irrigation')
   expect(ALL_NAMESPACES).toHaveLength(NAMESPACES.length + moduleNamespaces.length)
   for (const manifest of moduleManifests) {
     for (const namespace of manifest.i18n.namespaces) {

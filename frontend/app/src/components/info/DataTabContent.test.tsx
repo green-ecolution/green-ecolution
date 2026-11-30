@@ -1,11 +1,34 @@
 import type { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { DataStatisticsResponse } from '@green-ecolution/backend-client'
-import { manifestOf } from '@/test/moduleFixtures'
+import { probeManifest } from '@/test/planningManifest'
+import { probeKey, probeModule } from '@/test/probeManifest'
 import { render, screen } from '@/test/utils'
 import type { ModuleManifest } from '@/modules/types'
 
-const irrigationManifest = manifestOf('irrigation')
+const alpha: ModuleManifest = {
+  ...probeManifest('alpha', { plansLabelKey: probeKey('planning.plansLabel') }),
+  statistics: {
+    thing: {
+      icon: () => null,
+      labelKey: probeKey('statistics.thing.label'),
+      chartLabelKey: probeKey('statistics.thing.chartLabel'),
+      to: '/groups',
+      hero: {
+        companionKind: 'group',
+        companionKey: probeKey('statistics.hero.managedIn'),
+        linkLabelKey: probeKey('statistics.hero.viewAllLink'),
+      },
+    },
+    group: {
+      icon: () => null,
+      labelKey: probeKey('statistics.group.label'),
+      chartLabelKey: probeKey('statistics.group.chartLabel'),
+      subtitleKey: probeKey('statistics.group.subtitle'),
+      to: '/groups',
+    },
+  },
+}
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
@@ -17,7 +40,7 @@ vi.mock('@green-ecolution/ui', async () => {
   return { ...actual, ChartContainer: () => null }
 })
 
-const activeManifests = vi.fn((): ModuleManifest[] => [irrigationManifest])
+const activeManifests = vi.fn((): ModuleManifest[] => [alpha])
 vi.mock('@/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests(), isActive: () => true }),
 }))
@@ -29,28 +52,28 @@ const stats: DataStatisticsResponse = {
   vehicleCount: 2,
   planCount: 3,
   modules: [
-    { module: 'irrigation', kind: 'tree', count: 1200 },
-    { module: 'irrigation', kind: 'cluster', count: 30 },
-    { module: 'waste', kind: 'bin', count: 7 },
+    { module: 'alpha', kind: 'thing', count: 1200 },
+    { module: 'alpha', kind: 'group', count: 30 },
+    { module: 'beta', kind: 'box', count: 7 },
   ],
 }
 
 describe('DataTabContent', () => {
-  beforeEach(() => activeManifests.mockReturnValue([irrigationManifest]))
+  beforeEach(() => activeManifests.mockReturnValue([alpha]))
 
-  it('renders the irrigation counts from the manifest statistics', () => {
+  it('renders the module counts from the manifest statistics', () => {
     render(<DataTabContent statsData={stats} />)
 
-    expect(screen.getByText('Bäume gesamt')).toBeInTheDocument()
+    expect(screen.getByText('Dinge gesamt')).toBeInTheDocument()
     expect(screen.getByText('1.200')).toBeInTheDocument()
-    expect(screen.getByText('in 30 Bewässerungsgruppen verwaltet')).toBeInTheDocument()
-    expect(screen.getByText('Verwaltete Bewässerungsgruppen')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Alle Bewässerungsgruppen ansehen/ })).toHaveAttribute(
+    expect(screen.getByText('in 30 Dinggruppen verwaltet')).toBeInTheDocument()
+    expect(screen.getByText('Verwaltete Dinggruppen')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Alle Dinggruppen ansehen/ })).toHaveAttribute(
       'href',
-      '/treecluster',
+      '/groups',
     )
     expect(screen.getByText('1.239')).toBeInTheDocument()
-    expect(screen.getByText('Bewässerungspläne')).toBeInTheDocument()
+    expect(screen.getByText('Prüfpläne')).toBeInTheDocument()
   })
 
   it('marks the plan figure with the icon of the plan board, whatever the module', () => {
@@ -60,38 +83,32 @@ describe('DataTabContent', () => {
     expect(container.querySelector('.lucide-droplets')).toBeNull()
   })
 
-  it('shows no irrigation figures when the module is not active', () => {
+  it('shows no module figures when the module is not active', () => {
     activeManifests.mockReturnValue([])
     render(<DataTabContent statsData={stats} />)
 
-    expect(screen.queryByText('Bäume gesamt')).not.toBeInTheDocument()
-    expect(screen.queryByText('Verwaltete Bewässerungsgruppen')).not.toBeInTheDocument()
+    expect(screen.queryByText('Dinge gesamt')).not.toBeInTheDocument()
+    expect(screen.queryByText('Verwaltete Dinggruppen')).not.toBeInTheDocument()
     expect(screen.getByText('Aktive Messgeräte')).toBeInTheDocument()
     expect(screen.getByText('Einsatzpläne')).toBeInTheDocument()
   })
 
   it('renders a statistic of another module from its own manifest', () => {
-    const waste: ModuleManifest = {
-      key: 'waste',
-      order: 0,
-      labelKey: 'irrigation:label',
-      icon: () => null,
-      descriptionKey: 'irrigation:label',
-      i18n: { namespaces: [], load: () => Promise.resolve({}) },
+    const beta = probeModule('beta', {
       statistics: {
-        bin: {
+        box: {
           icon: () => null,
-          labelKey: 'irrigation:label',
+          labelKey: probeKey('beta.label'),
           subtitleKey: 'info:data.stat.sensorsSubtitle',
-          to: '/bins',
+          to: '/boxes',
         },
       },
-    }
-    activeManifests.mockReturnValue([waste])
+    })
+    activeManifests.mockReturnValue([beta])
     render(<DataTabContent statsData={stats} />)
 
-    const link = screen.getAllByRole('link').find((a) => a.getAttribute('href') === '/bins')
-    expect(link).toHaveTextContent('Bewässerung')
+    const link = screen.getAllByRole('link').find((a) => a.getAttribute('href') === '/boxes')
+    expect(link).toHaveTextContent('Beta')
     expect(link).toHaveTextContent('Aktive Messgeräte')
   })
 })

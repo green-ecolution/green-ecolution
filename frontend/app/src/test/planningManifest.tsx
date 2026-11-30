@@ -1,5 +1,6 @@
 import { MapPin } from 'lucide-react'
 import type { ModuleManifest, ModulePlanning } from '@/modules/types'
+import { probeKey, probeModule, probeResource } from './probeManifest'
 
 const slot = (name: string) => {
   const Slot = () => <div data-testid={name} />
@@ -10,12 +11,12 @@ const slot = (name: string) => {
 /** A planning module whose slots render only a test id, so core tests see which slot it uses. */
 export function probePlanning(overrides: Partial<ModulePlanning> = {}): ModulePlanning {
   return {
-    planResource: 'watering_plan',
-    capacityKind: 'water',
-    labelKey: 'irrigation:label',
-    stopsLabelKey: 'irrigation:planning.stopsLabel',
-    stopCountLabelKey: 'irrigation:planning.stopCountLabel',
-    stopCountKey: 'irrigation:planning.stopCount',
+    planResource: probeResource('probe_plan'),
+    capacityKind: 'liquid',
+    labelKey: probeKey('label'),
+    stopsLabelKey: probeKey('planning.stopsLabel'),
+    stopCountLabelKey: probeKey('planning.stopCountLabel'),
+    stopCountKey: probeKey('planning.stopCount'),
     stopIcon: MapPin,
     invalidateOnStatusChange: [],
     stopPickerPaths: [],
@@ -34,12 +35,7 @@ export function probeManifest(
   planning: Partial<ModulePlanning> = {},
 ): ModuleManifest & { planning: ModulePlanning } {
   return {
-    key,
-    order: 0,
-    labelKey: 'irrigation:label',
-    icon: () => null,
-    descriptionKey: 'irrigation:label',
-    i18n: { namespaces: [], load: () => Promise.resolve({}) },
+    ...probeModule(key),
     planning: probePlanning({
       SuggestionsColumn: slot(`suggestions-${key}`),
       StopList: slot(`stop-list-${key}`),

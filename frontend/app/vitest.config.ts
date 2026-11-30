@@ -3,18 +3,20 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 import wasm from 'vite-plugin-wasm'
 import topLevelAwait from 'vite-plugin-top-level-await'
+import { moduleRegistry } from './src/modules/buildConfig'
+import { MODULE_BUILDS } from './modules.config'
+
+const moduleTests = MODULE_BUILDS.map(
+  ({ root }) => `${path.relative(__dirname, root)}/src/**/*.{test,spec}.{ts,tsx}`,
+)
 
 export default defineConfig({
-  plugins: [react(), wasm(), topLevelAwait()],
+  plugins: [moduleRegistry(MODULE_BUILDS), react(), wasm(), topLevelAwait()],
   test: {
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: [
-      'src/**/*.{test,spec}.{ts,tsx}',
-      '../modules/*/src/**/*.{test,spec}.{ts,tsx}',
-      '../handbook/src/**/*.test.mjs',
-    ],
+    include: ['src/**/*.{test,spec}.{ts,tsx}', ...moduleTests, '../handbook/src/**/*.test.mjs'],
     exclude: ['node_modules', 'dist'],
     css: true,
     coverage: {

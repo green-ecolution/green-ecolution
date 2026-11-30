@@ -165,7 +165,7 @@ describe('Sensor wizard', () => {
     renderRoute()
 
     const stepper = screen.getByRole('navigation', { name: /fortschritt/i })
-    expect(within(stepper).getByText('Bewässerung')).toBeInTheDocument()
+    expect(within(stepper).getByText('Probe')).toBeInTheDocument()
   })
 
   it('asks for the target kind first when several modules offer one', async () => {

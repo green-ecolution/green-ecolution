@@ -1,11 +1,20 @@
-import { beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { createI18n } from './index'
 import de from '@/locales/de/errors.json'
 import en from '@/locales/en/errors.json'
-import { germanCatalogOf } from '@/test/moduleFixtures'
 import { errorCatalogKeys } from './errors'
 
-const irrigationDe = germanCatalogOf('irrigation')
+vi.mock('@/modules/registry', async () => {
+  const { probeModule } = await import('@/test/probeManifest')
+  const withNamespaces = (key: string, namespaces: string[]) =>
+    probeModule(key, { i18n: { namespaces, load: () => Promise.resolve({}) } })
+  return {
+    moduleManifests: [
+      withNamespaces('alpha', ['alpha', 'alpha_more']),
+      withNamespaces('beta', ['beta']),
+    ],
+  }
+})
 
 beforeEach(() => {
   localStorage.clear()
@@ -56,29 +65,15 @@ it('keeps the code and status key space intact', () => {
   expect(keys).toContain('unknown')
 })
 
-it('leaves the codes only irrigation raises to its catalog', () => {
-  const core = flatten(de)
-  const irrigation = flatten(irrigationDe.irrigation.errors)
-  for (const key of [
-    'code.conflict.tree_in_cluster',
-    'code.organization_mismatch.trees_vs_cluster',
-  ]) {
-    expect(core).not.toContain(key)
-    expect(irrigation).toContain(key)
-  }
-})
-
 it('looks a code up in the module of the request, the core, then the other modules', () => {
-  expect(errorCatalogKeys('code.plan.unknown_stop', 'irrigation')).toEqual([
-    'tree:errors.code.plan.unknown_stop',
-    'treecluster:errors.code.plan.unknown_stop',
-    'evaluation:errors.code.plan.unknown_stop',
-    'irrigation:errors.code.plan.unknown_stop',
+  expect(errorCatalogKeys('code.plan.unknown_stop', 'alpha')).toEqual([
+    'alpha:errors.code.plan.unknown_stop',
+    'alpha_more:errors.code.plan.unknown_stop',
     'errors:code.plan.unknown_stop',
-    'waste:errors.code.plan.unknown_stop',
+    'beta:errors.code.plan.unknown_stop',
   ])
   expect(errorCatalogKeys('code.plan.unknown_stop')[0]).toBe('errors:code.plan.unknown_stop')
-  expect(errorCatalogKeys('status.409', 'irrigation')).toEqual(['errors:status.409'])
+  expect(errorCatalogKeys('status.409', 'alpha')).toEqual(['errors:status.409'])
 })
 
 it('interpolates the unknown-status placeholder', async () => {

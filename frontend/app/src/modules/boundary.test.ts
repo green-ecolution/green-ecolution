@@ -23,7 +23,8 @@ const MODULE_PACKAGES = path.resolve(SRC, '../../modules')
 // Fixtures and MSW handlers are test code like the *.test files: they stand in
 // for a backend that has a module registered.
 const TEST_SUPPORT = path.join(SRC, 'test')
-const COMPOSITION_ROOTS = new Set(['modules/registry.ts', 'routeTree.gen.ts'])
+// The registry reaches the modules only through `virtual:module-manifests`.
+const COMPOSITION_ROOTS = new Set(['routeTree.gen.ts'])
 const ACTIONS = 'read|create|update|delete'
 
 /**
@@ -126,6 +127,36 @@ function sourceFiles(dir: string): string[] {
   })
 }
 
+/** Test files and test support, which may stand in for a module but never load one. */
+function testFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((entry) => {
+    const full = path.join(dir, entry)
+    if (statSync(full).isDirectory()) return testFiles(full)
+    const isTest = /\.(test|spec)\.tsx?$/.test(entry) || full.startsWith(TEST_SUPPORT + path.sep)
+    return /\.(ts|tsx)$/.test(entry) && isTest ? [full] : []
+  })
+}
+
+// A test names fixture paths in plain strings, so only what it loads counts:
+// imports, globs and mocks.
+const LOADED_PATH =
+  /(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+|import\.meta\.glob(?:<[^>]*>)?\(\s*\[?\s*|vi\.(?:mock|doMock|importActual)(?:<[^>]*>)?\(\s*)['"`]([^'"`]+)['"`]/g
+
+function loadsModulePackage(file: string, source: string, modulePackages: string): boolean {
+  return [...source.matchAll(LOADED_PATH)].some(([, specifier]) => {
+    if (specifier.startsWith('@green-ecolution/module-')) return true
+    const base = specifier.startsWith('@/') ? SRC : path.dirname(file)
+    if (!specifier.startsWith('.') && !specifier.startsWith('@/')) return false
+    const fixedPart = specifier.replace(/^@\//, '').replace(/[*?{[].*$/, '')
+    const target = path.resolve(base, fixedPart)
+    return target === modulePackages || target.startsWith(modulePackages + path.sep)
+  })
+}
+
+// Spreading the actual registry into a mock hands the test every real module again.
+const REAL_REGISTRY =
+  /(?:importActual(?:<[^>]*>)?\(\s*['"]@\/modules\/registry['"]|vi\.mock\(\s*['"]@\/modules\/registry['"]\s*,\s*async\s*\(\s*importOriginal)/
+
 // Every relative path literal counts, not only import specifiers: a glob or a
 // `new URL(…)` reaches a module package just as well.
 const RELATIVE_PATH = /['"`](\.{1,2}\/[^'"`]*)['"`]/g
@@ -201,6 +232,21 @@ describe('core boundary', () => {
     const offenders = files.filter((f) =>
       reachesModulePackage(f, readFileSync(f, 'utf8'), MODULE_PACKAGES),
     )
+    expect(offenders.map((f) => path.relative(SRC, f))).toEqual([])
+  })
+
+  // The boundary test itself spells module paths out as fixtures.
+  const tests = testFiles(SRC).filter((f) => f !== import.meta.filename)
+
+  it('no core test loads a module package, not even by glob', () => {
+    const offenders = tests.filter((f) =>
+      loadsModulePackage(f, readFileSync(f, 'utf8'), MODULE_PACKAGES),
+    )
+    expect(offenders.map((f) => path.relative(SRC, f))).toEqual([])
+  })
+
+  it('no core test spreads the real registry into its mock', () => {
+    const offenders = tests.filter((f) => REAL_REGISTRY.test(readFileSync(f, 'utf8')))
     expect(offenders.map((f) => path.relative(SRC, f))).toEqual([])
   })
 
@@ -311,6 +357,47 @@ describe('derived terms', () => {
     expect(reachesModulePackage(core, "import.meta.glob('../locales/*/index.ts')", packages)).toBe(
       false,
     )
+  })
+
+  it('sees a test load a module package by import, glob, mock or alias', () => {
+    const test = path.join(SRC, 'components/thing.test.tsx')
+
+    expect(
+      loadsModulePackage(test, "import x from '../../../modules/a/src/x'", MODULE_PACKAGES),
+    ).toBe(true)
+    expect(
+      loadsModulePackage(
+        test,
+        "import.meta.glob('../../../modules/*/src/manifest.tsx')",
+        MODULE_PACKAGES,
+      ),
+    ).toBe(true)
+    expect(loadsModulePackage(test, "vi.mock('@/../../modules/a/src/x')", MODULE_PACKAGES)).toBe(
+      true,
+    )
+    expect(
+      loadsModulePackage(test, "await import('@green-ecolution/module-a')", MODULE_PACKAGES),
+    ).toBe(true)
+    expect(
+      loadsModulePackage(test, "const fixture = '../../../modules/a/src/routes'", MODULE_PACKAGES),
+    ).toBe(false)
+    expect(
+      loadsModulePackage(test, "import { probe } from '@/test/probeManifest'", MODULE_PACKAGES),
+    ).toBe(false)
+  })
+
+  it('sees a test spread the real registry into its mock', () => {
+    expect(
+      REAL_REGISTRY.test(
+        "await vi.importActual<typeof import('@/modules/registry')>('@/modules/registry')",
+      ),
+    ).toBe(true)
+    expect(REAL_REGISTRY.test("vi.mock('@/modules/registry', async (importOriginal) => ({")).toBe(
+      true,
+    )
+    expect(
+      REAL_REGISTRY.test("vi.mock('@/modules/registry', () => ({ moduleManifests: [] }))"),
+    ).toBe(false)
   })
 
   it("takes a section for a module's own from the first part the core does not know", () => {

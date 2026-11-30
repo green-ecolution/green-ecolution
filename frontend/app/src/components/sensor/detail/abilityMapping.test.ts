@@ -2,9 +2,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { getI18n } from 'react-i18next'
 import { HelpCircle, Thermometer } from 'lucide-react'
-import type * as Registry from '@/modules/registry'
 import type { I18nKey, ModuleManifest, SensorAbility } from '@/modules/types'
-import { CORE_ABILITIES, getUnitSymbol, sensorAbilityOf, useAbilityMeta } from './abilityMapping'
+import { getUnitSymbol, sensorAbilityOf, useAbilityMeta } from './abilityMapping'
 
 const { level, probe } = vi.hoisted(() => {
   const level: SensorAbility = {
@@ -33,16 +32,6 @@ describe('sensorAbilityOf', () => {
   it('takes the other abilities from the given modules only', () => {
     expect(sensorAbilityOf('probe_level', [probe])).toBe(level)
     expect(sensorAbilityOf('probe_level', [])).toBeUndefined()
-  })
-})
-
-describe('abilities of the registered modules', () => {
-  it('no two declarations name the same ability', async () => {
-    const { moduleManifests } = await vi.importActual<typeof Registry>('@/modules/registry')
-    const abilities = [...CORE_ABILITIES, ...moduleManifests.flatMap((m) => m.abilities ?? [])].map(
-      ({ ability }) => ability,
-    )
-    expect(new Set(abilities).size).toBe(abilities.length)
   })
 })
 

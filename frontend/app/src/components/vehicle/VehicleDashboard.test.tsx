@@ -32,10 +32,10 @@ vi.mock('@/lib/auth/authSessionContext', () => ({
 }))
 
 vi.mock('@/modules/capacities', async (importOriginal) => {
-  const { manifestOf } = await import('@/test/moduleFixtures')
+  const { probeCapacity } = await import('@/test/probeManifest')
   return {
     ...(await importOriginal<typeof import('@/modules/capacities')>()),
-    useCapacityKinds: () => manifestOf('irrigation').capacities,
+    useCapacityKinds: () => [probeCapacity('liquid')],
   }
 })
 
@@ -49,7 +49,7 @@ const vehicle = {
   type: 'transporter',
   model: 'Unimog',
   drivingLicense: 'B',
-  capacities: { water: 2000 },
+  capacities: { liquid: 2000 },
   description: '',
   organizationId: 'tbz',
 } as unknown as import('@/api/backendApi').Vehicle
@@ -92,7 +92,7 @@ describe('VehicleDashboard actions', () => {
   it('lists the capacities of the kinds its organization offers', async () => {
     permissions.mockReturnValue(new Set(['vehicle:read']))
     renderDashboard()
-    expect((await screen.findByText('Wassertank')).nextElementSibling?.textContent).toBe(
+    expect((await screen.findByText('Flüssigkeitstank')).nextElementSibling?.textContent).toBe(
       '2000 Liter',
     )
   })

@@ -3,24 +3,24 @@ import type { TFunction } from 'i18next'
 import { render, screen, userEvent } from '@/test/utils'
 import { getI18n } from '@/lib/i18n'
 import { UNRESTRICTED } from '@/lib/auth/permissions'
-import { manifestOf } from '@/test/moduleFixtures'
+import { probeResource, probeResourcesModule } from '@/test/probeManifest'
 import { permissionAreasFor } from '@/lib/auth/permissionAreas'
 import RoleAreaCard from './RoleAreaCard'
-
-const irrigationManifest = manifestOf('irrigation')
 
 let t: TFunction<'settings'>
 beforeAll(() => {
   t = getI18n().getFixedT('de', 'settings')
 })
 
-const treeArea = () =>
-  permissionAreasFor(t, [irrigationManifest]).find((area) => area.resource === 'tree')!
+const thingArea = () =>
+  permissionAreasFor(t, [probeResourcesModule()]).find(
+    (area) => area.resource === probeResource('thing'),
+  )!
 
 const renderCard = (overrides: Partial<React.ComponentProps<typeof RoleAreaCard>> = {}) => {
   const props: React.ComponentProps<typeof RoleAreaCard> = {
-    area: treeArea(),
-    permissions: new Set(['tree:read', 'tree:create', 'tree:update']),
+    area: thingArea(),
+    permissions: new Set(['thing:read', 'thing:create', 'thing:update']),
     grantable: UNRESTRICTED,
     onLevelChange: vi.fn(),
     onActionToggle: vi.fn(),
@@ -33,8 +33,8 @@ const renderCard = (overrides: Partial<React.ComponentProps<typeof RoleAreaCard>
 describe('RoleAreaCard', () => {
   it('shows the area label, description and active count', () => {
     renderCard()
-    expect(screen.getByText('Bäume')).toBeInTheDocument()
-    expect(screen.getByText('Bäume & Standorte')).toBeInTheDocument()
+    expect(screen.getByText('Dinge')).toBeInTheDocument()
+    expect(screen.getByText('Dinge & Orte')).toBeInTheDocument()
     expect(screen.getByText('3 von 4 Aktionen aktiv')).toBeInTheDocument()
   })
 
@@ -44,7 +44,7 @@ describe('RoleAreaCard', () => {
   })
 
   it('marks a set matching no preset as individuell', () => {
-    renderCard({ permissions: new Set(['tree:read', 'tree:delete']) })
+    renderCard({ permissions: new Set(['thing:read', 'thing:delete']) })
     expect(screen.getByText('Individuell')).toBeInTheDocument()
     for (const radio of screen.getAllByRole('radio')) {
       expect(radio).not.toBeChecked()
@@ -59,29 +59,29 @@ describe('RoleAreaCard', () => {
 
   it('keeps the actions collapsed until asked', async () => {
     renderCard()
-    expect(screen.queryByRole('switch', { name: /Bäume ansehen/ })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Aktionen für Bäume anzeigen' }))
-    expect(screen.getByRole('switch', { name: /Bäume ansehen/ })).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: /Dinge ansehen/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Aktionen für Dinge anzeigen' }))
+    expect(screen.getByRole('switch', { name: /Dinge ansehen/ })).toBeInTheDocument()
   })
 
   it('reports a toggled action', async () => {
     const props = renderCard()
-    await userEvent.click(screen.getByRole('button', { name: 'Aktionen für Bäume anzeigen' }))
-    await userEvent.click(screen.getByRole('switch', { name: /Baum löschen/ }))
-    expect(props.onActionToggle).toHaveBeenCalledWith('tree:delete')
+    await userEvent.click(screen.getByRole('button', { name: 'Aktionen für Dinge anzeigen' }))
+    await userEvent.click(screen.getByRole('switch', { name: /Ding löschen/ }))
+    expect(props.onActionToggle).toHaveBeenCalledWith('thing:delete')
   })
 
   it('disables actions the caller cannot grant', async () => {
-    renderCard({ grantable: new Set(['tree:read']) })
-    await userEvent.click(screen.getByRole('button', { name: 'Aktionen für Bäume anzeigen' }))
-    expect(screen.getByRole('switch', { name: /Bäume ansehen/ })).toBeEnabled()
-    expect(screen.getByRole('switch', { name: /Baum löschen/ })).toBeDisabled()
+    renderCard({ grantable: new Set(['thing:read']) })
+    await userEvent.click(screen.getByRole('button', { name: 'Aktionen für Dinge anzeigen' }))
+    expect(screen.getByRole('switch', { name: /Dinge ansehen/ })).toBeEnabled()
+    expect(screen.getByRole('switch', { name: /Ding löschen/ })).toBeDisabled()
   })
 
   it('disables everything in read-only mode', async () => {
     renderCard({ readOnly: true })
     expect(screen.getByRole('radio', { name: 'Verwalten' })).toBeDisabled()
-    await userEvent.click(screen.getByRole('button', { name: 'Aktionen für Bäume anzeigen' }))
-    expect(screen.getByRole('switch', { name: /Bäume ansehen/ })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Aktionen für Dinge anzeigen' }))
+    expect(screen.getByRole('switch', { name: /Dinge ansehen/ })).toBeDisabled()
   })
 })

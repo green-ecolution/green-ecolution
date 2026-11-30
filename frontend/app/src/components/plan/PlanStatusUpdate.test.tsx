@@ -34,7 +34,7 @@ const OutcomeInput = ({ onChange }: OutcomeInputProps) => (
 let planModuleActive = true
 vi.mock('@/modules/useActiveModules', () => ({
   useActiveModules: () => ({
-    manifests: planModuleActive ? [probeManifest('irrigation', { OutcomeInput })] : [],
+    manifests: planModuleActive ? [probeManifest('alpha', { OutcomeInput })] : [],
     isActive: () => planModuleActive,
   }),
 }))
@@ -52,7 +52,7 @@ const HIDDEN_ID = '0190a8e9-7c4f-7000-8000-000000000011'
 
 const mockPlanResponse = {
   id: PLAN_ID,
-  module: 'irrigation',
+  module: 'alpha',
   date: '2026-03-01T00:00:00Z',
   status: PlanStatus.Active,
   stops: [CLUSTER_ID, HIDDEN_ID],

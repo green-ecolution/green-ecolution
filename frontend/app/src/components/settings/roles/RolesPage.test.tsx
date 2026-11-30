@@ -6,36 +6,39 @@ import type { CreateRoleVariables } from '@/hooks/useRoleMutations'
 import type { ModuleManifest } from '@/modules/types'
 import type { Resource } from '@/lib/auth/permissions'
 import { getI18n } from '@/lib/i18n'
-import { manifestOf } from '@/test/moduleFixtures'
+import { probeKey, probeResourcesModule } from '@/test/probeManifest'
 
-const irrigationManifest = manifestOf('irrigation')
+const thingsManifest: ModuleManifest = {
+  ...probeResourcesModule('things'),
+  roleTemplates: [{ key: 'probe_planning', nameKey: probeKey('roleTemplate'), icon: () => null }],
+}
 
 const templates: Role[] = [
   {
     id: 't1',
-    name: 'Routenplanung',
-    description: 'Planung von Bewässerungsrouten',
+    name: 'Prüfplanung',
+    description: 'Planung von Prüftouren',
     isTemplate: true,
-    templateKey: 'route_planning',
-    permissions: ['watering_plan:read', 'tree:read'],
+    templateKey: 'probe_planning',
+    permissions: ['probe_plan:read', 'thing:read'],
   },
 ]
 
 const orgRoles: Role[] = [
   {
     id: 'c1',
-    name: 'Routenplanung',
-    description: 'Planung von Bewässerungsrouten',
+    name: 'Prüfplanung',
+    description: 'Planung von Prüftouren',
     isTemplate: false,
-    templateKey: 'route_planning',
-    permissions: ['watering_plan:read', 'tree:read'],
+    templateKey: 'probe_planning',
+    permissions: ['probe_plan:read', 'thing:read'],
   },
   {
     id: 'r1',
     name: 'Bezirksleiter Nord',
-    description: 'Kopie von Routenplanung',
+    description: 'Kopie von Prüfplanung',
     isTemplate: false,
-    permissions: ['watering_plan:read'],
+    permissions: ['probe_plan:read'],
   },
 ]
 
@@ -49,15 +52,11 @@ const probeManifest = (key: string): ModuleManifest => ({
   resources: [{ key: `${key}_item` as Resource, area: 'operations', textsKey: `${key}:item` }],
 })
 const probes = vi.hoisted(() => ({ list: [] as ModuleManifest[] }))
-vi.mock('@/modules/registry', async () => {
-  const { manifestOf } = await import('@/test/moduleFixtures')
-  const irrigation = manifestOf('irrigation')
-  return {
-    get moduleManifests() {
-      return [irrigation, ...probes.list]
-    },
-  }
-})
+vi.mock('@/modules/registry', () => ({
+  get moduleManifests() {
+    return [thingsManifest, ...probes.list]
+  },
+}))
 
 const selectedOrg = vi.hoisted(() => ({ id: 'nord' }))
 const selectedOrgPerms = vi.hoisted((): { value: Permissions } => ({ value: 'unrestricted' }))
@@ -174,7 +173,7 @@ describe('RolesPage', () => {
     selectedOrgPerms.value = UNRESTRICTED
     requestedOrgRoles.ids.clear()
     probes.list = [probeManifest('alpha'), probeManifest('beta')]
-    activeModulesByOrg({ nord: [irrigationManifest.key] })
+    activeModulesByOrg({ nord: [thingsManifest.key] })
   })
 
   it('lists the roles of the selected organization, not of the own one', () => {
@@ -202,23 +201,23 @@ describe('RolesPage', () => {
     renderPage()
     expect(screen.getByText('System · nicht editierbar')).toBeInTheDocument()
     expect(screen.getByText('Bezirksleiter Nord')).toBeInTheDocument()
-    // 'Routenplanung' exists once — as the template, not as its pristine copy
-    expect(screen.getAllByText('Routenplanung')).toHaveLength(1)
+    // 'Prüfplanung' exists once — as the template, not as its pristine copy
+    expect(screen.getAllByText('Prüfplanung')).toHaveLength(1)
   })
 
   it('shows the system role read-only when selected', async () => {
     renderPage()
-    await userEvent.click(screen.getByRole('button', { name: /^Routenplanung/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^Prüfplanung/ }))
     expect(screen.getByText(/Systemrollen sind schreibgeschützt/)).toBeInTheDocument()
   })
 
   it('prefills a copy and creates it with the full permission set', async () => {
     renderPage()
-    await userEvent.click(screen.getByRole('button', { name: /^Routenplanung/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^Prüfplanung/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Kopieren & bearbeiten' }))
 
     expect(screen.getByRole('textbox', { name: 'Name der Rolle' })).toHaveValue(
-      'Routenplanung (Kopie)',
+      'Prüfplanung (Kopie)',
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'Rolle anlegen' }))
@@ -226,21 +225,21 @@ describe('RolesPage', () => {
     const createVars = createMutate.mock.calls[0][0] as CreateRoleVariables
     expect(createVars).toMatchObject({
       orgId: 'nord',
-      name: 'Routenplanung (Kopie)',
-      description: 'Kopie von Routenplanung',
+      name: 'Prüfplanung (Kopie)',
+      description: 'Kopie von Prüfplanung',
     })
-    expect([...createVars.permissions].sort()).toEqual(['tree:read', 'watering_plan:read'])
+    expect([...createVars.permissions].sort()).toEqual(['probe_plan:read', 'thing:read'])
   })
 
   it('only grants what the user holds in the selected organization', async () => {
-    selectedOrgPerms.value = new Set(['role:create', 'tree:read'])
+    selectedOrgPerms.value = new Set(['role:create', 'thing:read'])
     renderPage()
-    await userEvent.click(screen.getByRole('button', { name: /^Routenplanung/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^Prüfplanung/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Kopieren & bearbeiten' }))
     await userEvent.click(screen.getByRole('button', { name: 'Rolle anlegen' }))
     await waitFor(() => expect(createMutate).toHaveBeenCalled())
     const createVars = createMutate.mock.calls[0][0] as CreateRoleVariables
-    expect([...createVars.permissions]).toEqual(['tree:read'])
+    expect([...createVars.permissions]).toEqual(['thing:read'])
   })
 
   it('saves an edited own role', async () => {
@@ -259,15 +258,15 @@ describe('RolesPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /Bezirksleiter Nord/ }))
 
     expect(screen.getByText('Fahrzeuge')).toBeInTheDocument()
-    expect(screen.queryByText('Einsatzpläne')).not.toBeInTheDocument()
-    expect(screen.queryByText('Bäume')).not.toBeInTheDocument()
+    expect(screen.queryByText('Prüfpläne')).not.toBeInTheDocument()
+    expect(screen.queryByText('Dinge')).not.toBeInTheDocument()
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Name der Rolle' }), ' Ost')
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }))
 
     await waitFor(() => expect(updateMutate).toHaveBeenCalled())
     const vars = updateMutate.mock.calls[0][0] as { permissions: string[] }
-    expect([...vars.permissions]).toEqual(['watering_plan:read'])
+    expect([...vars.permissions]).toEqual(['probe_plan:read'])
   })
 
   it('hides the create button without role:create', () => {

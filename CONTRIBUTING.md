@@ -671,8 +671,12 @@ the app through a manifest. Whether a module is shown is decided at runtime by t
 organization's module switches, so the app only renders the manifests of active modules.
 
 A module package is a directory under `frontend/modules/` that holds `src/manifest.tsx`.
-The app finds it by that file: `frontend/app/modules.config.ts` discovers the packages for
-Vite and Vitest, and `modules/registry.ts` loads the manifests. The directory name is the
+The app finds it by that file: `frontend/app/modules.config.ts` discovers the packages and
+selects the ones a build ships (`MODULE_BUILDS`), and Vite, Vitest and the route generator
+all take that selection; `modules/registry.ts` loads their manifests through the virtual
+module `virtual:module-manifests`. The environment variable `GE_MODULES` picks the
+modules: unset ships every module, empty ships none, otherwise it names the keys separated
+by commas (`GE_MODULES=waste`); an unknown key stops the build. The directory name is the
 module's key. Nothing outside the package has to be edited to add one; only the lockfile
 and `routeTree.gen.ts` are regenerated (see below).
 
@@ -703,8 +707,14 @@ A module package consists of:
   module renders a "module not active" page without sending any module request.
 
 A module may import from the app with `@/…`, but the app must never import a module. The
-only places in `frontend/app/src` that may reference a module package are
-`modules/registry.ts` (which loads the manifests) and the generated `routeTree.gen.ts`.
+only place in `frontend/app/src` that references a module package is the generated
+`routeTree.gen.ts`; `modules/registry.ts` receives the manifests through
+`virtual:module-manifests`. Core tests stand in for modules with the neutral probe
+manifests and the `probe` catalog in `frontend/app/src/test/` (`probeManifest.ts`,
+`planningManifest.tsx`, `targetManifest.tsx`) and never load a module package or spread
+the real registry into a mock; a test about a module's own texts, permissions or routes
+belongs into that module's package. `GE_MODULES= pnpm --filter frontend exec vitest run`
+runs the core tests alone.
 `frontend/app/src/modules/boundary.test.ts` enforces this and fails with the offending
 files. It derives what it forbids (module keys, routes, API names, permissions) from the
 module packages, so a new module is covered without touching the test; do not add
@@ -714,11 +724,12 @@ wording belongs in the module's catalogs.
 A module package keeps the same devDependencies as the app, including the peer variants
 (`typescript` as alias for `@typescript/typescript6`, `@types/node`, `jsdom`,
 `@vitest/*`). If they drift, pnpm installs a second copy of `react-i18next` or `vitest`
-and translations come back empty in tests. `frontend/app/src/modules/instances.test.ts`
-checks for every module that the packages resolve to the same instance. Tailwind only finds a module's classes
+and translations come back empty in tests. Each module's `src/package.test.ts` checks
+that its package resolves them to the app's instances. Tailwind only finds a module's classes
 through the `@source "../../../modules/*/src/**/*.{ts,tsx}"` line in
-`frontend/app/src/css/site.css`, which `src/modules/tailwindSource.test.ts` guards; a
-module outside `frontend/modules/` needs its own `@source` line. After adding or moving route files,
+`frontend/app/src/css/site.css`, which the same test guards (helpers in
+`frontend/app/src/test/modulePackage.ts`); a module outside `frontend/modules/` needs its
+own `@source` line. After adding or moving route files,
 regenerate `routeTree.gen.ts` by starting the dev server briefly
 (`timeout 30 pnpm exec vite --port 5199` in `frontend/app`) and check the diff.
 
