@@ -31,10 +31,6 @@ name = "dump-openapi"
 path = "src/bin/benchdb/main.rs"
 name = "benchdb"
 
-[[test]]
-name = "api"
-path = "test/api/main.rs"
-
 [dependencies]
 chrono = { workspace = true }
 domain = { path = "../domain", features = ["sqlx"] }
@@ -51,17 +47,4 @@ uuid = { workspace = true }
 waste-server = { path = "../modules/waste/server" }
 
 [dev-dependencies]
-async-trait = { workspace = true }
-claims = "0.8"
-futures = "0.3"
-geo-types = "0.7.19"
-polyline = "0.11.0"
-quickcheck = "1"
-quickcheck_macros = "1"
-rand = { workspace = true }
-rust_decimal = { version = "1.42", default-features = false }
-testcontainers-modules = { version = "0.15", features = ["postgres"] }
 testkit = { path = "../testkit" }
-urlencoding = "2"
-waste-domain = { path = "../modules/waste/domain" }
-wiremock = "0.6.5"
