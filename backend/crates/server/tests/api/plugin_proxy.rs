@@ -15,7 +15,9 @@ use server::infra::pg_plugin::PgPluginRepository;
 use server::service::ServiceError;
 use server::service::plugin_proxy_service::PluginProxyService;
 
-use crate::helpers::{spawn_app_with_plugin_proxy, spawn_app_with_plugins};
+use crate::helpers::{
+    spawn_app_with_plugin_proxy, spawn_app_with_plugins, test_module, test_module_catalog,
+};
 use testkit::auth::AuthHarness;
 use testkit::{TestApp, TestAppBuilder, seed_user_with_permissions_and_id};
 
@@ -123,7 +125,7 @@ pub async fn seed_proxied_plugin(
     port: u16,
     required: &[&str],
 ) {
-    PgPluginRepository::new(app.db_pool.clone(), crate::helpers::irrigation_catalog())
+    PgPluginRepository::new(app.db_pool.clone(), test_module_catalog())
         .save_new(
             domain::Id::new_v7(),
             PluginDraft {
@@ -134,11 +136,7 @@ pub async fn seed_proxied_plugin(
                 permissions: BTreeSet::new(),
                 required_permissions: required
                     .iter()
-                    .map(|p| {
-                        crate::helpers::irrigation_catalog()
-                            .parse_permission(p)
-                            .unwrap()
-                    })
+                    .map(|p| test_module_catalog().parse_permission(p).unwrap())
                     .collect(),
                 device_capabilities: BTreeSet::new(),
                 frontend: PluginFrontend::Proxied(ServiceEndpoint::new("127.0.0.1", port).unwrap()),
@@ -234,14 +232,19 @@ async fn disabling_the_plugin_ends_its_sessions() {
 #[tokio::test]
 async fn revoking_the_role_ends_the_session() {
     let harness = AuthHarness::start().await;
-    let app = TestAppBuilder::new(app::modules::registered())
+    let app = TestAppBuilder::new(test_module())
         .auth(harness.auth_settings(true))
         .plugin_proxy(proxy_settings(vec![8080]))
         .spawn()
         .await;
-    let (org_id, token, user_id) =
-        seed_user_with_permissions_and_id(&harness, &app, "Kataster Org", &["tree:read"]).await;
-    seed_proxied_plugin(&app, "acme", org_id, 8080, &["tree:read"]).await;
+    let (org_id, token, user_id) = seed_user_with_permissions_and_id(
+        &harness,
+        &app,
+        "Viewer Org",
+        &["test_module_thing:read"],
+    )
+    .await;
+    seed_proxied_plugin(&app, "acme", org_id, 8080, &["test_module_thing:read"]).await;
 
     let view: serde_json::Value = app
         .get_with_bearer("/api/v1/plugins/acme/view", &token)

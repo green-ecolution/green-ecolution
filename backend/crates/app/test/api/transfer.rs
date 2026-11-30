@@ -113,7 +113,7 @@ async fn activate_sensor(app: &TestApp, sensor_id: &str, tree_id: &str) {
     let resp = app
         .post_json(
             &format!("/api/v1/sensors/{sensor_id}/activate"),
-            &crate::sensors::tree_target(tree_id),
+            &crate::helpers::tree_target(tree_id),
         )
         .await;
     assert_eq!(resp.status(), 200);

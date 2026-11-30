@@ -1,13 +1,6 @@
-use std::sync::Arc;
-
-use domain::sensor::SensorId;
 use serde_json::json;
-use server::{
-    configuration::{AuthSettings, PluginProxySettings},
-    module::Module,
-    service::ServiceError,
-};
-use testkit::{TestApp, TestAppBuilder, auth::AuthHarness, disabled_auth_settings};
+use server::{configuration::AuthSettings, module::Module};
+use testkit::{TestApp, TestAppBuilder, auth::AuthHarness};
 use uuid::Uuid;
 
 /// Version of the last migration before stage 3 of the module epic.
@@ -51,36 +44,9 @@ pub async fn spawn_app_with_routing(streamlet_url: &str) -> TestApp {
         .await
 }
 
-pub async fn spawn_app_with_plugins() -> TestApp {
-    spawn_app_with_plugins_and_auth(disabled_auth_settings()).await
-}
-
-pub async fn spawn_app_with_plugins_and_auth(auth: AuthSettings) -> TestApp {
-    TestAppBuilder::new(app::modules::registered())
-        .auth(auth)
-        .plugins()
-        .spawn()
-        .await
-}
-
-pub async fn spawn_app_with_plugin_proxy(proxy: PluginProxySettings) -> TestApp {
-    TestAppBuilder::new(app::modules::registered())
-        .plugin_proxy(proxy)
-        .spawn()
-        .await
-}
-
 /// Irrigation fixtures on the shared test application.
 pub(crate) trait IrrigationFixtures {
     async fn ecodrizzler_model_id(&self) -> Uuid;
-    async fn ges_1000_model_id(&self) -> Uuid;
-    /// Runs a flat EcoDrizzler payload through the irrigation module's parser:
-    /// three watermarks (30/60/90 cm) plus temperature and humidity at 15 cm.
-    async fn ingest_ecodrizzler(&self, sensor_id: &str, centibar: i32) -> Result<(), ServiceError>;
-    async fn set_watering_status(&self, tree_id: &str, status: &str);
-    /// Attaches the sensor to the tree directly, as rows the application
-    /// would have written; no events fire.
-    async fn attach_sensor_to_tree(&self, sensor_id: &str, tree_id: Uuid);
     async fn sensor_of_tree(&self, tree_id: Uuid) -> Option<String>;
 }
 
@@ -90,68 +56,6 @@ impl IrrigationFixtures for TestApp {
             .fetch_one(&self.db_pool)
             .await
             .expect("EcoDrizzler model must exist after migrations")
-    }
-
-    async fn ges_1000_model_id(&self) -> Uuid {
-        sqlx::query_scalar!(r#"SELECT id FROM sensor_models WHERE name = 'GES-1000'"#)
-            .fetch_one(&self.db_pool)
-            .await
-            .expect("GES-1000 model must exist after migrations")
-    }
-
-    async fn ingest_ecodrizzler(&self, sensor_id: &str, centibar: i32) -> Result<(), ServiceError> {
-        use server::service::sensor_parsers::SensorPayloadParser;
-
-        let model_id = self.ecodrizzler_model_id().await;
-        let model = self
-            .state
-            .sensor_service
-            .model_by_id(domain::Id::new(model_id))
-            .await
-            .expect("ecodrizzler model exists");
-        let watermarks: Vec<_> = [30, 60, 90]
-            .iter()
-            .map(|depth| json!({ "depth": depth, "resistance": 0, "centibar": centibar }))
-            .collect();
-        let body = json!({
-            "device": sensor_id,
-            "battery": 3.6,
-            "humidity": 0.4,
-            "temperature": 18.0,
-            "latitude": 54.79,
-            "longitude": 9.45,
-            "watermarks": watermarks,
-        });
-        let ingest = irrigation_server::sensor_parsers::EcoDrizzlerParser
-            .parse(
-                &model,
-                &body,
-                SensorId::new(sensor_id).expect("valid sensor id"),
-            )
-            .expect("the payload is a valid EcoDrizzler shape");
-        self.state.sensor_service.ingest_reading(ingest).await
-    }
-
-    // Raw sqlx::query so this fixture doesn't need an offline-cache entry.
-    async fn set_watering_status(&self, tree_id: &str, status: &str) {
-        sqlx::query("UPDATE trees SET watering_status = $2::watering_status WHERE id = $1::uuid")
-            .bind(tree_id)
-            .bind(status)
-            .execute(&self.db_pool)
-            .await
-            .expect("test fixture updates watering status");
-    }
-
-    async fn attach_sensor_to_tree(&self, sensor_id: &str, tree_id: Uuid) {
-        sqlx::query(
-            "INSERT INTO sensor_attachments (sensor_id, module_key, target_kind, target_id)
-             VALUES ($1, 'irrigation', 'tree', $2)",
-        )
-        .bind(sensor_id)
-        .bind(tree_id)
-        .execute(&self.db_pool)
-        .await
-        .expect("test fixture attaches a sensor");
     }
 
     async fn sensor_of_tree(&self, tree_id: Uuid) -> Option<String> {
@@ -164,12 +68,6 @@ impl IrrigationFixtures for TestApp {
         .await
         .expect("test fixture reads an attachment")
     }
-}
-
-pub fn irrigation_catalog() -> Arc<domain::authorization::ResourceCatalog> {
-    Arc::new(
-        domain::authorization::ResourceCatalog::new(irrigation_server::resources::ALL).unwrap(),
-    )
 }
 
 /// Keys the API lists for this build plus `extra`, in the order it returns them.
@@ -218,19 +116,6 @@ pub async fn create_cluster(app: &TestApp) -> Uuid {
     cluster["id"].as_str().unwrap().parse().unwrap()
 }
 
-pub async fn create_tree_with_sensor(app: &TestApp, sensor_id: &str) -> reqwest::Response {
-    let body = json!({
-        "species": "Eiche",
-        "number": format!("T-{sensor_id}"),
-        "planting_year": 2020,
-        "latitude": 53.56,
-        "longitude": 9.98,
-        "description": "Testbaum",
-        "sensor_id": sensor_id
-    });
-    app.post_json("/api/v1/trees", &body).await
-}
-
 pub async fn child_org(app: &TestApp, name: &str, parent: Uuid) -> Uuid {
     let created: serde_json::Value = app
         .post_json(
@@ -242,4 +127,26 @@ pub async fn child_org(app: &TestApp, name: &str, parent: Uuid) -> Uuid {
         .await
         .unwrap();
     Uuid::parse_str(created["id"].as_str().unwrap()).unwrap()
+}
+
+pub fn tree_target(tree_id: impl std::fmt::Display) -> serde_json::Value {
+    json!({
+        "target": { "module": "irrigation", "kind": "tree", "id": tree_id.to_string() }
+    })
+}
+
+pub async fn insert_tree(app: &TestApp, number: &str) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query!(
+        r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
+        VALUES ($1, 2020, 'Eiche', $2, $3, $4, ST_SetSRID(ST_MakePoint($4, $3), 4326), 'Test', '01980000-0000-7000-8000-000000000001')"#,
+        id,
+        number,
+        54.79_f64,
+        9.45_f64,
+    )
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+    id
 }

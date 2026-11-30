@@ -3,8 +3,8 @@ use testkit::{ROOT_ORG_ID, TestApp};
 use uuid::Uuid;
 
 use crate::{
-    helpers::IrrigationFixtures, helpers::spawn_app, module_host::switch,
-    sensor_relink::insert_tree, sensors::tree_target,
+    helpers::IrrigationFixtures, helpers::insert_tree, helpers::spawn_app, helpers::tree_target,
+    module_host::switch,
 };
 
 async fn create_bin(app: &TestApp) -> Uuid {

@@ -4,7 +4,10 @@ use domain::plugin::{PluginDraft, PluginFrontend, PluginName, PluginSlug, Plugin
 use server::infra::pg_plugin::PgPluginRepository;
 use uuid::Uuid;
 
-use crate::helpers::{spawn_app, spawn_app_with_plugins, spawn_app_with_plugins_and_auth};
+use crate::helpers::{
+    spawn_app, spawn_app_with_plugins, spawn_app_with_plugins_and_auth, test_module,
+    test_module_catalog,
+};
 use testkit::auth::AuthHarness;
 use testkit::{TestAppBuilder, seed_user_with_permissions};
 
@@ -29,14 +32,7 @@ async fn list_plugins_returns_503_when_disabled() {
 #[tokio::test]
 async fn ingest_returns_503_when_disabled() {
     let app = spawn_app().await;
-    assert_plugins_503(
-        app.post_json(
-            "/api/v1/plugins/ingest/trees",
-            &serde_json::json!({ "items": [] }),
-        )
-        .await,
-    )
-    .await;
+    assert_plugins_503(app.get("/api/v1/plugins/ingest/sensor-models").await).await;
 }
 
 #[tokio::test]
@@ -49,8 +45,8 @@ async fn install_returns_the_key_exactly_once() {
                 "slug": "acme",
                 "name": "Acme",
                 "organization_id": "01980000-0000-7000-8000-000000000001",
-                "permissions": ["tree:create"],
-                "required_permissions": ["tree:read"],
+                "permissions": ["test_module_thing:create"],
+                "required_permissions": ["test_module_thing:read"],
                 "frontend": { "mode": "none" }
             }),
         )
@@ -170,7 +166,7 @@ async fn install_rejects_a_slug_reserved_by_the_plugin_routes() {
 /// and turn that flag into a full same-origin isolation failure.
 #[tokio::test]
 async fn external_frontend_must_not_be_the_apps_own_origin() {
-    let app = TestAppBuilder::new(app::modules::registered())
+    let app = TestAppBuilder::new(test_module())
         .plugins()
         .base_url("https://app.example.com")
         .spawn()
@@ -194,7 +190,7 @@ async fn external_frontend_must_not_be_the_apps_own_origin() {
 /// otherwise reach the renderer with `allow-same-origin` intact.
 #[tokio::test]
 async fn external_frontend_must_not_become_the_apps_own_origin_on_update() {
-    let app = TestAppBuilder::new(app::modules::registered())
+    let app = TestAppBuilder::new(test_module())
         .plugins()
         .base_url("https://app.example.com")
         .spawn()
@@ -236,7 +232,7 @@ async fn external_frontend_must_not_become_the_apps_own_origin_on_update() {
 /// rejecting on a host substring match.
 #[tokio::test]
 async fn external_frontend_on_a_different_port_of_the_apps_host_is_allowed() {
-    let app = TestAppBuilder::new(app::modules::registered())
+    let app = TestAppBuilder::new(test_module())
         .plugins()
         .base_url("https://app.example.com")
         .spawn()
@@ -275,7 +271,7 @@ async fn get_plugin_is_forbidden_across_organizations() {
     .await
     .unwrap();
 
-    let repo = PgPluginRepository::new(app.db_pool.clone(), crate::helpers::irrigation_catalog());
+    let repo = PgPluginRepository::new(app.db_pool.clone(), test_module_catalog());
     repo.save_new(
         domain::Id::new_v7(),
         PluginDraft {
@@ -310,7 +306,7 @@ async fn seed_plugin_with_view(
     org: Uuid,
     required_permissions: &[&str],
 ) {
-    let repo = PgPluginRepository::new(app.db_pool.clone(), crate::helpers::irrigation_catalog());
+    let repo = PgPluginRepository::new(app.db_pool.clone(), test_module_catalog());
     repo.save_new(
         domain::Id::new_v7(),
         PluginDraft {
@@ -321,11 +317,7 @@ async fn seed_plugin_with_view(
             permissions: BTreeSet::new(),
             required_permissions: required_permissions
                 .iter()
-                .map(|p| {
-                    crate::helpers::irrigation_catalog()
-                        .parse_permission(p)
-                        .unwrap()
-                })
+                .map(|p| test_module_catalog().parse_permission(p).unwrap())
                 .collect(),
             device_capabilities: BTreeSet::new(),
             frontend: PluginFrontend::External("https://plugin.example.org/view".parse().unwrap()),
@@ -350,11 +342,17 @@ async fn plugin_view_opens_without_plugin_read() {
     let (org_id, token) = seed_user_with_permissions(
         &harness,
         &app,
-        "Baumpflege Org",
-        &["tree:create", "tree:update"],
+        "Dingpflege Org",
+        &["test_module_thing:create", "test_module_thing:update"],
     )
     .await;
-    seed_plugin_with_view(&app, "demo-plugin", org_id, &["tree:create", "tree:update"]).await;
+    seed_plugin_with_view(
+        &app,
+        "demo-plugin",
+        org_id,
+        &["test_module_thing:create", "test_module_thing:update"],
+    )
+    .await;
 
     let resp = app
         .get_with_bearer("/api/v1/plugins/demo-plugin/view", &token)
@@ -380,9 +378,20 @@ async fn plugin_view_opens_without_plugin_read() {
 async fn plugin_view_requires_all_required_permissions() {
     let harness = AuthHarness::start().await;
     let app = spawn_app_with_plugins_and_auth(harness.auth_settings(true)).await;
-    let (org_id, token) =
-        seed_user_with_permissions(&harness, &app, "Halbe Rechte Org", &["tree:create"]).await;
-    seed_plugin_with_view(&app, "demo-plugin", org_id, &["tree:create", "tree:update"]).await;
+    let (org_id, token) = seed_user_with_permissions(
+        &harness,
+        &app,
+        "Halbe Rechte Org",
+        &["test_module_thing:create"],
+    )
+    .await;
+    seed_plugin_with_view(
+        &app,
+        "demo-plugin",
+        org_id,
+        &["test_module_thing:create", "test_module_thing:update"],
+    )
+    .await;
 
     let resp = app
         .get_with_bearer("/api/v1/plugins/demo-plugin/view", &token)
@@ -394,9 +403,14 @@ async fn plugin_view_requires_all_required_permissions() {
 async fn plugin_view_is_refused_while_the_plugin_is_disabled() {
     let harness = AuthHarness::start().await;
     let app = spawn_app_with_plugins_and_auth(harness.auth_settings(true)).await;
-    let (org_id, token) =
-        seed_user_with_permissions(&harness, &app, "Abgeschaltet Org", &["tree:create"]).await;
-    seed_plugin_with_view(&app, "demo-plugin", org_id, &["tree:create"]).await;
+    let (org_id, token) = seed_user_with_permissions(
+        &harness,
+        &app,
+        "Abgeschaltet Org",
+        &["test_module_thing:create"],
+    )
+    .await;
+    seed_plugin_with_view(&app, "demo-plugin", org_id, &["test_module_thing:create"]).await;
     sqlx::query("UPDATE plugins SET enabled = FALSE WHERE slug = 'demo-plugin'")
         .execute(&app.db_pool)
         .await
@@ -426,11 +440,12 @@ async fn plugin_view_is_forbidden_across_organizations() {
         &app,
         "other-org-view",
         Uuid::parse_str(OTHER_ORG).unwrap(),
-        &["tree:create"],
+        &["test_module_thing:create"],
     )
     .await;
     let (_org_id, token) =
-        seed_user_with_permissions(&harness, &app, "Caller Org", &["tree:create"]).await;
+        seed_user_with_permissions(&harness, &app, "Caller Org", &["test_module_thing:create"])
+            .await;
 
     let resp = app
         .get_with_bearer("/api/v1/plugins/other-org-view/view", &token)
@@ -553,7 +568,7 @@ async fn views_list_contains_exactly_the_openable_plugins() {
         seed_user_with_permissions(&harness, &app, "Sensorik Org", &["sensor:create"]).await;
 
     seed_plugin_with_view(&app, "sensor-setup", org_id, &["sensor:create"]).await;
-    seed_plugin_with_view(&app, "tree-admin", org_id, &["tree:delete"]).await;
+    seed_plugin_with_view(&app, "thing-admin", org_id, &["test_module_thing:delete"]).await;
     seed_plugin_with_view(&app, "switched-off", org_id, &["sensor:create"]).await;
     sqlx::query("UPDATE plugins SET enabled = FALSE WHERE slug = 'switched-off'")
         .execute(&app.db_pool)
@@ -586,7 +601,8 @@ async fn views_list_contains_exactly_the_openable_plugins() {
 async fn views_list_does_not_need_plugin_read() {
     let harness = AuthHarness::start().await;
     let app = spawn_app_with_plugins_and_auth(harness.auth_settings(true)).await;
-    let (_, token) = seed_user_with_permissions(&harness, &app, "Leere Org", &["tree:read"]).await;
+    let (_, token) =
+        seed_user_with_permissions(&harness, &app, "Leere Org", &["test_module_thing:read"]).await;
 
     let resp = app.get_with_bearer("/api/v1/plugins/views", &token).await;
     assert_eq!(resp.status().as_u16(), 200);
@@ -621,9 +637,10 @@ async fn view_without_required_permissions_stays_within_its_organization() {
     let harness = AuthHarness::start().await;
     let app = spawn_app_with_plugins_and_auth(harness.auth_settings(true)).await;
     let (_, outsider) =
-        seed_user_with_permissions(&harness, &app, "Nachbar Org", &["tree:read"]).await;
+        seed_user_with_permissions(&harness, &app, "Nachbar Org", &["test_module_thing:read"])
+            .await;
     let (plugin_org, member) =
-        seed_user_with_permissions(&harness, &app, "Plugin Org", &["tree:read"]).await;
+        seed_user_with_permissions(&harness, &app, "Plugin Org", &["test_module_thing:read"]).await;
     seed_plugin_with_view(&app, "open-view", plugin_org, &[]).await;
 
     let listed: serde_json::Value = app

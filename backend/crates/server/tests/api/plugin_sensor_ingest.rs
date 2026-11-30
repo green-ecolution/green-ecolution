@@ -1,9 +1,8 @@
-use crate::helpers::IrrigationFixtures;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::spawn_app_with_plugins;
-use testkit::install_plugin;
+use crate::helpers::{level_model_id, spawn_app_with_plugins};
+use testkit::{install_plugin, test_module::LEVEL_MODEL};
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 
@@ -31,7 +30,7 @@ async fn plugin_creates_a_prepared_sensor_in_its_organization() {
     let resp = app
         .post_json_with_bearer(
             "/api/v1/plugins/ingest/sensors",
-            &sensor_body("a84041000181c001", app.ges_1000_model_id().await),
+            &sensor_body("a84041000181c001", level_model_id(&app).await),
             &key,
         )
         .await;
@@ -58,7 +57,7 @@ async fn sensor_ingest_without_sensor_create_is_forbidden() {
     let resp = app
         .post_json_with_bearer(
             "/api/v1/plugins/ingest/sensors",
-            &sensor_body("a84041000181c002", app.ges_1000_model_id().await),
+            &sensor_body("a84041000181c002", level_model_id(&app).await),
             &key,
         )
         .await;
@@ -69,7 +68,7 @@ async fn sensor_ingest_without_sensor_create_is_forbidden() {
 async fn duplicate_sensor_is_a_conflict() {
     let app = spawn_app_with_plugins().await;
     let key = install_plugin(&app, "sensor-setup", &["sensor:create"]).await;
-    let body = sensor_body("a84041000181c003", app.ges_1000_model_id().await);
+    let body = sensor_body("a84041000181c003", level_model_id(&app).await);
 
     let first = app
         .post_json_with_bearer("/api/v1/plugins/ingest/sensors", &body, &key)
@@ -85,7 +84,7 @@ async fn duplicate_sensor_is_a_conflict() {
 async fn body_cannot_choose_organization_or_provider() {
     let app = spawn_app_with_plugins().await;
     let key = install_plugin(&app, "sensor-setup", &["sensor:create"]).await;
-    let mut body = sensor_body("a84041000181c004", app.ges_1000_model_id().await);
+    let mut body = sensor_body("a84041000181c004", level_model_id(&app).await);
     body["organization_id"] = json!("01980000-0000-7000-8000-000000000003");
     body["provider"] = json!("someone-else");
 
@@ -109,7 +108,7 @@ async fn body_cannot_choose_organization_or_provider() {
 async fn sensor_models_need_sensor_read() {
     let app = spawn_app_with_plugins().await;
     let reader = install_plugin(&app, "reader", &["sensor:read"]).await;
-    let blind = install_plugin(&app, "blind", &["tree:read"]).await;
+    let blind = install_plugin(&app, "blind", &["test_module_thing:read"]).await;
 
     let ok = app
         .get_with_bearer("/api/v1/plugins/ingest/sensor-models", &reader)
@@ -121,7 +120,7 @@ async fn sensor_models_need_sensor_read() {
             .as_array()
             .unwrap()
             .iter()
-            .any(|m| m["name"] == "GES-1000")
+            .any(|m| m["name"] == LEVEL_MODEL)
     );
 
     let denied = app

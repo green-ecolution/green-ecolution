@@ -1,8 +1,10 @@
-use crate::helpers::IrrigationFixtures;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::spawn_with_auth;
+use crate::helpers::{
+    ingest_level, insert_thing, level_model_id, spawn_planning_with_auth, spawn_with_auth,
+    thing_target,
+};
 use testkit::seed_user_with_permissions;
 
 fn sensor_payload(id: &str, model_id: Uuid, org: Uuid) -> serde_json::Value {
@@ -20,18 +22,10 @@ fn sensor_payload(id: &str, model_id: Uuid, org: Uuid) -> serde_json::Value {
     })
 }
 
-fn tree_payload(number: &str, org: Uuid) -> serde_json::Value {
-    json!({
-        "species": "Tilia", "number": number, "planting_year": 2024,
-        "latitude": 54.79, "longitude": 9.44, "description": "",
-        "organization_id": org,
-    })
-}
-
 #[tokio::test]
 async fn foreign_org_sees_no_sensors_and_gets_404_on_detail() {
     let (harness, app) = spawn_with_auth().await;
-    let model_id = app.ecodrizzler_model_id().await;
+    let model_id = level_model_id(&app).await;
     let (org_a, token_a) =
         seed_user_with_permissions(&harness, &app, "Org A", &["sensor:read", "sensor:create"])
             .await;
@@ -83,9 +77,9 @@ async fn foreign_org_sees_no_sensors_and_gets_404_on_detail() {
 }
 
 #[tokio::test]
-async fn activate_by_user_without_tree_update_yields_403() {
-    let (harness, app) = spawn_with_auth().await;
-    let model_id = app.ecodrizzler_model_id().await;
+async fn activate_by_user_without_target_update_yields_403() {
+    let (harness, app) = spawn_planning_with_auth().await;
+    let model_id = level_model_id(&app).await;
     let (org, token) = seed_user_with_permissions(
         &harness,
         &app,
@@ -94,8 +88,8 @@ async fn activate_by_user_without_tree_update_yields_403() {
             "sensor:read",
             "sensor:create",
             "sensor:update",
-            "tree:read",
-            "tree:create",
+            "test_module_thing:read",
+            "test_module_thing:create",
         ],
     )
     .await;
@@ -113,17 +107,7 @@ async fn activate_by_user_without_tree_update_yields_403() {
         .unwrap();
     let sensor_id = sensor["id"].as_str().unwrap().to_owned();
 
-    let tree: serde_json::Value = client
-        .post(format!("{}/api/v1/trees", app.address))
-        .bearer_auth(&token)
-        .json(&tree_payload("ENFORCE-003", org))
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
-    let tree_id = tree["id"].as_str().unwrap().to_owned();
+    let thing = insert_thing(&app, org, "ENFORCE-003").await;
 
     let activate_resp = client
         .post(format!(
@@ -131,21 +115,23 @@ async fn activate_by_user_without_tree_update_yields_403() {
             app.address
         ))
         .bearer_auth(&token)
-        .json(&crate::sensors::tree_target(&tree_id))
+        .json(&thing_target(thing))
         .send()
         .await
         .unwrap();
     assert_eq!(
         activate_resp.status(),
         403,
-        "sensor:update alone must not be enough - tree:update is also required"
+        "sensor:update alone must not be enough - update on the target is also required"
     );
+    let body: serde_json::Value = activate_resp.json().await.unwrap();
+    assert_ne!(body["code"], "module.disabled");
 }
 
 #[tokio::test]
 async fn sensor_data_endpoint_is_404_for_foreign_org() {
     let (harness, app) = spawn_with_auth().await;
-    let model_id = app.ecodrizzler_model_id().await;
+    let model_id = level_model_id(&app).await;
     let (org_a, token_a) =
         seed_user_with_permissions(&harness, &app, "Org A", &["sensor:read", "sensor:create"])
             .await;
@@ -165,7 +151,7 @@ async fn sensor_data_endpoint_is_404_for_foreign_org() {
         .unwrap();
     let sensor_id = created["id"].as_str().unwrap().to_owned();
 
-    app.ingest_ecodrizzler("eui-enforce-005", 45).await.unwrap();
+    ingest_level(&app, "eui-enforce-005", 45.0).await.unwrap();
 
     let data_resp_a = client
         .get(format!("{}/api/v1/sensors/{sensor_id}/data", app.address))

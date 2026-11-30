@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
+use domain::sensor::SensorId;
 use irrigation_server::IrrigationModule;
 use serde_json::{Value, json};
-use server::module::Module;
+use server::{module::Module, service::ServiceError};
 use testkit::{TestApp, TestAppBuilder, auth::AuthHarness, disabled_auth_settings};
 use uuid::Uuid;
 
@@ -90,11 +91,15 @@ pub async fn create_vehicle_with(app: &TestApp, capacities: Value) -> Uuid {
 pub trait IrrigationFixtures {
     async fn ecodrizzler_model_id(&self) -> Uuid;
     async fn ges_1000_model_id(&self) -> Uuid;
+    /// Runs a flat EcoDrizzler payload through the irrigation module's parser:
+    /// three watermarks (30/60/90 cm) plus temperature and humidity at 15 cm.
+    async fn ingest_ecodrizzler(&self, sensor_id: &str, centibar: i32) -> Result<(), ServiceError>;
     async fn set_watering_status(&self, tree_id: &str, status: &str);
     /// Attaches the sensor to the tree directly, as rows the application
     /// would have written; no events fire.
     async fn attach_sensor_to_tree(&self, sensor_id: &str, tree_id: Uuid);
     async fn set_last_watered(&self, tree_id: &str, watered_at: &str);
+    async fn sensor_of_tree(&self, tree_id: Uuid) -> Option<String>;
 }
 
 impl IrrigationFixtures for TestApp {
@@ -110,6 +115,39 @@ impl IrrigationFixtures for TestApp {
             .fetch_one(&self.db_pool)
             .await
             .expect("GES-1000 model must exist after migrations")
+    }
+
+    async fn ingest_ecodrizzler(&self, sensor_id: &str, centibar: i32) -> Result<(), ServiceError> {
+        use server::service::sensor_parsers::SensorPayloadParser;
+
+        let model_id = self.ecodrizzler_model_id().await;
+        let model = self
+            .state
+            .sensor_service
+            .model_by_id(domain::Id::new(model_id))
+            .await
+            .expect("ecodrizzler model exists");
+        let watermarks: Vec<_> = [30, 60, 90]
+            .iter()
+            .map(|depth| json!({ "depth": depth, "resistance": 0, "centibar": centibar }))
+            .collect();
+        let body = json!({
+            "device": sensor_id,
+            "battery": 3.6,
+            "humidity": 0.4,
+            "temperature": 18.0,
+            "latitude": 54.79,
+            "longitude": 9.45,
+            "watermarks": watermarks,
+        });
+        let ingest = irrigation_server::sensor_parsers::EcoDrizzlerParser
+            .parse(
+                &model,
+                &body,
+                SensorId::new(sensor_id).expect("valid sensor id"),
+            )
+            .expect("the payload is a valid EcoDrizzler shape");
+        self.state.sensor_service.ingest_reading(ingest).await
     }
 
     // Raw sqlx::query so this fixture doesn't need an offline-cache entry.
@@ -142,6 +180,59 @@ impl IrrigationFixtures for TestApp {
             .await
             .expect("test fixture updates last_watered");
     }
+
+    async fn sensor_of_tree(&self, tree_id: Uuid) -> Option<String> {
+        sqlx::query_scalar(
+            "SELECT sensor_id FROM sensor_attachments
+             WHERE module_key = 'irrigation' AND target_kind = 'tree' AND target_id = $1",
+        )
+        .bind(tree_id)
+        .fetch_optional(&self.db_pool)
+        .await
+        .expect("test fixture reads an attachment")
+    }
+}
+
+pub fn tree_target(tree_id: impl std::fmt::Display) -> Value {
+    json!({
+        "target": { "module": "irrigation", "kind": "tree", "id": tree_id.to_string() }
+    })
+}
+
+/// Registers a prepared EcoDrizzler sensor through the API and returns its id.
+pub async fn create_prepared_sensor(app: &TestApp, id: &str) -> String {
+    let model_id = app.ecodrizzler_model_id().await;
+    let body = json!({
+        "id": id,
+        "sensor_type": "lorawan",
+        "model_id": model_id,
+        "lorawan": {
+            "serial_number": "SN",
+            "dev_eui": "a81758fffe0c3b52",
+            "app_eui": "70b3d57ed00abcd1",
+            "app_key": "00112233445566778899aabbccddeeff"
+        }
+    });
+    let r = app.post_json("/api/v1/sensors", &body).await;
+    assert_eq!(
+        r.status().as_u16(),
+        201,
+        "expected sensor create to succeed"
+    );
+    id.to_owned()
+}
+
+pub async fn create_tree_with_sensor(app: &TestApp, sensor_id: &str) -> reqwest::Response {
+    let body = json!({
+        "species": "Eiche",
+        "number": format!("T-{sensor_id}"),
+        "planting_year": 2020,
+        "latitude": 53.56,
+        "longitude": 9.98,
+        "description": "Testbaum",
+        "sensor_id": sensor_id
+    });
+    app.post_json("/api/v1/trees", &body).await
 }
 
 /// Built like `IrrigationModule::build` builds it, on the server's own bus,
@@ -166,5 +257,11 @@ pub fn irrigation_cluster_service(
             app.state.comment_service.clone(),
             app.state.operation_plan_service.clone(),
         ),
+    )
+}
+
+pub fn irrigation_catalog() -> Arc<domain::authorization::ResourceCatalog> {
+    Arc::new(
+        domain::authorization::ResourceCatalog::new(irrigation_server::resources::ALL).unwrap(),
     )
 }

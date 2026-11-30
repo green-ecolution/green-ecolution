@@ -263,13 +263,23 @@ impl PlanningProvider for ThingPlanning {
 }
 
 pub const THING_KIND: &str = "thing";
+/// Declared, but takes neither sensors nor comments.
+pub const PLAIN_KIND: &str = "plain";
 
-const THING_KINDS: [TargetKindSpec; 1] = [TargetKindSpec {
-    kind: THING_KIND,
-    accepts_sensors: true,
-    commentable: true,
-    resource: THING,
-}];
+const THING_KINDS: [TargetKindSpec; 2] = [
+    TargetKindSpec {
+        kind: THING_KIND,
+        accepts_sensors: true,
+        commentable: true,
+        resource: THING,
+    },
+    TargetKindSpec {
+        kind: PLAIN_KIND,
+        accepts_sensors: false,
+        commentable: false,
+        resource: THING,
+    },
+];
 
 /// Things as targets, so tests can attach core objects to another module's rows.
 struct ThingCatalog {
@@ -469,10 +479,12 @@ impl Module for CollidingModule {
 }
 
 pub const LEVEL_MODEL: &str = "Test-Level";
+/// Measures the test level at 40 and 80 cm; no parser reads it.
+pub const PROBE_MODEL: &str = "Test-Probe";
 /// Declared by the test module only, so no registered module covers it.
 pub const TEST_LEVEL: &str = "test_level";
 
-struct TestLevelParser;
+pub struct TestLevelParser;
 
 impl SensorPayloadParser for TestLevelParser {
     fn model_name(&self) -> &'static str {

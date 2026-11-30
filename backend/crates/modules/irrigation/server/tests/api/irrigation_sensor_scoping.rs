@@ -1,9 +1,7 @@
-use crate::helpers::IrrigationFixtures;
+use crate::helpers::{IrrigationFixtures, spawn_app, spawn_with_auth, tree_target};
 use serde_json::json;
+use testkit::{TestApp, seed_user_with_permissions};
 use uuid::Uuid;
-
-use crate::{helpers::spawn_app, sensors::tree_target};
-use testkit::TestApp;
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
@@ -52,76 +50,6 @@ async fn insert_tree(app: &TestApp, number: &str, organization_id: &str) -> Uuid
     .await
     .unwrap();
     id
-}
-
-#[tokio::test]
-async fn create_sensor_response_carries_organization_id() {
-    let app = spawn_app().await;
-    insert_tbz_org(&app).await;
-    let model_id = app.ecodrizzler_model_id().await;
-
-    let resp = app
-        .post_json(
-            "/api/v1/sensors",
-            &sensor_payload("eui-scope-001", model_id, Some(TBZ_ORG)),
-        )
-        .await;
-    assert_eq!(resp.status(), 201);
-    let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["organization_id"], TBZ_ORG);
-}
-
-#[tokio::test]
-async fn activate_sensor_on_tree_from_foreign_org_is_unprocessable() {
-    let app = spawn_app().await;
-    insert_tbz_org(&app).await;
-    let model_id = app.ecodrizzler_model_id().await;
-
-    let sensor_resp = app
-        .post_json(
-            "/api/v1/sensors",
-            &sensor_payload("eui-scope-002", model_id, Some(TBZ_ORG)),
-        )
-        .await;
-    assert_eq!(sensor_resp.status(), 201);
-
-    // tree lives in ROOT, sensor lives in TBZ -> org mismatch.
-    let tree_id = insert_tree(&app, "SCOPE-S-002", ROOT_ORG).await;
-
-    let resp = app
-        .post_json(
-            "/api/v1/sensors/eui-scope-002/activate",
-            &tree_target(tree_id),
-        )
-        .await;
-    assert_eq!(resp.status(), 422);
-    let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["code"], "organization_mismatch.sensor_vs_target");
-}
-
-#[tokio::test]
-async fn activate_sensor_on_tree_from_same_org_returns_200() {
-    let app = spawn_app().await;
-    insert_tbz_org(&app).await;
-    let model_id = app.ecodrizzler_model_id().await;
-
-    let sensor_resp = app
-        .post_json(
-            "/api/v1/sensors",
-            &sensor_payload("eui-scope-003", model_id, Some(TBZ_ORG)),
-        )
-        .await;
-    assert_eq!(sensor_resp.status(), 201);
-
-    let tree_id = insert_tree(&app, "SCOPE-S-003", TBZ_ORG).await;
-
-    let resp = app
-        .post_json(
-            "/api/v1/sensors/eui-scope-003/activate",
-            &tree_target(tree_id),
-        )
-        .await;
-    assert_eq!(resp.status(), 200);
 }
 
 fn tree_update_payload(number: &str, sensor_id: Option<&str>) -> serde_json::Value {
@@ -224,37 +152,85 @@ async fn update_tree_with_sensor_from_same_org_returns_200() {
     assert_eq!(resp.status(), 200);
 }
 
+fn org_sensor_payload(id: &str, model_id: Uuid, org: Uuid) -> serde_json::Value {
+    json!({
+        "id": id,
+        "sensor_type": "lorawan",
+        "model_id": model_id,
+        "organization_id": org,
+        "lorawan": {
+            "serial_number": "SN-ENFORCE",
+            "dev_eui": "a81758fffe0c3b52",
+            "app_eui": "70b3d57ed00abcd1",
+            "app_key": "00112233445566778899aabbccddeeff"
+        }
+    })
+}
+
+fn tree_payload(number: &str, org: Uuid) -> serde_json::Value {
+    json!({
+        "species": "Tilia", "number": number, "planting_year": 2024,
+        "latitude": 54.79, "longitude": 9.44, "description": "",
+        "organization_id": org,
+    })
+}
+
 #[tokio::test]
-async fn reassign_sensor_to_tree_from_foreign_org_is_unprocessable() {
-    let app = spawn_app().await;
-    insert_tbz_org(&app).await;
+async fn activate_by_user_without_tree_update_yields_403() {
+    let (harness, app) = spawn_with_auth().await;
     let model_id = app.ecodrizzler_model_id().await;
+    let (org, token) = seed_user_with_permissions(
+        &harness,
+        &app,
+        "Org",
+        &[
+            "sensor:read",
+            "sensor:create",
+            "sensor:update",
+            "tree:read",
+            "tree:create",
+        ],
+    )
+    .await;
+    let client = reqwest::Client::new();
 
-    let sensor_resp = app
-        .post_json(
-            "/api/v1/sensors",
-            &sensor_payload("eui-scope-004", model_id, Some(TBZ_ORG)),
-        )
-        .await;
-    assert_eq!(sensor_resp.status(), 201);
+    let sensor: serde_json::Value = client
+        .post(format!("{}/api/v1/sensors", app.address))
+        .bearer_auth(&token)
+        .json(&org_sensor_payload("eui-enforce-003", model_id, org))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let sensor_id = sensor["id"].as_str().unwrap().to_owned();
 
-    let own_tree_id = insert_tree(&app, "SCOPE-S-004A", TBZ_ORG).await;
-    let activate_resp = app
-        .post_json(
-            "/api/v1/sensors/eui-scope-004/activate",
-            &tree_target(own_tree_id),
-        )
-        .await;
-    assert_eq!(activate_resp.status(), 200);
+    let tree: serde_json::Value = client
+        .post(format!("{}/api/v1/trees", app.address))
+        .bearer_auth(&token)
+        .json(&tree_payload("ENFORCE-003", org))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let tree_id = tree["id"].as_str().unwrap().to_owned();
 
-    let foreign_tree_id = insert_tree(&app, "SCOPE-S-004B", ROOT_ORG).await;
-    let resp = app
-        .put_json(
-            "/api/v1/sensors/eui-scope-004/target",
-            &tree_target(foreign_tree_id),
-        )
-        .await;
-    assert_eq!(resp.status(), 422);
-    let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["code"], "organization_mismatch.sensor_vs_target");
+    let activate_resp = client
+        .post(format!(
+            "{}/api/v1/sensors/{sensor_id}/activate",
+            app.address
+        ))
+        .bearer_auth(&token)
+        .json(&tree_target(&tree_id))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        activate_resp.status(),
+        403,
+        "sensor:update alone must not be enough - tree:update is also required"
+    );
 }

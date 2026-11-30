@@ -1,11 +1,12 @@
-use domain::plugin::{PluginDraft, PluginName, PluginReader, PluginSlug, PluginWriter};
+use std::collections::BTreeSet;
+
+use domain::plugin::{PluginDraft, PluginName, PluginSlug, PluginWriter};
 use irrigation_domain::plugin_refs::PluginTreeRefs;
 use irrigation_server::infra::pg_plugin_tree_refs::PgPluginTreeRefs;
 use server::infra::pg_plugin::PgPluginRepository;
-use std::collections::BTreeSet;
 use uuid::Uuid;
 
-use crate::helpers::spawn_app;
+use crate::helpers::{irrigation_catalog, spawn_app, spawn_app_with_plugins};
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 
@@ -23,26 +24,9 @@ fn draft(slug: &str) -> PluginDraft {
 }
 
 #[tokio::test]
-async fn save_new_then_load_by_slug() {
-    let app = spawn_app().await;
-    let repo = PgPluginRepository::new(app.db_pool.clone(), crate::helpers::irrigation_catalog());
-
-    let id = domain::Id::new_v7();
-    let saved = repo.save_new(id, draft("acme"), None).await.unwrap();
-    let loaded = repo
-        .by_slug(&PluginSlug::new("acme").unwrap())
-        .await
-        .unwrap();
-
-    assert_eq!(loaded.id, saved.id);
-    assert!(!loaded.enabled(), "a new plugin starts disabled");
-    assert!(loaded.key_hash().is_none());
-}
-
-#[tokio::test]
 async fn tree_refs_pages_over_the_keyset() {
     let app = spawn_app().await;
-    let repo = PgPluginRepository::new(app.db_pool.clone(), crate::helpers::irrigation_catalog());
+    let repo = PgPluginRepository::new(app.db_pool.clone(), irrigation_catalog());
     let plugin = repo
         .save_new(domain::Id::new_v7(), draft("pager"), None)
         .await
@@ -70,7 +54,7 @@ async fn tree_refs_pages_over_the_keyset() {
 #[tokio::test]
 async fn deleting_a_tree_removes_its_ref() {
     let app = spawn_app().await;
-    let repo = PgPluginRepository::new(app.db_pool.clone(), crate::helpers::irrigation_catalog());
+    let repo = PgPluginRepository::new(app.db_pool.clone(), irrigation_catalog());
     let plugin = repo
         .save_new(domain::Id::new_v7(), draft("cascade"), None)
         .await
@@ -106,4 +90,52 @@ async fn insert_tree(pool: &sqlx::PgPool) -> Uuid {
     .await
     .expect("failed to insert tree");
     id
+}
+
+#[tokio::test]
+async fn unknown_key_is_rejected() {
+    let app = spawn_app_with_plugins().await;
+    let resp = app
+        .post_json_with_bearer(
+            "/api/v1/plugins/ingest/trees",
+            &serde_json::json!({ "items": [] }),
+            "gep_01980000-0000-7000-8000-0000000000c1.deadbeef",
+        )
+        .await;
+    assert_eq!(resp.status().as_u16(), 401);
+}
+
+#[tokio::test]
+async fn malformed_key_is_rejected() {
+    let app = spawn_app_with_plugins().await;
+    let resp = app
+        .post_json_with_bearer(
+            "/api/v1/plugins/ingest/trees",
+            &serde_json::json!({ "items": [] }),
+            "not-a-plugin-key",
+        )
+        .await;
+    assert_eq!(resp.status().as_u16(), 401);
+}
+
+async fn assert_plugins_503(response: reqwest::Response) {
+    assert_eq!(response.status().as_u16(), 503);
+    let body = response.text().await.unwrap_or_default();
+    assert!(
+        body.contains("plugins"),
+        "expected the error body to mention plugins, got: {body}"
+    );
+}
+
+#[tokio::test]
+async fn ingest_returns_503_when_disabled() {
+    let app = spawn_app().await;
+    assert_plugins_503(
+        app.post_json(
+            "/api/v1/plugins/ingest/trees",
+            &serde_json::json!({ "items": [] }),
+        )
+        .await,
+    )
+    .await;
 }

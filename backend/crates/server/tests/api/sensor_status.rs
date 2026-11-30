@@ -1,32 +1,12 @@
-use crate::helpers::IrrigationFixtures;
-use crate::helpers::{spawn_app, spawn_app_with_modules};
+use crate::helpers::{insert_sensor_with_model, level_model_id, spawn_app};
 use serde_json::json;
-use std::sync::Arc;
 use testkit::TestApp;
-use testkit::test_module::{LEVEL_MODEL, Probe, TestModule};
+use testkit::test_module::LEVEL_MODEL;
 use uuid::Uuid;
 
 async fn insert_sensor(app: &TestApp, id: &str, activated: bool) {
-    let model_id = app.ecodrizzler_model_id().await;
-    let activated_at = activated.then(|| chrono::Utc::now().naive_utc());
-    sqlx::query!(
-        r#"INSERT INTO sensors (id, activated_at, type, model_id, organization_id)
-        VALUES ($1, $2, 'lorawan', $3, '01980000-0000-7000-8000-000000000001')"#,
-        id,
-        activated_at,
-        model_id,
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    sqlx::query!(
-        r#"INSERT INTO sensor_lorawan (id, serial_number, dev_eui, app_eui, app_key)
-        VALUES ($1, '', '', '', '')"#,
-        id,
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
+    let model_id = level_model_id(app).await;
+    insert_sensor_with_model(app, id, model_id, activated).await;
 }
 
 async fn insert_reading(app: &TestApp, sensor_id: &str, reading_id: Uuid) {
@@ -111,24 +91,23 @@ async fn prepared_sensor_with_fresh_reading_stays_prepared() {
     assert_eq!(status_in_list(&app, "sensor-prep").await, "prepared");
 }
 
-async fn soil_tension_ability_id(app: &TestApp, depth_cm: i32) -> Uuid {
-    sqlx::query_scalar!(
-        r#"SELECT sma.id
-           FROM sensor_model_abilities sma
-           JOIN sensor_models m ON m.id = sma.sensor_model_id AND m.name = 'EcoDrizzler'
-           JOIN sensor_abilities sa ON sa.id = sma.sensor_ability_id
-           WHERE sa.ability = 'soil_tension' AND sma.depth_cm = $1"#,
-        depth_cm,
+async fn level_ability_id(app: &TestApp) -> Uuid {
+    sqlx::query_scalar(
+        "SELECT sma.id FROM sensor_model_abilities sma
+         JOIN sensor_models m ON m.id = sma.sensor_model_id
+         JOIN sensor_abilities sa ON sa.id = sma.sensor_ability_id
+         WHERE m.name = $1 AND sa.ability = 'test_level'",
     )
+    .bind(LEVEL_MODEL)
     .fetch_one(&app.db_pool)
     .await
     .unwrap()
 }
 
-/// One uplink carrying a single soil-tension value with an explicit verdict.
+/// One uplink carrying a single level value with an explicit verdict.
 async fn insert_uplink(app: &TestApp, sensor_id: &str, value: f64, plausible: bool) {
     let data_id = Uuid::now_v7();
-    let ability_id = soil_tension_ability_id(app, 30).await;
+    let ability_id = level_ability_id(app).await;
     sqlx::query!(
         r#"INSERT INTO sensor_data (id, sensor_id, data) VALUES ($1, $2, '{}'::jsonb)"#,
         data_id,
@@ -154,10 +133,10 @@ async fn insert_uplink(app: &TestApp, sensor_id: &str, value: f64, plausible: bo
 #[tokio::test]
 async fn three_faulty_uplinks_mark_the_sensor_as_suspect() {
     let app = spawn_app().await;
-    insert_sensor(&app, "eui-suspect", true).await;
+    insert_sensor(&app, "eui-level-suspect", true).await;
 
     let body: serde_json::Value = app
-        .get("/api/v1/sensors/eui-suspect")
+        .get("/api/v1/sensors/eui-level-suspect")
         .await
         .json()
         .await
@@ -166,67 +145,7 @@ async fn three_faulty_uplinks_mark_the_sensor_as_suspect() {
     assert_eq!(body["implausible_recent"], 0);
 
     for _ in 0..3 {
-        insert_uplink(&app, "eui-suspect", 6553.5, false).await;
-    }
-
-    let body: serde_json::Value = app
-        .get("/api/v1/sensors/eui-suspect")
-        .await
-        .json()
-        .await
-        .unwrap();
-    assert_eq!(body["data_health"], "suspect");
-    assert_eq!(body["implausible_recent"], 3);
-}
-
-#[tokio::test]
-async fn three_faulty_module_level_uplinks_mark_the_sensor_as_suspect() {
-    let app =
-        spawn_app_with_modules(vec![Box::new(TestModule::new(Arc::new(Probe::default())))]).await;
-    let ability_id: Uuid = sqlx::query_scalar(
-        "SELECT sma.id FROM sensor_model_abilities sma
-         JOIN sensor_models m ON m.id = sma.sensor_model_id
-         JOIN sensor_abilities sa ON sa.id = sma.sensor_ability_id
-         WHERE m.name = $1 AND sa.ability = 'test_level'",
-    )
-    .bind(LEVEL_MODEL)
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
-    sqlx::query(
-        "INSERT INTO sensors (id, activated_at, type, model_id, organization_id)
-         SELECT 'eui-level-suspect', now(), 'lorawan', m.id, '01980000-0000-7000-8000-000000000001'
-         FROM sensor_models m WHERE m.name = $1",
-    )
-    .bind(LEVEL_MODEL)
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    sqlx::query(
-        "INSERT INTO sensor_lorawan (id, serial_number, dev_eui, app_eui, app_key)
-         VALUES ('eui-level-suspect', '', '', '', '')",
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-
-    for _ in 0..3 {
-        let data_id = Uuid::now_v7();
-        sqlx::query("INSERT INTO sensor_data (id, sensor_id, data) VALUES ($1, 'eui-level-suspect', '{}'::jsonb)")
-            .bind(data_id)
-            .execute(&app.db_pool)
-            .await
-            .unwrap();
-        sqlx::query(
-            "INSERT INTO sensor_data_ability_values
-               (sensor_data_id, sensor_model_ability_id, value, plausible, quality_reason)
-             VALUES ($1, $2, 1200, false, 'out_of_range')",
-        )
-        .bind(data_id)
-        .bind(ability_id)
-        .execute(&app.db_pool)
-        .await
-        .unwrap();
+        insert_uplink(&app, "eui-level-suspect", 1200.0, false).await;
     }
 
     let body: serde_json::Value = app
@@ -291,8 +210,8 @@ async fn data_quality_endpoint_lists_the_flagged_values() {
         "one uplink is below the defect streak"
     );
     assert_eq!(body["implausible_recent"], 1);
-    assert_eq!(body["issues"][0]["ability"], "soil_tension");
-    assert_eq!(body["issues"][0]["depth_cm"], 30);
+    assert_eq!(body["issues"][0]["ability"], "test_level");
+    assert_eq!(body["issues"][0]["depth_cm"], 0);
     assert_eq!(body["issues"][0]["reason"], "out_of_range");
     assert_eq!(body["issues"][0]["value"], 6553.5);
 }
