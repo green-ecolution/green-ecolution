@@ -90,23 +90,8 @@ nicht rückgängig machen.
 
 Welche Bewässerungsgruppen ein Einsatzplan anfährt, fügst du über
 **Bewässerungsgruppen hinzufügen** im Formular hinzu; die Schaltfläche öffnet die Karte
-im Auswahlmodus **Bewässerungsgruppen auswählen**. Dort klickst du die gewünschten
-Gruppen einzeln an, ein erneuter Klick wählt eine Gruppe wieder ab. Gruppen, deren Bäume
-zusammen mehr Wasser benötigen, als das gewählte Fahrzeug und ein eventueller Anhänger
-zusammen fassen (oder der Anhänger allein, wenn der
-[Wassertank des Fahrzeugs](./watering-plans.md#einsatz-anlegen) nicht mitgenutzt wird),
-sind ausgegraut und lassen sich nicht auswählen; die Anwendung rechnet
-dafür mit 80 Litern je Baum einer Gruppe. Diese 80 Liter sind ein anwendungsweiter
-Standardwert, kein fester Bedarf des einzelnen Baums; die tatsächlich ausgebrachte Menge
-trägst du beim
-[Beenden des Einsatzes](./watering-plans.md#einsatz-mit-auswertung-beenden) je Gruppe
-einzeln ein. Ist noch kein Fahrzeug gewählt, weist ein
-Hinweis darauf hin, dass ohne Fahrzeug keine Route berechnet werden kann. Ist keine
-Gruppe ausgewählt, steht unter der Auswahl der Hinweis **Wähle mindestens eine
-Bewässerungsgruppe aus.** Sobald
-mindestens eine Gruppe und ein Fahrzeug feststehen, zeichnet die Karte zur Orientierung
-bereits eine vorläufige Route ein. **Übernehmen** speichert die Auswahl im Formular und
-führt zurück zum Einsatzplan.
+im Auswahlmodus **Bewässerungsgruppen auswählen**, den das Kapitel
+[Bewässerungsgruppen](./treecluster.md#gruppen-fur-einen-einsatzplan-auswahlen) beschreibt.
 
 Die endgültige Route berechnet die Anwendung selbst, sobald du den Einsatzplan
 speicherst: aus Startpunkt, gewähltem Fahrzeug samt Anhänger und den ausgewählten Gruppen
