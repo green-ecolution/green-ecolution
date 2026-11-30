@@ -5673,13 +5673,17 @@ dependencies = [
  "chrono",
  "config",
  "domain",
+ "geo-types",
  "include_dir",
+ "polyline",
+ "reqwest",
  "rust_decimal",
  "secrecy",
  "serde",
  "serde_json",
  "server",
  "sqlx",
+ "testkit",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -5687,6 +5691,7 @@ dependencies = [
  "utoipa-axum",
  "uuid",
  "waste-domain",
+ "wiremock",
 ]
 
 [[package]]

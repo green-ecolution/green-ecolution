@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::{helpers::spawn_app, module_host::switch, settings_repo::child_org};
+use crate::helpers::{child_org, create_distance_sensor, create_vehicle_with, spawn_app, switch};
 use testkit::{ROOT_ORG_ID, TestApp, set_module};
 
 const KEY: &str = "waste";
@@ -295,7 +295,7 @@ async fn deleting_a_bin_releases_its_sensor_removes_it_from_plans_and_drops_comm
     let bin = id_of(&create_bin(&app, "AB-1").await);
     let other = id_of(&create_bin(&app, "AB-2").await);
 
-    let sensor = crate::sensors::create_prepared_sensor(&app, "eui-bin-1").await;
+    let sensor = create_distance_sensor(&app, "eui-bin-1").await;
     let res = app
         .post_json(
             &format!("/api/v1/sensors/{sensor}/activate"),
@@ -312,8 +312,7 @@ async fn deleting_a_bin_releases_its_sensor_removes_it_from_plans_and_drops_comm
         .await;
     assert_eq!(res.status(), 201, "{}", res.text().await.unwrap());
 
-    let vehicle =
-        crate::vehicle::create_vehicle_with(&app, json!({ "cargo_volume": 6000.0 })).await;
+    let vehicle = create_vehicle_with(&app, json!({ "cargo_volume": 6000.0 })).await;
     let res = app
         .post_json(
             "/api/v1/plans",
@@ -372,7 +371,7 @@ async fn transferring_a_bin_moves_its_sensor_along() {
     let child = child_org(&app, "Bauhof", root()).await;
     set_module(&app, child, KEY, true, true).await;
     let bin = id_of(&create_bin(&app, "AB-1").await);
-    let sensor = crate::sensors::create_prepared_sensor(&app, "eui-bin-2").await;
+    let sensor = create_distance_sensor(&app, "eui-bin-2").await;
     let res = app
         .post_json(
             &format!("/api/v1/sensors/{sensor}/activate"),

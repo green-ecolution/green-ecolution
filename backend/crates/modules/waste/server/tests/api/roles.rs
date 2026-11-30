@@ -1,7 +1,7 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::helpers::spawn_app;
+use crate::helpers::{modules, spawn_app};
 use testkit::spawn_on_history_until;
 
 const ROOT_ORG_ID: &str = "01980000-0000-7000-8000-000000000001";
@@ -83,7 +83,7 @@ async fn waste_role_template_reaches_existing_organizations_and_unedited_roles()
     let trimmed_admin_org = Uuid::now_v7();
 
     let app = spawn_on_history_until(
-        app::modules::registered(),
+        modules(),
         BEFORE_WASTE_ROLE_TEMPLATES,
         async |pool: &PgPool| {
             insert_organization(pool, org, "Waste Org").await;
@@ -206,7 +206,7 @@ async fn an_organization_with_its_own_abfallsammlung_role_keeps_it() {
     let own_role = Uuid::now_v7();
 
     let app = spawn_on_history_until(
-        app::modules::registered(),
+        modules(),
         BEFORE_WASTE_ROLE_TEMPLATES,
         async |pool: &PgPool| {
             insert_organization(pool, org, "Eigene Rolle Org").await;

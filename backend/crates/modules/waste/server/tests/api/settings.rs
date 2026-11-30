@@ -1,7 +1,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{settings_repo::child_org, waste_bins::waste_app};
+use crate::{bins::waste_app, helpers::child_org};
 use testkit::{ROOT_ORG_ID, TestApp, set_module};
 
 fn url(org: impl std::fmt::Display) -> String {
@@ -139,7 +139,7 @@ async fn the_inherited_threshold_drives_the_fill_state_of_a_bin() {
     let app = waste_app().await;
     app.put_json(&url(root()), &json!({ "full_threshold": 50 }))
         .await;
-    let bin = crate::waste_bins::create_bin(&app, "B-1").await;
+    let bin = crate::bins::create_bin(&app, "B-1").await;
     let id: Uuid = bin["id"].as_str().unwrap().parse().unwrap();
     sqlx::query(
         "UPDATE waste_bins SET fill_fraction = 0.6, fill_measured_at = now() WHERE id = $1",

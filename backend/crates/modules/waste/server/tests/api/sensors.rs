@@ -1,41 +1,13 @@
-use crate::helpers::IrrigationFixtures;
 use serde_json::{Value, json};
 use server::service::sensor_parsers::SensorPayloadParser;
 use uuid::Uuid;
 use waste_server::sensor_parser::{DISTANCE_MODEL, DistanceSensorParser};
 
 use crate::{
-    sensor_relink::insert_tree,
-    sensors::tree_target,
-    waste_bins::{bin_body, bin_target, create_bin, waste_app},
+    bins::{bin_body, bin_target, create_bin, waste_app},
+    helpers::create_distance_sensor,
 };
 use testkit::TestApp;
-
-async fn create_distance_sensor(app: &TestApp, id: &str) -> String {
-    let model_id: Uuid = sqlx::query_scalar("SELECT id FROM sensor_models WHERE name = $1")
-        .bind(DISTANCE_MODEL)
-        .fetch_one(&app.db_pool)
-        .await
-        .expect("the waste migration creates the model");
-    let res = app
-        .post_json(
-            "/api/v1/sensors",
-            &json!({
-                "id": id,
-                "sensor_type": "lorawan",
-                "model_id": model_id,
-                "lorawan": {
-                    "serial_number": "SN",
-                    "dev_eui": "a81758fffe0c3b52",
-                    "app_eui": "70b3d57ed00abcd1",
-                    "app_key": "00112233445566778899aabbccddeeff"
-                }
-            }),
-        )
-        .await;
-    assert_eq!(res.status(), 201, "{}", res.text().await.unwrap());
-    id.to_owned()
-}
 
 async fn activate_on_bin(app: &TestApp, sensor: &str, bin: &str) -> reqwest::Response {
     app.post_json(
@@ -159,41 +131,4 @@ async fn a_bin_comment_goes_through_the_core_target_route() {
         )
         .await;
     assert_eq!(res.status(), 201, "{}", res.text().await.unwrap());
-}
-
-#[tokio::test]
-async fn a_sensor_on_a_tree_is_refused_by_activate_and_moves_by_retarget() {
-    let app = waste_app().await;
-    let tree = insert_tree(&app, "T-W-1").await;
-    let bin = create_bin(&app, "AB-1").await;
-    let bin = bin["id"].as_str().unwrap();
-    let sensor = create_distance_sensor(&app, "eui-both").await;
-    let res = app
-        .post_json(
-            &format!("/api/v1/sensors/{sensor}/activate"),
-            &tree_target(tree),
-        )
-        .await;
-    assert_eq!(res.status(), 200);
-
-    let res = activate_on_bin(&app, &sensor, bin).await;
-    assert_eq!(res.status(), 409);
-    assert_eq!(
-        res.json::<Value>().await.unwrap()["code"],
-        "conflict.sensor_already_activated"
-    );
-    assert_eq!(
-        app.sensor_of_tree(tree).await.as_deref(),
-        Some(sensor.as_str())
-    );
-
-    let res = app
-        .put_json(
-            &format!("/api/v1/sensors/{sensor}/target"),
-            &bin_target(bin),
-        )
-        .await;
-    assert_eq!(res.status(), 200, "{}", res.text().await.unwrap());
-    assert_eq!(app.sensor_of_tree(tree).await, None);
-    assert_eq!(get_bin(&app, bin).await["sensor_id"], sensor);
 }

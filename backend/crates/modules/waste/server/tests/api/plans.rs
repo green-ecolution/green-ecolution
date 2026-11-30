@@ -4,10 +4,8 @@ use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::{
-    module_host::switch,
-    module_plans::{put_status, update_body},
-    routing::streamlet_ok,
-    waste_bins::{create_bin, id_of, set_fill, waste_app},
+    bins::{create_bin, id_of, set_fill, waste_app},
+    helpers::{create_vehicle_with, modules, put_status, streamlet_ok, switch, update_body},
 };
 use testkit::{ROOT_ORG_ID, TestApp, TestAppBuilder};
 
@@ -40,7 +38,7 @@ async fn routing_waste_app() -> (TestApp, MockServer) {
         .respond_with(ResponseTemplate::new(200).set_body_json(streamlet_ok()))
         .mount(&streamlet)
         .await;
-    let app = TestAppBuilder::new(app::modules::registered())
+    let app = TestAppBuilder::new(modules())
         .routing(&streamlet.uri())
         .spawn()
         .await;
@@ -62,8 +60,7 @@ async fn routing_waste_app() -> (TestApp, MockServer) {
 async fn a_collection_tour_asks_streamlet_to_end_at_an_unloading_station() {
     let (app, streamlet) = routing_waste_app().await;
     let bin = id_of(&create_bin(&app, "AB-1").await);
-    let vehicle =
-        crate::vehicle::create_vehicle_with(&app, json!({ "cargo_volume": 6000.0 })).await;
+    let vehicle = create_vehicle_with(&app, json!({ "cargo_volume": 6000.0 })).await;
 
     let res = app
         .post_json(
@@ -86,8 +83,7 @@ async fn a_plan_carries_the_filled_volume_as_its_demand() {
     let half = id_of(&create_bin(&app, "AB-1").await);
     let unknown = id_of(&create_bin(&app, "AB-2").await);
     set_fill(&app, half, Some(0.5), Some(0), None).await;
-    let vehicle =
-        crate::vehicle::create_vehicle_with(&app, json!({ "cargo_volume": 6000.0 })).await;
+    let vehicle = create_vehicle_with(&app, json!({ "cargo_volume": 6000.0 })).await;
 
     let plan = collection_plan(&app, &[half, unknown], vehicle).await;
 
@@ -104,8 +100,7 @@ async fn finishing_a_tour_empties_only_completed_bins() {
     );
     set_fill(&app, a, Some(0.9), Some(0), None).await;
     set_fill(&app, b, Some(0.9), Some(0), None).await;
-    let vehicle =
-        crate::vehicle::create_vehicle_with(&app, json!({ "cargo_volume": 6000.0 })).await;
+    let vehicle = create_vehicle_with(&app, json!({ "cargo_volume": 6000.0 })).await;
     let plan = collection_plan(&app, &[a, b], vehicle).await;
     let id = plan["id"].as_str().unwrap();
 

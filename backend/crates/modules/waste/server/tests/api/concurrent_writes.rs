@@ -25,8 +25,8 @@ use waste_server::{
 };
 
 use crate::{
-    settings_repo::child_org,
-    waste_bins::{create_bin, id_of, waste_app},
+    bins::{create_bin, id_of, waste_app},
+    helpers::child_org,
 };
 use testkit::{ROOT_ORG_ID, TestApp, set_module};
 
