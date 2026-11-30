@@ -134,7 +134,7 @@
             pnpmDeps = pkgs.fetchPnpmDeps {
               inherit pname version src;
               fetcherVersion = 4;
-              hash = "sha256-WlYNT5ubV9W/KtTiG/OYa+kidm0R86gPNMx3xcnxoj0=";
+              hash = "sha256-pIoBhUNGWvrlZjuSGo+Dp7giO6bKDWQldoGs1V0f4oA=";
             };
 
             # domain-wasm/pkg is wasm-pack output, gitignored and thus absent
