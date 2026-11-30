@@ -22,7 +22,7 @@ pg_db="${POSTGRES_DB:-postgres}"
 pg_host="${POSTGRES_HOST:-localhost}"
 pg_port="${POSTGRES_PORT:-5432}"
 
-seed_orgs="${repo_root}/backend/seeds/01_organizations.sql"
+seed_orgs="${repo_root}/backend/crates/server/seeds/01_organizations.sql"
 overlay="${repo_root}/scripts/staging-to-dev.sql"
 
 for f in "$dump" "$seed_orgs" "$overlay"; do

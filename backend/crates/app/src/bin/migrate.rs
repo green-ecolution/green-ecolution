@@ -163,10 +163,6 @@ async fn apply_seeds(
     pool: &PgPool,
     seeds: &[(String, Seed)],
 ) -> Result<(), Box<dyn std::error::Error>> {
-    if seeds.is_empty() {
-        println!("No seed files found");
-        return Ok(());
-    }
     let count = run_seeds(pool, seeds).await?;
     println!("{count} seed file(s) applied");
     Ok(())
