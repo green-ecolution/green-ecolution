@@ -835,7 +835,7 @@ async fn spawn_health_probes(
 /// The root organization's switch where it stored none of its own:
 /// `modules.<key>.default_enabled` from the config, else the module's own.
 /// Tenants do not inherit it.
-pub fn activation_defaults(
+fn activation_defaults(
     modules: &[Box<dyn Module>],
     configured: &BTreeMap<String, ModuleSettings>,
 ) -> BTreeMap<ModuleKey, bool> {
