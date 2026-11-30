@@ -63,6 +63,28 @@ jobs:
         working-directory: ./frontend
         run: pnpm build
 
+  # The core frontend must build and test with no module selected (GE_MODULES
+  # empty), so a core file can never depend on a module by accident.
+  core_without_modules:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-frontend
+      - name: Build workspace dependencies
+        working-directory: ./frontend
+        run: pnpm --filter=!frontend -r build
+      - name: Test the core app
+        working-directory: ./frontend
+        env:
+          GE_MODULES: ""
+        run: pnpm --filter frontend exec vitest run
+      - name: Build the core app
+        working-directory: ./frontend
+        run: pnpm --filter frontend build:core
+
   lint:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
@@ -223,7 +245,7 @@ jobs:
     name: Frontend PR OK
     if: always()
     needs:
-      [build, lint, test, handbook, test_dockerfile, keycloak_theme, check_generated]
+      [build, core_without_modules, lint, test, handbook, test_dockerfile, keycloak_theme, check_generated]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
@@ -231,6 +253,7 @@ jobs:
         run: |
           results=(
             "${{ needs.build.result }}"
+            "${{ needs.core_without_modules.result }}"
             "${{ needs.lint.result }}"
             "${{ needs.test.result }}"
             "${{ needs.handbook.result }}"

@@ -58,6 +58,42 @@ jobs:
         working-directory: ./backend
         run: cargo test --workspace --locked
 
+  # Proves the core compiles and passes its own tests with no module crate in
+  # its dependency tree; the boundary steps fail if a module name shows up.
+  core_without_modules:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Dependencies
+        uses: ./.github/actions/setup-backend
+
+      - name: Build the core server
+        working-directory: ./backend
+        run: cargo build -p server --locked
+
+      - name: Verify Docker daemon (testcontainers prerequisite)
+        run: docker version
+
+      - name: Test the core
+        working-directory: ./backend
+        run: cargo test -p domain -p server -p testkit --locked
+
+      - name: Check that server and testkit depend on no module
+        working-directory: ./backend
+        run: |
+          for pkg in server testkit; do
+            found="$(cargo tree -p "$pkg" --edges normal --prefix none --format '{p}' --locked | grep -E '^(irrigation|waste)' || true)"
+            if [[ -n "$found" ]]; then
+              echo "::error::$pkg depends on a module crate:"
+              echo "$found"
+              exit 1
+            fi
+          done
+
   # Runs each benchmark once without measuring: proves they still compile and
   # execute. Timing is not gated here, shared runners are too noisy. Its own job
   # so the bench profile does not sit on the critical path of build_and_test.
@@ -188,6 +224,7 @@ jobs:
     needs:
       [
         build_and_test,
+        core_without_modules,
         bench_smoke,
         msrv,
         lint,
@@ -201,6 +238,7 @@ jobs:
         run: |
           results=(
             "${{ needs.build_and_test.result }}"
+            "${{ needs.core_without_modules.result }}"
             "${{ needs.bench_smoke.result }}"
             "${{ needs.msrv.result }}"
             "${{ needs.lint.result }}"
