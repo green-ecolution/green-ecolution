@@ -2,7 +2,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::helpers::{
-    ingest_level, insert_thing, level_model_id, spawn_planning_with_auth, spawn_with_auth,
+    ingest_level, insert_thing, level_model_id, spawn_active_with_auth, spawn_with_auth,
     thing_target,
 };
 use testkit::seed_user_with_permissions;
@@ -78,7 +78,7 @@ async fn foreign_org_sees_no_sensors_and_gets_404_on_detail() {
 
 #[tokio::test]
 async fn activate_by_user_without_target_update_yields_403() {
-    let (harness, app) = spawn_planning_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let model_id = level_model_id(&app).await;
     let (org, token) = seed_user_with_permissions(
         &harness,

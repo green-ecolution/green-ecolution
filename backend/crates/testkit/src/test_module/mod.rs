@@ -498,9 +498,9 @@ impl SensorPayloadParser for TestLevelParser {
         sensor_id: domain::sensor::SensorId,
     ) -> Result<ReadingIngest, PayloadError> {
         let centimeters = body
-            .get("distance_cm")
+            .get("level_cm")
             .and_then(serde_json::Value::as_f64)
-            .ok_or_else(|| PayloadError("missing distance_cm".into()))?;
+            .ok_or_else(|| PayloadError("missing level_cm".into()))?;
         Ok(ReadingIngest {
             sensor_id,
             raw_payload: body.clone(),

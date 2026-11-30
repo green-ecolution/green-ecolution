@@ -57,33 +57,33 @@ pub fn test_module_catalog() -> Arc<ResourceCatalog> {
     Arc::new(ResourceCatalog::new(resources).expect("the test module declares valid resources"))
 }
 
-/// The test module switched on everywhere, so plans of it need no switch first.
-pub fn planning_modules() -> Vec<Box<dyn Module>> {
+/// The test module switched on everywhere, so its plans and sensor targets need no switch first.
+pub fn active_modules() -> Vec<Box<dyn Module>> {
     vec![Box::new(TestModule::new(Default::default()).switched_on())]
 }
 
-pub fn planning() -> TestAppBuilder {
-    TestAppBuilder::new(planning_modules())
+pub fn active() -> TestAppBuilder {
+    TestAppBuilder::new(active_modules())
 }
 
-pub async fn spawn_planning() -> TestApp {
-    planning().spawn().await
+pub async fn spawn_active() -> TestApp {
+    active().spawn().await
 }
 
-pub async fn spawn_planning_with_auth() -> (AuthHarness, TestApp) {
-    testkit::auth::spawn_with_auth(planning_modules()).await
+pub async fn spawn_active_with_auth() -> (AuthHarness, TestApp) {
+    testkit::auth::spawn_with_auth(active_modules()).await
 }
 
 /// Routing on, with the seeded stations unloading the test module's kind.
-pub async fn spawn_planning_with_routing(streamlet_url: &str) -> TestApp {
-    spawn_planning_with_routing_and_auth(streamlet_url, disabled_auth_settings()).await
+pub async fn spawn_active_with_routing(streamlet_url: &str) -> TestApp {
+    spawn_active_with_routing_and_auth(streamlet_url, disabled_auth_settings()).await
 }
 
-pub async fn spawn_planning_with_routing_and_auth(
+pub async fn spawn_active_with_routing_and_auth(
     streamlet_url: &str,
     auth: AuthSettings,
 ) -> TestApp {
-    planning()
+    active()
         .auth(auth)
         .routing(streamlet_url)
         .station_kinds(&[THING_LOAD])
@@ -172,11 +172,6 @@ pub async fn insert_thing(app: &TestApp, org: Uuid, label: &str) -> Uuid {
     id
 }
 
-/// The test module switched on, so its things take sensors without a switch first.
-pub async fn spawn_active() -> TestApp {
-    planning().spawn().await
-}
-
 pub fn thing_target(id: impl std::fmt::Display) -> Value {
     json!({ "target": { "module": KEY, "kind": THING_KIND, "id": id.to_string() } })
 }
@@ -225,7 +220,7 @@ pub async fn create_prepared_sensor(app: &TestApp, id: &str) -> String {
     id.to_owned()
 }
 
-/// An activated sensor of `model_id` in the root organization, written as rows.
+/// A sensor of `model_id` in the root organization, written as rows; `activated` stamps it as activated now.
 pub async fn insert_sensor_with_model(app: &TestApp, id: &str, model_id: Uuid, activated: bool) {
     sqlx::query(
         "INSERT INTO sensors (id, activated_at, type, model_id, organization_id)
@@ -282,7 +277,7 @@ pub async fn ingest_level(
     let ingest = TestLevelParser
         .parse(
             &model,
-            &json!({ "distance_cm": centimeters }),
+            &json!({ "level_cm": centimeters }),
             SensorId::new(sensor_id).expect("valid sensor id"),
         )
         .expect("the payload is a valid level shape");

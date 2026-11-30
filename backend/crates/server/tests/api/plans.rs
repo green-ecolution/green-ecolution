@@ -1,4 +1,4 @@
-use crate::helpers::{child_org, create_thing, spawn_planning, spawn_planning_with_routing};
+use crate::helpers::{child_org, create_thing, spawn_active, spawn_active_with_routing};
 use testkit::ROOT_ORG_ID;
 use testkit::test_module::THING_LOAD;
 
@@ -49,7 +49,7 @@ fn plan_body(transporter_id: &str, stop_ids: Vec<&str>) -> serde_json::Value {
 
 #[tokio::test]
 async fn list_plans_returns_200() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let response = app.get("/api/v1/plans?module=test_module").await;
 
@@ -58,7 +58,7 @@ async fn list_plans_returns_200() {
 
 #[tokio::test]
 async fn list_plans_returns_empty_list() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let response = app.get("/api/v1/plans?module=test_module").await;
     let body: serde_json::Value = response.json().await.unwrap();
@@ -69,7 +69,7 @@ async fn list_plans_returns_empty_list() {
 
 #[tokio::test]
 async fn get_plan_returns_404_for_nonexistent_id() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let response = app
         .get(&format!("/api/v1/plans/{}", uuid::Uuid::now_v7()))
@@ -80,7 +80,7 @@ async fn get_plan_returns_404_for_nonexistent_id() {
 
 #[tokio::test]
 async fn create_plan_returns_201() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -99,7 +99,7 @@ async fn create_plan_returns_201() {
 
 #[tokio::test]
 async fn create_plan_with_stops() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -118,7 +118,7 @@ async fn create_plan_with_stops() {
 
 #[tokio::test]
 async fn create_plan_with_trailer() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -140,7 +140,7 @@ async fn create_plan_with_trailer() {
 
 #[tokio::test]
 async fn create_plan_with_invalid_date_returns_400() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -161,7 +161,7 @@ async fn create_plan_with_invalid_date_returns_400() {
 
 #[tokio::test]
 async fn get_plan_returns_full_response() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -183,7 +183,7 @@ async fn get_plan_returns_full_response() {
 
 #[tokio::test]
 async fn update_plan_changes_description() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -217,7 +217,7 @@ async fn update_plan_changes_description() {
 
 #[tokio::test]
 async fn delete_plan_returns_204() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -237,7 +237,7 @@ async fn delete_plan_returns_204() {
 
 #[tokio::test]
 async fn list_plans_respects_pagination() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -260,7 +260,7 @@ async fn list_plans_respects_pagination() {
 
 #[tokio::test]
 async fn list_plans_includes_resolved_vehicles() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -296,7 +296,7 @@ fn update_body_with_status(
 
 #[tokio::test]
 async fn finish_without_an_outcome_per_stop_returns_400() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -328,7 +328,7 @@ async fn finish_without_an_outcome_per_stop_returns_400() {
 
 #[tokio::test]
 async fn cancel_active_plan_with_note_succeeds() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -358,7 +358,7 @@ async fn cancel_active_plan_with_note_succeeds() {
 
 #[tokio::test]
 async fn preview_route_returns_503_when_routing_disabled() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let response = app
         .post_json(
@@ -381,7 +381,7 @@ async fn preview_route_returns_503_when_routing_disabled() {
 
 #[tokio::test]
 async fn get_gpx_file_returns_503_when_routing_disabled() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let response = app
         .get("/api/v1/plans/0190a8e9-7c4f-7000-8000-000000000000/route/gpx")
@@ -397,7 +397,7 @@ async fn get_gpx_file_returns_503_when_routing_disabled() {
 
 #[tokio::test]
 async fn plan_roles_survive_unfavorable_vehicle_id_order() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     // Trailer first: its uuid v7 sorts before the transporter's, which used
     // to swap the roles in the positional ARRAY_AGG(DISTINCT ...) decoding.
@@ -427,7 +427,7 @@ async fn plan_roles_survive_unfavorable_vehicle_id_order() {
 
 #[tokio::test]
 async fn list_plans_skips_plan_without_transporter() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -461,7 +461,7 @@ async fn finished_plan_keeps_its_outcomes_across_save() {
     use domain::operation_plan::{OperationPlanReader, OperationPlanWriter};
     use server::infra::pg_operation_plan::PgOperationPlanRepository;
 
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
@@ -512,7 +512,7 @@ async fn finished_plan_keeps_its_outcomes_across_save() {
 
 #[tokio::test]
 async fn plan_user_ids_round_trip() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let user_id = uuid::Uuid::now_v7().to_string();
@@ -554,7 +554,7 @@ async fn plan_user_ids_round_trip() {
 
 #[tokio::test]
 async fn list_plans_filters_by_status() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
 
@@ -627,7 +627,7 @@ async fn list_plans_filters_by_status() {
 async fn list_plans_returns_correct_user_ids_and_stops_under_multiple_joins() {
     // Guards the ARRAY_AGG(DISTINCT ...) aggregation under three LEFT JOINs: a plan with
     // 2 users and 2 stops must not fan out rows and duplicate or lose entries.
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
 
@@ -676,7 +676,7 @@ async fn list_plans_returns_correct_user_ids_and_stops_under_multiple_joins() {
 
 #[tokio::test]
 async fn create_plan_with_invalid_user_id_returns_400() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
 
@@ -688,7 +688,7 @@ async fn create_plan_with_invalid_user_id_returns_400() {
 
 #[tokio::test]
 async fn revert_started_plan_returns_to_planned() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
 
@@ -739,7 +739,7 @@ async fn route_geometry_round_trips_through_repository() {
     use domain::shared::{coordinates::Coordinate, distance::Distance};
     use server::infra::pg_operation_plan::PgOperationPlanRepository;
 
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let resp = app
@@ -822,7 +822,7 @@ fn demand_plan_body(
 
 #[tokio::test]
 async fn plan_uses_transporter_capacity_by_default() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
 
@@ -837,7 +837,7 @@ async fn plan_uses_transporter_capacity_by_default() {
 
 #[tokio::test]
 async fn plan_with_trailer_may_skip_transporter_capacity() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let trailer = create_trailer(&app).await;
@@ -869,7 +869,7 @@ async fn plan_with_trailer_may_skip_transporter_capacity() {
 
 #[tokio::test]
 async fn plan_without_trailer_must_use_transporter_capacity() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
 
@@ -884,7 +884,7 @@ async fn plan_without_trailer_must_use_transporter_capacity() {
 
 #[tokio::test]
 async fn update_plan_switches_transporter_capacity_off_with_trailer_only() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let trailer = create_trailer(&app).await;
@@ -933,7 +933,7 @@ async fn update_plan_switches_transporter_capacity_off_with_trailer_only() {
 #[tokio::test]
 async fn route_capacity_leaves_out_unused_transporter_capacity() {
     let streamlet = mock_streamlet_ok().await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let org = child_org(&app, "Sammlung Nord", ROOT_ORG_ID).await;
     let stop = create_thing(&app, org, "Stopp").await.to_string();
     let transporter = create_transporter(&app).await;

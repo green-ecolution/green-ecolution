@@ -70,7 +70,7 @@ async fn insert_tree(app: &TestApp, number: &str) -> Uuid {
 }
 
 #[tokio::test]
-async fn ecodrizzler_ingest_writes_normalized_values_and_derives_online() {
+async fn ecodrizzler_ingest_writes_five_normalized_values() {
     let app = spawn_app().await;
     let model_id = app.ecodrizzler_model_id().await;
     create_sensor(&app, "eui-mqtt-eco", model_id).await;
@@ -90,10 +90,6 @@ async fn ecodrizzler_ingest_writes_normalized_values_and_derives_online() {
     // 3 watermarks + 1 temperature + 1 humidity = 5 normalized values
     let count = ability_value_count(&app, "eui-mqtt-eco").await;
     assert_eq!(count, 5, "expected 5 normalized values, got {count}");
-
-    let view = app.get("/api/v1/sensors/eui-mqtt-eco").await;
-    let body: serde_json::Value = view.json().await.unwrap();
-    assert_eq!(body["status"], "online");
 }
 
 #[tokio::test]

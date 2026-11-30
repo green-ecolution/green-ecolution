@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use crate::helpers::{create_thing, spawn_planning};
+use crate::helpers::{create_thing, spawn_active};
 use testkit::test_module::THING_LOAD;
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
@@ -62,7 +62,7 @@ fn plan_payload(transporter_id: &str, stop_ids: &[&str], org: &str) -> serde_jso
 
 #[tokio::test]
 async fn create_plan_over_stop_in_org_subtree_returns_201() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     insert_tbz_and_sub_org(&app).await;
 
     // the stop lives in the sub-org of TBZ, plan targets TBZ -> subtree is
@@ -86,7 +86,7 @@ async fn create_plan_over_stop_in_org_subtree_returns_201() {
 
 #[tokio::test]
 async fn create_plan_over_stop_outside_org_subtree_is_unprocessable() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     insert_tbz_and_sub_org(&app).await;
 
     // the stop lives in TBZ, plan targets the sub-org -> TBZ is an ancestor,

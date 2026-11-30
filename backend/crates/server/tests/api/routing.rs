@@ -1,4 +1,4 @@
-use crate::helpers::{create_thing, spawn_planning, spawn_planning_with_routing};
+use crate::helpers::{create_thing, spawn_active, spawn_active_with_routing};
 use testkit::ROOT_ORG_ID;
 use testkit::test_module::THING_LOAD;
 use wiremock::matchers::{method, path};
@@ -75,7 +75,7 @@ pub(crate) fn plan_body(transporter_id: &str, stop_id: &str) -> serde_json::Valu
 #[tokio::test]
 async fn create_plan_computes_route_metrics_and_geometry() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let cid = create_stop(&app).await;
@@ -110,7 +110,7 @@ async fn create_plan_computes_route_metrics_and_geometry() {
 #[tokio::test]
 async fn streamlet_failure_does_not_block_plan_creation() {
     let streamlet = mock_streamlet(ResponseTemplate::new(500)).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let cid = create_stop(&app).await;
@@ -125,7 +125,7 @@ async fn streamlet_failure_does_not_block_plan_creation() {
 #[tokio::test]
 async fn route_endpoint_returns_404_without_route() {
     let streamlet = mock_streamlet(ResponseTemplate::new(500)).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let cid = create_stop(&app).await;
@@ -142,7 +142,7 @@ async fn route_endpoint_returns_404_without_route() {
 #[tokio::test]
 async fn preview_route_returns_route_response() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let cid = create_stop(&app).await;
@@ -170,7 +170,7 @@ async fn route_without_refill_stops_has_empty_station_visits() {
         {"VehicleStart": 1}, {"Customer": 1}, {"Depot": 1}
     ]);
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(body)).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let cid = create_stop(&app).await;
@@ -189,7 +189,7 @@ async fn route_without_refill_stops_has_empty_station_visits() {
 #[tokio::test]
 async fn gpx_download_renders_track_from_geometry() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let cid = create_stop(&app).await;
@@ -217,7 +217,7 @@ async fn gpx_download_lists_depot_stops_and_stations_in_driving_order() {
         {"VehicleStart": 1}, {"Refill": 1}, {"Customer": 2}, {"Customer": 1}, {"Depot": 1}
     ]);
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(body)).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let stadtpark = create_named_stop(&app, "Stadtpark").await;
@@ -253,7 +253,7 @@ async fn gpx_download_lists_depot_stops_and_stations_in_driving_order() {
 #[tokio::test]
 async fn editing_plan_clears_stale_route_when_recompute_fails() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let cid = create_stop(&app).await;
@@ -299,7 +299,7 @@ async fn editing_plan_clears_stale_route_when_recompute_fails() {
 
 #[tokio::test]
 async fn route_endpoint_returns_503_when_routing_disabled() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let response = app
         .get("/api/v1/plans/0190a8e9-7c4f-7000-8000-000000000000/route")
@@ -316,7 +316,7 @@ async fn route_endpoint_returns_503_when_routing_disabled() {
 #[tokio::test]
 async fn start_points_endpoint_lists_configured_points() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
 
     let resp = app.get("/api/v1/routing/start-points").await;
     assert_eq!(resp.status().as_u16(), 200);
@@ -328,7 +328,7 @@ async fn start_points_endpoint_lists_configured_points() {
 
 #[tokio::test]
 async fn start_points_endpoint_returns_503_when_disabled() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let resp = app.get("/api/v1/routing/start-points").await;
     assert_eq!(resp.status().as_u16(), 503);
 }
@@ -336,7 +336,7 @@ async fn start_points_endpoint_returns_503_when_disabled() {
 #[tokio::test]
 async fn plan_with_start_point_name_routes_from_that_depot() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let cid = create_stop(&app).await;
@@ -364,7 +364,7 @@ async fn plan_with_start_point_name_routes_from_that_depot() {
 #[tokio::test]
 async fn preview_with_start_point_name_uses_that_depot() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let cid = create_stop(&app).await;
@@ -397,7 +397,7 @@ async fn preview_with_start_point_name_uses_that_depot() {
 #[tokio::test]
 async fn start_point_without_replenishes_is_rejected() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
 
     let resp = app
         .post_json(
@@ -412,7 +412,7 @@ async fn start_point_without_replenishes_is_rejected() {
 #[tokio::test]
 async fn create_and_list_start_point() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
 
     let resp = app
         .post_json(
@@ -440,7 +440,7 @@ async fn create_and_list_start_point() {
 #[tokio::test]
 async fn a_station_refuses_a_new_undeclared_kind() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
 
     let resp = app
         .post_json(
@@ -456,7 +456,7 @@ async fn a_station_refuses_a_new_undeclared_kind() {
 #[tokio::test]
 async fn a_station_keeps_a_stored_kind_no_module_declares() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let created: serde_json::Value = app
         .post_json(
             "/api/v1/routing/start-points",
@@ -507,7 +507,7 @@ async fn a_station_keeps_a_stored_kind_no_module_declares() {
 #[tokio::test]
 async fn set_default_moves_default_flag() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
 
     let list: serde_json::Value = app
         .get("/api/v1/routing/start-points")
@@ -551,7 +551,7 @@ async fn set_default_moves_default_flag() {
 #[tokio::test]
 async fn set_default_back_to_lower_ctid_row_succeeds() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
 
     let list: serde_json::Value = app
         .get("/api/v1/routing/start-points")
@@ -612,7 +612,7 @@ async fn set_default_back_to_lower_ctid_row_succeeds() {
 #[tokio::test]
 async fn delete_default_start_point_is_rejected() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
 
     let list: serde_json::Value = app
         .get("/api/v1/routing/start-points")
@@ -637,7 +637,7 @@ async fn delete_default_start_point_is_rejected() {
 #[tokio::test]
 async fn delete_non_default_start_point_succeeds() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
 
     let list: serde_json::Value = app
         .get("/api/v1/routing/start-points")
@@ -662,7 +662,7 @@ async fn delete_non_default_start_point_succeeds() {
 #[tokio::test]
 async fn set_default_unknown_id_returns_404() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
 
     let resp = app
         .post_json(
@@ -676,7 +676,7 @@ async fn set_default_unknown_id_returns_404() {
 #[tokio::test]
 async fn refill_stations_sent_to_streamlet_are_only_stations_that_replenish_the_plan_kind() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let cid = create_stop(&app).await;
@@ -704,7 +704,7 @@ async fn refill_stations_sent_to_streamlet_are_only_stations_that_replenish_the_
 #[tokio::test]
 async fn preview_with_unknown_start_point_name_falls_back_to_default() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
     let tid = transporter["id"].as_str().unwrap();
     let cid = create_stop(&app).await;
@@ -803,7 +803,7 @@ async fn preview_in(app: &testkit::TestApp, org_id: &str, tid: &str, cid: &str) 
 #[tokio::test]
 async fn preview_never_starts_from_another_tenants_default_depot() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let tenant_a = create_tenant(&app, "Mandant A").await;
     let tenant_b = create_tenant(&app, "Mandant B").await;
     insert_depot(&app, &tenant_b, "Altes Depot B", 54.90, &[THING_LOAD], true).await;
@@ -824,7 +824,7 @@ async fn preview_never_starts_from_another_tenants_default_depot() {
 #[tokio::test]
 async fn preview_prefers_the_plans_own_default_over_an_ancestors() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let tenant_a = create_tenant(&app, "Mandant A").await;
     insert_depot(&app, &tenant_a, "Zz Depot A", 54.95, &[THING_LOAD], true).await;
     let transporter = create_transporter(&app).await;
@@ -844,7 +844,7 @@ async fn preview_prefers_the_plans_own_default_over_an_ancestors() {
 #[tokio::test]
 async fn preview_never_refills_at_another_tenants_station() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_planning_with_routing(&streamlet.uri()).await;
+    let app = spawn_active_with_routing(&streamlet.uri()).await;
     let tenant_a = create_tenant(&app, "Mandant A").await;
     let tenant_b = create_tenant(&app, "Mandant B").await;
     insert_depot(&app, &tenant_b, "Anlage B", 54.90, &[THING_LOAD], false).await;

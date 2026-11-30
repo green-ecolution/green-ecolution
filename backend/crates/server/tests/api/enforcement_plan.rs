@@ -2,7 +2,7 @@ use serde_json::json;
 use uuid::Uuid;
 use wiremock::MockServer;
 
-use crate::helpers::{spawn_planning_with_auth, spawn_planning_with_routing_and_auth};
+use crate::helpers::{spawn_active_with_auth, spawn_active_with_routing_and_auth};
 use testkit::auth::AuthHarness;
 use testkit::test_module::THING_LOAD;
 use testkit::{TestApp, seed_user_with_permissions};
@@ -123,7 +123,7 @@ async fn create_plan(
 
 #[tokio::test]
 async fn foreign_org_sees_no_plans_and_gets_404_on_detail() {
-    let (harness, app) = spawn_planning_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (org_a, token_a) = seed_user_with_permissions(&harness, &app, "Org A", PLAN_PERMS).await;
     let (_org_b, token_b) =
         seed_user_with_permissions(&harness, &app, "Org B", &["test_module_plan:read"]).await;
@@ -165,7 +165,7 @@ async fn foreign_org_sees_no_plans_and_gets_404_on_detail() {
 
 #[tokio::test]
 async fn subtree_visibility_is_one_directional() {
-    let (harness, app) = spawn_planning_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (org_tbz, token_tbz) = seed_user_with_permissions(&harness, &app, "TBZ", PLAN_PERMS).await;
     let (org_sub, token_sub) =
         seed_child_org_with_permissions(&harness, &app, org_tbz, "TBZ Unter-Org", PLAN_PERMS).await;
@@ -236,7 +236,7 @@ async fn subtree_visibility_is_one_directional() {
 
 #[tokio::test]
 async fn status_transition_without_update_permission_yields_403() {
-    let (harness, app) = spawn_planning_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (org, token_admin) = seed_user_with_permissions(&harness, &app, "Org", PLAN_PERMS).await;
     let client = reqwest::Client::new();
 
@@ -305,7 +305,7 @@ async fn route_and_gpx_endpoints_are_404_for_foreign_org() {
     let harness = AuthHarness::start().await;
     let streamlet = MockServer::start().await;
     let app =
-        spawn_planning_with_routing_and_auth(&streamlet.uri(), harness.auth_settings(true)).await;
+        spawn_active_with_routing_and_auth(&streamlet.uri(), harness.auth_settings(true)).await;
     let (org_a, token_a) = seed_user_with_permissions(&harness, &app, "Org A", PLAN_PERMS).await;
     let (_org_b, token_b) =
         seed_user_with_permissions(&harness, &app, "Org B", &["test_module_plan:read"]).await;

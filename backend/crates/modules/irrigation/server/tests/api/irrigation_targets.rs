@@ -1,12 +1,11 @@
 use crate::clusters::create_cluster;
-use crate::helpers::{
-    IrrigationFixtures, create_prepared_sensor, create_tree_with_sensor, spawn_app, tree_target,
-};
+use crate::helpers::{IrrigationFixtures, create_prepared_sensor, spawn_app, tree_target};
+use crate::trees::create_tree_with_sensor;
 use serde_json::json;
 use uuid::Uuid;
 
 #[tokio::test]
-async fn a_kind_that_takes_no_sensors_is_not_accepted() {
+async fn a_cluster_takes_no_sensors() {
     let app = spawn_app().await;
     let sensor = create_prepared_sensor(&app, "eui-e").await;
     let res = app

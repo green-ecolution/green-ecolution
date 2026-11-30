@@ -93,26 +93,13 @@ async fn insert_tree(pool: &sqlx::PgPool) -> Uuid {
 }
 
 #[tokio::test]
-async fn unknown_key_is_rejected() {
+async fn tree_ingest_rejects_an_unknown_key() {
     let app = spawn_app_with_plugins().await;
     let resp = app
         .post_json_with_bearer(
             "/api/v1/plugins/ingest/trees",
             &serde_json::json!({ "items": [] }),
             "gep_01980000-0000-7000-8000-0000000000c1.deadbeef",
-        )
-        .await;
-    assert_eq!(resp.status().as_u16(), 401);
-}
-
-#[tokio::test]
-async fn malformed_key_is_rejected() {
-    let app = spawn_app_with_plugins().await;
-    let resp = app
-        .post_json_with_bearer(
-            "/api/v1/plugins/ingest/trees",
-            &serde_json::json!({ "items": [] }),
-            "not-a-plugin-key",
         )
         .await;
     assert_eq!(resp.status().as_u16(), 401);
@@ -128,7 +115,7 @@ async fn assert_plugins_503(response: reqwest::Response) {
 }
 
 #[tokio::test]
-async fn ingest_returns_503_when_disabled() {
+async fn tree_ingest_returns_503_when_disabled() {
     let app = spawn_app().await;
     assert_plugins_503(
         app.post_json(

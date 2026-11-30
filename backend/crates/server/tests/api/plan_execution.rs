@@ -1,7 +1,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::{insert_thing, spawn_planning_with_auth};
+use crate::helpers::{insert_thing, spawn_active_with_auth};
 use testkit::TestApp;
 use testkit::auth::AuthHarness;
 use testkit::test_module::THING_LOAD;
@@ -112,7 +112,7 @@ const DATE: &str = "2026-08-15T06:00:00Z";
 
 #[tokio::test]
 async fn assigned_driver_with_read_right_runs_the_whole_tour() {
-    let (harness, app) = spawn_planning_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (dispatcher, _) = seed_user_in_org(&harness, &app, DISPATCH).await;
     let (driver, driver_id) = seed_user_in_org(&harness, &app, DRIVER).await;
     let (plan, stop) = planned_plan(&app, &dispatcher, Some(driver_id), DATE).await;
@@ -137,7 +137,7 @@ async fn assigned_driver_with_read_right_runs_the_whole_tour() {
 
 #[tokio::test]
 async fn unassigned_reader_is_forbidden() {
-    let (harness, app) = spawn_planning_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (dispatcher, _) = seed_user_in_org(&harness, &app, DISPATCH).await;
     let (other, _) = seed_user_in_org(&harness, &app, DRIVER).await;
     let (plan, _) = planned_plan(&app, &dispatcher, None, DATE).await;
@@ -150,7 +150,7 @@ async fn unassigned_reader_is_forbidden() {
 
 #[tokio::test]
 async fn assigned_user_without_read_right_sees_404() {
-    let (harness, app) = spawn_planning_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (dispatcher, _) = seed_user_in_org(&harness, &app, DISPATCH).await;
     let (blind, blind_id) = seed_user_in_org(&harness, &app, &["vehicle:read"]).await;
     let (plan, _) = planned_plan(&app, &dispatcher, Some(blind_id), DATE).await;
@@ -163,7 +163,7 @@ async fn assigned_user_without_read_right_sees_404() {
 
 #[tokio::test]
 async fn dispatcher_with_update_right_may_execute_unassigned() {
-    let (harness, app) = spawn_planning_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (dispatcher, _) = seed_user_in_org(&harness, &app, DISPATCH).await;
     let (plan, _) = planned_plan(&app, &dispatcher, None, DATE).await;
 
@@ -179,7 +179,7 @@ async fn dispatcher_with_update_right_may_execute_unassigned() {
 
 #[tokio::test]
 async fn repeated_start_and_finish_are_idempotent_but_different_outcomes_conflict() {
-    let (harness, app) = spawn_planning_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (dispatcher, _) = seed_user_in_org(&harness, &app, DISPATCH).await;
     let (driver, driver_id) = seed_user_in_org(&harness, &app, DRIVER).await;
     let (plan, stop) = planned_plan(&app, &dispatcher, Some(driver_id), DATE).await;
@@ -206,7 +206,7 @@ async fn repeated_start_and_finish_are_idempotent_but_different_outcomes_conflic
 
 #[tokio::test]
 async fn fail_needs_a_note_and_finish_after_cancel_is_rejected() {
-    let (harness, app) = spawn_planning_with_auth().await;
+    let (harness, app) = spawn_active_with_auth().await;
     let (dispatcher, _) = seed_user_in_org(&harness, &app, DISPATCH).await;
     let (driver, driver_id) = seed_user_in_org(&harness, &app, DRIVER).await;
     let (plan, stop) = planned_plan(&app, &dispatcher, Some(driver_id), DATE).await;

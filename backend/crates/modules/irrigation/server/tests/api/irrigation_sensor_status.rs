@@ -66,7 +66,7 @@ async fn insert_uplink(app: &TestApp, sensor_id: &str, value: f64, plausible: bo
 }
 
 #[tokio::test]
-async fn three_faulty_uplinks_mark_the_sensor_as_suspect() {
+async fn three_faulty_soil_tension_uplinks_mark_the_sensor_as_suspect() {
     let app = spawn_app().await;
     insert_sensor(&app, "eui-suspect", true).await;
 

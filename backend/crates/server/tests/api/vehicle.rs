@@ -1,7 +1,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::{create_vehicle_with, spawn_planning};
+use crate::helpers::{create_vehicle_with, spawn_active};
 use testkit::TestApp;
 use testkit::test_module::{THING_LOAD, THING_SPACE};
 
@@ -23,7 +23,7 @@ fn vehicle_json(plate: &str) -> serde_json::Value {
 
 #[tokio::test]
 async fn a_vehicle_keeps_several_capacity_kinds() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let body = json!({
         "number_plate": "FL-CAP 1",
         "description": "",
@@ -55,7 +55,7 @@ async fn a_vehicle_keeps_several_capacity_kinds() {
 
 #[tokio::test]
 async fn updating_a_vehicle_replaces_its_capacities() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let id = create_vehicle_with(&app, json!({ THING_LOAD: 1000.0, THING_SPACE: 6000.0 })).await;
     let mut body = vehicle_json("FL-CAP 2");
     body["capacities"] = json!({ THING_SPACE: 500.0 });
@@ -94,7 +94,7 @@ async fn capacities_of(app: &TestApp, vehicle: Uuid) -> serde_json::Value {
 
 #[tokio::test]
 async fn a_new_undeclared_kind_is_refused() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let mut body = vehicle_json("FL-CAP 3");
     body["capacities"] = json!({ "sand": 10.0 });
 
@@ -106,7 +106,7 @@ async fn a_new_undeclared_kind_is_refused() {
 
 #[tokio::test]
 async fn a_kind_in_the_wrong_format_is_a_bad_request() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let mut body = vehicle_json("FL-CAP 4");
     body["capacities"] = json!({ "ThingLoad": 10.0 });
 
@@ -118,7 +118,7 @@ async fn a_kind_in_the_wrong_format_is_a_bad_request() {
 
 #[tokio::test]
 async fn a_stored_kind_no_module_declares_is_returned_unchanged() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let id = create_vehicle_with(&app, json!({ THING_LOAD: 1000.0 })).await;
     store_capacity(&app, id, "sand", 12.5).await;
 
@@ -130,7 +130,7 @@ async fn a_stored_kind_no_module_declares_is_returned_unchanged() {
 
 #[tokio::test]
 async fn a_stored_undeclared_kind_may_be_sent_back() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let id = create_vehicle_with(&app, json!({ THING_LOAD: 1000.0 })).await;
     store_capacity(&app, id, "sand", 12.5).await;
     let mut body = vehicle_json("FL-CAP 5");
@@ -146,7 +146,7 @@ async fn a_stored_undeclared_kind_may_be_sent_back() {
 
 #[tokio::test]
 async fn a_stored_undeclared_kind_may_be_dropped() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let id = create_vehicle_with(&app, json!({ THING_LOAD: 1000.0 })).await;
     store_capacity(&app, id, "sand", 12.5).await;
     let mut body = vehicle_json("FL-CAP 6");
@@ -159,7 +159,7 @@ async fn a_stored_undeclared_kind_may_be_dropped() {
 
 #[tokio::test]
 async fn an_undeclared_kind_cannot_be_added_on_update() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let id = create_vehicle_with(&app, json!({ THING_LOAD: 1000.0 })).await;
     let mut body = vehicle_json("FL-CAP 7");
     body["capacities"] = json!({ THING_LOAD: 1000.0, "gravel": 3.0 });
@@ -171,7 +171,7 @@ async fn an_undeclared_kind_cannot_be_added_on_update() {
 
 #[tokio::test]
 async fn list_vehicles_returns_200() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let response = app.get("/api/v1/vehicles").await;
 
@@ -180,7 +180,7 @@ async fn list_vehicles_returns_200() {
 
 #[tokio::test]
 async fn list_vehicles_returns_empty_list() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let response = app.get("/api/v1/vehicles").await;
     let body: serde_json::Value = response.json().await.unwrap();
@@ -191,7 +191,7 @@ async fn list_vehicles_returns_empty_list() {
 
 #[tokio::test]
 async fn get_vehicles_returns_404_for_nonexistent_id() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let response = app
         .get(&format!("/api/v1/vehicles/{}", uuid::Uuid::now_v7()))
@@ -202,7 +202,7 @@ async fn get_vehicles_returns_404_for_nonexistent_id() {
 
 #[tokio::test]
 async fn create_vehicle_returns_201() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let response = app
         .post_json("/api/v1/vehicles", &vehicle_json("FL-GE 123"))
@@ -222,7 +222,7 @@ async fn create_vehicle_returns_201() {
 
 #[tokio::test]
 async fn create_vehicle_with_negative_capacity_returns_400() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let mut body = vehicle_json("FL-GE 999");
     body["capacities"] = serde_json::json!({ THING_LOAD: -100.0 });
@@ -234,7 +234,7 @@ async fn create_vehicle_with_negative_capacity_returns_400() {
 
 #[tokio::test]
 async fn get_vehicle_returns_full_response() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let create_resp = app
         .post_json("/api/v1/vehicles", &vehicle_json("FL-GE 100"))
@@ -256,7 +256,7 @@ async fn get_vehicle_returns_full_response() {
 
 #[tokio::test]
 async fn get_vehicle_by_plate_returns_vehicle() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     app.post_json("/api/v1/vehicles", &vehicle_json("FL-GE 200"))
         .await;
@@ -271,7 +271,7 @@ async fn get_vehicle_by_plate_returns_vehicle() {
 
 #[tokio::test]
 async fn update_vehicle_changes_model() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let create_resp = app
         .post_json("/api/v1/vehicles", &vehicle_json("FL-GE 300"))
@@ -294,7 +294,7 @@ async fn update_vehicle_changes_model() {
 
 #[tokio::test]
 async fn delete_vehicle_returns_204() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let create_resp = app
         .post_json("/api/v1/vehicles", &vehicle_json("FL-GE 400"))
@@ -311,7 +311,7 @@ async fn delete_vehicle_returns_204() {
 
 #[tokio::test]
 async fn archive_vehicle_hides_from_default_list() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let create_resp = app
         .post_json("/api/v1/vehicles", &vehicle_json("FL-GE 500"))
@@ -338,7 +338,7 @@ async fn archive_vehicle_hides_from_default_list() {
 
 #[tokio::test]
 async fn list_vehicles_respects_pagination() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     for i in 1..=5 {
         app.post_json("/api/v1/vehicles", &vehicle_json(&format!("FL-GE {}", i)))
@@ -356,7 +356,7 @@ async fn list_vehicles_respects_pagination() {
 
 #[tokio::test]
 async fn create_duplicate_plate_returns_409() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     app.post_json("/api/v1/vehicles", &vehicle_json("FL-GE 999"))
         .await;
@@ -370,7 +370,7 @@ async fn create_duplicate_plate_returns_409() {
 
 #[tokio::test]
 async fn update_vehicle_with_string_number_returns_json_error_body() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let create_resp = app
         .post_json("/api/v1/vehicles", &vehicle_json("FL-GE 400"))
@@ -401,7 +401,7 @@ async fn update_vehicle_with_string_number_returns_json_error_body() {
 
 #[tokio::test]
 async fn vehicle_status_follows_the_plan_it_is_assigned_to() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let created: serde_json::Value = app
         .post_json("/api/v1/vehicles", &vehicle_json("FL-GE 500"))
@@ -493,7 +493,7 @@ async fn vehicle_status_follows_the_plan_it_is_assigned_to() {
 
 #[tokio::test]
 async fn not_available_vehicle_stays_not_available_on_an_active_plan() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let created: serde_json::Value = app
         .post_json("/api/v1/vehicles", &vehicle_json("FL-GE 600"))
@@ -645,7 +645,7 @@ async fn set_unavailable(app: &TestApp, id: uuid::Uuid) {
 
 #[tokio::test]
 async fn vehicle_list_searches_plate_model_and_description() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     seed_vehicle(&app, "FL-GE 100", "MAN TGE", "Innenstadt").await;
     seed_vehicle(&app, "SL-XY 200", "Iveco Daily", "Hafen").await;
 
@@ -667,7 +667,7 @@ async fn vehicle_list_searches_plate_model_and_description() {
 
 #[tokio::test]
 async fn vehicle_list_filters_by_derived_status() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let available = seed_vehicle(&app, "FL-GE 100", "MAN TGE", "").await;
     let blocked = seed_vehicle(&app, "FL-GE 200", "MAN TGE", "").await;
     set_unavailable(&app, blocked).await;
@@ -697,7 +697,7 @@ async fn vehicle_list_status_filter_agrees_with_the_rust_derivation() {
     // joined to operation_plans, while Rust receives a pre-computed bool, so a
     // fixture without a genuinely active vehicle would let this pass
     // vacuously.
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     seed_vehicle(&app, "FL-GE 100", "MAN TGE", "").await;
     let blocked = seed_vehicle(&app, "FL-GE 200", "MAN TGE", "").await;
     set_unavailable(&app, blocked).await;
@@ -747,7 +747,7 @@ async fn vehicle_list_status_filter_agrees_with_the_rust_derivation() {
 
 #[tokio::test]
 async fn vehicle_list_type_parameter_is_repeatable() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     seed_vehicle_of_type(&app, "FL-GE 100", "transporter").await;
     seed_vehicle_of_type(&app, "FL-GE 200", "trailer").await;
 
@@ -763,7 +763,7 @@ async fn vehicle_list_type_parameter_is_repeatable() {
 
 #[tokio::test]
 async fn vehicle_list_filters_by_driving_license() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let ce = seed_vehicle_with_license(&app, "FL-GE 100", "CE").await;
     let b = seed_vehicle_with_license(&app, "FL-GE 200", "B").await;
 
@@ -805,7 +805,7 @@ async fn plates_of(app: &TestApp, query: &str) -> Vec<String> {
 
 #[tokio::test]
 async fn vehicle_list_sorts_by_the_capacity_of_one_kind() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     seed_vehicle_with(
         &app,
         "FL-GE 100",
@@ -834,7 +834,7 @@ async fn vehicle_list_sorts_by_the_capacity_of_one_kind() {
 
 #[tokio::test]
 async fn sorting_by_capacity_needs_a_kind() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
 
     let res = app.get("/api/v1/vehicles?sort=capacity").await;
 
@@ -843,7 +843,7 @@ async fn sorting_by_capacity_needs_a_kind() {
 
 #[tokio::test]
 async fn sorting_by_an_unknown_kind_lists_everything_at_zero() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     seed_vehicle_with(&app, "FL-GE 300", json!({ THING_LOAD: 1.0 })).await;
     seed_vehicle_with(&app, "FL-GE 100", json!({ THING_LOAD: 2.0 })).await;
 
@@ -855,7 +855,7 @@ async fn sorting_by_an_unknown_kind_lists_everything_at_zero() {
 
 #[tokio::test]
 async fn vehicle_list_reports_the_prefilter_total() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     seed_vehicle(&app, "FL-GE 100", "MAN TGE", "").await;
     seed_vehicle(&app, "SL-XY 200", "Iveco Daily", "").await;
 
@@ -872,7 +872,7 @@ async fn vehicle_list_reports_the_prefilter_total() {
 
 #[tokio::test]
 async fn vehicle_list_can_include_and_isolate_archived_vehicles() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let active = seed_vehicle(&app, "FL-GE 100", "MAN TGE", "").await;
     let archived = seed_vehicle(&app, "FL-GE 200", "MAN TGE", "").await;
     app.post_json(

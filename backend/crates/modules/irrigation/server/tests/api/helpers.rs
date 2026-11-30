@@ -222,19 +222,6 @@ pub async fn create_prepared_sensor(app: &TestApp, id: &str) -> String {
     id.to_owned()
 }
 
-pub async fn create_tree_with_sensor(app: &TestApp, sensor_id: &str) -> reqwest::Response {
-    let body = json!({
-        "species": "Eiche",
-        "number": format!("T-{sensor_id}"),
-        "planting_year": 2020,
-        "latitude": 53.56,
-        "longitude": 9.98,
-        "description": "Testbaum",
-        "sensor_id": sensor_id
-    });
-    app.post_json("/api/v1/trees", &body).await
-}
-
 /// Built like `IrrigationModule::build` builds it, on the server's own bus,
 /// so follow-up events run as they would behind the HTTP surface.
 pub fn irrigation_cluster_service(

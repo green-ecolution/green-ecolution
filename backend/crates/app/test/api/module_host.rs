@@ -253,7 +253,7 @@ async fn ingest_distance(
         .sensor_service
         .ingest_reading(server::service::sensor_service::ReadingIngest {
             sensor_id: domain::sensor::SensorId::new(sensor_id).unwrap(),
-            raw_payload: json!({ "distance_cm": centimeters }),
+            raw_payload: json!({ "level_cm": centimeters }),
             normalized: vec![domain::sensor::repository::NormalizedValue {
                 model_ability_id: ability,
                 value: rust_decimal::Decimal::from_f64_retain(centimeters).unwrap(),

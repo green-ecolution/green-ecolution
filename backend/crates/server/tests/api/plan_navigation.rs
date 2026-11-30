@@ -4,7 +4,7 @@ use wiremock::{
     matchers::{body_partial_json, method, path},
 };
 
-use crate::helpers::{planning, spawn_planning};
+use crate::helpers::{active, spawn_active};
 use crate::routing::{
     create_named_stop, create_transporter, mock_streamlet, plan_body, streamlet_ok,
 };
@@ -13,7 +13,7 @@ use testkit::test_module::THING_LOAD;
 
 async fn routed_plan(valhalla: &MockServer) -> (TestApp, String, MockServer) {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = planning()
+    let app = active()
         .routing(&streamlet.uri())
         .station_kinds(&[THING_LOAD])
         .valhalla(&valhalla.uri())
@@ -114,7 +114,7 @@ async fn valhalla_down_is_502() {
 
 #[tokio::test]
 async fn navigation_is_503_while_routing_is_disabled() {
-    let app = spawn_planning().await;
+    let app = spawn_active().await;
     let resp = app
         .post_json(
             &format!("/api/v1/plans/{}/navigation", uuid::Uuid::now_v7()),

@@ -2,7 +2,7 @@ use serde_json::json;
 use uuid::Uuid;
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method, matchers::path};
 
-use crate::helpers::spawn_planning_with_routing_and_auth;
+use crate::helpers::spawn_active_with_routing_and_auth;
 use testkit::auth::AuthHarness;
 use testkit::test_module::THING_LOAD;
 use testkit::{TestApp, seed_user_with_permissions};
@@ -93,7 +93,7 @@ async fn spawn() -> (AuthHarness, TestApp) {
         .mount(&mock_streamlet)
         .await;
     let app =
-        spawn_planning_with_routing_and_auth(&mock_streamlet.uri(), harness.auth_settings(true))
+        spawn_active_with_routing_and_auth(&mock_streamlet.uri(), harness.auth_settings(true))
             .await;
     (harness, app)
 }

@@ -292,7 +292,7 @@ async fn sensor_list_filters_by_cluster_through_its_sensor_ids() {
 }
 
 #[tokio::test]
-async fn sensor_list_labels_and_locates_the_target() {
+async fn tree_sensor_is_labelled_with_its_cluster() {
     let app = spawn_app().await;
     insert_sensor(&app, "eui-000000000000000a").await;
     insert_sensor(&app, "eui-000000000000000b").await;
