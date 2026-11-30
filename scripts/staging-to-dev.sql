@@ -1,6 +1,7 @@
 -- Adapts a freshly restored staging pg_dump to the local dev setup.
 --
--- Runs directly after backend/crates/server/seeds/01_organizations.sql inside one
+-- Runs directly after backend/crates/server/seeds/01_organizations.sql and the
+-- irrigation activation seed inside one
 -- transaction (see scripts/import-staging-dump.sh). The dump brings the
 -- staging organization tree and the staging Keycloak identities, neither of
 -- which exists locally: every resource is re-pointed at the seeded TBZ org,
