@@ -3,7 +3,7 @@ slug: map
 title: Die Karte
 part: greenspaces
 summary: Bäume und Bewässerungsgruppen auf der Karte lesen, sich orientieren und beides direkt dort erfassen.
-routes: ['/map', '/map/tree/new', '/map/treecluster/new']
+routes: ['/map']
 ---
 
 ## Die Karte lesen

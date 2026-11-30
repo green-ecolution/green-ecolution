@@ -3,7 +3,13 @@ slug: treecluster
 title: Bewässerungsgruppen
 part: greenspaces
 summary: Die Übersicht und ihre Gruppenkarten lesen, eine Gruppe anlegen, ihr Bäume zuordnen, das Gruppendashboard lesen und verstehen, wie der Bewässerungsstatus zustande kommt.
-routes: ['/treecluster', '/treecluster/$treeclusterId']
+routes:
+  [
+    '/treecluster',
+    '/treecluster/$treeclusterId',
+    '/map/treecluster/new',
+    '/map/watering-plan/select/cluster',
+  ]
 module: irrigation
 ---
 
@@ -75,6 +81,10 @@ denn zu einer Gruppe gehören von Anfang an ihre Bäume, die du dort anklickst. 
 und Adresse trägst du die Bodenbeschaffenheit ein und kannst eine kurze Beschreibung
 ergänzen; die Region der Gruppe bestimmt die Anwendung anschließend selbst anhand der
 Lage ihrer Bäume.
+
+Auch für einen Einsatzplan wählst du Gruppen auf der Karte aus. Wie der Auswahlmodus
+**Bewässerungsgruppen auswählen** funktioniert, beschreibt das Kapitel
+[Einsatzpläne](./watering-plans.md#route-festlegen).
 
 ## Bäume zuordnen
 
