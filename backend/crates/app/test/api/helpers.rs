@@ -1,18 +1,13 @@
 use std::sync::{Arc, OnceLock};
 
 use app::startup::Application;
-use domain::{
-    events::SensorReadings,
-    sensor::{SensorId, data::Watermark, repository::NormalizedValue},
-    sensor_model::SensorAbilityName,
-};
-use rust_decimal::Decimal;
+use domain::sensor::SensorId;
 use secrecy::SecretString;
 use serde_json::json;
 use server::{
     configuration::{AuthSettings, PluginProxySettings, Settings},
     http::AppState,
-    service::{ServiceError, sensor_service::ReadingIngest},
+    service::ServiceError,
 };
 use sqlx::{Connection, Executor, PgConnection, PgPool, postgres::PgPoolOptions};
 use testcontainers::{ContainerAsync, GenericImage, ImageExt, runners::AsyncRunner};
@@ -146,13 +141,15 @@ impl TestApp {
             .expect("failed to execute request")
     }
 
-    /// Mirrors what `infra::mqtt::build_eco_drizzler` produces after parsing:
+    /// Runs a flat EcoDrizzler payload through the irrigation module's parser:
     /// three watermarks (30/60/90 cm) plus temperature and humidity at 15 cm.
     pub async fn ingest_ecodrizzler(
         &self,
         sensor_id: &str,
         centibar: i32,
     ) -> Result<(), ServiceError> {
+        use server::service::sensor_parsers::SensorPayloadParser;
+
         let model_id = self.ecodrizzler_model_id().await;
         let model = self
             .state
@@ -160,64 +157,27 @@ impl TestApp {
             .model_by_id(domain::Id::new(model_id))
             .await
             .expect("ecodrizzler model exists");
-
-        let watermarks = vec![
-            Watermark {
-                depth: 30,
-                resistance: 0,
-                centibar,
-            },
-            Watermark {
-                depth: 60,
-                resistance: 0,
-                centibar,
-            },
-            Watermark {
-                depth: 90,
-                resistance: 0,
-                centibar,
-            },
-        ];
-        let mut normalized: Vec<NormalizedValue> = watermarks
+        let watermarks: Vec<_> = [30, 60, 90]
             .iter()
-            .filter_map(|w| {
-                model
-                    .ability_id_for(SensorAbilityName::SoilTension, w.depth)
-                    .map(|id| NormalizedValue {
-                        model_ability_id: id,
-                        value: Decimal::from(w.centibar),
-                        issue: None,
-                    })
-            })
+            .map(|depth| json!({ "depth": depth, "resistance": 0, "centibar": centibar }))
             .collect();
-        if let Some(id) = model.ability_id_for(SensorAbilityName::Temperature, 15) {
-            normalized.push(NormalizedValue {
-                model_ability_id: id,
-                value: Decimal::from(18),
-                issue: None,
-            });
-        }
-        if let Some(id) = model.ability_id_for(SensorAbilityName::Humidity, 15) {
-            normalized.push(NormalizedValue {
-                model_ability_id: id,
-                value: Decimal::new(4, 1),
-                issue: None,
-            });
-        }
-
-        let raw_payload = serde_json::json!({
+        let body = json!({
             "device": sensor_id,
-            "watermarks": &watermarks,
+            "battery": 3.6,
+            "humidity": 0.4,
+            "temperature": 18.0,
+            "latitude": 54.79,
+            "longitude": 9.45,
+            "watermarks": watermarks,
         });
-        self.state
-            .sensor_service
-            .ingest_reading(ReadingIngest {
-                sensor_id: SensorId::new(sensor_id).expect("valid sensor id"),
-                raw_payload,
-                normalized,
-                typed: SensorReadings::Watermarks(watermarks),
-            })
-            .await
+        let ingest = irrigation_server::sensor_parsers::EcoDrizzlerParser
+            .parse(
+                &model,
+                &body,
+                SensorId::new(sensor_id).expect("valid sensor id"),
+            )
+            .expect("the payload is a valid EcoDrizzler shape");
+        self.state.sensor_service.ingest_reading(ingest).await
     }
 
     // Raw sqlx::query so this fixture doesn't need an offline-cache entry.

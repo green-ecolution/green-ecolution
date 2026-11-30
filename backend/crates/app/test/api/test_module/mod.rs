@@ -16,6 +16,7 @@ use domain::{
     module::ModuleKey,
     organization::{Organization, OrganizationReader},
     planning::{PlanningError, PlanningProvider, ResolvedStop, StopRef},
+    sensor_model::{AbilityKey, AbilityRange, AbilitySpec, SensorAbilityUnit},
     shared::coordinates::Coordinate,
     target::{TargetCatalog, TargetError, TargetKindSpec, TargetPurpose, TargetRef},
 };
@@ -30,7 +31,7 @@ use server::{
         ServiceError,
         module_access::ModuleAccess,
         operation_plan_service::OperationPlanService,
-        sensor_parsers::{PayloadError, SensorPayloadParser},
+        sensor_parsers::{PayloadError, SensorPayloadParser, normalize},
         sensor_service::ReadingIngest,
     },
 };
@@ -371,6 +372,19 @@ impl Module for TestModule {
         }]
     }
 
+    fn sensor_abilities(&self) -> Vec<AbilitySpec> {
+        vec![AbilitySpec {
+            key: AbilityKey::new(TEST_LEVEL).expect("valid ability key"),
+            unit: SensorAbilityUnit::Centimeter,
+            range: Some(AbilityRange {
+                min: 0.0,
+                max: 500.0,
+            }),
+            jump_limit_per_hour: None,
+            counts_for_defect_streak: true,
+        }]
+    }
+
     fn default_enabled(&self) -> bool {
         false
     }
@@ -436,6 +450,8 @@ impl Module for CollidingModule {
 }
 
 pub const LEVEL_MODEL: &str = "Test-Level";
+/// Declared by the test module only, so no registered module covers it.
+pub const TEST_LEVEL: &str = "test_level";
 
 struct TestLevelParser;
 
@@ -446,7 +462,7 @@ impl SensorPayloadParser for TestLevelParser {
 
     fn parse(
         &self,
-        _model: &domain::sensor_model::SensorModel,
+        model: &domain::sensor_model::SensorModel,
         body: &serde_json::Value,
         sensor_id: domain::sensor::SensorId,
     ) -> Result<ReadingIngest, PayloadError> {
@@ -457,13 +473,9 @@ impl SensorPayloadParser for TestLevelParser {
         Ok(ReadingIngest {
             sensor_id,
             raw_payload: body.clone(),
-            normalized: vec![],
-            typed: domain::events::SensorReadings::Distances(vec![
-                domain::sensor::data::DistanceReading {
-                    depth_cm: 0,
-                    centimeters,
-                },
-            ]),
+            normalized: normalize(model, TEST_LEVEL, 0, centimeters)
+                .into_iter()
+                .collect(),
         })
     }
 }

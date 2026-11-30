@@ -4,8 +4,7 @@ use crate::{
 };
 use domain::{
     Id,
-    events::SensorReadings,
-    sensor::{SensorId, data::VolumetricReading, repository::NormalizedValue},
+    sensor::{SensorId, repository::NormalizedValue},
 };
 use irrigation_domain::cluster::SoilCondition;
 use rust_decimal::Decimal;
@@ -139,12 +138,8 @@ async fn ges_1000_ingest_writes_volumetric_normalized_values() {
         .model_by_id(domain::Id::new(model_id))
         .await
         .unwrap();
-    let ab_40 = model
-        .ability_id_for(domain::sensor_model::SensorAbilityName::SoilMoisture, 40)
-        .unwrap();
-    let ab_80 = model
-        .ability_id_for(domain::sensor_model::SensorAbilityName::SoilMoisture, 80)
-        .unwrap();
+    let ab_40 = model.ability_id_for("soil_moisture", 40).unwrap();
+    let ab_80 = model.ability_id_for("soil_moisture", 80).unwrap();
 
     let normalized = vec![
         NormalizedValue {
@@ -158,16 +153,6 @@ async fn ges_1000_ingest_writes_volumetric_normalized_values() {
             issue: None,
         },
     ];
-    let typed = SensorReadings::Volumetrics(vec![
-        VolumetricReading {
-            depth_cm: 40,
-            moisture_percent: 42.0,
-        },
-        VolumetricReading {
-            depth_cm: 80,
-            moisture_percent: 25.0,
-        },
-    ]);
     let raw_payload = json!({
         "device": "eui-mqtt-ges",
         "readings": [
@@ -182,7 +167,6 @@ async fn ges_1000_ingest_writes_volumetric_normalized_values() {
             sensor_id: SensorId::new("eui-mqtt-ges").unwrap(),
             raw_payload,
             normalized,
-            typed,
         })
         .await
         .unwrap();
@@ -203,9 +187,7 @@ async fn prepared_sensor_ingest_persists_reading_without_tree_link() {
         .model_by_id(domain::Id::new(model_id))
         .await
         .unwrap();
-    let ab_40 = model
-        .ability_id_for(domain::sensor_model::SensorAbilityName::SoilMoisture, 40)
-        .unwrap();
+    let ab_40 = model.ability_id_for("soil_moisture", 40).unwrap();
     let normalized = vec![NormalizedValue {
         model_ability_id: ab_40,
         value: Decimal::from_f64_retain(33.0).unwrap(),
@@ -218,10 +200,6 @@ async fn prepared_sensor_ingest_persists_reading_without_tree_link() {
             sensor_id: SensorId::new("eui-mqtt-prep").unwrap(),
             raw_payload: json!({"device": "eui-mqtt-prep"}),
             normalized,
-            typed: SensorReadings::Volumetrics(vec![VolumetricReading {
-                depth_cm: 40,
-                moisture_percent: 33.0,
-            }]),
         })
         .await
         .unwrap();
@@ -303,21 +281,11 @@ async fn ingest_moisture_at(app: &TestApp, sensor: &str, model_id: Uuid, reading
         .await
         .unwrap();
     let mut normalized = Vec::with_capacity(readings.len());
-    let mut volumetrics = Vec::with_capacity(readings.len());
     for (depth_cm, value) in readings {
         normalized.push(NormalizedValue {
-            model_ability_id: model
-                .ability_id_for(
-                    domain::sensor_model::SensorAbilityName::SoilMoisture,
-                    *depth_cm,
-                )
-                .unwrap(),
+            model_ability_id: model.ability_id_for("soil_moisture", *depth_cm).unwrap(),
             value: Decimal::from_f64_retain(*value).unwrap(),
             issue: None,
-        });
-        volumetrics.push(VolumetricReading {
-            depth_cm: *depth_cm,
-            moisture_percent: *value,
         });
     }
     app.state
@@ -326,7 +294,6 @@ async fn ingest_moisture_at(app: &TestApp, sensor: &str, model_id: Uuid, reading
             sensor_id: SensorId::new(sensor).unwrap(),
             raw_payload: json!({ "device": sensor }),
             normalized,
-            typed: SensorReadings::Volumetrics(volumetrics),
         })
         .await
         .unwrap();
@@ -393,6 +360,48 @@ async fn volumetric_status_depends_on_soil_and_age() {
     .await;
     ingest_moisture(&app, "eui-soil-young", model_id, 25.0, 15.0).await;
     assert_eq!(watering_status(&app, "T-SOIL-YOUNG").await, "good");
+}
+
+/// The TTN shape goes through the irrigation module's own parser, the core
+/// service and the irrigation handler, the way an MQTT uplink does.
+#[tokio::test]
+async fn a_ges_1000_ttn_uplink_sets_the_volumetric_status_through_the_module_parser() {
+    use server::service::sensor_parsers::SensorPayloadParser;
+
+    let app = spawn_app().await;
+    let model_id = app.ges_1000_model_id().await;
+    let cluster = insert_cluster_with_soil(&app, "Uu").await;
+    create_sensor(&app, "eui-ges-ttn", model_id).await;
+    let tree = insert_tree_in_cluster(&app, "T-GES-TTN", cluster, 5).await;
+    app.post_json("/api/v1/sensors/eui-ges-ttn/activate", &tree_target(tree))
+        .await;
+    let model = app
+        .state
+        .sensor_service
+        .model_by_id(Id::new(model_id))
+        .await
+        .unwrap();
+
+    let ingest = irrigation_server::sensor_parsers::Ges1000Parser
+        .parse(
+            &model,
+            &json!({
+                "battery_v": 3.58,
+                "sensor1": { "humidity": 25.0, "id": 1, "temperature": 18.5 },
+                "sensor2": { "humidity": 15.0, "id": 2, "temperature": 18.7 }
+            }),
+            SensorId::new("eui-ges-ttn").unwrap(),
+        )
+        .unwrap();
+    app.state
+        .sensor_service
+        .ingest_reading(ingest)
+        .await
+        .unwrap();
+
+    // Same readings as `volumetric_status_depends_on_soil_and_age`: 80 cm is dry under Uu.
+    assert_eq!(watering_status(&app, "T-GES-TTN").await, "bad");
+    assert_eq!(ability_value_count(&app, "eui-ges-ttn").await, 5);
 }
 
 async fn cluster_watering_status(app: &TestApp, cluster_id: Uuid) -> String {
@@ -560,7 +569,7 @@ async fn writer_persists_the_plausibility_verdict() {
         .await
         .expect("ges-1000 model exists");
     let ability_id = model
-        .ability_id_for(domain::sensor_model::SensorAbilityName::SoilMoisture, 40)
+        .ability_id_for("soil_moisture", 40)
         .expect("soil moisture at 40 cm");
 
     app.state
@@ -578,10 +587,6 @@ async fn writer_persists_the_plausibility_verdict() {
                     },
                 ),
             }],
-            typed: SensorReadings::Volumetrics(vec![VolumetricReading {
-                depth_cm: 40,
-                moisture_percent: 6553.5,
-            }]),
         })
         .await
         .expect("ingest succeeds");
@@ -615,7 +620,7 @@ async fn last_plausible_values_skips_flagged_readings() {
         .await
         .expect("ges-1000 model exists");
     let ability_id = model
-        .ability_id_for(domain::sensor_model::SensorAbilityName::SoilMoisture, 40)
+        .ability_id_for("soil_moisture", 40)
         .expect("soil moisture at 40 cm");
 
     let ingest = |value: Decimal, issue| ReadingIngest {
@@ -626,7 +631,6 @@ async fn last_plausible_values_skips_flagged_readings() {
             value,
             issue,
         }],
-        typed: SensorReadings::Volumetrics(vec![]),
     };
 
     app.state
@@ -648,7 +652,12 @@ async fn last_plausible_values_skips_flagged_readings() {
         .await
         .expect("flagged ingest succeeds");
 
-    let repo = PgSensorRepository::new(app.db_pool.clone(), chrono::Duration::hours(24), 3);
+    let repo = PgSensorRepository::new(
+        app.db_pool.clone(),
+        chrono::Duration::hours(24),
+        3,
+        &domain::sensor_model::AbilityCatalog::core(),
+    );
     let latest = repo
         .last_plausible_values(&SensorId::new("eui-lastplaus").unwrap())
         .await
@@ -688,7 +697,7 @@ async fn ingest_flags_a_sentinel_and_leaves_the_tree_status_untouched() {
         .await
         .expect("model exists");
     let ability_40 = model
-        .ability_id_for(domain::sensor_model::SensorAbilityName::SoilMoisture, 40)
+        .ability_id_for("soil_moisture", 40)
         .expect("soil moisture at 40 cm");
 
     app.state
@@ -701,10 +710,6 @@ async fn ingest_flags_a_sentinel_and_leaves_the_tree_status_untouched() {
                 value: Decimal::new(65535, 1),
                 issue: None,
             }],
-            typed: SensorReadings::Volumetrics(vec![VolumetricReading {
-                depth_cm: 40,
-                moisture_percent: 6553.5,
-            }]),
         })
         .await
         .expect("ingest succeeds");
@@ -746,7 +751,7 @@ async fn ingest_keeps_the_plausible_depth_of_a_partly_faulty_uplink() {
         .model_by_id(Id::new(model_id))
         .await
         .expect("model exists");
-    let name = domain::sensor_model::SensorAbilityName::SoilMoisture;
+    let name = "soil_moisture";
     let ability_40 = model.ability_id_for(name, 40).expect("40 cm");
     let ability_80 = model.ability_id_for(name, 80).expect("80 cm");
 
@@ -767,16 +772,6 @@ async fn ingest_keeps_the_plausible_depth_of_a_partly_faulty_uplink() {
                     issue: None,
                 },
             ],
-            typed: SensorReadings::Volumetrics(vec![
-                VolumetricReading {
-                    depth_cm: 40,
-                    moisture_percent: 6553.5,
-                },
-                VolumetricReading {
-                    depth_cm: 80,
-                    moisture_percent: 38.0,
-                },
-            ]),
         })
         .await
         .expect("ingest succeeds");
