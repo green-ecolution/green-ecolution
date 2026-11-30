@@ -5,7 +5,7 @@ use domain::{
     Id, RepositoryError,
     authorization::Visibility,
     organization::Organization,
-    sensor::data::{SoilMoistureBucket, SoilMoistureDepthSeries},
+    sensor::data::{DepthSeries, SeriesBucket},
     shared::{
         coordinates::Coordinate,
         pagination::{Pagination, SearchPage},
@@ -67,8 +67,8 @@ pub trait TreeClusterReader: Send + Sync {
         id: Id<TreeCluster>,
         from: DateTime<Utc>,
         to: DateTime<Utc>,
-        bucket: SoilMoistureBucket,
-    ) -> Result<Vec<SoilMoistureDepthSeries>, RepositoryError>;
+        bucket: SeriesBucket,
+    ) -> Result<Vec<DepthSeries>, RepositoryError>;
 
     /// Clusters of this organization still flagged
     /// [`crate::watering_status::WateringStatus::JustWatered`] whose

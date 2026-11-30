@@ -5,6 +5,7 @@ pub mod cluster;
 pub mod evaluation;
 pub mod events;
 pub mod plugin_refs;
+pub mod sensor;
 pub mod settings;
 pub mod tree;
 pub mod watering_status;

@@ -2,6 +2,7 @@
 //! Depends on the core `domain` only.
 
 pub mod fill;
+pub mod sensor;
 pub mod settings;
 pub mod values;
 pub mod waste_bin;

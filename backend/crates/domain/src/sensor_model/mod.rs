@@ -8,7 +8,8 @@ pub mod ability;
 pub mod repository;
 
 pub use ability::{
-    SensorAbility, SensorAbilityName, SensorAbilityUnit, SensorModelAbility, UnknownAbility,
+    AbilityCatalog, AbilityKey, AbilityRange, AbilitySpec, SensorAbility, SensorAbilityUnit,
+    SensorModelAbility, UnknownUnit, core_abilities,
 };
 pub use repository::SensorModelReader;
 
@@ -28,10 +29,10 @@ pub struct SensorModel {
 }
 
 impl SensorModel {
-    pub fn ability_id_for(&self, name: SensorAbilityName, depth_cm: i32) -> Option<uuid::Uuid> {
+    pub fn ability_id_for(&self, key: &str, depth_cm: i32) -> Option<uuid::Uuid> {
         self.abilities
             .iter()
-            .find(|a| a.ability.name == name && a.depth_cm == depth_cm)
+            .find(|a| a.ability.key == *key && a.depth_cm == depth_cm)
             .map(|a| a.id)
     }
 
@@ -39,10 +40,10 @@ impl SensorModel {
         self.abilities.iter().find(|a| a.id == id)
     }
 
-    pub fn depths_for(&self, name: SensorAbilityName) -> Vec<i32> {
+    pub fn depths_for(&self, key: &str) -> Vec<i32> {
         self.abilities
             .iter()
-            .filter(|a| a.ability.name == name)
+            .filter(|a| a.ability.key == *key)
             .map(|a| a.depth_cm)
             .collect()
     }
@@ -63,7 +64,7 @@ mod tests {
             id,
             ability: SensorAbility {
                 id: tension_ability,
-                name: SensorAbilityName::SoilTension,
+                key: AbilityKey::new("soil_tension").unwrap(),
                 unit: SensorAbilityUnit::Centibar,
             },
             depth_cm,
@@ -72,7 +73,7 @@ mod tests {
             id: moisture_15_id,
             ability: SensorAbility {
                 id: moisture_ability,
-                name: SensorAbilityName::SoilMoisture,
+                key: AbilityKey::new("soil_moisture").unwrap(),
                 unit: SensorAbilityUnit::Percent,
             },
             depth_cm: 15,
@@ -89,21 +90,15 @@ mod tests {
     #[test]
     fn ability_id_for_known_returns_some() {
         let (m, ids) = eco_drizzler();
-        assert_eq!(
-            m.ability_id_for(SensorAbilityName::SoilTension, 60),
-            Some(ids[1])
-        );
-        assert_eq!(
-            m.ability_id_for(SensorAbilityName::SoilMoisture, 15),
-            Some(ids[3])
-        );
+        assert_eq!(m.ability_id_for("soil_tension", 60), Some(ids[1]));
+        assert_eq!(m.ability_id_for("soil_moisture", 15), Some(ids[3]));
     }
 
     #[test]
     fn ability_id_for_unknown_returns_none() {
         let (m, _) = eco_drizzler();
-        assert_eq!(m.ability_id_for(SensorAbilityName::SoilTension, 99), None);
-        assert_eq!(m.ability_id_for(SensorAbilityName::Humidity, 15), None);
+        assert_eq!(m.ability_id_for("soil_tension", 99), None);
+        assert_eq!(m.ability_id_for("humidity", 15), None);
     }
 
     #[test]
@@ -111,14 +106,14 @@ mod tests {
         let (m, ids) = eco_drizzler();
         let found = m.model_ability_by_id(ids[1]).expect("ability exists");
         assert_eq!(found.depth_cm, 60);
-        assert_eq!(found.ability.name, SensorAbilityName::SoilTension);
+        assert_eq!(found.ability.key.as_str(), "soil_tension");
         assert!(m.model_ability_by_id(uuid::Uuid::now_v7()).is_none());
     }
 
     #[test]
     fn depths_for_returns_all_matching() {
         let (m, _) = eco_drizzler();
-        let mut depths = m.depths_for(SensorAbilityName::SoilTension);
+        let mut depths = m.depths_for("soil_tension");
         depths.sort();
         assert_eq!(depths, vec![30, 60, 90]);
     }

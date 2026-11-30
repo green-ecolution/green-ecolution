@@ -26,7 +26,6 @@ use domain::{
     authorization::Visibility,
     events::DomainEvent,
     organization::Organization,
-    sensor::data::Watermark,
     shared::{
         coordinates::Coordinate,
         geo::BoundingBox,
@@ -34,7 +33,12 @@ use domain::{
     },
 };
 
-use crate::{cluster::TreeCluster, events::IrrigationEvent, watering_status::WateringStatus};
+use crate::{
+    cluster::TreeCluster,
+    events::IrrigationEvent,
+    sensor::{VolumetricReading, Watermark},
+    watering_status::WateringStatus,
+};
 
 pub use error::TreeError;
 pub use marker::TreeMarker;
@@ -310,7 +314,7 @@ impl Tree {
     /// the cluster's KA5 `soil` type, and the tree's age.
     pub fn calculate_watering_status_from_volumetric(
         &self,
-        readings: &[domain::sensor::data::VolumetricReading],
+        readings: &[VolumetricReading],
         soil: crate::cluster::SoilCondition,
         today: DateTime<Utc>,
     ) -> Result<WateringStatus, TreeError> {
@@ -566,11 +570,7 @@ mod tests {
     }
 
     fn wm(depth: i32, centibar: i32) -> Watermark {
-        Watermark {
-            depth,
-            resistance: 0,
-            centibar,
-        }
+        Watermark { depth, centibar }
     }
 
     fn tree_planted_in(year: u32) -> Tree {
@@ -696,11 +696,11 @@ mod tests {
         let t = fixed_tree(); // planting_year 2020
         let today = "2025-06-01T00:00:00Z".parse::<DateTime<Utc>>().unwrap();
         let readings = [
-            domain::sensor::data::VolumetricReading {
+            VolumetricReading {
                 depth_cm: 40,
                 moisture_percent: 25.0,
             },
-            domain::sensor::data::VolumetricReading {
+            VolumetricReading {
                 depth_cm: 80,
                 moisture_percent: 15.0,
             },
@@ -730,7 +730,7 @@ mod tests {
     fn volumetric_status_rejects_a_tree_planted_in_the_future() {
         use crate::cluster::SoilCondition;
         let t = tree_planted_in(2030);
-        let readings = [domain::sensor::data::VolumetricReading {
+        let readings = [VolumetricReading {
             depth_cm: 40,
             moisture_percent: 25.0,
         }];

@@ -6,10 +6,11 @@ use crate::{
     sensor::{
         Sensor, SensorDraft, SensorId, SensorSearchQuery, SensorView,
         data::{
-            SensorReading, SensorReadingDraft, SensorReadingView, SoilMoistureBucket,
-            SoilMoistureDepthSeries,
+            DepthSeries, DepthValue, SensorReading, SensorReadingDraft, SensorReadingView,
+            SeriesBucket,
         },
     },
+    sensor_model::AbilityKey,
     shared::pagination::{Page, Pagination, SearchPage},
     target::TargetRef,
 };
@@ -89,22 +90,24 @@ pub trait SensorReadingReader: Send + Sync {
         until: Option<DateTime<Utc>>,
     ) -> Result<Page<SensorReadingView>, RepositoryError>;
 
-    /// Per-depth `soil_moisture` values of the sensor's most recent reading.
-    async fn latest_volumetric_moisture(
+    /// Per-depth plausible values of `ability` in the sensor's most recent
+    /// reading.
+    async fn latest_values(
         &self,
         sensor_id: &SensorId,
-    ) -> Result<Vec<crate::sensor::data::VolumetricReading>, RepositoryError>;
+        ability: &AbilityKey,
+    ) -> Result<Vec<DepthValue>, RepositoryError>;
 
-    /// Bucketed volumetric soil-moisture readings (mean/min/max per depth)
-    /// of this sensor. Readings outside 0–100 % are sensor sentinels and are
-    /// excluded.
-    async fn soil_moisture_series(
+    /// Bucketed plausible values of `ability` (mean/min/max per depth) of
+    /// this sensor.
+    async fn series(
         &self,
         sensor_id: &SensorId,
+        ability: &AbilityKey,
         from: DateTime<Utc>,
         to: DateTime<Utc>,
-        bucket: SoilMoistureBucket,
-    ) -> Result<Vec<SoilMoistureDepthSeries>, RepositoryError>;
+        bucket: SeriesBucket,
+    ) -> Result<Vec<DepthSeries>, RepositoryError>;
 }
 
 /// Write-side access to sensor readings.

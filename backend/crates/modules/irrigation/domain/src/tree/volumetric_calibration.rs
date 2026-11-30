@@ -32,7 +32,7 @@
 //! per-soil-type numbers themselves arrived with PR #828 (GECO-151) without a
 //! cited source; which KA5 table and edition they come from is unverified.
 
-use domain::sensor::data::VolumetricReading;
+use crate::sensor::VolumetricReading;
 
 use crate::cluster::SoilCondition;
 use crate::tree::TreeError;

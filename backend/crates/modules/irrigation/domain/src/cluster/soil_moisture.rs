@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use chrono::{DateTime, NaiveDate, Utc};
 use uuid::Uuid;
 
-use domain::sensor::data::{SoilMoistureBucket, SoilMoistureDepthSeries};
+use domain::sensor::data::{DepthSeries, SeriesBucket};
 
 use super::soil_condition::SoilCondition;
 use crate::tree::{VolumetricThresholds, rew_fraction};
@@ -35,7 +35,7 @@ pub struct SoilMoistureConditionPoint {
 /// lowest mean REW wins. Buckets where no depth is calibratable are dropped;
 /// `Unknown` soil yields an empty series.
 pub fn condition_series(
-    series: &[SoilMoistureDepthSeries],
+    series: &[DepthSeries],
     soil: SoilCondition,
 ) -> Vec<SoilMoistureConditionPoint> {
     let mut by_bucket: BTreeMap<DateTime<Utc>, SoilMoistureConditionPoint> = BTreeMap::new();
@@ -71,8 +71,8 @@ pub fn condition_series(
 /// Everything the cluster dashboard chart needs in one read.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SoilMoistureOverview {
-    pub bucket: SoilMoistureBucket,
-    pub series: Vec<SoilMoistureDepthSeries>,
+    pub bucket: SeriesBucket,
+    pub series: Vec<DepthSeries>,
     pub thresholds: Vec<VolumetricThresholds>,
     /// Worst-case REW series; empty when the soil condition is unknown.
     pub condition: Vec<SoilMoistureConditionPoint>,
@@ -83,13 +83,13 @@ pub struct SoilMoistureOverview {
 mod tests {
     use chrono::TimeZone;
 
-    use domain::sensor::data::SoilMoisturePoint;
+    use domain::sensor::data::SeriesPoint;
 
     use super::*;
     use crate::cluster::SoilCondition;
 
-    fn point(ts_hour: u32, mean: f64, min: f64, max: f64) -> SoilMoisturePoint {
-        SoilMoisturePoint {
+    fn point(ts_hour: u32, mean: f64, min: f64, max: f64) -> SeriesPoint {
+        SeriesPoint {
             bucket_start: Utc.with_ymd_and_hms(2026, 7, 2, ts_hour, 0, 0).unwrap(),
             mean,
             min,
@@ -102,11 +102,11 @@ mod tests {
     #[test]
     fn worst_depth_by_mean_wins_and_band_comes_from_that_depth() {
         let series = vec![
-            SoilMoistureDepthSeries {
+            DepthSeries {
                 depth_cm: 40,
                 points: vec![point(0, 25.0, 24.0, 26.0)], // REW mean 0.65
             },
-            SoilMoistureDepthSeries {
+            DepthSeries {
                 depth_cm: 80,
                 points: vec![point(0, 15.0, 14.0, 16.0)], // REW mean 0.15
             },
@@ -123,11 +123,11 @@ mod tests {
     #[test]
     fn buckets_missing_in_one_depth_still_appear_sorted() {
         let series = vec![
-            SoilMoistureDepthSeries {
+            DepthSeries {
                 depth_cm: 40,
                 points: vec![point(2, 25.0, 25.0, 25.0)],
             },
-            SoilMoistureDepthSeries {
+            DepthSeries {
                 depth_cm: 80,
                 points: vec![point(1, 15.0, 15.0, 15.0)],
             },
@@ -141,7 +141,7 @@ mod tests {
 
     #[test]
     fn unknown_soil_yields_empty_series() {
-        let series = vec![SoilMoistureDepthSeries {
+        let series = vec![DepthSeries {
             depth_cm: 40,
             points: vec![point(0, 25.0, 25.0, 25.0)],
         }];
@@ -151,11 +151,11 @@ mod tests {
     #[test]
     fn uncalibrated_depth_is_skipped() {
         let series = vec![
-            SoilMoistureDepthSeries {
+            DepthSeries {
                 depth_cm: 55, // no calibration data
                 points: vec![point(0, 5.0, 5.0, 5.0)],
             },
-            SoilMoistureDepthSeries {
+            DepthSeries {
                 depth_cm: 40,
                 points: vec![point(0, 25.0, 25.0, 25.0)],
             },

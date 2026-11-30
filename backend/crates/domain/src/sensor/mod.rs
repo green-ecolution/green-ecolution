@@ -16,7 +16,6 @@
 
 pub mod data;
 pub mod error;
-pub mod payload;
 pub mod plausibility;
 pub mod repository;
 pub mod snapshot;
