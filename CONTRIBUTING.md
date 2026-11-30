@@ -734,6 +734,12 @@ The module's tables, and core rows that still point at it (plans with its `modul
 sensor attachments and comments on its targets, its rows in `organization_modules`),
 are then removed by a new migration.
 
+The module's server crate embeds its `migrations/` and `seeds/` at compile time, and
+`include_dir!` and `migrate!` do not tell cargo about the embedded files. Its `build.rs`
+therefore declares each directory with `cargo:rerun-if-changed=../migrations` and
+`../seeds`, so `just migrate-up` and `just seed-up` rebuild the `migrate` binary after a
+change; `backend/crates/app/tests/build_scripts.rs` fails while a line is missing.
+
 ### Frontend Module Packages
 
 The frontend side of a module is a pnpm package under `frontend/modules/<name>/` (for
