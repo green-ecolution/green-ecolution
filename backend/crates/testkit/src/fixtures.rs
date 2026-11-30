@@ -79,8 +79,9 @@ pub async fn install_plugin(app: &TestApp, slug: &str, permissions: &[&str]) -> 
         .to_string()
 }
 
-/// Seeds the same start points the production seed file provides, plus a
-/// "Depot Nord" the routing tests select by name (lat≈54.81).
+/// Seeds the start points of the production seed file by name and place,
+/// replenishing `station_kinds`, plus a "Depot Nord" the routing tests select
+/// by name (lat≈54.81).
 pub(crate) async fn seed_routing_depots(pool: &sqlx::PgPool, station_kinds: &[String]) {
     sqlx::query(
         r#"INSERT INTO depots (id, name, latitude, longitude, geometry, replenishes, is_default, organization_id) VALUES

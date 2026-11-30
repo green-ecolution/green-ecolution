@@ -442,7 +442,8 @@ async fn listing_organizations_without_read_permission_is_forbidden() {
 
     let (harness, app) = spawn_with_auth().await;
     let (_org, token) =
-        seed_user_with_permissions(&harness, &app, "No Org Read", &["tree:read"]).await;
+        seed_user_with_permissions(&harness, &app, "No Org Read", &["test_module_thing:read"])
+            .await;
 
     let status = reqwest::Client::new()
         .get(format!("{}/api/v1/organizations", app.address))

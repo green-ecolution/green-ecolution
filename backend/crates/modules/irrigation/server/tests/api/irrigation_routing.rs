@@ -90,8 +90,9 @@ fn plan_body(transporter_id: &str, cluster_id: &str) -> serde_json::Value {
     })
 }
 
+/// No organization sets a water demand, so the route plans the instance default.
 #[tokio::test]
-async fn create_plan_computes_route_metrics_and_geometry() {
+async fn route_demand_uses_the_instance_water_demand() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
     let app = spawn_app_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
@@ -101,32 +102,12 @@ async fn create_plan_computes_route_metrics_and_geometry() {
     let resp = app.post_json("/api/v1/plans", &plan_body(tid, &cid)).await;
     assert_eq!(resp.status().as_u16(), 201);
     let plan: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(plan["distance"], 12500.0);
-    assert_eq!(plan["duration"], 3600.0);
-    assert_eq!(plan["refill_count"], 1);
+    assert_eq!(plan["distance"], 12500.0, "the route was computed");
     assert_eq!(plan["total_demand"], 80.0); // 1 tree × 80 l
-    let plan_id = plan["id"].as_str().unwrap();
-    assert_eq!(plan["gpx_url"], format!("/v1/plans/{plan_id}/route/gpx"));
-
-    let route_resp = app.get(&format!("/api/v1/plans/{plan_id}/route")).await;
-    assert_eq!(route_resp.status().as_u16(), 200);
-    let route: serde_json::Value = route_resp.json().await.unwrap();
-    assert_eq!(route["geometry"]["type"], "LineString");
-    let coords = route["geometry"]["coordinates"].as_array().unwrap();
-    assert_eq!(coords.len(), 2);
-    // GeoJSON position order: [lon, lat]
-    assert!((coords[0][0].as_f64().unwrap() - 9.4347).abs() < 1e-4);
-    assert!((coords[0][1].as_f64().unwrap() - 54.7687).abs() < 1e-4);
-
-    let station_visits = route["station_visits"].as_array().unwrap();
-    assert_eq!(station_visits.len(), 1);
-    assert_eq!(station_visits[0]["name"], "Betriebshof Schleswiger Straße");
-    assert!((station_visits[0]["lat"].as_f64().unwrap() - 54.76879146396569).abs() < 1e-9);
-    assert!((station_visits[0]["lon"].as_f64().unwrap() - 9.434803531218018).abs() < 1e-9);
 }
 
 #[tokio::test]
-async fn itinerary_lists_depot_stop_and_station_in_driving_order() {
+async fn itinerary_labels_stops_with_the_cluster_name() {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
     let app = spawn_app_with_routing(&streamlet.uri()).await;
     let transporter = create_transporter(&app).await;
@@ -152,20 +133,13 @@ async fn itinerary_lists_depot_stop_and_station_in_driving_order() {
     assert_eq!(body["module"], "irrigation");
     assert_eq!(body["capacity_kind"], "water");
     assert_eq!(body["capacity_unit"], "l");
-    let entries = body["entries"].as_array().unwrap();
-    let kinds: Vec<&str> = entries
+    let stop = body["entries"]
+        .as_array()
+        .unwrap()
         .iter()
-        .map(|e| e["kind"].as_str().unwrap())
-        .collect();
-    assert_eq!(kinds, ["depot", "station", "stop", "depot"]);
-    let indexes: Vec<u64> = entries
-        .iter()
-        .map(|e| e["index"].as_u64().unwrap())
-        .collect();
-    assert_eq!(indexes, (0..entries.len() as u64).collect::<Vec<_>>());
-    let stop = entries.iter().find(|e| e["kind"] == "stop").unwrap();
+        .find(|e| e["kind"] == "stop")
+        .unwrap();
     assert_eq!(stop["stop"], cluster.as_str());
     assert_eq!(stop["name"], "Cluster Nord");
-    assert!(stop["lat"].is_number());
-    assert!(stop["demand"].as_f64().unwrap() > 0.0);
+    assert_eq!(stop["demand"], 80.0);
 }

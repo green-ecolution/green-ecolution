@@ -17,6 +17,7 @@ pub async fn spawn_app() -> TestApp {
 pub async fn spawn_app_with_routing(streamlet_url: &str) -> TestApp {
     TestAppBuilder::new(modules())
         .routing(streamlet_url)
+        .station_kinds(&["water"])
         .spawn()
         .await
 }

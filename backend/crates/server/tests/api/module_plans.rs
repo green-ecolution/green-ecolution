@@ -205,6 +205,7 @@ async fn a_disabled_module_refuses_new_plans() {
 #[tokio::test]
 async fn listing_shows_only_plans_of_the_requested_module() {
     let app = app().await;
+    switch(&app, OTHER, ROOT.parse().unwrap(), Some(true)).await;
     plan(&app, &[thing(&app).await], cargo_vehicle(&app).await).await;
     let res: Value = app
         .get(&format!("/api/v1/plans?module={OTHER}"))

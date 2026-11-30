@@ -137,7 +137,7 @@ impl TestAppBuilder {
             modules,
             settings: test_settings(),
             seed_depots: false,
-            station_kinds: vec!["water".to_string()],
+            station_kinds: Vec::new(),
         }
     }
 
@@ -146,8 +146,9 @@ impl TestAppBuilder {
         self
     }
 
-    /// Turns routing on against `streamlet_url` and seeds the start points the
-    /// production seed file provides, plus a "Depot Nord" without capacities.
+    /// Turns routing on against `streamlet_url` and seeds two stations named
+    /// like the production seed (default first) that replenish `station_kinds`,
+    /// plus a "Depot Nord" without capacities.
     pub fn routing(mut self, streamlet_url: &str) -> Self {
         self.settings.routing.enabled = true;
         self.settings.routing.streamlet_url = streamlet_url.to_string();
@@ -155,7 +156,7 @@ impl TestAppBuilder {
         self
     }
 
-    /// The capacity kinds the two seeded stations replenish; `water` unless set.
+    /// The capacity kinds the two seeded stations replenish; none unless set.
     pub fn station_kinds(mut self, kinds: &[&str]) -> Self {
         self.station_kinds = kinds.iter().map(ToString::to_string).collect();
         self
