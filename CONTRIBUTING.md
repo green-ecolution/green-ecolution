@@ -447,6 +447,9 @@ over an `include_dir!`). Each file is `NN_name.sql` with an optional
 the modules, so the number prefix decides where a module's rows land, and a name used
 twice stops the run. Core seeds carry no module data, not even a module's capacity kind
 on a depot.
+A down file removes only the rows its own up file wrote (filter plans by `module_key`,
+sensors and readings by the seeded ids), because `seed-down` runs the down files of the
+core and every module in one reverse order.
 
 ### Writing a new list query
 

@@ -1,9 +1,2 @@
-DELETE FROM vehicles;
 DELETE FROM trees;
 DELETE FROM tree_clusters;
-DELETE FROM sensor_data;
-DELETE FROM sensor_lorawan;
-DELETE FROM sensors;
-DELETE FROM operation_plans;
-DELETE FROM operation_plan_vehicles;
-DELETE FROM operation_plan_stops;
