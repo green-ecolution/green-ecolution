@@ -26,11 +26,14 @@ pub enum SeedSetupError {
         first: String,
         second: String,
     },
+    #[error("seed file {file} is not valid utf-8")]
+    NotUtf8 { file: String },
+    #[error("seed {name}.down.sql has no {name}.sql to undo")]
+    DownWithoutUp { name: String },
 }
 
-/// Pairs `NAME.sql` with `NAME.down.sql`. The directory is compiled in, so a
-/// down file without its up file is a build-time mistake and panics.
-pub fn seeds_from_dir(dir: &'static Dir<'static>) -> Vec<Seed> {
+/// Pairs `NAME.sql` with `NAME.down.sql`.
+pub fn seeds_from_dir(dir: &'static Dir<'static>) -> Result<Vec<Seed>, SeedSetupError> {
     let mut ups: BTreeMap<&'static str, &'static str> = BTreeMap::new();
     let mut downs: BTreeMap<&'static str, &'static str> = BTreeMap::new();
     for file in dir.files() {
@@ -38,7 +41,9 @@ pub fn seeds_from_dir(dir: &'static Dir<'static>) -> Vec<Seed> {
             continue;
         };
         let Some(contents) = file.contents_utf8() else {
-            panic!("seed file {file_name} is not valid utf-8");
+            return Err(SeedSetupError::NotUtf8 {
+                file: file_name.to_string(),
+            });
         };
         if let Some(name) = file_name.strip_suffix(".down.sql") {
             downs.insert(name, contents);
@@ -47,37 +52,44 @@ pub fn seeds_from_dir(dir: &'static Dir<'static>) -> Vec<Seed> {
         }
     }
     if let Some(name) = downs.keys().find(|name| !ups.contains_key(*name)) {
-        panic!("seed {name}.down.sql has no {name}.sql to undo");
+        return Err(SeedSetupError::DownWithoutUp {
+            name: name.to_string(),
+        });
     }
-    ups.into_iter()
+    Ok(ups
+        .into_iter()
         .map(|(name, up)| Seed {
             name,
             up,
             down: downs.get(name).copied(),
         })
-        .collect()
+        .collect())
 }
 
-/// The core's seeds first, then each module's, sorted by name. The owner is
-/// `"core"` or the module key.
+/// The core's and every module's seeds in one list sorted by name, so a
+/// module seed may run before a core one. The owner is `"core"` or the module
+/// key.
 pub fn merged_seeds(modules: &[Box<dyn Module>]) -> Result<Vec<(String, Seed)>, SeedSetupError> {
-    merged_from(seeds_from_dir(&CORE), modules)
+    merged_from(seeds_from_dir(&CORE)?, modules)
 }
 
 fn merged_from(
     core: Vec<Seed>,
     modules: &[Box<dyn Module>],
 ) -> Result<Vec<(String, Seed)>, SeedSetupError> {
-    let owned = core
+    let mut owned: Vec<(String, Seed)> = core
         .into_iter()
         .map(|seed| (CORE_OWNER.to_string(), seed))
-        .chain(modules.iter().flat_map(|module| {
-            let owner = module.key().to_string();
+        .collect();
+    for module in modules {
+        let owner = module.key().to_string();
+        owned.extend(
             module
-                .seeds()
+                .seeds()?
                 .into_iter()
-                .map(move |seed| (owner.clone(), seed))
-        }));
+                .map(|seed| (owner.clone(), seed)),
+        );
+    }
     let mut by_name: BTreeMap<&'static str, (String, Seed)> = BTreeMap::new();
     for (owner, seed) in owned {
         if let Some((first, _)) = by_name.get(seed.name) {
@@ -161,7 +173,7 @@ mod tests {
         fn openapi(&self) -> utoipa::openapi::OpenApi {
             utoipa::openapi::OpenApiBuilder::new().build()
         }
-        fn seeds(&self) -> Vec<Seed> {
+        fn seeds(&self) -> Result<Vec<Seed>, SeedSetupError> {
             seeds_from_dir(self.dir)
         }
         fn build(&self, _ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
@@ -171,7 +183,7 @@ mod tests {
 
     #[test]
     fn seeds_pair_up_and_down_by_name() {
-        let mut seeds = seeds_from_dir(&PAIRED);
+        let mut seeds = seeds_from_dir(&PAIRED).unwrap();
         seeds.sort_by_key(|s| s.name);
         assert_eq!(seeds.len(), 2);
         assert_eq!(seeds[0].name, "01_a");
@@ -182,9 +194,9 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "01_a.down.sql")]
-    fn down_without_up_panics() {
-        seeds_from_dir(&ORPHAN);
+    fn down_without_up_is_rejected() {
+        let err = seeds_from_dir(&ORPHAN).unwrap_err();
+        assert!(matches!(err, SeedSetupError::DownWithoutUp { ref name } if name == "01_a"));
     }
 
     #[test]
@@ -193,7 +205,7 @@ mod tests {
             key: "things",
             dir: &MODULE_DIR,
         })];
-        let merged = merged_from(seeds_from_dir(&CORE_DIR), &modules).unwrap();
+        let merged = merged_from(seeds_from_dir(&CORE_DIR).unwrap(), &modules).unwrap();
         let order: Vec<_> = merged.iter().map(|(_, s)| s.name).collect();
         assert_eq!(order, ["00_x", "01_org", "02_things"]);
         assert_eq!(merged[0].0, "things");
@@ -206,7 +218,7 @@ mod tests {
             key: "other",
             dir: &CORE_DEMO,
         })];
-        let err = merged_from(seeds_from_dir(&CORE_DEMO), &modules).unwrap_err();
+        let err = merged_from(seeds_from_dir(&CORE_DEMO).unwrap(), &modules).unwrap_err();
         assert!(matches!(
             err,
             SeedSetupError::DuplicateName { ref name, ref first, ref second }

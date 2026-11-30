@@ -20,7 +20,7 @@ use domain::{
 };
 use include_dir::{Dir, include_dir};
 use server::module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime};
-use server::seeds::{Seed, seeds_from_dir};
+use server::seeds::{Seed, SeedSetupError, seeds_from_dir};
 use waste_domain::settings::FullThreshold;
 
 use http::state::WasteHttpState;
@@ -88,7 +88,7 @@ impl Module for WasteModule {
         MIGRATOR.iter().cloned().collect()
     }
 
-    fn seeds(&self) -> Vec<Seed> {
+    fn seeds(&self) -> Result<Vec<Seed>, SeedSetupError> {
         seeds_from_dir(&SEEDS)
     }
 

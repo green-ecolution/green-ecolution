@@ -20,7 +20,7 @@ use domain::{
 };
 use include_dir::{Dir, include_dir};
 use server::module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime};
-use server::seeds::{Seed, seeds_from_dir};
+use server::seeds::{Seed, SeedSetupError, seeds_from_dir};
 
 use http::state::{IrrigationHttpState, NearestTreeLimits};
 use infra::{
@@ -122,7 +122,7 @@ impl Module for IrrigationModule {
         irrigation_domain::sensor::abilities()
     }
 
-    fn seeds(&self) -> Vec<Seed> {
+    fn seeds(&self) -> Result<Vec<Seed>, SeedSetupError> {
         seeds_from_dir(&SEEDS)
     }
 
