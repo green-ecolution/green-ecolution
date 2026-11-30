@@ -1,9 +1,10 @@
 use domain::{Id, organization::Organization};
 use uuid::Uuid;
 
-use crate::{helpers::spawn_app, organizations::ROOT_ORG_ID};
+use crate::helpers::spawn_app;
+use testkit::ROOT_ORG_ID;
 
-pub(crate) async fn child_org(app: &crate::helpers::TestApp, name: &str, parent: Uuid) -> Uuid {
+pub(crate) async fn child_org(app: &testkit::TestApp, name: &str, parent: Uuid) -> Uuid {
     let created: serde_json::Value = app
         .post_json(
             "/api/v1/organizations",
@@ -16,7 +17,7 @@ pub(crate) async fn child_org(app: &crate::helpers::TestApp, name: &str, parent:
     Uuid::parse_str(created["id"].as_str().unwrap()).unwrap()
 }
 
-pub(crate) async fn set_sensor_offline_after(app: &crate::helpers::TestApp, org: Uuid, secs: i64) {
+pub(crate) async fn set_sensor_offline_after(app: &testkit::TestApp, org: Uuid, secs: i64) {
     sqlx::query!(
         r#"INSERT INTO organization_settings (organization_id, sensor_offline_after_secs)
            VALUES ($1, $2)
@@ -33,7 +34,7 @@ pub(crate) async fn set_sensor_offline_after(app: &crate::helpers::TestApp, org:
 #[tokio::test]
 async fn a_leaf_without_a_value_inherits_from_the_nearest_ancestor_that_has_one() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let mid = child_org(&app, "Mitte", root).await;
     let leaf = child_org(&app, "Blatt", mid).await;
 
@@ -57,7 +58,7 @@ async fn a_leaf_without_a_value_inherits_from_the_nearest_ancestor_that_has_one(
 #[tokio::test]
 async fn an_organization_created_after_the_first_read_still_inherits() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     set_sensor_offline_after(&app, root, 100_000).await;
 
     let warm = app
@@ -83,7 +84,7 @@ async fn an_organization_created_after_the_first_read_still_inherits() {
 #[tokio::test]
 async fn an_organization_without_any_value_gets_the_instance_default() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let leaf = child_org(&app, "Ohne", root).await;
 
     let resolution = app
@@ -100,7 +101,7 @@ async fn an_organization_without_any_value_gets_the_instance_default() {
 #[tokio::test]
 async fn an_own_value_beats_the_inherited_one() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let leaf = child_org(&app, "Eigen", root).await;
 
     set_sensor_offline_after(&app, root, 100_000).await;
@@ -117,7 +118,7 @@ async fn an_own_value_beats_the_inherited_one() {
     assert_eq!(resolution.inherited.sensor_offline_after.seconds(), 100_000);
 }
 
-pub(crate) async fn set_just_watered_ttl(app: &crate::helpers::TestApp, org: Uuid, secs: i64) {
+pub(crate) async fn set_just_watered_ttl(app: &testkit::TestApp, org: Uuid, secs: i64) {
     sqlx::query!(
         r#"INSERT INTO irrigation_settings (organization_id, just_watered_ttl_secs)
            VALUES ($1, $2)

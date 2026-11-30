@@ -1,17 +1,13 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::{
-    helpers::{TestApp, set_module, spawn_app},
-    module_host::switch,
-    organizations::ROOT_ORG_ID,
-    settings_repo::child_org,
-};
+use crate::{helpers::spawn_app, module_host::switch, settings_repo::child_org};
+use testkit::{ROOT_ORG_ID, TestApp, set_module};
 
 const KEY: &str = "waste";
 
 fn root() -> Uuid {
-    ROOT_ORG_ID.parse().unwrap()
+    ROOT_ORG_ID
 }
 
 pub async fn waste_app() -> TestApp {
@@ -104,7 +100,7 @@ async fn a_bin_can_be_created_read_and_listed() {
     assert_eq!(created["fill_state"], "unknown");
     assert_eq!(created["volume_liters"], 1100.0);
     assert_eq!(created["depth_cm"], 120);
-    assert_eq!(created["organization_id"], ROOT_ORG_ID);
+    assert_eq!(created["organization_id"], ROOT_ORG_ID.to_string());
     assert!(created["created_at"].is_string());
     assert!(created.get("fill_percent").is_none());
     let got: Value = app

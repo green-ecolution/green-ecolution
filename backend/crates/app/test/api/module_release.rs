@@ -1,11 +1,8 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::{
-    auth_helpers::{AuthHarness, spawn_with_auth},
-    helpers::{TestApp, seed_user_with_permissions, set_module, spawn_app},
-    organizations::ROOT_ORG_ID,
-};
+use crate::helpers::{spawn_app, spawn_with_auth};
+use testkit::{ROOT_ORG_ID, TestApp, auth::AuthHarness, seed_user_with_permissions, set_module};
 
 const SCOPE_HEADER: &str = "X-Organization-Scope";
 
@@ -34,7 +31,7 @@ async fn child_of(app: &TestApp, parent: Uuid, name: &str) -> Uuid {
 
 async fn seed_root_member(harness: &AuthHarness, app: &TestApp, permissions: &[&str]) -> String {
     let permissions: Vec<String> = permissions.iter().map(|p| p.to_string()).collect();
-    let root: Uuid = ROOT_ORG_ID.parse().unwrap();
+    let root: Uuid = ROOT_ORG_ID;
     let role_id: Uuid = sqlx::query_scalar(
         "INSERT INTO roles (id, organization_id, name, permissions)
          VALUES (gen_random_uuid(), $1, 'Root-Rolle ' || gen_random_uuid()::text, $2) RETURNING id",
@@ -352,7 +349,7 @@ async fn a_release_target_must_be_a_tenant() {
     let sub = child_of(&app, tenant, "Unter").await;
     let body = json!({ "waste": true });
 
-    for target in [ROOT_ORG_ID.parse::<Uuid>().unwrap(), sub] {
+    for target in [ROOT_ORG_ID, sub] {
         let resp = release(&app, target, body.clone()).await;
         assert_eq!(resp.status(), 422, "{target}");
         let err: Value = resp.json().await.unwrap();

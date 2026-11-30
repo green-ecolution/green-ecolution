@@ -1,4 +1,5 @@
-use crate::helpers::{spawn_app, spawn_app_with_exact_modules};
+use crate::helpers::spawn_app;
+use testkit::TestAppBuilder;
 
 fn module_count(body: &serde_json::Value, kind: &str) -> Option<i64> {
     body["modules"]
@@ -63,7 +64,7 @@ async fn statistics_report_module_counts_for_trees_and_clusters() {
 
 #[tokio::test]
 async fn statistics_without_modules_list_only_core_counts() {
-    let app = spawn_app_with_exact_modules(vec![]).await;
+    let app = TestAppBuilder::new(vec![]).spawn().await;
 
     let body: serde_json::Value = app
         .get("/api/v1/info/statistics")

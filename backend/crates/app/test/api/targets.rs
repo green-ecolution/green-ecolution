@@ -1,9 +1,10 @@
+use crate::helpers::IrrigationFixtures;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{
-    helpers::{TestApp, spawn_app_with_modules},
-    module_host::switch,
+use crate::{helpers::spawn_app_with_modules, module_host::switch};
+use testkit::{
+    TestApp,
     test_module::{KEY, TestModule},
 };
 

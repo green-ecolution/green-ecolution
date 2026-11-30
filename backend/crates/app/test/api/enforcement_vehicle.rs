@@ -2,8 +2,9 @@ use serde_json::json;
 use uuid::Uuid;
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method, matchers::path};
 
-use crate::auth_helpers::AuthHarness;
-use crate::helpers::{TestApp, seed_user_with_permissions, spawn_app_with_routing_and_auth};
+use crate::helpers::spawn_app_with_routing_and_auth;
+use testkit::auth::AuthHarness;
+use testkit::{TestApp, seed_user_with_permissions};
 
 const VEHICLE_PERMS: &[&str] = &["vehicle:read", "vehicle:create", "vehicle:update"];
 const START_POINT_PERMS: &[&str] = &[

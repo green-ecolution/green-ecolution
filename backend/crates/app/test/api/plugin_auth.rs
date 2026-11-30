@@ -1,4 +1,5 @@
-use crate::helpers::{install_plugin, spawn_app_with_plugins};
+use crate::helpers::spawn_app_with_plugins;
+use testkit::install_plugin;
 
 #[tokio::test]
 async fn unknown_key_is_rejected() {

@@ -1,6 +1,7 @@
 use serde_json::json;
 
-use crate::helpers::{TestApp, install_plugin, spawn_app_with_plugins};
+use crate::helpers::spawn_app_with_plugins;
+use testkit::{TestApp, install_plugin};
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 

@@ -129,7 +129,8 @@ async fn deleting_a_profile_removes_its_role_assignments() {
 #[tokio::test]
 async fn renaming_the_column_keeps_a_profile_that_is_not_selectable() {
     let id = Uuid::now_v7();
-    let app = crate::helpers::spawn_app_on_migrated_until(
+    let app = testkit::spawn_on_history_until(
+        app::modules::registered(),
         crate::helpers::BEFORE_PLAN_SELECTABLE_RENAME,
         async |pool: &sqlx::PgPool| {
             sqlx::query(

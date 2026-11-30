@@ -5,7 +5,7 @@ use crate::helpers::spawn_app;
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
 
-async fn insert_tbz_org(app: &crate::helpers::TestApp) {
+async fn insert_tbz_org(app: &testkit::TestApp) {
     sqlx::query!(
         "INSERT INTO organizations (id, parent_id, name) VALUES ($1, $2, 'TBZ')",
         uuid::Uuid::parse_str(TBZ_ORG).unwrap(),

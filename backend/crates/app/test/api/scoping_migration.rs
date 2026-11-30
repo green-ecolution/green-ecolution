@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use crate::helpers::spawn_app;
-use crate::organizations::ROOT_ORG_ID;
+use testkit::ROOT_ORG_ID;
 
 #[tokio::test]
 async fn inserting_a_tree_without_organization_id_fails_without_a_default() {

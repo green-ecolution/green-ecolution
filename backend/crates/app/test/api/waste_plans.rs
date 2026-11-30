@@ -4,13 +4,12 @@ use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::{
-    helpers::{TestApp, spawn_app_with_modules_and_routing},
     module_host::switch,
     module_plans::{put_status, update_body},
-    organizations::ROOT_ORG_ID,
     routing::streamlet_ok,
     waste_bins::{create_bin, id_of, set_fill, waste_app},
 };
+use testkit::{ROOT_ORG_ID, TestApp, TestAppBuilder};
 
 const KEY: &str = "waste";
 
@@ -41,11 +40,12 @@ async fn routing_waste_app() -> (TestApp, MockServer) {
         .respond_with(ResponseTemplate::new(200).set_body_json(streamlet_ok()))
         .mount(&streamlet)
         .await;
-    let app = spawn_app_with_modules_and_routing(vec![], &streamlet.uri()).await;
+    let app = TestAppBuilder::new(app::modules::registered())
+        .routing(&streamlet.uri())
+        .spawn()
+        .await;
     assert_eq!(
-        switch(&app, KEY, ROOT_ORG_ID.parse().unwrap(), Some(true))
-            .await
-            .status(),
+        switch(&app, KEY, ROOT_ORG_ID, Some(true)).await.status(),
         200
     );
     let station = app

@@ -1,5 +1,4 @@
 pub mod auth;
-pub mod auth_helpers;
 pub mod authorization;
 pub mod benchdb_seed;
 pub mod cluster_soil_moisture;
@@ -73,7 +72,6 @@ pub mod settings_repo;
 pub mod stage3_migration;
 pub mod statistics;
 pub mod targets;
-pub mod test_module;
 pub mod transfer;
 pub mod trees;
 pub mod update_checker;

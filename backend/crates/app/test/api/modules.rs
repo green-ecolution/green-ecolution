@@ -1,10 +1,8 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{
-    helpers::{default_on_module_keys, module_keys, spawn_app},
-    organizations::ROOT_ORG_ID,
-};
+use crate::helpers::{default_on_module_keys, module_keys, spawn_app};
+use testkit::ROOT_ORG_ID;
 
 #[tokio::test]
 async fn list_holds_the_registered_modules() {
@@ -18,7 +16,7 @@ async fn list_holds_the_registered_modules() {
             .as_array()
             .unwrap()
             .iter()
-            .any(|o| o["organization_id"] == ROOT_ORG_ID
+            .any(|o| o["organization_id"] == ROOT_ORG_ID.to_string()
                 && o["active"] == json!(default_on_module_keys()))
     );
 }

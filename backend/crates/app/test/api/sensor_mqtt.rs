@@ -1,7 +1,5 @@
-use crate::{
-    helpers::{TestApp, spawn_app},
-    sensors::tree_target,
-};
+use crate::helpers::IrrigationFixtures;
+use crate::{helpers::spawn_app, sensors::tree_target};
 use domain::{
     Id,
     sensor::{SensorId, repository::NormalizedValue},
@@ -10,6 +8,7 @@ use irrigation_domain::cluster::SoilCondition;
 use rust_decimal::Decimal;
 use serde_json::json;
 use server::service::sensor_service::ReadingIngest;
+use testkit::TestApp;
 use uuid::Uuid;
 
 fn create_body(id: &str, model_id: Uuid) -> serde_json::Value {

@@ -5,7 +5,8 @@ use domain::role::RoleReader;
 use server::infra::pg_role::PgRoleRepository;
 use uuid::Uuid;
 
-use crate::{helpers::spawn_app, organizations::ROOT_ORG_ID};
+use crate::helpers::spawn_app;
+use testkit::ROOT_ORG_ID;
 
 #[tokio::test]
 async fn a_stored_permission_of_an_unknown_resource_is_ignored() {
@@ -16,7 +17,7 @@ async fn a_stored_permission_of_an_unknown_resource_is_ignored() {
          VALUES ($1, $2, 'ghosts', '', $3)",
     )
     .bind(role_id)
-    .bind(Uuid::parse_str(ROOT_ORG_ID).unwrap())
+    .bind(ROOT_ORG_ID)
     .bind(vec!["sensor:read".to_string(), "ghost:read".to_string()])
     .execute(&app.db_pool)
     .await
@@ -36,19 +37,20 @@ async fn a_stored_permission_of_an_unknown_resource_is_ignored() {
 
 #[tokio::test]
 async fn holders_of_watering_plan_rights_receive_the_matching_start_point_rights() {
-    let app = crate::helpers::spawn_app_on_migrated_until(
+    let app = testkit::spawn_on_history_until(
+        app::modules::registered(),
         crate::helpers::BEFORE_START_POINT_RESOURCE,
         async |pool: &sqlx::PgPool| {
             sqlx::query("INSERT INTO roles (id, organization_id, name, permissions) VALUES ($1, $2, 'planner', $3)")
                 .bind(Uuid::now_v7())
-                .bind(Uuid::parse_str(ROOT_ORG_ID).unwrap())
+                .bind(ROOT_ORG_ID)
                 .bind(vec!["watering_plan:read".to_string(), "watering_plan:update".to_string()])
                 .execute(pool)
                 .await
                 .unwrap();
             sqlx::query("INSERT INTO plugins (id, slug, name, organization_id, permissions, required_permissions) VALUES ($1, 'p', 'P', $2, $3, $4)")
                 .bind(Uuid::now_v7())
-                .bind(Uuid::parse_str(ROOT_ORG_ID).unwrap())
+                .bind(ROOT_ORG_ID)
                 .bind(vec!["watering_plan:read".to_string()])
                 .bind(vec!["watering_plan:update".to_string()])
                 .execute(pool)

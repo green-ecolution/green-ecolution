@@ -1,4 +1,6 @@
-use crate::helpers::{TestApp, spawn_app};
+use crate::helpers::IrrigationFixtures;
+use crate::helpers::spawn_app;
+use testkit::TestApp;
 
 /// Registers a prepared sensor through the API and returns its id.
 pub async fn create_prepared_sensor(app: &TestApp, id: &str) -> String {
@@ -29,12 +31,12 @@ pub fn tree_target(tree_id: impl std::fmt::Display) -> serde_json::Value {
     })
 }
 
-async fn insert_sensor(app: &crate::helpers::TestApp, id: &str) {
+async fn insert_sensor(app: &testkit::TestApp, id: &str) {
     let model_id = app.ecodrizzler_model_id().await;
     insert_sensor_with_model(app, id, model_id).await;
 }
 
-async fn insert_sensor_with_model(app: &crate::helpers::TestApp, id: &str, model_id: uuid::Uuid) {
+async fn insert_sensor_with_model(app: &testkit::TestApp, id: &str, model_id: uuid::Uuid) {
     sqlx::query!(
         r#"INSERT INTO sensors (id, activated_at, type, model_id, organization_id)
         VALUES ($1, NOW(), 'lorawan', $2, '01980000-0000-7000-8000-000000000001')"#,
@@ -85,7 +87,7 @@ async fn link_sensor_to_new_tree(app: &TestApp, sensor_id: &str) {
 
 // Raw sqlx::query so this fixture doesn't need an offline-cache entry.
 async fn link_sensor_to_new_tree_in_cluster(
-    app: &crate::helpers::TestApp,
+    app: &testkit::TestApp,
     sensor_id: &str,
     cluster_name: &str,
 ) -> uuid::Uuid {
@@ -107,7 +109,7 @@ async fn link_sensor_to_new_tree_in_cluster(
     cluster_id
 }
 
-async fn list_ids(app: &crate::helpers::TestApp, query: &str) -> Vec<String> {
+async fn list_ids(app: &testkit::TestApp, query: &str) -> Vec<String> {
     let body: serde_json::Value = app
         .get(&format!("/api/v1/sensors?{query}"))
         .await
@@ -122,7 +124,7 @@ async fn list_ids(app: &crate::helpers::TestApp, query: &str) -> Vec<String> {
         .collect()
 }
 
-async fn insert_reading(app: &crate::helpers::TestApp, sensor_id: &str, data: serde_json::Value) {
+async fn insert_reading(app: &testkit::TestApp, sensor_id: &str, data: serde_json::Value) {
     sqlx::query!(
         r#"INSERT INTO sensor_data (id, sensor_id, data) VALUES ($1, $2, $3)"#,
         uuid::Uuid::now_v7(),
@@ -135,7 +137,7 @@ async fn insert_reading(app: &crate::helpers::TestApp, sensor_id: &str, data: se
 }
 
 async fn insert_reading_at(
-    app: &crate::helpers::TestApp,
+    app: &testkit::TestApp,
     sensor_id: &str,
     data: serde_json::Value,
     updated_at: chrono::NaiveDateTime,

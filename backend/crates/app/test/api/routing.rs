@@ -35,7 +35,7 @@ pub(crate) async fn mock_streamlet(response: ResponseTemplate) -> MockServer {
     server
 }
 
-pub(crate) async fn create_transporter(app: &crate::helpers::TestApp) -> serde_json::Value {
+pub(crate) async fn create_transporter(app: &testkit::TestApp) -> serde_json::Value {
     let body = serde_json::json!({
         "number_plate": format!("FL RT {}", &uuid::Uuid::now_v7().simple().to_string()[..4]),
         "description": "Routing-Transporter",
@@ -52,14 +52,11 @@ pub(crate) async fn create_transporter(app: &crate::helpers::TestApp) -> serde_j
 }
 
 /// A cluster only gets coordinates (centroid) when it contains trees.
-async fn create_cluster_with_tree(app: &crate::helpers::TestApp) -> String {
+async fn create_cluster_with_tree(app: &testkit::TestApp) -> String {
     create_named_cluster_with_tree(app, "Routing-Cluster").await
 }
 
-pub(crate) async fn create_named_cluster_with_tree(
-    app: &crate::helpers::TestApp,
-    name: &str,
-) -> String {
+pub(crate) async fn create_named_cluster_with_tree(app: &testkit::TestApp, name: &str) -> String {
     let tree_id = uuid::Uuid::now_v7();
     sqlx::query(
         r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
@@ -754,7 +751,7 @@ async fn preview_with_unknown_start_point_name_falls_back_to_default() {
 
 const ROOT_ORG_ID: &str = "01980000-0000-7000-8000-000000000001";
 
-async fn create_tenant(app: &crate::helpers::TestApp, name: &str) -> String {
+async fn create_tenant(app: &testkit::TestApp, name: &str) -> String {
     let created: serde_json::Value = app
         .post_json(
             "/api/v1/organizations",
@@ -768,7 +765,7 @@ async fn create_tenant(app: &crate::helpers::TestApp, name: &str) -> String {
 }
 
 async fn insert_depot(
-    app: &crate::helpers::TestApp,
+    app: &testkit::TestApp,
     org_id: &str,
     name: &str,
     lat: f64,
@@ -790,7 +787,7 @@ async fn insert_depot(
     .unwrap();
 }
 
-async fn create_cluster_with_tree_in(app: &crate::helpers::TestApp, org_id: &str) -> String {
+async fn create_cluster_with_tree_in(app: &testkit::TestApp, org_id: &str) -> String {
     let tree_id = uuid::Uuid::now_v7();
     sqlx::query(
         r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
@@ -822,7 +819,7 @@ async fn last_streamlet_problem(streamlet: &MockServer) -> serde_json::Value {
     body["problem"].clone()
 }
 
-async fn preview_in(app: &crate::helpers::TestApp, org_id: &str, tid: &str, cid: &str) {
+async fn preview_in(app: &testkit::TestApp, org_id: &str, tid: &str, cid: &str) {
     let resp = app
         .post_json(
             "/api/v1/plans/route/preview",

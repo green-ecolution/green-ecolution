@@ -1,8 +1,7 @@
 use uuid::Uuid;
 
-use crate::helpers::{TestApp, spawn_app};
-
-pub const ROOT_ORG_ID: &str = "01980000-0000-7000-8000-000000000001";
+use crate::helpers::spawn_app;
+use testkit::{ROOT_ORG_ID, TestApp};
 
 async fn create_org(app: &TestApp, name: &str) -> String {
     let created: serde_json::Value = app
@@ -55,7 +54,7 @@ async fn create_organization_copies_every_template() {
         .collect();
     assert_eq!(
         roles.as_array().unwrap().len(),
-        crate::helpers::template_count(&app).await
+        testkit::template_count(&app).await
     );
     assert!(names.contains(&"Administrator"));
 }
@@ -84,7 +83,7 @@ async fn list_contains_seeded_root() {
         orgs.as_array()
             .unwrap()
             .iter()
-            .any(|o| o["id"] == ROOT_ORG_ID && o["parent_id"].is_null())
+            .any(|o| o["id"] == ROOT_ORG_ID.to_string() && o["parent_id"].is_null())
     );
 }
 
@@ -417,8 +416,8 @@ async fn visible_org_ids(app: &TestApp, token: &str) -> Vec<String> {
 /// the flat list must not leak sibling tenants' addresses and contact people.
 #[tokio::test]
 async fn list_organizations_is_scoped_to_the_callers_subtree() {
-    use crate::auth_helpers::spawn_with_auth;
-    use crate::helpers::seed_user_with_permissions;
+    use crate::helpers::spawn_with_auth;
+    use testkit::seed_user_with_permissions;
 
     let (harness, app) = spawn_with_auth().await;
     let (org_a, token_a) =
@@ -438,8 +437,8 @@ async fn list_organizations_is_scoped_to_the_callers_subtree() {
 
 #[tokio::test]
 async fn listing_organizations_without_read_permission_is_forbidden() {
-    use crate::auth_helpers::spawn_with_auth;
-    use crate::helpers::seed_user_with_permissions;
+    use crate::helpers::spawn_with_auth;
+    use testkit::seed_user_with_permissions;
 
     let (harness, app) = spawn_with_auth().await;
     let (_org, token) =

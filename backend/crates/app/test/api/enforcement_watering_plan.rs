@@ -2,8 +2,10 @@ use serde_json::json;
 use uuid::Uuid;
 use wiremock::MockServer;
 
-use crate::auth_helpers::{AuthHarness, spawn_with_auth};
-use crate::helpers::{TestApp, seed_user_with_permissions, spawn_app_with_routing_and_auth};
+use crate::helpers::spawn_app_with_routing_and_auth;
+use crate::helpers::spawn_with_auth;
+use testkit::auth::AuthHarness;
+use testkit::{TestApp, seed_user_with_permissions};
 
 /// Seeds an org below `parent` (not necessarily ROOT), a role with exactly
 /// `permissions`, and a user holding it. Needed on top of

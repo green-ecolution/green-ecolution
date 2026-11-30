@@ -1,11 +1,8 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{
-    helpers::{TestApp, spawn_app},
-    organizations::ROOT_ORG_ID,
-    settings_repo::child_org,
-};
+use crate::{helpers::spawn_app, settings_repo::child_org};
+use testkit::{ROOT_ORG_ID, TestApp};
 
 fn url(org: impl std::fmt::Display) -> String {
     format!("/api/v1/organizations/{org}/settings/irrigation")
@@ -21,7 +18,7 @@ async fn irrigation_of(app: &TestApp, org: Uuid) -> serde_json::Value {
 async fn defaults_come_from_the_instance_config() {
     let app = spawn_app().await;
 
-    let body = irrigation_of(&app, Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    let body = irrigation_of(&app, ROOT_ORG_ID).await;
 
     assert_eq!(body["water_demand"]["value"], 80.0);
     assert_eq!(body["water_demand"]["inherited_value"], 80.0);
@@ -31,7 +28,7 @@ async fn defaults_come_from_the_instance_config() {
 #[tokio::test]
 async fn a_value_set_at_the_root_is_the_inherited_value_below() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let leaf = child_org(&app, "Blatt", root).await;
 
     let resp = app
@@ -51,7 +48,7 @@ async fn a_value_set_at_the_root_is_the_inherited_value_below() {
 #[tokio::test]
 async fn sending_the_inherited_value_falls_back_and_is_recorded() {
     let app = spawn_app().await;
-    let org = child_org(&app, "Zurück", Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    let org = child_org(&app, "Zurück", ROOT_ORG_ID).await;
 
     app.put_json(&url(org), &json!({ "water_demand": 120.0 }))
         .await;
@@ -85,7 +82,7 @@ async fn sending_the_inherited_value_falls_back_and_is_recorded() {
 #[tokio::test]
 async fn an_omitted_field_is_left_alone() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     app.put_json(
         &url(root),
         &json!({ "water_demand": 70.0, "just_watered_ttl_secs": 7200 }),
@@ -103,7 +100,7 @@ async fn an_omitted_field_is_left_alone() {
 #[tokio::test]
 async fn an_out_of_range_value_answers_400_with_a_field_label() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
 
     let res = app
         .put_json(&url(root), &json!({ "water_demand": 100000.0 }))
@@ -131,7 +128,7 @@ async fn an_unknown_organization_answers_404() {
 #[tokio::test]
 async fn changes_are_written_to_the_shared_settings_history() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     app.put_json(&url(root), &json!({ "water_demand": 70.0 }))
         .await;
     app.put_json(&url(root), &json!({ "water_demand": 90.0 }))
@@ -157,7 +154,7 @@ async fn changes_are_written_to_the_shared_settings_history() {
 #[tokio::test]
 async fn the_core_settings_no_longer_carry_irrigation_fields() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
 
     let body: serde_json::Value = app
         .get(&format!("/api/v1/organizations/{root}/settings"))

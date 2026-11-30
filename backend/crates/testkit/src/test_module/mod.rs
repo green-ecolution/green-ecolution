@@ -40,7 +40,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
 pub const KEY: &str = "test_module";
-static MIGRATOR: Migrator = sqlx::migrate!("test/api/test_module/migrations");
+static MIGRATOR: Migrator = sqlx::migrate!("test_module/migrations");
 
 /// What the tests observe from outside.
 #[derive(Default)]

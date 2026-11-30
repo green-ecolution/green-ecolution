@@ -1,7 +1,8 @@
 use crate::{
-    helpers::{TestApp, spawn_app},
+    helpers::spawn_app,
     sensors::{create_prepared_sensor, tree_target},
 };
+use testkit::TestApp;
 use uuid::Uuid;
 
 async fn insert_tree(app: &TestApp, number: &str) -> Uuid {

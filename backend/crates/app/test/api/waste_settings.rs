@@ -1,19 +1,15 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{
-    helpers::{TestApp, set_module},
-    organizations::ROOT_ORG_ID,
-    settings_repo::child_org,
-    waste_bins::waste_app,
-};
+use crate::{settings_repo::child_org, waste_bins::waste_app};
+use testkit::{ROOT_ORG_ID, TestApp, set_module};
 
 fn url(org: impl std::fmt::Display) -> String {
     format!("/api/v1/organizations/{org}/settings/waste")
 }
 
 fn root() -> Uuid {
-    Uuid::parse_str(ROOT_ORG_ID).unwrap()
+    ROOT_ORG_ID
 }
 
 async fn waste_of(app: &TestApp, org: Uuid) -> serde_json::Value {

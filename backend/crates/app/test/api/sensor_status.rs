@@ -1,7 +1,9 @@
-use crate::helpers::{TestApp, spawn_app, spawn_app_with_modules};
-use crate::test_module::{LEVEL_MODEL, Probe, TestModule};
+use crate::helpers::IrrigationFixtures;
+use crate::helpers::{spawn_app, spawn_app_with_modules};
 use serde_json::json;
 use std::sync::Arc;
+use testkit::TestApp;
+use testkit::test_module::{LEVEL_MODEL, Probe, TestModule};
 use uuid::Uuid;
 
 async fn insert_sensor(app: &TestApp, id: &str, activated: bool) {

@@ -1,6 +1,8 @@
+use crate::helpers::IrrigationFixtures;
 use uuid::Uuid;
 
-use crate::helpers::{TestApp, spawn_app};
+use crate::helpers::spawn_app;
+use testkit::TestApp;
 
 async fn create_cluster(app: &TestApp, soil: &str) -> Uuid {
     let body = serde_json::json!({

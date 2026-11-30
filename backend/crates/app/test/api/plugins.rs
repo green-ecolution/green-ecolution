@@ -4,11 +4,9 @@ use domain::plugin::{PluginDraft, PluginFrontend, PluginName, PluginSlug, Plugin
 use server::infra::pg_plugin::PgPluginRepository;
 use uuid::Uuid;
 
-use crate::auth_helpers::AuthHarness;
-use crate::helpers::{
-    seed_user_with_permissions, spawn_app, spawn_app_with_plugins, spawn_app_with_plugins_and_auth,
-    spawn_app_with_plugins_and_base_url,
-};
+use crate::helpers::{spawn_app, spawn_app_with_plugins, spawn_app_with_plugins_and_auth};
+use testkit::auth::AuthHarness;
+use testkit::{TestAppBuilder, seed_user_with_permissions};
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 const OTHER_ORG: &str = "01980000-0000-7000-8000-000000000003";
@@ -172,7 +170,11 @@ async fn install_rejects_a_slug_reserved_by_the_plugin_routes() {
 /// and turn that flag into a full same-origin isolation failure.
 #[tokio::test]
 async fn external_frontend_must_not_be_the_apps_own_origin() {
-    let app = spawn_app_with_plugins_and_base_url("https://app.example.com").await;
+    let app = TestAppBuilder::new(app::modules::registered())
+        .plugins()
+        .base_url("https://app.example.com")
+        .spawn()
+        .await;
     let resp = app
         .post_json(
             "/api/v1/plugins",
@@ -192,7 +194,11 @@ async fn external_frontend_must_not_be_the_apps_own_origin() {
 /// otherwise reach the renderer with `allow-same-origin` intact.
 #[tokio::test]
 async fn external_frontend_must_not_become_the_apps_own_origin_on_update() {
-    let app = spawn_app_with_plugins_and_base_url("https://app.example.com").await;
+    let app = TestAppBuilder::new(app::modules::registered())
+        .plugins()
+        .base_url("https://app.example.com")
+        .spawn()
+        .await;
     let created = app
         .post_json(
             "/api/v1/plugins",
@@ -230,7 +236,11 @@ async fn external_frontend_must_not_become_the_apps_own_origin_on_update() {
 /// rejecting on a host substring match.
 #[tokio::test]
 async fn external_frontend_on_a_different_port_of_the_apps_host_is_allowed() {
-    let app = spawn_app_with_plugins_and_base_url("https://app.example.com").await;
+    let app = TestAppBuilder::new(app::modules::registered())
+        .plugins()
+        .base_url("https://app.example.com")
+        .spawn()
+        .await;
     let resp = app
         .post_json(
             "/api/v1/plugins",
@@ -295,7 +305,7 @@ async fn get_plugin_is_forbidden_across_organizations() {
 /// Installs an enabled plugin with a frontend in `org`, bypassing the HTTP
 /// surface so the test does not need an actor holding `plugin:create`.
 async fn seed_plugin_with_view(
-    app: &crate::helpers::TestApp,
+    app: &testkit::TestApp,
     slug: &str,
     org: Uuid,
     required_permissions: &[&str],

@@ -3,17 +3,21 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::{
-    auth_helpers::AuthHarness,
-    helpers::{TestApp, seed_user_with_permissions, set_module, spawn_app_with_modules_and_auth},
+use crate::helpers::registered_and;
+use testkit::{
+    TestApp, TestAppBuilder,
+    auth::AuthHarness,
+    seed_user_with_permissions, set_module,
     test_module::{KEY, Probe, TestModule},
 };
 
 async fn app_with_auth() -> (AuthHarness, TestApp) {
     let harness = AuthHarness::start().await;
     let module = TestModule::new(Arc::new(Probe::default()));
-    let app =
-        spawn_app_with_modules_and_auth(vec![Box::new(module)], harness.auth_settings(true)).await;
+    let app = TestAppBuilder::new(registered_and(vec![Box::new(module)]))
+        .auth(harness.auth_settings(true))
+        .spawn()
+        .await;
     (harness, app)
 }
 

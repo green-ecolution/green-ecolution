@@ -1,9 +1,11 @@
+use crate::helpers::IrrigationFixtures;
 use serde_json::json;
 use uuid::Uuid;
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method, matchers::path};
 
-use crate::auth_helpers::spawn_with_auth;
-use crate::helpers::{TestApp, spawn_app, spawn_app_with_routing};
+use crate::helpers::spawn_with_auth;
+use crate::helpers::{spawn_app, spawn_app_with_routing};
+use testkit::TestApp;
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
@@ -360,11 +362,7 @@ async fn transfer_default_start_point_clears_default_and_leaves_target_default_u
 
 /// Seeds an admin-copy role (full permission set) in `org_id` and a user
 /// holding it.
-async fn seed_admin(
-    harness: &crate::auth_helpers::AuthHarness,
-    app: &TestApp,
-    org_id: Uuid,
-) -> String {
+async fn seed_admin(harness: &testkit::auth::AuthHarness, app: &TestApp, org_id: Uuid) -> String {
     let role_id: Uuid = sqlx::query_scalar!(
         r#"INSERT INTO roles (id, organization_id, name, permissions)
            SELECT gen_random_uuid(), $1, 'Org-Admin', permissions FROM roles WHERE id = '01980000-0000-7000-8000-0000000000a1'

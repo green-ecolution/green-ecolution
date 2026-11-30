@@ -1,7 +1,8 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::{install_plugin, spawn_app_with_plugins};
+use crate::helpers::spawn_app_with_plugins;
+use testkit::install_plugin;
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 
@@ -372,7 +373,7 @@ async fn refs_are_listed_per_plugin_and_paged() {
     );
 }
 
-async fn switch_irrigation_off(app: &crate::helpers::TestApp) {
+async fn switch_irrigation_off(app: &testkit::TestApp) {
     let res = app
         .put_json(
             &format!("/api/v1/organizations/{ROOT_ORG}/modules"),

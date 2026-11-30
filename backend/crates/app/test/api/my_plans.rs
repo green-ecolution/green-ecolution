@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use crate::auth_helpers::spawn_with_auth;
+use crate::helpers::spawn_with_auth;
 use crate::plan_execution::{DISPATCH, DRIVER, planned_plan, seed_user_in_org};
 
 #[tokio::test]

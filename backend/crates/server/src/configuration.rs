@@ -517,7 +517,7 @@ impl Settings {
 
     /// Build a `Settings` value for integration tests. Database settings are
     /// dummy — the test pool is created separately and passed to
-    /// `Application::build_with_pool`.
+    /// `Application::build`.
     pub fn for_test(auth: AuthSettings) -> Self {
         Self {
             database: DatabaseSettings {

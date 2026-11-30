@@ -1,7 +1,9 @@
+use crate::helpers::IrrigationFixtures;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::{install_plugin, spawn_app_with_plugins};
+use crate::helpers::spawn_app_with_plugins;
+use testkit::install_plugin;
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 

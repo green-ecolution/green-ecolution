@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
-use crate::auth_helpers::spawn_with_auth;
 use crate::helpers::spawn_app;
+use crate::helpers::spawn_with_auth;
 
 #[tokio::test]
 async fn get_info_returns_200() {

@@ -5,7 +5,8 @@ use server::infra::pg_plugin_proxy_session::PgProxySessionStore;
 use server::service::plugin_proxy_service::{NewProxySession, ProxySessionStore};
 use uuid::Uuid;
 
-use crate::helpers::{TestApp, install_plugin, spawn_app_with_plugins};
+use crate::helpers::spawn_app_with_plugins;
+use testkit::{TestApp, install_plugin};
 
 async fn plugin_id(app: &TestApp, slug: &str) -> Id<Plugin> {
     app.state

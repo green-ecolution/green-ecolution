@@ -1,8 +1,8 @@
 use crate::helpers::{self, spawn_app};
-use crate::organizations::ROOT_ORG_ID;
 use crate::settings_repo::child_org;
+use testkit::ROOT_ORG_ID;
 
-async fn create_transporter(app: &helpers::TestApp) -> serde_json::Value {
+async fn create_transporter(app: &testkit::TestApp) -> serde_json::Value {
     let body = serde_json::json!({
         "number_plate": "FL-GE 100",
         "description": "Giesswagen",
@@ -17,7 +17,7 @@ async fn create_transporter(app: &helpers::TestApp) -> serde_json::Value {
     resp.json().await.unwrap()
 }
 
-async fn create_trailer(app: &helpers::TestApp) -> serde_json::Value {
+async fn create_trailer(app: &testkit::TestApp) -> serde_json::Value {
     let body = serde_json::json!({
         "number_plate": "FL-GE 200",
         "description": "Anhaenger",
@@ -60,7 +60,7 @@ async fn a_transporter_without_the_plan_kind_is_refused() {
     );
 }
 
-async fn create_cluster(app: &helpers::TestApp) -> serde_json::Value {
+async fn create_cluster(app: &testkit::TestApp) -> serde_json::Value {
     let body = serde_json::json!({
         "name": "Testcluster",
         "address": "Testweg 1",
@@ -73,7 +73,7 @@ async fn create_cluster(app: &helpers::TestApp) -> serde_json::Value {
 }
 
 async fn create_tree_in_cluster(
-    app: &helpers::TestApp,
+    app: &testkit::TestApp,
     number: &str,
     cluster_id: &str,
 ) -> serde_json::Value {
@@ -454,7 +454,7 @@ async fn just_watered_expires_back_to_sensor_derived_status() {
 
     finish_plan_for_cluster(&app, tid, cid).await;
 
-    let root_org = domain::Id::new(uuid::Uuid::parse_str(ROOT_ORG_ID).unwrap());
+    let root_org = domain::Id::new(ROOT_ORG_ID);
 
     let clusters = crate::helpers::irrigation_cluster_service(&app);
     let fresh = clusters
@@ -497,7 +497,7 @@ async fn just_watered_expires_back_to_sensor_derived_status() {
     );
 }
 
-async fn finish_plan_for_cluster(app: &helpers::TestApp, transporter_id: &str, cluster_id: &str) {
+async fn finish_plan_for_cluster(app: &testkit::TestApp, transporter_id: &str, cluster_id: &str) {
     let create_resp = app
         .post_json(
             "/api/v1/plans",
@@ -1053,7 +1053,7 @@ async fn mock_streamlet_ok() -> wiremock::MockServer {
 /// Inserts `tree_count` trees for `org` at `(lat, lon)` and wraps them in a
 /// new cluster, giving route computation a stop with a known tree count.
 async fn create_cluster_with_trees_in_org(
-    app: &helpers::TestApp,
+    app: &testkit::TestApp,
     org: uuid::Uuid,
     tree_count: usize,
     lat: f64,
@@ -1113,7 +1113,7 @@ async fn two_organizations_plan_with_their_own_water_demand() {
     let streamlet = mock_streamlet_ok().await;
     let app = helpers::spawn_app_with_routing(&streamlet.uri()).await;
 
-    let root = uuid::Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let org_a = child_org(&app, "Bewaesserung Nord", root).await;
     let org_b = child_org(&app, "Bewaesserung Sued", root).await;
     for (org, liters) in [(org_a, 50.0), (org_b, 200.0)] {
@@ -1268,7 +1268,7 @@ async fn update_plan_switches_transporter_tank_off_with_trailer_only() {
 async fn route_capacity_leaves_out_unused_transporter_tank() {
     let streamlet = mock_streamlet_ok().await;
     let app = helpers::spawn_app_with_routing(&streamlet.uri()).await;
-    let root = uuid::Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let org = child_org(&app, "Bewaesserung Nord", root).await;
     let cluster = create_cluster_with_trees_in_org(&app, org, 2, 54.79, 9.43).await;
     let transporter = create_transporter(&app).await;

@@ -1,8 +1,9 @@
+use crate::helpers::IrrigationFixtures;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::auth_helpers::spawn_with_auth;
-use crate::helpers::seed_user_with_permissions;
+use crate::helpers::spawn_with_auth;
+use testkit::seed_user_with_permissions;
 
 #[tokio::test]
 async fn foreign_org_sees_no_trees_and_gets_404_on_detail() {
@@ -63,8 +64,8 @@ async fn foreign_org_sees_no_trees_and_gets_404_on_detail() {
 /// Seeds a read-only role in an already-existing org (used to test that
 /// visibility and update permission are checked separately).
 async fn seed_reader_in_org(
-    harness: &crate::auth_helpers::AuthHarness,
-    app: &crate::helpers::TestApp,
+    harness: &testkit::auth::AuthHarness,
+    app: &testkit::TestApp,
     org: Uuid,
 ) -> (Uuid, String) {
     let role_id: Uuid = sqlx::query_scalar!(
@@ -102,8 +103,8 @@ async fn seed_reader_in_org(
 /// Seeds a user in an already-existing org with exactly `permissions`
 /// (unlike `seed_reader_in_org`, the permission set is caller-chosen).
 async fn seed_user_with_role_in_org(
-    harness: &crate::auth_helpers::AuthHarness,
-    app: &crate::helpers::TestApp,
+    harness: &testkit::auth::AuthHarness,
+    app: &testkit::TestApp,
     org: Uuid,
     permissions: &[&str],
 ) -> String {

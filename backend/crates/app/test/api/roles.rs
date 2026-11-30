@@ -1,19 +1,20 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{helpers::spawn_app, organizations::ROOT_ORG_ID};
+use crate::helpers::spawn_app;
+use testkit::ROOT_ORG_ID;
 
 /// Seeds an org under root, a role carrying `permissions`, and a user in
 /// that org holding it. Returns (org_id, role_id, token).
 async fn seed_user_holding(
-    harness: &crate::auth_helpers::AuthHarness,
-    app: &crate::helpers::TestApp,
+    harness: &testkit::auth::AuthHarness,
+    app: &testkit::TestApp,
     org_name: &str,
     permissions: &[&str],
 ) -> (Uuid, Uuid, String) {
     let org_id: Uuid = sqlx::query_scalar!(
         r#"INSERT INTO organizations (id, parent_id, name) VALUES (gen_random_uuid(), $1::uuid, $2) RETURNING id"#,
-        Uuid::parse_str(ROOT_ORG_ID).unwrap(),
+        ROOT_ORG_ID,
         org_name
     )
     .fetch_one(&app.db_pool)
@@ -42,7 +43,7 @@ async fn seed_user_holding(
 }
 
 async fn insert_role(
-    app: &crate::helpers::TestApp,
+    app: &testkit::TestApp,
     org_id: Uuid,
     name: &str,
     permissions: &[&str],
@@ -62,7 +63,7 @@ async fn insert_role(
     .unwrap()
 }
 
-async fn create_org(app: &crate::helpers::TestApp, name: &str) -> String {
+async fn create_org(app: &testkit::TestApp, name: &str) -> String {
     let resp = app
         .post_json(
             "/api/v1/organizations",
@@ -87,7 +88,7 @@ async fn templates_endpoint_lists_every_seeded_template() {
         .unwrap();
     assert_eq!(
         templates.as_array().unwrap().len(),
-        crate::helpers::template_count(&app).await
+        testkit::template_count(&app).await
     );
     assert!(
         templates
@@ -239,11 +240,11 @@ async fn update_and_delete_work_for_org_roles_but_not_templates() {
 /// grants unrestricted access, so these cases only exist with `auth.enabled`.
 mod self_lockout {
     use super::{insert_role, seed_user_holding};
-    use crate::auth_helpers::spawn_with_auth;
+    use crate::helpers::spawn_with_auth;
     use serde_json::json;
     use uuid::Uuid;
 
-    async fn permissions_of(app: &crate::helpers::TestApp, role_id: Uuid) -> Vec<String> {
+    async fn permissions_of(app: &testkit::TestApp, role_id: Uuid) -> Vec<String> {
         sqlx::query_scalar!(r#"SELECT permissions FROM roles WHERE id = $1"#, role_id)
             .fetch_one(&app.db_pool)
             .await
@@ -251,7 +252,7 @@ mod self_lockout {
     }
 
     async fn patch_role(
-        app: &crate::helpers::TestApp,
+        app: &testkit::TestApp,
         token: &str,
         role_id: Uuid,
         name: &str,
@@ -362,11 +363,11 @@ mod self_lockout {
 /// handlers took the caller without ever consulting it.
 mod cross_org_reads {
     use super::{insert_role, seed_user_holding};
-    use crate::auth_helpers::spawn_with_auth;
+    use crate::helpers::spawn_with_auth;
 
     const READER: [&str; 1] = ["role:read"];
 
-    async fn get(app: &crate::helpers::TestApp, token: &str, path: &str) -> reqwest::Response {
+    async fn get(app: &testkit::TestApp, token: &str, path: &str) -> reqwest::Response {
         reqwest::Client::new()
             .get(format!("{}{path}", app.address))
             .bearer_auth(token)
@@ -475,7 +476,7 @@ async fn the_setting_permission_lands_only_on_the_matching_templates() {
 async fn a_hand_edited_role_is_left_alone_by_the_setting_migration() {
     let app = spawn_app().await;
     let id = uuid::Uuid::now_v7();
-    let root = uuid::Uuid::parse_str(crate::organizations::ROOT_ORG_ID).unwrap();
+    let root = testkit::ROOT_ORG_ID;
     sqlx::query!(
         r#"INSERT INTO roles (id, organization_id, name, permissions, template_key)
            VALUES ($1, $2, 'Handgemacht', ARRAY['tree:read'], NULL)"#,

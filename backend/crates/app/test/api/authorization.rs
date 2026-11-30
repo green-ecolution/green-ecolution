@@ -1,16 +1,17 @@
-use crate::{auth_helpers::spawn_with_auth, organizations::ROOT_ORG_ID};
+use crate::helpers::spawn_with_auth;
 use serde_json::json;
+use testkit::ROOT_ORG_ID;
 use uuid::Uuid;
 
 /// Seeds an org + admin-copy role + a user holding it, returns (org_id, token).
 async fn seed_admin_in_new_org(
-    harness: &crate::auth_helpers::AuthHarness,
-    app: &crate::helpers::TestApp,
+    harness: &testkit::auth::AuthHarness,
+    app: &testkit::TestApp,
     name: &str,
 ) -> (String, String) {
     let org_id: Uuid = sqlx::query_scalar!(
         r#"INSERT INTO organizations (id, parent_id, name) VALUES (gen_random_uuid(), $1::uuid, $2) RETURNING id"#,
-        Uuid::parse_str(ROOT_ORG_ID).unwrap(),
+        ROOT_ORG_ID,
         name
     )
     .fetch_one(&app.db_pool)
@@ -78,7 +79,7 @@ async fn delegation_cannot_exceed_own_permissions() {
 
     let org_id: Uuid = sqlx::query_scalar!(
         r#"INSERT INTO organizations (id, parent_id, name) VALUES (gen_random_uuid(), $1::uuid, $2) RETURNING id"#,
-        Uuid::parse_str(ROOT_ORG_ID).unwrap(),
+        ROOT_ORG_ID,
         "Delegator"
     )
     .fetch_one(&app.db_pool)
@@ -143,12 +144,12 @@ async fn delegation_cannot_exceed_own_permissions() {
 
 /// Signs a token for a brand-new subject with no user_profiles row and no
 /// role_assignments — i.e. zero grants anywhere.
-fn zero_grant_token(harness: &crate::auth_helpers::AuthHarness) -> String {
+fn zero_grant_token(harness: &testkit::auth::AuthHarness) -> String {
     harness.sign_token(json!({ "sub": Uuid::new_v4().to_string() }))
 }
 
 /// Creates a zero-grant user and returns both its UUID and a signed token.
-fn zero_grant_user(harness: &crate::auth_helpers::AuthHarness) -> (Uuid, String) {
+fn zero_grant_user(harness: &testkit::auth::AuthHarness) -> (Uuid, String) {
     let user_id = Uuid::new_v4();
     let token = harness.sign_token(json!({ "sub": user_id.to_string() }));
     (user_id, token)
@@ -157,13 +158,13 @@ fn zero_grant_user(harness: &crate::auth_helpers::AuthHarness) -> (Uuid, String)
 /// Seeds an org (child of root) and an org-owned role within it (not a
 /// template, since templates 409 before authz is ever reached).
 async fn seed_org_and_role(
-    app: &crate::helpers::TestApp,
+    app: &testkit::TestApp,
     org_name: &str,
     role_name: &str,
 ) -> (Uuid, Uuid) {
     let org_id: Uuid = sqlx::query_scalar!(
         r#"INSERT INTO organizations (id, parent_id, name) VALUES (gen_random_uuid(), $1::uuid, $2) RETURNING id"#,
-        Uuid::parse_str(ROOT_ORG_ID).unwrap(),
+        ROOT_ORG_ID,
         org_name
     )
     .fetch_one(&app.db_pool)
@@ -281,7 +282,7 @@ async fn user_organization_change_is_forbidden_without_grants() {
     assert_eq!(resp.status(), 403);
 }
 
-async fn seed_child_org(app: &crate::helpers::TestApp, parent: Uuid, name: &str) -> Uuid {
+async fn seed_child_org(app: &testkit::TestApp, parent: Uuid, name: &str) -> Uuid {
     sqlx::query_scalar!(
         r#"INSERT INTO organizations (id, parent_id, name) VALUES (gen_random_uuid(), $1, $2) RETURNING id"#,
         parent,
@@ -293,7 +294,7 @@ async fn seed_child_org(app: &crate::helpers::TestApp, parent: Uuid, name: &str)
 }
 
 /// A member of `org` without any role assignment.
-async fn seed_member(app: &crate::helpers::TestApp, org: Uuid) -> Uuid {
+async fn seed_member(app: &testkit::TestApp, org: Uuid) -> Uuid {
     let user_id = Uuid::new_v4();
     sqlx::query!(
         r#"INSERT INTO user_profiles (id, organization_id) VALUES ($1, $2)"#,
@@ -306,12 +307,7 @@ async fn seed_member(app: &crate::helpers::TestApp, org: Uuid) -> Uuid {
     user_id
 }
 
-async fn grant_in(
-    app: &crate::helpers::TestApp,
-    user: Uuid,
-    org: Uuid,
-    permissions: &[&str],
-) -> Uuid {
+async fn grant_in(app: &testkit::TestApp, user: Uuid, org: Uuid, permissions: &[&str]) -> Uuid {
     let permissions: Vec<String> = permissions.iter().map(|p| p.to_string()).collect();
     let role_id: Uuid = sqlx::query_scalar!(
         r#"INSERT INTO roles (id, organization_id, name, permissions)
@@ -371,10 +367,10 @@ impl UserListFixture {
 ///     └── Schwester ..... in_sibling_org
 /// ```
 async fn seed_user_list_tree(
-    harness: &crate::auth_helpers::AuthHarness,
-    app: &crate::helpers::TestApp,
+    harness: &testkit::auth::AuthHarness,
+    app: &testkit::TestApp,
 ) -> UserListFixture {
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let parent_org = seed_child_org(app, root, "Dach").await;
     let own_org = seed_child_org(app, parent_org, "Eigene").await;
     let sub_org = seed_child_org(app, own_org, "Unter").await;
@@ -394,7 +390,7 @@ async fn seed_user_list_tree(
     }
 }
 
-async fn get_users(app: &crate::helpers::TestApp, token: &str, query: &str) -> reqwest::Response {
+async fn get_users(app: &testkit::TestApp, token: &str, query: &str) -> reqwest::Response {
     reqwest::Client::new()
         .get(format!("{}/api/v1/users{query}", app.address))
         .bearer_auth(token)
@@ -415,7 +411,7 @@ fn returned_ids(body: &serde_json::Value) -> std::collections::BTreeSet<Uuid> {
 #[tokio::test]
 async fn user_list_is_forbidden_without_user_read() {
     let (harness, app) = spawn_with_auth().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let org = seed_child_org(&app, root, "Ohne-User-Read").await;
     let caller = seed_member(&app, org).await;
     grant_in(&app, caller, org, &["tree:read"]).await;
@@ -483,7 +479,7 @@ async fn user_list_filtered_by_an_invisible_organization_is_empty() {
 #[tokio::test]
 async fn listing_roles_of_a_user_outside_the_caller_scope_is_forbidden() {
     let (harness, app) = spawn_with_auth().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let caller_org = seed_child_org(&app, root, "Rollen-Lese-Org").await;
     let other_org = seed_child_org(&app, root, "Andere-Org").await;
 
@@ -569,7 +565,7 @@ async fn organization_change_on_self_with_zero_grants_returns_403_not_409() {
     );
 }
 
-async fn seed_role(app: &crate::helpers::TestApp, org: Uuid, name: &str) -> Uuid {
+async fn seed_role(app: &testkit::TestApp, org: Uuid, name: &str) -> Uuid {
     sqlx::query_scalar!(
         r#"INSERT INTO roles (id, organization_id, name, permissions)
            VALUES (gen_random_uuid(), $1, $2, ARRAY['tree:read'])
@@ -604,10 +600,10 @@ impl RoleListFixture {
 /// Same tree shape as `seed_user_list_tree`, but each org owns one role
 /// instead of a member.
 async fn seed_role_list_tree(
-    harness: &crate::auth_helpers::AuthHarness,
-    app: &crate::helpers::TestApp,
+    harness: &testkit::auth::AuthHarness,
+    app: &testkit::TestApp,
 ) -> RoleListFixture {
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let parent_org = seed_child_org(app, root, "Rollen-Dach").await;
     let own_org = seed_child_org(app, parent_org, "Rollen-Eigene").await;
     let sub_org = seed_child_org(app, own_org, "Rollen-Unter").await;
@@ -660,7 +656,7 @@ async fn role_list_shows_the_visible_subtree_only_and_excludes_templates() {
 #[tokio::test]
 async fn role_list_is_forbidden_without_role_read() {
     let (harness, app) = spawn_with_auth().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let org = seed_child_org(&app, root, "Ohne-Role-Read").await;
     let caller = seed_member(&app, org).await;
     grant_in(&app, caller, org, &["tree:read"]).await;

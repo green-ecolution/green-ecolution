@@ -1,10 +1,8 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::{
-    auth_helpers::{AuthHarness, spawn_with_auth},
-    helpers::{TestApp, seed_user_with_permissions, set_module},
-};
+use crate::helpers::spawn_with_auth;
+use testkit::{TestApp, auth::AuthHarness, seed_user_with_permissions, set_module};
 
 const PERMISSIONS: &[&str] = &[
     "tree:create",

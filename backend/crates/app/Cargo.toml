@@ -52,25 +52,16 @@ waste-server = { path = "../modules/waste/server" }
 
 [dev-dependencies]
 async-trait = { workspace = true }
-axum = { version = "0.8.9", features = ["json"] }
-base64 = "0.23"
 claims = "0.8"
 futures = "0.3"
 geo-types = "0.7.19"
-jsonwebtoken = { version = "11.0", default-features = false, features = ["use_pem", "aws_lc_rs"] }
-libc = "0.2"
 polyline = "0.11.0"
 quickcheck = "1"
 quickcheck_macros = "1"
 rand = { workspace = true }
-rsa = { version = "0.9", features = ["sha2"] }
 rust_decimal = { version = "1.42", default-features = false }
-secrecy = { workspace = true }
-serde = { workspace = true }
-testcontainers = { version = "0.27", features = ["watchdog"] }
 testcontainers-modules = { version = "0.15", features = ["postgres"] }
+testkit = { path = "../testkit" }
 urlencoding = "2"
-utoipa = { version = "6", features = ["axum_extras", "uuid", "chrono"] }
-utoipa-axum = "0.3"
 waste-domain = { path = "../modules/waste/domain" }
 wiremock = "0.6.5"

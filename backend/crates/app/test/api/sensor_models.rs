@@ -1,3 +1,4 @@
+use crate::helpers::IrrigationFixtures;
 use crate::helpers::spawn_app;
 
 #[tokio::test]

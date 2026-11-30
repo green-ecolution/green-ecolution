@@ -6,7 +6,7 @@ const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
 const SUB_ORG: &str = "01980000-0000-7000-8000-000000000003";
 
-async fn insert_tbz_and_sub_org(app: &crate::helpers::TestApp) {
+async fn insert_tbz_and_sub_org(app: &testkit::TestApp) {
     sqlx::query!(
         "INSERT INTO organizations (id, parent_id, name) VALUES ($1, $2, 'TBZ')",
         uuid::Uuid::parse_str(TBZ_ORG).unwrap(),
@@ -36,7 +36,7 @@ fn cluster_payload(org: &str) -> serde_json::Value {
     })
 }
 
-async fn create_transporter(app: &crate::helpers::TestApp) -> serde_json::Value {
+async fn create_transporter(app: &testkit::TestApp) -> serde_json::Value {
     let body = json!({
         "number_plate": "FL-GE 300",
         "description": "Giesswagen",

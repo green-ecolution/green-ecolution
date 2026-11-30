@@ -1,7 +1,8 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::helpers::{spawn_app, spawn_app_on_migrated_until};
+use crate::helpers::spawn_app;
+use testkit::spawn_on_history_until;
 
 const ROOT_ORG_ID: &str = "01980000-0000-7000-8000-000000000001";
 const BEFORE_WASTE_ROLE_TEMPLATES: i64 = 20261028100200;
@@ -81,49 +82,53 @@ async fn waste_role_template_reaches_existing_organizations_and_unedited_roles()
     let untouched_observer = Uuid::now_v7();
     let trimmed_admin_org = Uuid::now_v7();
 
-    let app = spawn_app_on_migrated_until(BEFORE_WASTE_ROLE_TEMPLATES, async |pool: &PgPool| {
-        insert_organization(pool, org, "Waste Org").await;
-        insert_organization(pool, trimmed_admin_org, "Trimmed Org").await;
-        let admin_template = template_permissions(pool, "administrator").await;
-        let observer_template = template_permissions(pool, "observer").await;
-        insert_role(
-            pool,
-            admin_copy,
-            org,
-            "Administrator",
-            Some("administrator"),
-            admin_template.iter().rev().cloned().collect(),
-        )
-        .await;
-        insert_role(
-            pool,
-            untouched_observer,
-            org,
-            "Beobachter",
-            Some("observer"),
-            observer_template,
-        )
-        .await;
-        insert_role(
-            pool,
-            hand_made_observer,
-            org,
-            "Beobachter (eigen)",
-            None,
-            vec!["sensor:read".to_string()],
-        )
-        .await;
-        // Permissions trimmed through the API keep the template key.
-        insert_role(
-            pool,
-            trimmed_admin,
-            trimmed_admin_org,
-            "Administrator",
-            Some("administrator"),
-            vec!["sensor:read".to_string(), "vehicle:read".to_string()],
-        )
-        .await;
-    })
+    let app = spawn_on_history_until(
+        app::modules::registered(),
+        BEFORE_WASTE_ROLE_TEMPLATES,
+        async |pool: &PgPool| {
+            insert_organization(pool, org, "Waste Org").await;
+            insert_organization(pool, trimmed_admin_org, "Trimmed Org").await;
+            let admin_template = template_permissions(pool, "administrator").await;
+            let observer_template = template_permissions(pool, "observer").await;
+            insert_role(
+                pool,
+                admin_copy,
+                org,
+                "Administrator",
+                Some("administrator"),
+                admin_template.iter().rev().cloned().collect(),
+            )
+            .await;
+            insert_role(
+                pool,
+                untouched_observer,
+                org,
+                "Beobachter",
+                Some("observer"),
+                observer_template,
+            )
+            .await;
+            insert_role(
+                pool,
+                hand_made_observer,
+                org,
+                "Beobachter (eigen)",
+                None,
+                vec!["sensor:read".to_string()],
+            )
+            .await;
+            // Permissions trimmed through the API keep the template key.
+            insert_role(
+                pool,
+                trimmed_admin,
+                trimmed_admin_org,
+                "Administrator",
+                Some("administrator"),
+                vec!["sensor:read".to_string(), "vehicle:read".to_string()],
+            )
+            .await;
+        },
+    )
     .await;
 
     let admin = permissions_of(&app.db_pool, admin_copy).await;
@@ -200,18 +205,22 @@ async fn an_organization_with_its_own_abfallsammlung_role_keeps_it() {
     let org = Uuid::now_v7();
     let own_role = Uuid::now_v7();
 
-    let app = spawn_app_on_migrated_until(BEFORE_WASTE_ROLE_TEMPLATES, async |pool: &PgPool| {
-        insert_organization(pool, org, "Eigene Rolle Org").await;
-        insert_role(
-            pool,
-            own_role,
-            org,
-            "Abfallsammlung",
-            None,
-            vec!["vehicle:read".to_string()],
-        )
-        .await;
-    })
+    let app = spawn_on_history_until(
+        app::modules::registered(),
+        BEFORE_WASTE_ROLE_TEMPLATES,
+        async |pool: &PgPool| {
+            insert_organization(pool, org, "Eigene Rolle Org").await;
+            insert_role(
+                pool,
+                own_role,
+                org,
+                "Abfallsammlung",
+                None,
+                vec!["vehicle:read".to_string()],
+            )
+            .await;
+        },
+    )
     .await;
 
     let roles: Vec<(Uuid, Option<String>)> = sqlx::query_as(

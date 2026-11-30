@@ -1,7 +1,6 @@
-use crate::{
-    helpers::{TestApp, spawn_app},
-    organizations::ROOT_ORG_ID,
-};
+use crate::helpers::IrrigationFixtures;
+use crate::helpers::spawn_app;
+use testkit::{ROOT_ORG_ID, TestApp};
 
 #[tokio::test]
 async fn list_trees_returns_200() {

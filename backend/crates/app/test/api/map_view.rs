@@ -1,11 +1,8 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{
-    auth_helpers::{AuthHarness, spawn_with_auth},
-    helpers::{TestApp, seed_user_with_permissions, spawn_app},
-    organizations::ROOT_ORG_ID,
-};
+use crate::helpers::{spawn_app, spawn_with_auth};
+use testkit::{ROOT_ORG_ID, TestApp, auth::AuthHarness, seed_user_with_permissions};
 
 /// Matches `config/base.yaml`, which the test settings are built from.
 const DEFAULT_CENTER: [f64; 2] = [54.792277136221905, 9.43580607453268];
@@ -20,7 +17,7 @@ const HAMBURG_BBOX: [f64; 4] = [53.40, 9.75, 53.70, 10.25];
 const MAP_VIEW_PATH: &str = "/api/v1/users/me/map-view";
 
 fn root() -> Uuid {
-    Uuid::parse_str(ROOT_ORG_ID).unwrap()
+    ROOT_ORG_ID
 }
 
 fn hamburg() -> serde_json::Value {

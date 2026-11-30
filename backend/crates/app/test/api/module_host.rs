@@ -5,23 +5,25 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::{
-    helpers::{spawn_app_with_modules, try_spawn_app_with_modules},
-    organizations::ROOT_ORG_ID,
+    helpers::{registered_and, spawn_app_with_modules},
     settings_repo::child_org,
+};
+use testkit::{
+    ROOT_ORG_ID, TestAppBuilder,
     test_module::{
         CapacityModule, CollidingModule, KEY, LEVEL_MODEL, ParserOnlyModule, Probe, TEST_LEVEL,
         TestModule,
     },
 };
 
-async fn app_with_test_module() -> (crate::helpers::TestApp, Arc<Probe>) {
+async fn app_with_test_module() -> (testkit::TestApp, Arc<Probe>) {
     let probe = Arc::new(Probe::default());
     let app = spawn_app_with_modules(vec![Box::new(TestModule::new(probe.clone()))]).await;
     (app, probe)
 }
 
 pub async fn switch(
-    app: &crate::helpers::TestApp,
+    app: &testkit::TestApp,
     module: &str,
     org: Uuid,
     enabled: Option<bool>,
@@ -58,7 +60,7 @@ async fn a_registered_module_is_listed_and_off_by_default() {
 #[tokio::test]
 async fn writes_into_an_organization_without_the_module_are_refused() {
     let (app, _) = app_with_test_module().await;
-    let org = child_org(&app, "Ohne", Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    let org = child_org(&app, "Ohne", ROOT_ORG_ID).await;
 
     let resp = app
         .post_json(
@@ -83,7 +85,7 @@ async fn writes_into_an_organization_without_the_module_are_refused() {
 #[tokio::test]
 async fn a_tenants_switch_reaches_its_sub_organizations() {
     let (app, _) = app_with_test_module().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let mid = child_org(&app, "Mitte", root).await;
     let leaf = child_org(&app, "Blatt", mid).await;
     let deep = child_org(&app, "Tief", leaf).await;
@@ -111,7 +113,7 @@ async fn a_tenants_switch_reaches_its_sub_organizations() {
 #[tokio::test]
 async fn reads_only_show_organizations_with_the_module_active() {
     let (app, _) = app_with_test_module().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let on = child_org(&app, "An", root).await;
     let off = child_org(&app, "Aus", root).await;
     assert_eq!(switch(&app, KEY, on, Some(true)).await.status(), 200);
@@ -140,7 +142,7 @@ async fn reads_only_show_organizations_with_the_module_active() {
 #[tokio::test]
 async fn module_handlers_receive_core_events_and_tasks_run() {
     let (app, probe) = app_with_test_module().await;
-    child_org(&app, "Neu", Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    child_org(&app, "Neu", ROOT_ORG_ID).await;
     assert_eq!(probe.organizations_created.load(Ordering::SeqCst), 1);
 
     for _ in 0..50 {
@@ -154,7 +156,10 @@ async fn module_handlers_receive_core_events_and_tasks_run() {
 
 #[tokio::test]
 async fn a_module_shadowing_a_core_route_stops_the_start() {
-    let err = match try_spawn_app_with_modules(vec![Box::new(CollidingModule)]).await {
+    let err = match TestAppBuilder::new(registered_and(vec![Box::new(CollidingModule)]))
+        .try_spawn()
+        .await
+    {
         Ok(_) => panic!("startup must refuse a colliding module"),
         Err(err) => err,
     };
@@ -163,11 +168,12 @@ async fn a_module_shadowing_a_core_route_stops_the_start() {
 
 #[tokio::test]
 async fn a_capacity_kind_declared_twice_stops_the_start() {
-    let err = match try_spawn_app_with_modules(vec![Box::new(CapacityModule::new(
+    let err = match TestAppBuilder::new(registered_and(vec![Box::new(CapacityModule::new(
         "water_twin",
         &["water"],
         None,
-    ))])
+    ))]))
+    .try_spawn()
     .await
     {
         Ok(_) => panic!("startup must refuse a capacity kind declared twice"),
@@ -178,11 +184,12 @@ async fn a_capacity_kind_declared_twice_stops_the_start() {
 
 #[tokio::test]
 async fn planning_with_an_undeclared_kind_stops_the_start() {
-    let err = match try_spawn_app_with_modules(vec![Box::new(CapacityModule::new(
+    let err = match TestAppBuilder::new(registered_and(vec![Box::new(CapacityModule::new(
         "sand_planner",
         &[],
         Some("sand"),
-    ))])
+    ))]))
+    .try_spawn()
     .await
     {
         Ok(_) => panic!("startup must refuse planning with an undeclared kind"),
@@ -193,10 +200,11 @@ async fn planning_with_an_undeclared_kind_stops_the_start() {
 
 #[tokio::test]
 async fn a_second_parser_for_the_same_model_stops_the_start() {
-    let err = match try_spawn_app_with_modules(vec![
+    let err = match TestAppBuilder::new(registered_and(vec![
         Box::new(TestModule::new(Default::default())),
         Box::new(ParserOnlyModule::new("parser_twin", LEVEL_MODEL)),
-    ])
+    ]))
+    .try_spawn()
     .await
     {
         Ok(_) => panic!("startup must refuse two parsers for one model"),
@@ -205,10 +213,7 @@ async fn a_second_parser_for_the_same_model_stops_the_start() {
     assert!(err.to_string().contains(LEVEL_MODEL), "{err}");
 }
 
-async fn level_sensor(
-    app: &crate::helpers::TestApp,
-    id: &str,
-) -> domain::sensor_model::SensorModel {
+async fn level_sensor(app: &testkit::TestApp, id: &str) -> domain::sensor_model::SensorModel {
     let model_id: Uuid = sqlx::query_scalar("SELECT id FROM sensor_models WHERE name = $1")
         .bind(LEVEL_MODEL)
         .fetch_one(&app.db_pool)
@@ -239,7 +244,7 @@ async fn level_sensor(
 }
 
 async fn ingest_distance(
-    app: &crate::helpers::TestApp,
+    app: &testkit::TestApp,
     model: &domain::sensor_model::SensorModel,
     sensor_id: &str,
     centimeters: f64,

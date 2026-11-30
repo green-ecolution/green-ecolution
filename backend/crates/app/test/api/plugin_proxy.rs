@@ -15,11 +15,9 @@ use server::infra::pg_plugin::PgPluginRepository;
 use server::service::ServiceError;
 use server::service::plugin_proxy_service::PluginProxyService;
 
-use crate::auth_helpers::AuthHarness;
-use crate::helpers::{
-    TestApp, seed_user_with_permissions_and_id, spawn_app_with_plugin_proxy,
-    spawn_app_with_plugin_proxy_and_auth, spawn_app_with_plugins,
-};
+use crate::helpers::{spawn_app_with_plugin_proxy, spawn_app_with_plugins};
+use testkit::auth::AuthHarness;
+use testkit::{TestApp, TestAppBuilder, seed_user_with_permissions_and_id};
 
 pub const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 
@@ -236,11 +234,11 @@ async fn disabling_the_plugin_ends_its_sessions() {
 #[tokio::test]
 async fn revoking_the_role_ends_the_session() {
     let harness = AuthHarness::start().await;
-    let app = spawn_app_with_plugin_proxy_and_auth(
-        proxy_settings(vec![8080]),
-        harness.auth_settings(true),
-    )
-    .await;
+    let app = TestAppBuilder::new(app::modules::registered())
+        .auth(harness.auth_settings(true))
+        .plugin_proxy(proxy_settings(vec![8080]))
+        .spawn()
+        .await;
     let (org_id, token, user_id) =
         seed_user_with_permissions_and_id(&harness, &app, "Kataster Org", &["tree:read"]).await;
     seed_proxied_plugin(&app, "acme", org_id, 8080, &["tree:read"]).await;

@@ -1,9 +1,10 @@
+use crate::helpers::IrrigationFixtures;
 use chrono::{Duration, Utc};
 use domain::{Id, organization::Organization};
 use irrigation_domain::cluster::TreeClusterReader;
 use irrigation_server::infra::pg_cluster::PgTreeClusterRepository;
 
-use crate::helpers::{self, spawn_app};
+use crate::helpers::spawn_app;
 
 #[tokio::test]
 async fn list_clusters_returns_200() {
@@ -258,7 +259,7 @@ async fn list_clusters_respects_pagination() {
 
 // -- Event handler integration tests --
 
-async fn insert_tree_at(app: &helpers::TestApp, lat: f64, lng: f64, number: &str) -> uuid::Uuid {
+async fn insert_tree_at(app: &testkit::TestApp, lat: f64, lng: f64, number: &str) -> uuid::Uuid {
     let id = uuid::Uuid::now_v7();
     sqlx::query!(
         r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
@@ -275,7 +276,7 @@ async fn insert_tree_at(app: &helpers::TestApp, lat: f64, lng: f64, number: &str
 }
 
 async fn insert_region_covering(
-    app: &helpers::TestApp,
+    app: &testkit::TestApp,
     name: &str,
     lat: f64,
     lng: f64,
@@ -779,7 +780,7 @@ async fn cluster_create_stealing_tree_recalculates_source_cluster() {
 
 // -- ClusterStatusAggregator (sensor-equipped tree status → cluster status) --
 
-async fn insert_sensor(app: &helpers::TestApp, id: &str) {
+async fn insert_sensor(app: &testkit::TestApp, id: &str) {
     let model_id = app.ecodrizzler_model_id().await;
     sqlx::query!(
         r#"INSERT INTO sensors (id, activated_at, type, model_id, organization_id)
@@ -801,7 +802,7 @@ async fn insert_sensor(app: &helpers::TestApp, id: &str) {
 }
 
 async fn insert_tree_with(
-    app: &helpers::TestApp,
+    app: &testkit::TestApp,
     number: &str,
     sensor_id: Option<&str>,
     watering_status: &str,
@@ -996,14 +997,14 @@ async fn list_cluster_markers_includes_cluster_with_trees() {
 }
 
 /// Creates an empty cluster in the root organization.
-pub async fn create_cluster(app: &helpers::TestApp) -> uuid::Uuid {
+pub async fn create_cluster(app: &testkit::TestApp) -> uuid::Uuid {
     create_cluster_named(app, "Testcluster")
         .await
         .parse()
         .unwrap()
 }
 
-async fn create_cluster_named(app: &helpers::TestApp, name: &str) -> String {
+async fn create_cluster_named(app: &testkit::TestApp, name: &str) -> String {
     let body = serde_json::json!({
         "name": name,
         "address": "Parkweg 1",
@@ -1249,7 +1250,7 @@ async fn list_cluster_boundaries_excludes_archived_clusters() {
     );
 }
 
-async fn boundary_max_latitude(app: &helpers::TestApp) -> Option<f64> {
+async fn boundary_max_latitude(app: &testkit::TestApp) -> Option<f64> {
     let resp = app.get("/api/v1/clusters/boundaries").await;
     assert_eq!(resp.status().as_u16(), 200);
     let json: serde_json::Value = resp.json().await.unwrap();
@@ -1600,7 +1601,7 @@ async fn list_clusters_query_rejects_overlong_input() {
 
 const ROOT_ORG_ID: &str = "01980000-0000-7000-8000-000000000001";
 
-async fn insert_sibling_org(app: &helpers::TestApp, name: &str) -> Id<Organization> {
+async fn insert_sibling_org(app: &testkit::TestApp, name: &str) -> Id<Organization> {
     let id = uuid::Uuid::now_v7();
     sqlx::query!(
         "INSERT INTO organizations (id, parent_id, name) VALUES ($1, $2, $3)",
@@ -1615,7 +1616,7 @@ async fn insert_sibling_org(app: &helpers::TestApp, name: &str) -> Id<Organizati
 }
 
 async fn create_just_watered_cluster(
-    app: &helpers::TestApp,
+    app: &testkit::TestApp,
     org: Id<Organization>,
     last_watered: chrono::DateTime<Utc>,
 ) -> Id<irrigation_domain::cluster::TreeCluster> {
@@ -1713,7 +1714,7 @@ async fn the_sweep_expires_each_organization_on_its_own_ttl() {
     );
 }
 
-async fn set_cluster_last_watered(app: &helpers::TestApp, id: &str, last_watered: &str) {
+async fn set_cluster_last_watered(app: &testkit::TestApp, id: &str, last_watered: &str) {
     let last_watered = chrono::DateTime::parse_from_rfc3339(last_watered)
         .unwrap()
         .with_timezone(&Utc);
@@ -1787,7 +1788,7 @@ async fn list_clusters_filters_by_repeated_id() {
 }
 
 async fn irrigation_plan(
-    app: &helpers::TestApp,
+    app: &testkit::TestApp,
     vehicle: uuid::Uuid,
     stops: &[uuid::Uuid],
 ) -> String {
@@ -1810,7 +1811,7 @@ async fn irrigation_plan(
 }
 
 async fn set_plan_status(
-    app: &helpers::TestApp,
+    app: &testkit::TestApp,
     plan_id: &str,
     vehicle: uuid::Uuid,
     stops: &[uuid::Uuid],

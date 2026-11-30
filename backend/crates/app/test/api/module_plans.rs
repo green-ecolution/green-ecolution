@@ -2,9 +2,12 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::{
-    helpers::{TestApp, set_module, spawn_app_with_modules, spawn_app_with_modules_and_routing},
+    helpers::{registered_and, spawn_app_with_modules},
     module_host::switch,
     settings_repo::child_org,
+};
+use testkit::{
+    TestApp, TestAppBuilder, set_module,
     test_module::{KEY, THING_LOAD, TestModule},
 };
 
@@ -296,10 +299,11 @@ async fn a_vehicle_without_the_module_kind_does_not_fit_its_plan() {
 #[tokio::test]
 async fn a_collection_route_without_an_unloading_station_is_refused() {
     let streamlet = wiremock::MockServer::start().await;
-    let app = spawn_app_with_modules_and_routing(
-        vec![Box::new(TestModule::new(Default::default()))],
-        &streamlet.uri(),
-    )
+    let app = TestAppBuilder::new(registered_and(vec![Box::new(TestModule::new(
+        Default::default(),
+    ))]))
+    .routing(&streamlet.uri())
+    .spawn()
     .await;
     switch(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
     let stop = thing(&app).await;
@@ -321,10 +325,11 @@ async fn a_collection_route_without_an_unloading_station_is_refused() {
 #[tokio::test]
 async fn a_collection_route_with_an_unloading_station_asks_the_optimizer_to_return_full() {
     let streamlet = wiremock::MockServer::start().await;
-    let app = spawn_app_with_modules_and_routing(
-        vec![Box::new(TestModule::new(Default::default()))],
-        &streamlet.uri(),
-    )
+    let app = TestAppBuilder::new(registered_and(vec![Box::new(TestModule::new(
+        Default::default(),
+    ))]))
+    .routing(&streamlet.uri())
+    .spawn()
     .await;
     switch(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
     let station = app
@@ -351,10 +356,11 @@ async fn a_collection_route_with_an_unloading_station_asks_the_optimizer_to_retu
 
 async fn routed_app() -> (TestApp, wiremock::MockServer) {
     let streamlet = wiremock::MockServer::start().await;
-    let app = spawn_app_with_modules_and_routing(
-        vec![Box::new(TestModule::new(Default::default()))],
-        &streamlet.uri(),
-    )
+    let app = TestAppBuilder::new(registered_and(vec![Box::new(TestModule::new(
+        Default::default(),
+    ))]))
+    .routing(&streamlet.uri())
+    .spawn()
     .await;
     switch(&app, KEY, ROOT.parse().unwrap(), Some(true)).await;
     (app, streamlet)

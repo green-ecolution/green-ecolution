@@ -11,7 +11,8 @@ use server::infra::{
 };
 use uuid::Uuid;
 
-use crate::{helpers::spawn_app, organizations::ROOT_ORG_ID, settings_repo::child_org};
+use crate::{helpers::spawn_app, settings_repo::child_org};
+use testkit::ROOT_ORG_ID;
 
 const LOCKED: ModuleState = ModuleState {
     released: false,
@@ -34,7 +35,7 @@ fn org(id: Uuid) -> Id<Organization> {
     Id::new(id)
 }
 
-fn repo(app: &crate::helpers::TestApp, defaults: &[(&str, bool)]) -> PgModuleActivationRepository {
+fn repo(app: &testkit::TestApp, defaults: &[(&str, bool)]) -> PgModuleActivationRepository {
     PgModuleActivationRepository::new(
         app.db_pool.clone(),
         Arc::new(PgOrganizationRepository::new(app.db_pool.clone())),
@@ -49,7 +50,7 @@ fn changes(entries: &[(&str, bool)]) -> BTreeMap<ModuleKey, bool> {
 #[tokio::test]
 async fn a_tenant_without_a_row_has_the_module_locked() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let tenant = child_org(&app, "Mandant", root).await;
     let repo = repo(&app, &[("alpha", false), ("beta", true)]);
 
@@ -69,7 +70,7 @@ async fn a_tenant_without_a_row_has_the_module_locked() {
 #[tokio::test]
 async fn the_root_follows_the_default_until_it_switches() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let tenant = child_org(&app, "Mandant", root).await;
     let repo = repo(&app, &[("alpha", false), ("beta", true)]);
 
@@ -90,7 +91,7 @@ async fn the_root_follows_the_default_until_it_switches() {
 #[tokio::test]
 async fn releasing_switches_on_and_reaches_the_sub_organization() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let tenant = child_org(&app, "Mandant", root).await;
     let sub = child_org(&app, "Unter", tenant).await;
     let repo = repo(&app, &[("alpha", false), ("beta", true)]);
@@ -110,7 +111,7 @@ async fn releasing_switches_on_and_reaches_the_sub_organization() {
 #[tokio::test]
 async fn locking_keeps_the_switch_and_releasing_restores_it() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let tenant = child_org(&app, "Mandant", root).await;
     let sub = child_org(&app, "Unter", tenant).await;
     let repo = repo(&app, &[("alpha", false), ("beta", true)]);
@@ -139,7 +140,7 @@ async fn locking_keeps_the_switch_and_releasing_restores_it() {
 #[tokio::test]
 async fn tenants_lists_every_tenant_with_every_registered_module() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let first = child_org(&app, "Erster", root).await;
     let second = child_org(&app, "Zweiter", root).await;
     let sub = child_org(&app, "Unter", first).await;

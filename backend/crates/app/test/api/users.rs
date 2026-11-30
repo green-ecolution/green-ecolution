@@ -1,12 +1,9 @@
-use crate::{
-    auth_helpers::spawn_with_auth,
-    helpers::{seed_user_with_permissions, spawn_app},
-    organizations::ROOT_ORG_ID,
-};
+use crate::helpers::{spawn_app, spawn_with_auth};
 use serde_json::json;
+use testkit::{ROOT_ORG_ID, seed_user_with_permissions};
 use uuid::Uuid;
 
-async fn create_org(app: &crate::helpers::TestApp, name: &str) -> String {
+async fn create_org(app: &testkit::TestApp, name: &str) -> String {
     let resp = app
         .post_json(
             "/api/v1/organizations",
@@ -20,7 +17,7 @@ async fn create_org(app: &crate::helpers::TestApp, name: &str) -> String {
         .to_string()
 }
 
-async fn create_role(app: &crate::helpers::TestApp, org: &str, name: &str) -> String {
+async fn create_role(app: &testkit::TestApp, org: &str, name: &str) -> String {
     let resp = app
         .post_json(
             &format!("/api/v1/organizations/{org}/roles"),
@@ -611,7 +608,7 @@ fn new_person(org: Uuid, role_ids: &[Uuid]) -> serde_json::Value {
     })
 }
 
-async fn seed_role(app: &crate::helpers::TestApp, org: Uuid, permissions: &[&str]) -> Uuid {
+async fn seed_role(app: &testkit::TestApp, org: Uuid, permissions: &[&str]) -> Uuid {
     let permissions: Vec<String> = permissions.iter().map(|p| p.to_string()).collect();
     sqlx::query_scalar!(
         r#"INSERT INTO roles (id, organization_id, name, permissions)

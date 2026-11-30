@@ -5,10 +5,11 @@ use domain::{
 };
 use uuid::Uuid;
 
-use crate::{helpers::spawn_app, organizations::ROOT_ORG_ID, settings_repo::child_org};
+use crate::{helpers::spawn_app, settings_repo::child_org};
+use testkit::ROOT_ORG_ID;
 
 async fn history_rows(
-    app: &crate::helpers::TestApp,
+    app: &testkit::TestApp,
     org: Uuid,
 ) -> Vec<(String, Option<serde_json::Value>, Option<serde_json::Value>)> {
     sqlx::query!(
@@ -26,7 +27,7 @@ async fn history_rows(
     .collect()
 }
 
-async fn set_offline_after(app: &crate::helpers::TestApp, org: Uuid, secs: i64) {
+async fn set_offline_after(app: &testkit::TestApp, org: Uuid, secs: i64) {
     app.state
         .settings_service
         .update(
@@ -44,7 +45,7 @@ async fn set_offline_after(app: &crate::helpers::TestApp, org: Uuid, secs: i64) 
 #[tokio::test]
 async fn each_change_writes_exactly_one_entry() {
     let app = spawn_app().await;
-    let org = child_org(&app, "Historie", Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    let org = child_org(&app, "Historie", ROOT_ORG_ID).await;
 
     set_offline_after(&app, org, 90_000).await;
     set_offline_after(&app, org, 120_000).await;
@@ -60,7 +61,7 @@ async fn each_change_writes_exactly_one_entry() {
 #[tokio::test]
 async fn saving_the_same_value_again_writes_nothing() {
     let app = spawn_app().await;
-    let org = child_org(&app, "Unveraendert", Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    let org = child_org(&app, "Unveraendert", ROOT_ORG_ID).await;
 
     set_offline_after(&app, org, 90_000).await;
     set_offline_after(&app, org, 90_000).await;
@@ -71,7 +72,7 @@ async fn saving_the_same_value_again_writes_nothing() {
 #[tokio::test]
 async fn returning_to_inheritance_is_visible_in_the_history() {
     let app = spawn_app().await;
-    let org = child_org(&app, "Zurueck", Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    let org = child_org(&app, "Zurueck", ROOT_ORG_ID).await;
 
     set_offline_after(&app, org, 90_000).await;
     app.state
@@ -98,7 +99,7 @@ async fn returning_to_inheritance_is_visible_in_the_history() {
 #[tokio::test]
 async fn a_write_that_fails_on_the_history_keeps_the_old_value() {
     let app = spawn_app().await;
-    let org = child_org(&app, "Halb", Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    let org = child_org(&app, "Halb", ROOT_ORG_ID).await;
     let unknown_actor = Uuid::now_v7();
 
     let result = app
@@ -131,7 +132,7 @@ async fn a_write_that_fails_on_the_history_keeps_the_old_value() {
 #[tokio::test]
 async fn falling_back_by_sending_the_inherited_value_is_recorded() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let org = child_org(&app, "Zurück", root).await;
 
     set_offline_after(&app, org, 90_000).await;

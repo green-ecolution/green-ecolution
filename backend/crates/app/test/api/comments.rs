@@ -1,8 +1,8 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::auth_helpers::spawn_with_auth;
-use crate::helpers::{TestApp, seed_user_with_permissions, seed_user_with_permissions_and_id};
+use crate::helpers::spawn_with_auth;
+use testkit::{TestApp, seed_user_with_permissions, seed_user_with_permissions_and_id};
 
 async fn create_cluster(app: &TestApp, token: &str, org: Uuid) -> String {
     let created: serde_json::Value = reqwest::Client::new()
@@ -467,7 +467,7 @@ async fn list_is_newest_first_and_paginated() {
 /// Seeds a second user in an existing org with the given permissions and
 /// returns their token. Used to test that only the author may edit or delete.
 async fn seed_second_user_in_org(
-    harness: &crate::auth_helpers::AuthHarness,
+    harness: &testkit::auth::AuthHarness,
     app: &TestApp,
     org: Uuid,
     role_name: &str,

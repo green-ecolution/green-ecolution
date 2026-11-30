@@ -1,8 +1,9 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::auth_helpers::{AuthHarness, spawn_with_auth};
-use crate::helpers::{TestApp, seed_user_with_permissions};
+use crate::helpers::spawn_with_auth;
+use testkit::auth::AuthHarness;
+use testkit::{TestApp, seed_user_with_permissions};
 
 fn cluster_payload(org: Uuid) -> serde_json::Value {
     json!({

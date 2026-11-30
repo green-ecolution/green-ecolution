@@ -1,9 +1,9 @@
 use serde_json::json;
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method, matchers::path};
 
-use crate::auth_helpers::AuthHarness;
 use crate::helpers::spawn_app_with_routing;
 use crate::helpers::spawn_app_with_routing_and_auth;
+use testkit::auth::AuthHarness;
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";
@@ -18,7 +18,7 @@ async fn mock_streamlet() -> MockServer {
     server
 }
 
-async fn insert_tbz_org(app: &crate::helpers::TestApp) {
+async fn insert_tbz_org(app: &testkit::TestApp) {
     sqlx::query!(
         "INSERT INTO organizations (id, parent_id, name) VALUES ($1, '01980000-0000-7000-8000-000000000001', 'TBZ')",
         uuid::Uuid::parse_str(TBZ_ORG).unwrap()
@@ -186,7 +186,7 @@ async fn create_start_point_requires_create_permission_in_target_org() {
 
 async fn user_token_with_permissions(
     harness: &AuthHarness,
-    app: &crate::helpers::TestApp,
+    app: &testkit::TestApp,
     permissions: &[&str],
 ) -> String {
     let org = uuid::Uuid::parse_str(ROOT_ORG).unwrap();

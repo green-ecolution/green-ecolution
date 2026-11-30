@@ -1,8 +1,9 @@
+use crate::helpers::IrrigationFixtures;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::auth_helpers::spawn_with_auth;
-use crate::helpers::seed_user_with_permissions;
+use crate::helpers::spawn_with_auth;
+use testkit::seed_user_with_permissions;
 
 fn sensor_payload(id: &str, model_id: Uuid, org: Uuid) -> serde_json::Value {
     json!({

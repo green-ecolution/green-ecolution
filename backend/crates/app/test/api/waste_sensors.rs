@@ -1,14 +1,15 @@
+use crate::helpers::IrrigationFixtures;
 use serde_json::{Value, json};
 use server::service::sensor_parsers::SensorPayloadParser;
 use uuid::Uuid;
 use waste_server::sensor_parser::{DISTANCE_MODEL, DistanceSensorParser};
 
 use crate::{
-    helpers::TestApp,
     sensor_relink::insert_tree,
     sensors::tree_target,
     waste_bins::{bin_body, bin_target, create_bin, waste_app},
 };
+use testkit::TestApp;
 
 async fn create_distance_sensor(app: &TestApp, id: &str) -> String {
     let model_id: Uuid = sqlx::query_scalar("SELECT id FROM sensor_models WHERE name = $1")

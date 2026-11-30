@@ -1,9 +1,11 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::auth_helpers::{AuthHarness, spawn_with_auth};
-use crate::helpers::{TestApp, set_module, spawn_app};
-use crate::organizations::ROOT_ORG_ID;
+use crate::helpers::spawn_app;
+use crate::helpers::spawn_with_auth;
+use testkit::ROOT_ORG_ID;
+use testkit::auth::AuthHarness;
+use testkit::{TestApp, set_module};
 
 const SCOPE_HEADER: &str = "X-Organization-Scope";
 const VEHICLE_PERMS: &[&str] = &["vehicle:read", "vehicle:create", "vehicle:update"];
@@ -28,7 +30,7 @@ async fn insert_org(app: &TestApp, parent: Uuid, name: &str) -> Uuid {
 
 /// `root → tbz → {firma_a, firma_b}`
 async fn seed_tree(app: &TestApp) -> Tree {
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let tbz = insert_org(app, root, "TBZ").await;
     Tree {
         tbz,

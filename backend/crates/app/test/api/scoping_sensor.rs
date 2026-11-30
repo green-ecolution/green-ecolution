@@ -1,10 +1,9 @@
+use crate::helpers::IrrigationFixtures;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{
-    helpers::{TestApp, spawn_app},
-    sensors::tree_target,
-};
+use crate::{helpers::spawn_app, sensors::tree_target};
+use testkit::TestApp;
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 const TBZ_ORG: &str = "01980000-0000-7000-8000-000000000002";

@@ -2,7 +2,8 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::helpers::{BEFORE_STAGE_3, TestApp, spawn_app_on_migrated_until};
+use crate::helpers::BEFORE_STAGE_3;
+use testkit::{TestApp, spawn_on_history_until};
 
 const ROOT: &str = "01980000-0000-7000-8000-000000000001";
 const SENSOR: &str = "eui-migration-1";
@@ -27,9 +28,11 @@ async fn get_json(app: &TestApp, path: &str) -> Value {
 
 #[tokio::test]
 async fn the_irrigation_stock_survives_stage_3() {
-    let app = spawn_app_on_migrated_until(BEFORE_STAGE_3, async |pool: &PgPool| {
-        seed_old_schema(pool).await
-    })
+    let app = spawn_on_history_until(
+        app::modules::registered(),
+        BEFORE_STAGE_3,
+        async |pool: &PgPool| seed_old_schema(pool).await,
+    )
     .await;
 
     let settings = get_json(

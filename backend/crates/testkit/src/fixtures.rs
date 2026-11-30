@@ -1,0 +1,157 @@
+use secrecy::SecretString;
+use serde_json::json;
+use server::configuration::AuthSettings;
+use uuid::Uuid;
+
+use crate::{TestApp, auth::AuthHarness};
+
+/// The organization tree's root, seeded by the core migrations.
+pub const ROOT_ORG_ID: Uuid = Uuid::from_u128(0x0198_0000_0000_7000_8000_0000_0000_0001);
+
+// `issuer_url` must still match `/realms/<name>` even when `enabled = false`
+// — `KeycloakClient::new` parses it at boot regardless.
+pub fn disabled_auth_settings() -> AuthSettings {
+    AuthSettings {
+        enabled: false,
+        issuer_url: "http://127.0.0.1:1/realms/test".to_string(),
+        frontend_client_id: "frontend".to_string(),
+        backend_client_id: "backend".to_string(),
+        backend_client_secret: SecretString::from("test".to_string()),
+        jwks_refresh_interval_secs: 60,
+        jwks_refresh_timeout_secs: 5,
+        default_redirect_url: "http://127.0.0.1/cb".to_string(),
+        expected_audience: None,
+    }
+}
+
+pub async fn set_module(app: &TestApp, holder: Uuid, key: &str, released: bool, enabled: bool) {
+    sqlx::query(
+        "INSERT INTO organization_modules (organization_id, module_key, released, enabled)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (organization_id, module_key)
+         DO UPDATE SET released = EXCLUDED.released, enabled = EXCLUDED.enabled",
+    )
+    .bind(holder)
+    .bind(key)
+    .bind(released)
+    .bind(enabled)
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+}
+
+pub async fn template_count(app: &TestApp) -> usize {
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM roles WHERE organization_id IS NULL")
+        .fetch_one(&app.db_pool)
+        .await
+        .unwrap();
+    usize::try_from(count).unwrap()
+}
+
+/// Installs an enabled plugin in the root org and returns its plaintext key.
+pub async fn install_plugin(app: &TestApp, slug: &str, permissions: &[&str]) -> String {
+    let created: serde_json::Value = app
+        .post_json(
+            "/api/v1/plugins",
+            &json!({
+                "slug": slug,
+                "name": slug,
+                "organization_id": ROOT_ORG_ID,
+                "permissions": permissions,
+                "required_permissions": [],
+                "frontend": { "mode": "none" }
+            }),
+        )
+        .await
+        .json()
+        .await
+        .expect("install failed");
+
+    app.patch_json(
+        &format!("/api/v1/plugins/{slug}"),
+        &json!({ "enabled": true }),
+    )
+    .await;
+
+    created["key"]
+        .as_str()
+        .expect("no key returned")
+        .to_string()
+}
+
+/// Seeds the same start points the production seed file provides, plus a
+/// "Depot Nord" the routing tests select by name (lat≈54.81).
+pub(crate) async fn seed_routing_depots(pool: &sqlx::PgPool) {
+    sqlx::query(
+        r#"INSERT INTO depots (id, name, latitude, longitude, geometry, replenishes, is_default, organization_id) VALUES
+           (gen_random_uuid(), 'Betriebshof Schleswiger Straße', 54.76879146396569, 9.434803531218018, ST_SetSRID(ST_MakePoint(9.434803531218018, 54.76879146396569), 4326), '{water}', TRUE, $1),
+           (gen_random_uuid(), 'Klärwerk Kielseng', 54.80518123149477, 9.447145106541388, ST_SetSRID(ST_MakePoint(9.447145106541388, 54.80518123149477), 4326), '{water}', FALSE, $1),
+           (gen_random_uuid(), 'Depot Nord', 54.81, 9.45, ST_SetSRID(ST_MakePoint(9.45, 54.81), 4326), '{}', FALSE, $1)"#,
+    )
+    .bind(ROOT_ORG_ID)
+    .execute(pool)
+    .await
+    .expect("failed to seed depots");
+}
+
+/// Seeds an org below ROOT, a role with exactly `permissions`, and a user
+/// holding it. Returns (org_id, bearer token).
+pub async fn seed_user_with_permissions(
+    harness: &AuthHarness,
+    app: &TestApp,
+    org_name: &str,
+    permissions: &[&str],
+) -> (Uuid, String) {
+    let (org_id, token, _user_id) =
+        seed_user_with_permissions_and_id(harness, app, org_name, permissions).await;
+    (org_id, token)
+}
+
+/// Same as [`seed_user_with_permissions`], but also hands back the seeded
+/// user's id so a caller can mock its Keycloak identity via
+/// `AuthHarness::mock_identity_lookups`.
+pub async fn seed_user_with_permissions_and_id(
+    harness: &AuthHarness,
+    app: &TestApp,
+    org_name: &str,
+    permissions: &[&str],
+) -> (Uuid, String, Uuid) {
+    let org_id: Uuid = sqlx::query_scalar!(
+        r#"INSERT INTO organizations (id, parent_id, name) VALUES (gen_random_uuid(), $1::uuid, $2) RETURNING id"#,
+        ROOT_ORG_ID,
+        org_name
+    )
+    .fetch_one(&app.db_pool)
+    .await
+    .unwrap();
+    let permissions: Vec<String> = permissions.iter().map(|p| p.to_string()).collect();
+    let role_id: Uuid = sqlx::query_scalar!(
+        r#"INSERT INTO roles (id, organization_id, name, permissions)
+           VALUES (gen_random_uuid(), $1, 'Test-Rolle', $2)
+           RETURNING id"#,
+        org_id,
+        &permissions,
+    )
+    .fetch_one(&app.db_pool)
+    .await
+    .unwrap();
+    let user_id = Uuid::new_v4();
+    sqlx::query!(
+        r#"INSERT INTO user_profiles (id, organization_id) VALUES ($1, $2)"#,
+        user_id,
+        org_id
+    )
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+    sqlx::query!(
+        r#"INSERT INTO role_assignments (user_id, role_id) VALUES ($1, $2)"#,
+        user_id,
+        role_id
+    )
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+    let token = harness.sign_token(json!({ "sub": user_id.to_string() }));
+    (org_id, token, user_id)
+}

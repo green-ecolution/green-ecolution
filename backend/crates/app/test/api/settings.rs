@@ -1,11 +1,8 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{
-    helpers::{TestApp, spawn_app},
-    organizations::ROOT_ORG_ID,
-    settings_repo::child_org,
-};
+use crate::{helpers::spawn_app, settings_repo::child_org};
+use testkit::{ROOT_ORG_ID, TestApp};
 
 async fn settings_of(app: &TestApp, org: Uuid) -> serde_json::Value {
     let resp = app
@@ -18,7 +15,7 @@ async fn settings_of(app: &TestApp, org: Uuid) -> serde_json::Value {
 #[tokio::test]
 async fn an_untouched_organization_reports_the_instance_default_twice() {
     let app = spawn_app().await;
-    let org = child_org(&app, "Neu", Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    let org = child_org(&app, "Neu", ROOT_ORG_ID).await;
 
     let body = settings_of(&app, org).await;
 
@@ -34,7 +31,7 @@ async fn an_untouched_organization_reports_the_instance_default_twice() {
 #[tokio::test]
 async fn a_value_set_above_is_the_inherited_value_below() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let leaf = child_org(&app, "Blatt", root).await;
 
     let resp = app
@@ -56,7 +53,7 @@ async fn a_value_set_above_is_the_inherited_value_below() {
 #[tokio::test]
 async fn sending_the_inherited_value_makes_the_organization_follow_again() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let leaf = child_org(&app, "Blatt", root).await;
 
     for (org, secs) in [(root, 100_000), (leaf, 70_000)] {
@@ -93,7 +90,7 @@ async fn sending_the_inherited_value_makes_the_organization_follow_again() {
 #[tokio::test]
 async fn null_is_treated_like_an_omitted_field() {
     let app = spawn_app().await;
-    let org = child_org(&app, "Null", Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    let org = child_org(&app, "Null", ROOT_ORG_ID).await;
 
     app.put_json(
         &format!("/api/v1/organizations/{org}/settings"),
@@ -117,7 +114,7 @@ async fn null_is_treated_like_an_omitted_field() {
 #[tokio::test]
 async fn an_omitted_field_is_left_alone() {
     let app = spawn_app().await;
-    let org = child_org(&app, "Teilweise", Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    let org = child_org(&app, "Teilweise", ROOT_ORG_ID).await;
 
     app.put_json(
         &format!("/api/v1/organizations/{org}/settings"),
@@ -138,7 +135,7 @@ async fn an_omitted_field_is_left_alone() {
 #[tokio::test]
 async fn an_out_of_range_value_answers_400_with_a_field_label() {
     let app = spawn_app().await;
-    let org = child_org(&app, "Tippfehler", Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    let org = child_org(&app, "Tippfehler", ROOT_ORG_ID).await;
 
     let resp = app
         .put_json(
@@ -158,7 +155,7 @@ async fn an_out_of_range_value_answers_400_with_a_field_label() {
 #[tokio::test]
 async fn an_empty_write_leaves_the_organization_untouched() {
     let app = spawn_app().await;
-    let org = child_org(&app, "Leer", Uuid::parse_str(ROOT_ORG_ID).unwrap()).await;
+    let org = child_org(&app, "Leer", ROOT_ORG_ID).await;
 
     let resp = app
         .put_json(&format!("/api/v1/organizations/{org}/settings"), &json!({}))
@@ -193,12 +190,7 @@ async fn an_empty_write_leaves_the_organization_untouched() {
 #[tokio::test]
 async fn a_map_view_round_trips_with_its_numbers_in_place() {
     let app = spawn_app().await;
-    let org = child_org(
-        &app,
-        "Kartenausschnitt",
-        Uuid::parse_str(ROOT_ORG_ID).unwrap(),
-    )
-    .await;
+    let org = child_org(&app, "Kartenausschnitt", ROOT_ORG_ID).await;
 
     let center = json!([54.79, 9.43]);
     let bbox = json!([54.71, 9.28, 54.86, 9.58]);
@@ -236,8 +228,8 @@ async fn a_map_view_round_trips_with_its_numbers_in_place() {
 
 #[tokio::test]
 async fn organization_read_alone_does_not_permit_a_settings_read() {
-    let (harness, app) = crate::auth_helpers::spawn_with_auth().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let (harness, app) = crate::helpers::spawn_with_auth().await;
+    let root = ROOT_ORG_ID;
 
     let user_id = Uuid::new_v4();
     sqlx::query!(
@@ -284,8 +276,8 @@ async fn organization_read_alone_does_not_permit_a_settings_read() {
 
 #[tokio::test]
 async fn organization_update_alone_does_not_permit_a_settings_write() {
-    let (harness, app) = crate::auth_helpers::spawn_with_auth().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let (harness, app) = crate::helpers::spawn_with_auth().await;
+    let root = ROOT_ORG_ID;
 
     let user_id = Uuid::new_v4();
     sqlx::query!(
@@ -333,8 +325,8 @@ async fn organization_update_alone_does_not_permit_a_settings_write() {
 
 #[tokio::test]
 async fn setting_read_alone_does_not_permit_a_write_but_permits_a_read() {
-    let (harness, app) = crate::auth_helpers::spawn_with_auth().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let (harness, app) = crate::helpers::spawn_with_auth().await;
+    let root = ROOT_ORG_ID;
 
     let user_id = Uuid::new_v4();
     sqlx::query!(

@@ -3,8 +3,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::auth_helpers::{AuthHarness, spawn_with_auth};
-use crate::helpers::{seed_user_with_permissions, spawn_app_with_auth};
+use crate::helpers::spawn_app_with_auth;
+use crate::helpers::spawn_with_auth;
+use testkit::auth::AuthHarness;
+use testkit::seed_user_with_permissions;
 
 #[tokio::test]
 async fn public_info_route_does_not_require_auth() {
@@ -106,7 +108,7 @@ async fn create_user_without_any_granted_role_returns_403() {
 
 #[tokio::test]
 async fn auth_disabled_lets_protected_routes_through() {
-    use crate::helpers::disabled_auth_settings;
+    use testkit::disabled_auth_settings;
     let app = spawn_app_with_auth(disabled_auth_settings()).await;
     let response = app.get("/api/v1/trees").await;
     assert_eq!(response.status(), reqwest::StatusCode::OK);
@@ -114,7 +116,7 @@ async fn auth_disabled_lets_protected_routes_through() {
 
 #[tokio::test]
 async fn auth_disabled_user_list_returns_demo_user_without_keycloak() {
-    use crate::helpers::disabled_auth_settings;
+    use testkit::disabled_auth_settings;
     let app = spawn_app_with_auth(disabled_auth_settings()).await;
 
     let response = app.get("/api/v1/users").await;
@@ -136,14 +138,14 @@ mod audience {
     use serde_json::json;
     use uuid::Uuid;
 
-    use crate::auth_helpers::AuthHarness;
     use crate::helpers::spawn_app_with_auth;
+    use testkit::auth::AuthHarness;
 
     /// Needs only a valid token, no permission — so the status distinguishes
     /// "token rejected" from "token accepted" without any RBAC noise.
     const AUTH_ONLY_ROUTE: &str = "/api/v1/info/server";
 
-    async fn get_with(token: &str, app: &crate::helpers::TestApp) -> reqwest::Response {
+    async fn get_with(token: &str, app: &testkit::TestApp) -> reqwest::Response {
         reqwest::Client::new()
             .get(format!("{}{AUTH_ONLY_ROUTE}", app.address))
             .bearer_auth(token)

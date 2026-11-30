@@ -4,19 +4,18 @@ use wiremock::{
     matchers::{body_partial_json, method, path},
 };
 
-use crate::helpers::{TestApp, disabled_auth_settings, spawn_app_with_valhalla_and_auth};
 use crate::routing::{
     create_named_cluster_with_tree, create_transporter, mock_streamlet, plan_body, streamlet_ok,
 };
+use testkit::{TestApp, TestAppBuilder};
 
 async fn routed_plan(valhalla: &MockServer) -> (TestApp, String, MockServer) {
     let streamlet = mock_streamlet(ResponseTemplate::new(200).set_body_json(streamlet_ok())).await;
-    let app = spawn_app_with_valhalla_and_auth(
-        &streamlet.uri(),
-        &valhalla.uri(),
-        disabled_auth_settings(),
-    )
-    .await;
+    let app = TestAppBuilder::new(app::modules::registered())
+        .routing(&streamlet.uri())
+        .valhalla(&valhalla.uri())
+        .spawn()
+        .await;
     let transporter = create_transporter(&app).await;
     let cluster = create_named_cluster_with_tree(&app, "Nav").await;
     let plan: serde_json::Value = app

@@ -8,14 +8,14 @@ use rsa::{
 };
 use secrecy::SecretString;
 use serde_json::{Value, json};
-use server::configuration::AuthSettings;
+use server::{configuration::AuthSettings, module::Module};
 use uuid::Uuid;
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
     matchers::{method, path},
 };
 
-use crate::helpers::{TestApp, spawn_app_with_auth};
+use crate::{TestApp, TestAppBuilder};
 
 const KID: &str = "test-key-1";
 const REALM: &str = "green-ecolution";
@@ -247,8 +247,11 @@ impl AuthHarness {
     }
 }
 
-pub async fn spawn_with_auth() -> (AuthHarness, TestApp) {
+pub async fn spawn_with_auth(modules: Vec<Box<dyn Module>>) -> (AuthHarness, TestApp) {
     let harness = AuthHarness::start().await;
-    let app = spawn_app_with_auth(harness.auth_settings(true)).await;
+    let app = TestAppBuilder::new(modules)
+        .auth(harness.auth_settings(true))
+        .spawn()
+        .await;
     (harness, app)
 }

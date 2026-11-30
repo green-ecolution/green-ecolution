@@ -1,8 +1,9 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::auth_helpers::{AuthHarness, spawn_with_auth};
-use crate::helpers::TestApp;
+use crate::helpers::spawn_with_auth;
+use testkit::TestApp;
+use testkit::auth::AuthHarness;
 
 pub(crate) const ORG: &str = "01980000-0000-7000-8000-000000000001";
 

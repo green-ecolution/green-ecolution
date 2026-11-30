@@ -1,9 +1,11 @@
+use crate::helpers::IrrigationFixtures;
 use serde_json::Value;
 use uuid::Uuid;
 
-use crate::auth_helpers::spawn_with_auth;
-use crate::helpers::{TestApp, seed_user_with_permissions, spawn_app};
-use crate::organizations::ROOT_ORG_ID;
+use crate::helpers::spawn_app;
+use crate::helpers::spawn_with_auth;
+use testkit::ROOT_ORG_ID;
+use testkit::{TestApp, seed_user_with_permissions};
 
 async fn insert_org(app: &TestApp, parent: Uuid, name: &str) -> Uuid {
     let id = Uuid::now_v7();
@@ -70,7 +72,7 @@ fn entry_for(body: &Value, org: Uuid) -> &Value {
 #[tokio::test]
 async fn counts_cover_the_whole_subtree_of_each_organization() {
     let app = spawn_app().await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let tbz = insert_org(&app, root, "TBZ").await;
     let firma_a = insert_org(&app, tbz, "Firma A").await;
     let andere_stadt = insert_org(&app, root, "Andere Stadt").await;
@@ -116,7 +118,7 @@ async fn only_visible_organizations_are_listed() {
     let (harness, app) = spawn_with_auth().await;
     let (own_org, token) =
         seed_user_with_permissions(&harness, &app, "Firma X", &["organization:read"]).await;
-    let root = Uuid::parse_str(ROOT_ORG_ID).unwrap();
+    let root = ROOT_ORG_ID;
     let other = insert_org(&app, root, "Firma Y").await;
 
     let response = app
@@ -132,7 +134,7 @@ async fn only_visible_organizations_are_listed() {
         .collect();
     assert!(ids.contains(&own_org.to_string().as_str()));
     assert!(!ids.contains(&other.to_string().as_str()));
-    assert!(!ids.contains(&ROOT_ORG_ID));
+    assert!(!ids.contains(&ROOT_ORG_ID.to_string().as_str()));
 }
 
 #[tokio::test]

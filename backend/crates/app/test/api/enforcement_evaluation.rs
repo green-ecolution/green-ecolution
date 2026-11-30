@@ -1,8 +1,8 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::auth_helpers::spawn_with_auth;
-use crate::helpers::{TestApp, seed_user_with_permissions};
+use crate::helpers::spawn_with_auth;
+use testkit::{TestApp, seed_user_with_permissions};
 
 const ALL_READ_PERMS: &[&str] = &[
     "tree:read",
