@@ -7,3 +7,14 @@ pub fn registered() -> Vec<Box<dyn Module>> {
         Box::new(waste_server::WasteModule),
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::registered;
+
+    #[test]
+    fn the_registered_seeds_merge_without_conflict() {
+        let seeds = server::seeds::merged_seeds(&registered()).unwrap();
+        assert!(!seeds.is_empty());
+    }
+}

@@ -99,7 +99,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (app_options, schema) = resolve_options(schema_override)?;
     let modules = app::modules::registered();
     let migrator = server::migrations::migrator(&modules).await?;
-    let seeds = merged_seeds(&modules)?;
+    let seeds = || merged_seeds(&modules);
 
     match cmd.as_str() {
         "up" | "run" => {
@@ -108,7 +108,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             run(&migrator, &pool).await?;
             println!("Migrations applied");
             if with_seed {
-                apply_seeds(&pool, &seeds).await?;
+                apply_seeds(&pool, &seeds()?).await?;
             }
         }
         "info" | "status" => {
@@ -136,16 +136,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             run(&migrator, &pool).await?;
             println!("Schema '{schema}' wiped and migrated");
             if with_seed {
-                apply_seeds(&pool, &seeds).await?;
+                apply_seeds(&pool, &seeds()?).await?;
             }
         }
         "seed" => {
             let pool = PgPool::connect_with(app_options).await?;
-            apply_seeds(&pool, &seeds).await?;
+            apply_seeds(&pool, &seeds()?).await?;
         }
         "seed-down" => {
             let pool = PgPool::connect_with(app_options).await?;
-            revert_seeds(&pool, &seeds).await?;
+            revert_seeds(&pool, &seeds()?).await?;
         }
         "-h" | "--help" | "help" => {
             print_usage();
