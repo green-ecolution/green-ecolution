@@ -4,10 +4,7 @@ use std::time::Duration;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{
-    helpers::{registered_and, spawn_app_with_modules},
-    settings_repo::child_org,
-};
+use crate::helpers::{child_org, registered_and, spawn_app_with_modules};
 use testkit::{
     ROOT_ORG_ID, TestAppBuilder,
     test_module::{

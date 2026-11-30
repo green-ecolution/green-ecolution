@@ -2,9 +2,8 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::{
-    helpers::{registered_and, spawn_app_with_modules},
+    helpers::{child_org, registered_and, spawn_app_with_modules},
     module_host::switch,
-    settings_repo::child_org,
 };
 use testkit::{
     TestApp, TestAppBuilder, set_module,

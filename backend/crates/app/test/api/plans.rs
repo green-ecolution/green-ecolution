@@ -1,5 +1,5 @@
+use crate::helpers::child_org;
 use crate::helpers::{self, spawn_app};
-use crate::settings_repo::child_org;
 use testkit::ROOT_ORG_ID;
 
 async fn create_transporter(app: &testkit::TestApp) -> serde_json::Value {

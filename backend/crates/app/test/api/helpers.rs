@@ -260,3 +260,16 @@ pub async fn create_tree_with_sensor(app: &TestApp, sensor_id: &str) -> reqwest:
     });
     app.post_json("/api/v1/trees", &body).await
 }
+
+pub async fn child_org(app: &TestApp, name: &str, parent: Uuid) -> Uuid {
+    let created: serde_json::Value = app
+        .post_json(
+            "/api/v1/organizations",
+            &json!({ "name": name, "parent_id": parent.to_string() }),
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
+    Uuid::parse_str(created["id"].as_str().unwrap()).unwrap()
+}
