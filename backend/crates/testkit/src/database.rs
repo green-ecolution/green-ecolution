@@ -98,11 +98,16 @@ async fn template_database(modules: &[Box<dyn Module>]) -> String {
     cell.get_or_init(|| build_template(modules)).await.clone()
 }
 
-/// The release fixture bakes each module's default state into the template.
+/// The release fixture bakes each module's default state into the template,
+/// and two modules may share a key yet ship different migrations.
 fn template_key(modules: &[Box<dyn Module>]) -> String {
     let mut keys: Vec<String> = modules
         .iter()
-        .map(|m| format!("{}={}", m.key(), m.default_enabled()))
+        .map(|m| {
+            let mut versions: Vec<i64> = m.migrations().iter().map(|mig| mig.version).collect();
+            versions.sort_unstable();
+            format!("{}={}{versions:?}", m.key(), m.default_enabled())
+        })
         .collect();
     keys.sort();
     keys.join(",")
@@ -217,13 +222,26 @@ async fn clone_database(template: Option<&str>) -> PgPool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_module::TestModule;
+    use crate::test_module::{KEY, ParserOnlyModule, TestModule};
 
     async fn has_things_table(pool: &PgPool) -> bool {
         sqlx::query_scalar("SELECT to_regclass('test_module_things') IS NOT NULL")
             .fetch_one(pool)
             .await
             .unwrap()
+    }
+
+    #[test]
+    fn modules_sharing_a_key_get_separate_templates_by_migrations() {
+        let with_migrations: Vec<Box<dyn Module>> =
+            vec![Box::new(TestModule::new(Default::default()))];
+        let without_migrations: Vec<Box<dyn Module>> =
+            vec![Box::new(ParserOnlyModule::new(KEY, "any model"))];
+
+        assert_ne!(
+            template_key(&with_migrations),
+            template_key(&without_migrations)
+        );
     }
 
     #[tokio::test]
