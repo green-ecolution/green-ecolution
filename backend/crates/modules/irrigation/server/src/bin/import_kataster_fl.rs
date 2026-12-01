@@ -26,9 +26,9 @@ const UPDATE_SQL: &str = r#"
 const INSERT_SQL: &str = r#"
     INSERT INTO trees
         (id, number, species, planting_year, latitude, longitude, geometry,
-         watering_status, provider, additional_informations)
+         watering_status, provider, additional_informations, organization_id)
     SELECT $1, $2, $3, $4, ST_Y(g.geom), ST_X(g.geom), g.geom,
-           'unknown', $5, $6
+           'unknown', $5, $6, $9
     FROM (SELECT ST_Transform(ST_SetSRID(ST_MakePoint($7, $8), 31467), 4326) AS geom) g
 "#;
 
@@ -44,10 +44,12 @@ const SOURCE_QUERY: &str = r#"
     WHERE "PFLANZJAHR"::int >= $1
 "#;
 
+#[derive(Debug)]
 struct Args {
     dry_run: bool,
     year_cutoff: Option<i32>,
     provider: String,
+    organization: Uuid,
 }
 
 struct KatasterRow {
@@ -117,11 +119,11 @@ fn read_row(row: &sqlx::postgres::PgRow) -> Result<KatasterRow> {
     })
 }
 
-fn parse_args() -> Result<Args> {
+fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args> {
     let mut dry_run = false;
     let mut year_cutoff = None;
     let mut provider = DEFAULT_PROVIDER.to_string();
-    let mut it = env::args().skip(1);
+    let mut organization = None;
     while let Some(arg) = it.next() {
         match arg.as_str() {
             "--dry-run" => dry_run = true,
@@ -130,6 +132,10 @@ fn parse_args() -> Result<Args> {
                 year_cutoff = Some(v.parse().context("--year-cutoff must be an integer")?);
             }
             "--provider" => provider = it.next().context("--provider needs a value")?,
+            "--organization" => {
+                let v = it.next().context("--organization needs a value")?;
+                organization = Some(v.parse().context("--organization must be a UUID")?);
+            }
             "-h" | "--help" => {
                 print_usage();
                 std::process::exit(0);
@@ -141,6 +147,8 @@ fn parse_args() -> Result<Args> {
         dry_run,
         year_cutoff,
         provider,
+        organization: organization
+            .context("--organization is required: the organization new trees belong to")?,
     })
 }
 
@@ -149,15 +157,17 @@ fn print_usage() {
         "import-kataster-fl — Flensburg Baumkataster -> Green Ecolution\n\n\
          Env:\n  KATASTER_SOURCE_URL   source Postgres connection string (required)\n\
          Target DB resolved from Green Ecolution config (config/*.yaml + APP_DATABASE__* env)\n\n\
-         Flags:\n  --dry-run             run everything in a transaction, then roll back\n  \
+         Flags:\n  --organization <uuid> organization new trees belong to (required)\n  \
+           --dry-run             run everything in a transaction, then roll back\n  \
            --year-cutoff <N>     only PFLANZJAHR >= N (default: current year - 3)\n  \
-           --provider <id>       provider value + match key (default: tbz-baumkataster)\n"
+           --provider <id>       provider value + match key (default: tbz-baumkataster)\n\n\
+         Trees already imported keep their organization; only new ones get --organization.\n"
     );
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    let args = parse_args()?;
+    let args = parse_args(env::args().skip(1))?;
     let cutoff = args.year_cutoff.unwrap_or_else(|| Utc::now().year() - 3);
 
     let source_url = env::var("KATASTER_SOURCE_URL")
@@ -213,6 +223,7 @@ async fn main() -> Result<()> {
                 .bind(&imp.additional_info)
                 .bind(imp.rechtswert)
                 .bind(imp.hochwert)
+                .bind(args.organization)
                 .execute(&mut *tx)
                 .await
                 .with_context(|| format!("insert objectid={}", kr.objectid))?;
@@ -295,5 +306,29 @@ mod tests {
     fn additional_info_carries_object_id() {
         let imp = map_row(&sample()).unwrap();
         assert_eq!(imp.additional_info["object_id"], 30492);
+    }
+
+    fn args(list: &[&str]) -> Result<Args> {
+        parse_args(list.iter().map(|s| s.to_string()))
+    }
+
+    #[test]
+    fn organization_is_required() {
+        let err = args(&["--dry-run"]).unwrap_err();
+        assert!(err.to_string().contains("--organization is required"));
+    }
+
+    #[test]
+    fn organization_must_be_a_uuid() {
+        assert!(args(&["--organization", "tbz"]).is_err());
+    }
+
+    #[test]
+    fn parses_the_organization() {
+        let org = "01980000-0000-7000-8000-000000000001";
+        let parsed = args(&["--organization", org, "--dry-run"]).unwrap();
+        assert_eq!(parsed.organization, Uuid::parse_str(org).unwrap());
+        assert!(parsed.dry_run);
+        assert_eq!(parsed.provider, DEFAULT_PROVIDER);
     }
 }

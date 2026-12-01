@@ -66,12 +66,6 @@ export interface TreeUpdateRequest {
      * @type {string}
      * @memberof TreeUpdateRequest
      */
-    sensorId?: string | null;
-    /**
-     * 
-     * @type {string}
-     * @memberof TreeUpdateRequest
-     */
     species: string;
     /**
      * 
@@ -111,7 +105,6 @@ export function TreeUpdateRequestFromJSONTyped(json: any, ignoreDiscriminator: b
         'number': json['number'],
         'plantingYear': json['planting_year'],
         'provider': json['provider'] == null ? undefined : json['provider'],
-        'sensorId': json['sensor_id'] == null ? undefined : json['sensor_id'],
         'species': json['species'],
         'treeClusterId': json['tree_cluster_id'] == null ? undefined : json['tree_cluster_id'],
     };
@@ -135,7 +128,6 @@ export function TreeUpdateRequestToJSONTyped(value?: TreeUpdateRequest | null, i
         'number': value['number'],
         'planting_year': value['plantingYear'],
         'provider': value['provider'],
-        'sensor_id': value['sensorId'],
         'species': value['species'],
         'tree_cluster_id': value['treeClusterId'],
     };

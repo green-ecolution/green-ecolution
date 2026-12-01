@@ -589,318 +589,6 @@
         }
       }
     },
-    "/v1/clusters/{cluster_id}/comments": {
-      "get": {
-        "tags": [
-          "Comments"
-        ],
-        "summary": "List comments on a tree cluster",
-        "description": "Returns the comments of a tree cluster, newest first. Requires `tree_cluster:read` in the cluster's organization.",
-        "operationId": "listClusterComments",
-        "parameters": [
-          {
-            "name": "cluster_id",
-            "in": "path",
-            "description": "Cluster ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "description": "Page number to retrieve (1-based).",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "default": 1,
-              "minimum": 1
-            },
-            "example": 1
-          },
-          {
-            "name": "per_page",
-            "in": "query",
-            "description": "Number of items per page.",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "default": 25,
-              "maximum": 100,
-              "minimum": 1
-            },
-            "example": 25
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Paginated list of comments",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListResponse_CommentResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Cluster not found or not visible",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Comments"
-        ],
-        "summary": "Comment on a tree cluster",
-        "description": "Adds a comment to a tree cluster. Requires `tree_cluster:read` in the cluster's organization — anyone who may see the cluster may annotate it.",
-        "operationId": "createClusterComment",
-        "parameters": [
-          {
-            "name": "cluster_id",
-            "in": "path",
-            "description": "Cluster ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCommentRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Comment created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommentResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Empty or overlong comment text",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Cluster not found or not visible",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/clusters/{cluster_id}/comments/{comment_id}": {
-      "put": {
-        "tags": [
-          "Comments"
-        ],
-        "summary": "Edit a comment on a tree cluster",
-        "description": "Replaces a comment's text. Only the comment's author may edit it.",
-        "operationId": "updateClusterComment",
-        "parameters": [
-          {
-            "name": "cluster_id",
-            "in": "path",
-            "description": "Cluster ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "comment_id",
-            "in": "path",
-            "description": "Comment ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateCommentRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Comment updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommentResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Empty or overlong comment text",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not the author",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Cluster or comment not found, or the comment belongs to another cluster",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Comments"
-        ],
-        "summary": "Delete a comment on a tree cluster",
-        "description": "Removes a comment. Only the comment's author may delete it.",
-        "operationId": "deleteClusterComment",
-        "parameters": [
-          {
-            "name": "cluster_id",
-            "in": "path",
-            "description": "Cluster ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "comment_id",
-            "in": "path",
-            "description": "Comment ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Comment deleted"
-          },
-          "403": {
-            "description": "Not the author",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Cluster or comment not found, or the comment belongs to another cluster",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/clusters/{cluster_id}/organization": {
       "patch": {
         "tags": [
@@ -7940,7 +7628,7 @@
           "Trees"
         ],
         "summary": "Create a new tree",
-        "description": "Creates a new tree with location and optional cluster or sensor association.",
+        "description": "Creates a new tree with location and optional cluster association. A sensor is attached through the sensor endpoints once the tree exists.",
         "operationId": "createTree",
         "requestBody": {
           "content": {
@@ -7983,18 +7671,8 @@
               }
             }
           },
-          "409": {
-            "description": "The given sensor is already attached to another target (code `sensor.already_attached`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
           "422": {
-            "description": "The given cluster or sensor belongs to a different organization, or a sensor is given for a tree not planted yet (codes `organization_mismatch.cluster_vs_tree`, `organization_mismatch.sensor_vs_target`, `tree.not_yet_planted`)",
+            "description": "The given cluster belongs to a different organization (code `organization_mismatch.cluster_vs_tree`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8342,18 +8020,8 @@
               }
             }
           },
-          "409": {
-            "description": "The given sensor is already attached to another target (code `sensor.already_attached`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
           "422": {
-            "description": "The given cluster or sensor belongs to a different organization, or a sensor is given for a tree not planted yet (codes `organization_mismatch.cluster_vs_tree`, `organization_mismatch.sensor_vs_target`, `tree.not_yet_planted`)",
+            "description": "The given cluster belongs to a different organization, or the planting year moves into the future while a sensor measures the tree (codes `organization_mismatch.cluster_vs_tree`, `tree.not_yet_planted`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16185,13 +15853,6 @@
             ],
             "example": "green-ecolution"
           },
-          "sensor_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "example": "eui-a81758fffe0c3b52"
-          },
           "species": {
             "type": "string",
             "example": "Quercus robur"
@@ -16558,13 +16219,6 @@
               "null"
             ],
             "example": "green-ecolution"
-          },
-          "sensor_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "example": "eui-a81758fffe0c3b52"
           },
           "species": {
             "type": "string",

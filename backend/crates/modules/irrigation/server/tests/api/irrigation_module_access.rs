@@ -146,10 +146,17 @@ async fn details_read_as_not_found_while_irrigation_is_off() {
         format!("/api/v1/clusters/{}", f.cluster),
         format!("/api/v1/clusters/{}/sensor-ids", f.cluster),
         format!("/api/v1/clusters/{}/soil-moisture", f.cluster),
-        format!("/api/v1/clusters/{}/comments", f.cluster),
     ] {
         assert_eq!(f.get(&path).await.status(), 404, "{path}");
     }
+    assert_module_disabled(
+        f.get(&format!(
+            "/api/v1/targets/irrigation/cluster/{}/comments",
+            f.cluster
+        ))
+        .await,
+    )
+    .await;
 }
 
 #[tokio::test]

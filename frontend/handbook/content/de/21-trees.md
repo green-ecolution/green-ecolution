@@ -68,7 +68,10 @@ der Bewässerungszustand deshalb nicht aus Feuchtemesswerten berechnen lässt.
 
 Der Abschnitt **Sensor** zeigt bei einem ausgestatteten Baum Signalstärke, Batteriestand
 und den Zeitpunkt der letzten Übertragung. Ist kein Sensor verbaut, weist die Anwendung
-ausdrücklich darauf hin, dass der Bewässerungszustand deshalb unbekannt bleibt. Die
+ausdrücklich darauf hin, dass der Bewässerungszustand deshalb unbekannt bleibt. Zugeordnet
+wird ein Sensor nicht am Baum, sondern beim Einbau über den
+[Aktivierungsassistenten](./sensor-installation.md#sensor-aktivieren) oder später auf der
+[Detailseite des Sensors](./sensor-readings.md#sensor-deaktivieren-und-neu-verknupfen). Die
 **Stammdaten** darunter fassen Baumart, Baumnummer, Pflanzjahr, den Ursprung der Daten,
 die Koordinaten und den Zeitpunkt der letzten Aktualisierung zusammen.
 
@@ -84,8 +87,8 @@ was daraus folgt.
 Ein solcher Baum bleibt bewusst ohne Bewässerungszustand. Es gibt noch keine Wurzeln, um
 die herum sich Bodenfeuchte messen ließe, deshalb steht er auf **Unbekannt**, und zwar
 unabhängig davon, welche Messwerte eintreffen. Aus demselben Grund lässt sich ihm kein
-Sensor zuordnen: Das Feld für den Sensor ist im Formular gesperrt, solange das Pflanzjahr
-in der Zukunft liegt, und ein Speicherversuch über einen anderen Weg wird abgewiesen.
+Sensor zuordnen: Der Aktivierungsassistent und die Detailseite eines Sensors weisen einen
+solchen Baum als Ziel ab, solange das Pflanzjahr in der Zukunft liegt.
 
 Sobald das Pflanzjahr erreicht ist, verschwindet die Kennzeichnung von selbst, und der
 Baum verhält sich wie jeder andere. Willst du ihm schon vorher einen Sensor geben, korrigiere
@@ -93,8 +96,9 @@ zuerst das Pflanzjahr.
 
 > [!NOTE]
 > Auch der umgekehrte Weg ist gesperrt: Trägt ein Baum bereits einen Sensor, lässt sich
-> sein Pflanzjahr nicht nachträglich in die Zukunft setzen. Entferne in diesem Fall im
-> selben Bearbeitungsschritt den Sensor, dann nimmt die Anwendung die Änderung an.
+> sein Pflanzjahr nicht nachträglich in die Zukunft setzen. Hebe in diesem Fall zuerst auf
+> der Detailseite des Sensors die Baumverknüpfung auf. Danach nimmt die Anwendung das neue
+> Pflanzjahr an.
 
 ## Baum erfassen und bearbeiten
 
@@ -103,7 +107,8 @@ Standort dazu gehört: den Ablauf beschreibt das
 [Kartenkapitel](./map.md#baume-und-gruppen-direkt-auf-der-karte-erfassen). Von der
 Detailseite eines Baums aus gelangst du über **Baum bearbeiten** direkt dorthin, mit
 bereits ausgefüllten Werten und dem Marker an der bisherigen Position; wie beim Anlegen
-lässt er sich weiterhin verschieben, um den Standort anzupassen. Über **Baum löschen**
+lässt er sich weiterhin verschieben, um den Standort anzupassen. Einen Sensor enthält das
+Formular nicht, er bleibt beim Bearbeiten unverändert zugeordnet. Über **Baum löschen**
 entfernst du den Baum endgültig; die Anwendung fragt vor dem Löschen noch einmal nach,
 weil sich die Aktion nicht rückgängig machen lässt.
 Neben **Baum bearbeiten** öffnet der Pfeil das Menü **Weitere Aktionen** mit dem Eintrag
@@ -125,5 +130,6 @@ kommunalen Baumkataster übernommen. Auf der Detailseite erkennst du das am Feld
 > Bei einem Baum aus dem Kataster fehlen im Bearbeitungsformular die Felder für
 > Baumnummer, Baumart, Pflanzjahr und Bewässerungsgruppe vollständig, der Marker lässt
 > sich nicht mehr verschieben und es gibt keine Schaltfläche zum Löschen. Diese Angaben
-> pflegt das Katastersystem, nicht Green Ecolution. Bearbeiten lassen sich bei einem
-> solchen Baum nur der zugeordnete Sensor und die Kurzbeschreibung.
+> pflegt das Katastersystem, nicht Green Ecolution. Bearbeiten lässt sich bei einem
+> solchen Baum nur die Kurzbeschreibung. Einen Sensor ordnest du ihm wie jedem anderen Baum
+> über die Sensorseiten zu.

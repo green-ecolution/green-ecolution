@@ -12,7 +12,6 @@ import { useIssueTranslator } from '@/lib/i18n/validation'
 import { IRRIGATION } from '../../../lib/targets'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from '@green-ecolution/ui'
-import { Sensor } from '@/api/backendApi'
 import { TreeClusterInList } from '../../../api/client'
 
 function TestWrapper({
@@ -53,7 +52,6 @@ const defaultFormValues: TreeForm = {
   species: '',
   plantingYear: 2024,
   treeClusterId: null,
-  sensorId: null,
   description: '',
 }
 
@@ -61,11 +59,6 @@ const mockTreeClusters = [
   { id: 'cluster-uuid-1', name: 'Cluster A' },
   { id: 'cluster-uuid-2', name: 'Cluster B' },
 ] as unknown as TreeClusterInList[]
-
-const mockSensors = [
-  { id: 'sensor-1', status: 'online' },
-  { id: 'sensor-2', status: 'offline' },
-] as Sensor[]
 
 describe('FormForTree', () => {
   const mockOnSubmit = vi.fn()
@@ -81,7 +74,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -93,7 +85,6 @@ describe('FormForTree', () => {
     expect(screen.getByLabelText(/baumart/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/pflanzjahr/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/bewässerungsgruppe/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/verknüpfter sensor/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/kurze beschreibung/i)).toBeInTheDocument()
   })
 
@@ -103,7 +94,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={true}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -115,8 +105,6 @@ describe('FormForTree', () => {
     expect(screen.queryByLabelText(/baumart/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/pflanzjahr/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/bewässerungsgruppe/i)).not.toBeInTheDocument()
-    // Sensor and description should still be visible
-    expect(screen.getByLabelText(/verknüpfter sensor/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/kurze beschreibung/i)).toBeInTheDocument()
   })
 
@@ -128,7 +116,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -145,15 +132,12 @@ describe('FormForTree', () => {
     expect(within(listbox).getByText('Cluster B')).toBeInTheDocument()
   })
 
-  it('populates sensor select with options', async () => {
-    const user = userEvent.setup()
-
+  it('offers no sensor selection; sensors are assigned on the sensor pages', () => {
     render(
       <TestWrapper defaultValues={defaultFormValues}>
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -161,13 +145,7 @@ describe('FormForTree', () => {
       </TestWrapper>,
     )
 
-    const sensorSelect = screen.getByRole('combobox', { name: /verknüpfter sensor/i })
-    await user.click(sensorSelect)
-
-    const listbox = await screen.findByRole('listbox')
-    expect(within(listbox).getByText('Kein Sensor')).toBeInTheDocument()
-    expect(within(listbox).getByText('Sensor sensor-1')).toBeInTheDocument()
-    expect(within(listbox).getByText('Sensor sensor-2')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: /sensor/i })).not.toBeInTheDocument()
   })
 
   it('displays coordinates', () => {
@@ -182,7 +160,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -202,7 +179,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -224,7 +200,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={true}
           errorMessage="Ein Fehler ist aufgetreten"
           onChangeLocation={mockOnChangeLocation}
@@ -250,7 +225,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -277,7 +251,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -309,7 +282,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -332,7 +304,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -355,7 +326,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -378,7 +348,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -393,33 +362,6 @@ describe('FormForTree', () => {
     expect(screen.queryByText(/liegt in der zukunft/i)).not.toBeInTheDocument()
   })
 
-  it('blocks the sensor selection while the planting year lies in the future', async () => {
-    const user = userEvent.setup()
-
-    render(
-      <TestWrapper defaultValues={defaultFormValues}>
-        <FormForTree
-          isReadonly={false}
-          treeClusters={mockTreeClusters}
-          sensors={mockSensors}
-          displayError={false}
-          onChangeLocation={mockOnChangeLocation}
-          onSubmit={mockOnSubmit}
-        />
-      </TestWrapper>,
-    )
-
-    const sensorSelect = screen.getByRole('combobox', { name: /verknüpfter sensor/i })
-    expect(sensorSelect).not.toBeDisabled()
-
-    const plantingYear = screen.getByLabelText(/pflanzjahr/i)
-    await user.clear(plantingYear)
-    await user.type(plantingYear, String(new Date().getFullYear() + 3))
-
-    await waitFor(() => expect(sensorSelect).toBeDisabled())
-    expect(screen.getByText(/kann kein sensor verknüpft werden/i)).toBeInTheDocument()
-  })
-
   it('shows the validation message for an out-of-range planting year', async () => {
     const user = userEvent.setup()
 
@@ -428,7 +370,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -457,7 +398,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}
@@ -483,7 +423,6 @@ describe('FormForTree', () => {
         <FormForTree
           isReadonly={false}
           treeClusters={mockTreeClusters}
-          sensors={mockSensors}
           displayError={false}
           onChangeLocation={mockOnChangeLocation}
           onSubmit={mockOnSubmit}

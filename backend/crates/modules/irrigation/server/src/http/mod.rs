@@ -1,5 +1,4 @@
 pub mod cluster;
-pub mod cluster_comment;
 pub mod dto;
 pub mod evaluation;
 pub mod plugin_ingest;
@@ -44,7 +43,6 @@ pub fn public_routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
 pub fn protected_routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
     OpenApiRouter::new()
         .merge(cluster::routes())
-        .merge(cluster_comment::routes())
         .merge(evaluation::routes())
         .merge(sensor::routes())
         .merge(tree::routes())

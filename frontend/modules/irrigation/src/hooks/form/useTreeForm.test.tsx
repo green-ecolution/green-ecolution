@@ -52,7 +52,6 @@ const defaultInitForm = {
   species: 'Oak',
   plantingYear: 2023,
   treeClusterId: null,
-  sensorId: null,
   description: '',
 }
 

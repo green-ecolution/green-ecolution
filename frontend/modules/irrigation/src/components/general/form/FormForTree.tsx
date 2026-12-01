@@ -6,7 +6,6 @@ import {
   irrigationPlantingYearMin,
 } from '@green-ecolution/domain-wasm'
 import { FormField, TextareaField, SelectField, Button } from '@green-ecolution/ui'
-import { Sensor } from '@/api/backendApi'
 import { TreeClusterInList } from '../../../api/client'
 import { MapPin } from 'lucide-react'
 import type { FocusEvent } from 'react'
@@ -18,7 +17,6 @@ import { Controller, SubmitHandler, useFormContext, useFormState, useWatch } fro
 interface FormForTreeProps {
   isReadonly: boolean
   treeClusters: TreeClusterInList[]
-  sensors: Sensor[]
   displayError: boolean
   errorMessage?: string
   onChangeLocation?: () => void
@@ -124,31 +122,6 @@ const FormForTree = (props: FormForTreeProps) => {
             )}
           />
         )}
-        <Controller
-          name="sensorId"
-          control={control}
-          render={({ field }) => (
-            <SelectField
-              id="sensorId"
-              label={t('form.sensorLabel')}
-              placeholder={t('form.sensorPlaceholder')}
-              value={field.value ?? '-1'}
-              onValueChange={(val) => field.onChange(val === '-1' ? null : val)}
-              error={errors.sensorId?.message}
-              // The backend rejects this pairing; saying so beats a control
-              // that is greyed out without explanation.
-              disabled={isPlannedPlanting}
-              description={isPlannedPlanting ? t('form.sensorFutureDisabledHint') : undefined}
-              options={[
-                { value: '-1', label: t('form.sensorNoneOption') },
-                ...props.sensors.map((sensor) => ({
-                  value: sensor.id.toString(),
-                  label: t('form.sensorOptionLabel', { id: sensor.id }),
-                })),
-              ]}
-            />
-          )}
-        />
         <TextareaField
           placeholder={t('common:form.notesPlaceholder')}
           label={t('common:form.shortDescriptionLabel')}

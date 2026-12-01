@@ -4,7 +4,6 @@ import { FormProvider } from 'react-hook-form'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { MapPin } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { sensorQueries } from '@/api/queries'
 import { clusterQueries } from '../../../../../api/queries'
 import { prefetch } from '@/lib/router'
 import { useTreeForm } from '../../../../../hooks/form/useTreeForm'
@@ -21,7 +20,6 @@ import useTreeLayers from '../../../../../components/map-gl/layers/useTreeLayers
 export const Route = createFileRoute('/_protected/map/tree/new/')({
   component: NewTree,
   loader: ({ context: { queryClient } }) => {
-    prefetch(queryClient, sensorQueries.list(), 'sensorQueries.list')
     prefetch(queryClient, clusterQueries.list(), 'clusterQueries.list')
   },
 })
@@ -29,14 +27,12 @@ export const Route = createFileRoute('/_protected/map/tree/new/')({
 const defaultForm = () => ({
   plantingYear: new Date().getFullYear(),
   treeClusterId: null,
-  sensorId: null,
 })
 
 function NewTree() {
   const { t } = useTranslation('irrigation', { keyPrefix: 'map' })
   const navigate = useNavigate({ from: Route.fullPath })
   const [pos, setPos] = useState<MapClickLngLat>()
-  const { data: sensors } = useSuspenseQuery(sensorQueries.list())
   const { data: treeClusters } = useSuspenseQuery(clusterQueries.list())
 
   useClusterBoundaryLayer({ interactive: false })
@@ -60,7 +56,6 @@ function NewTree() {
   const onSubmit = (data: TreeForm) => {
     mutate({
       ...data,
-      sensorId: data.sensorId ?? undefined,
       treeClusterId: data.treeClusterId ?? null,
     })
   }
@@ -91,7 +86,6 @@ function NewTree() {
               <FormForTree
                 isReadonly={false}
                 treeClusters={treeClusters.data}
-                sensors={sensors.data}
                 displayError={isError}
                 errorMessage={error?.message}
                 onSubmit={onSubmit}

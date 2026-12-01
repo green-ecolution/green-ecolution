@@ -101,7 +101,7 @@ async fn seed_user_with_role_in_org(
 }
 
 #[tokio::test]
-async fn update_tree_with_sensor_id_requires_sensor_update_permission() {
+async fn updating_a_tree_needs_no_sensor_permission_and_keeps_its_sensor() {
     let (harness, app) = spawn_with_auth().await;
     let model_id = app.ecodrizzler_model_id().await;
     let (org, token_admin) = seed_user_with_permissions(
@@ -159,7 +159,18 @@ async fn update_tree_with_sensor_id_requires_sensor_update_permission() {
         .unwrap();
     let tree_id = created["id"].as_str().unwrap().to_owned();
 
-    // Holds tree:update but no sensor:update in the same org.
+    let activated = client
+        .post(format!(
+            "{}/api/v1/sensors/{sensor_id}/activate",
+            app.address
+        ))
+        .bearer_auth(&token_admin)
+        .json(&json!({ "target": { "module": "irrigation", "kind": "tree", "id": tree_id } }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(activated.status(), 200);
+
     let token_tree_only =
         seed_user_with_role_in_org(&harness, &app, org, &["tree:read", "tree:update"]).await;
 
@@ -167,18 +178,16 @@ async fn update_tree_with_sensor_id_requires_sensor_update_permission() {
         .put(format!("{}/api/v1/trees/{tree_id}", app.address))
         .bearer_auth(&token_tree_only)
         .json(
-            &json!({ "species": "Tilia", "number": "E-SENSOR-1", "planting_year": 2024,
-                        "latitude": 54.79, "longitude": 9.44, "description": "",
-                        "sensor_id": sensor_id }),
+            &json!({ "species": "Linde", "number": "E-SENSOR-1", "planting_year": 2024,
+                        "latitude": 54.79, "longitude": 9.44, "description": "" }),
         )
         .send()
         .await
         .unwrap();
-    assert_eq!(
-        resp.status(),
-        403,
-        "coupling a sensor to a tree must also require sensor:update"
-    );
+    assert_eq!(resp.status(), 200);
+    let updated: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(updated["species"], "Linde");
+    assert_eq!(updated["sensor"]["id"], sensor_id.as_str());
 }
 
 #[tokio::test]

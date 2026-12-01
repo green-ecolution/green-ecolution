@@ -67,7 +67,11 @@ async fn the_irrigation_stock_survives_stage_3() {
             .any(|p| p["replenishes"] == json!(["water"]))
     );
 
-    let cluster_comments = get_json(&app, &format!("/api/v1/clusters/{CLUSTER}/comments")).await;
+    let cluster_comments = get_json(
+        &app,
+        &format!("/api/v1/targets/irrigation/cluster/{CLUSTER}/comments"),
+    )
+    .await;
     assert_eq!(cluster_comments["data"].as_array().unwrap().len(), 1);
     let plan_comments = get_json(&app, &format!("/api/v1/plans/{FINISHED}/comments")).await;
     assert_eq!(plan_comments["data"].as_array().unwrap().len(), 1);

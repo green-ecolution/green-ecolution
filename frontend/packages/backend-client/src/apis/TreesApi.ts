@@ -105,7 +105,7 @@ export interface UpdateTreeRequest {
 export class TreesApi extends runtime.BaseAPI {
 
     /**
-     * Creates a new tree with location and optional cluster or sensor association.
+     * Creates a new tree with location and optional cluster association. A sensor is attached through the sensor endpoints once the tree exists.
      * Create a new tree
      */
     async createTreeRaw(requestParameters: CreateTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TreeResponse>> {
@@ -137,7 +137,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Creates a new tree with location and optional cluster or sensor association.
+     * Creates a new tree with location and optional cluster association. A sensor is attached through the sensor endpoints once the tree exists.
      * Create a new tree
      */
     async createTree(requestParameters: CreateTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TreeResponse> {

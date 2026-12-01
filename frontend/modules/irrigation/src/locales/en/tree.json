@@ -119,10 +119,6 @@
     "clusterLabel": "Watering group",
     "clusterPlaceholder": "Choose a watering group",
     "clusterNoneOption": "No watering group",
-    "sensorLabel": "Linked sensor",
-    "sensorPlaceholder": "Choose a sensor, if any",
-    "sensorNoneOption": "No sensor",
-    "sensorOptionLabel": "Sensor {id}",
     "locationHeading": "Tree location",
     "latitudeLabel": "Latitude:",
     "longitudeLabel": "Longitude:",
@@ -131,7 +127,6 @@
     "updateLeaveMessage": "Do you really want to leave this page? Your changes to the tree will be lost if you leave now.",
     "createSuccessMessage": "The tree was created successfully.",
     "updateSuccessMessage": "The tree was updated successfully.",
-    "plantingYearFutureHint": "This year is in the future. The tree counts as planned rather than planted.",
-    "sensorFutureDisabledHint": "No sensor can be linked while the planting year is in the future."
+    "plantingYearFutureHint": "This year is in the future. The tree counts as planned rather than planted."
   }
 }
