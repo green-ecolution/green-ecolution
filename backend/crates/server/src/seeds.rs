@@ -40,16 +40,20 @@ pub fn seeds_from_dir(dir: &'static Dir<'static>) -> Result<Vec<Seed>, SeedSetup
         let Some(file_name) = file.path().file_name().and_then(|n| n.to_str()) else {
             continue;
         };
+        let (name, target) = if let Some(name) = file_name.strip_suffix(".down.sql") {
+            (name, &mut downs)
+        } else if let Some(name) = file_name.strip_suffix(".sql") {
+            (name, &mut ups)
+        } else {
+            // include_dir! embeds editor and OS leftovers (.DS_Store, swap files) too.
+            continue;
+        };
         let Some(contents) = file.contents_utf8() else {
             return Err(SeedSetupError::NotUtf8 {
                 file: file_name.to_string(),
             });
         };
-        if let Some(name) = file_name.strip_suffix(".down.sql") {
-            downs.insert(name, contents);
-        } else if let Some(name) = file_name.strip_suffix(".sql") {
-            ups.insert(name, contents);
-        }
+        target.insert(name, contents);
     }
     if let Some(name) = downs.keys().find(|name| !ups.contains_key(*name)) {
         return Err(SeedSetupError::DownWithoutUp {
@@ -144,6 +148,17 @@ mod tests {
         "",
         &[DirEntry::File(File::new("01_a.down.sql", b"SELECT -1;"))],
     );
+    static WITH_LEFTOVERS: Dir<'static> = Dir::new(
+        "",
+        &[
+            DirEntry::File(File::new(".DS_Store", &[0xff, 0xfe, 0x00])),
+            DirEntry::File(File::new("01_a.sql", b"SELECT 1;")),
+        ],
+    );
+    static BROKEN_SEED: Dir<'static> = Dir::new(
+        "",
+        &[DirEntry::File(File::new("01_a.sql", &[0xff, 0xfe, 0x00]))],
+    );
     static CORE_DIR: Dir<'static> =
         Dir::new("", &[DirEntry::File(File::new("01_org.sql", b"SELECT 1;"))]);
     static CORE_DEMO: Dir<'static> = Dir::new(
@@ -197,6 +212,19 @@ mod tests {
     fn down_without_up_is_rejected() {
         let err = seeds_from_dir(&ORPHAN).unwrap_err();
         assert!(matches!(err, SeedSetupError::DownWithoutUp { ref name } if name == "01_a"));
+    }
+
+    #[test]
+    fn files_that_are_no_seeds_are_ignored_even_when_binary() {
+        let seeds = seeds_from_dir(&WITH_LEFTOVERS).unwrap();
+        assert_eq!(seeds.len(), 1);
+        assert_eq!(seeds[0].name, "01_a");
+    }
+
+    #[test]
+    fn a_seed_that_is_not_utf8_is_rejected() {
+        let err = seeds_from_dir(&BROKEN_SEED).unwrap_err();
+        assert!(matches!(err, SeedSetupError::NotUtf8 { ref file } if file == "01_a.sql"));
     }
 
     #[test]
