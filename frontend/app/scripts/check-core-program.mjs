@@ -8,6 +8,8 @@ const modulesDir = path.resolve(appRoot, '../modules') + path.sep
 const files = execFileSync('pnpm', ['exec', 'tsc', '-p', 'tsconfig.core.json', '--listFilesOnly'], {
   cwd: appRoot,
   encoding: 'utf8',
+  // The default of 1 MiB is within reach of a few thousand absolute pnpm paths.
+  maxBuffer: 64 * 1024 * 1024,
 })
   .split('\n')
   .map((line) => line.trim())
