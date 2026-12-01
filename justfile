@@ -473,7 +473,8 @@ seed-reset: _migrate-build
     @cd {{ backend_dir }} && DATABASE_URL="{{ db_url }}" ./target/debug/migrate reset --with-seed
 
 # Import the Flensburg tree cadastre into Green Ecolution.
-# Requires KATASTER_SOURCE_URL. Pass flags via ARGS, e.g. `just import-kataster-fl --dry-run`.
+# Requires KATASTER_SOURCE_URL and the organization new trees belong to, e.g.
+# `just import-kataster-fl --organization <uuid> --dry-run`.
 [group('db')]
 import-kataster-fl *ARGS:
     cd {{ backend_dir }} && SQLX_OFFLINE=true cargo run -p irrigation-server --bin import-kataster-fl -- {{ ARGS }}
