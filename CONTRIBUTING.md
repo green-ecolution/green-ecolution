@@ -795,7 +795,8 @@ route, module permission, capacity kind or ability either, not even as plain dat
 core resource or a probe key. A test about a module's own texts, permissions or routes
 belongs into that module's package. `GE_MODULES= pnpm --filter frontend exec vitest run`
 runs the core tests alone, and `pnpm --filter frontend build:core` builds the frontend
-without any module, type-checks `frontend/app/src` on its own (`tsconfig.core.json`) and
+without any module (into the git-ignored `frontend/app/dist-core`, so a full build in
+`dist` stays untouched), type-checks `frontend/app/src` on its own (`tsconfig.core.json`) and
 fails if that program loads a file of a module package. The committed `routeTree.gen.ts`
 always holds every module: with `GE_MODULES` set, Vite and Vitest generate the git-ignored
 `routeTree.selection.gen.ts` instead and resolve `@/routeTree.gen` to it
