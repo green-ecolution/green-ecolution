@@ -1,6 +1,6 @@
 use crate::helpers::IrrigationFixtures;
 use crate::helpers::spawn_app;
-use testkit::{ROOT_ORG_ID, TestApp};
+use testkit::TestApp;
 
 #[tokio::test]
 async fn list_trees_returns_200() {
@@ -917,197 +917,73 @@ async fn insert_tree_with_sensor(app: &TestApp, number: &str, sensor_id: &str) -
     id
 }
 
-/// Creates a tree through the API with `sensor_id` attached.
-pub async fn create_tree_with_sensor(app: &TestApp, sensor_id: &str) -> reqwest::Response {
+/// Creates a tree through the API and attaches `sensor_id` to it.
+pub async fn create_tree_with_sensor(app: &TestApp, sensor_id: &str) -> serde_json::Value {
     let body = serde_json::json!({
         "species": "Eiche",
         "number": format!("T-{sensor_id}"),
         "planting_year": 2020,
         "latitude": 53.56,
         "longitude": 9.98,
-        "description": "Testbaum",
-        "sensor_id": sensor_id
+        "description": "Testbaum"
     });
-    app.post_json("/api/v1/trees", &body).await
+    let response = app.post_json("/api/v1/trees", &body).await;
+    assert_eq!(response.status().as_u16(), 201);
+    let tree: serde_json::Value = response.json().await.unwrap();
+    let tree_id = uuid::Uuid::parse_str(tree["id"].as_str().unwrap()).unwrap();
+    app.attach_sensor_to_tree(sensor_id, tree_id).await;
+    tree
 }
 
 #[tokio::test]
-async fn create_tree_with_sensor_of_other_tree_returns_409() {
+async fn a_sensor_id_in_the_create_payload_attaches_nothing() {
     let app = spawn_app().await;
-    insert_sensor(&app, "eui-conflict-1").await;
-    insert_tree_with_sensor(&app, "T-CONF-1", "eui-conflict-1").await;
+    insert_sensor(&app, "eui-ignored-1").await;
 
     let body = serde_json::json!({
         "species": "Eiche",
-        "number": "T-CONF-2",
+        "number": "T-IGN-1",
         "planting_year": 2020,
         "latitude": 53.56,
         "longitude": 9.98,
         "description": "Testbaum",
-        "sensor_id": "eui-conflict-1"
+        "sensor_id": "eui-ignored-1"
     });
     let response = app.post_json("/api/v1/trees", &body).await;
 
-    assert_eq!(response.status().as_u16(), 409);
+    assert_eq!(response.status().as_u16(), 201);
     let body: serde_json::Value = response.json().await.unwrap();
-    assert_eq!(body["code"], "sensor.already_attached");
-    // Refused before anything is written.
-    let trees: serde_json::Value = app.get("/api/v1/trees").await.json().await.unwrap();
-    assert_eq!(trees["pagination"]["total_records"], 1);
+    assert!(body["sensor"].is_null());
 }
 
 #[tokio::test]
-async fn update_tree_with_sensor_of_other_tree_returns_409() {
+async fn update_tree_keeps_its_sensor() {
     let app = spawn_app().await;
-    insert_sensor(&app, "eui-conflict-2").await;
-    let holder = insert_tree_with_sensor(&app, "T-CONF-3", "eui-conflict-2").await;
-
-    let create = serde_json::json!({
-        "species": "Eiche",
-        "number": "T-CONF-4",
-        "planting_year": 2020,
-        "latitude": 53.56,
-        "longitude": 9.98,
-        "description": "Testbaum"
-    });
-    let created: serde_json::Value = app
-        .post_json("/api/v1/trees", &create)
-        .await
-        .json()
-        .await
-        .unwrap();
-    let other_id = created["id"].as_str().unwrap();
+    insert_sensor(&app, "eui-keep-1").await;
+    let tree_id = insert_tree_with_sensor(&app, "T-KEEP-1", "eui-keep-1").await;
 
     let update = serde_json::json!({
-        "species": "Eiche",
-        "number": "T-CONF-4",
-        "planting_year": 2020,
-        "latitude": 53.56,
-        "longitude": 9.98,
-        "description": "Testbaum",
-        "sensor_id": "eui-conflict-2"
-    });
-    let response = app
-        .put_json(&format!("/api/v1/trees/{other_id}"), &update)
-        .await;
-
-    assert_eq!(response.status().as_u16(), 409);
-    let body: serde_json::Value = response.json().await.unwrap();
-    assert_eq!(body["code"], "sensor.already_attached");
-
-    // The sensor must still belong to the original tree
-    let holder_after = app.get(&format!("/api/v1/trees/{holder}")).await;
-    let holder_body: serde_json::Value = holder_after.json().await.unwrap();
-    assert_eq!(holder_body["sensor"]["id"], "eui-conflict-2");
-}
-
-#[tokio::test]
-async fn update_tree_keeping_its_own_sensor_returns_200() {
-    let app = spawn_app().await;
-    insert_sensor(&app, "eui-conflict-3").await;
-    let tree_id = insert_tree_with_sensor(&app, "T-CONF-5", "eui-conflict-3").await;
-
-    let update = serde_json::json!({
-        "species": "Eiche",
-        "number": "T-CONF-5",
+        "species": "Linde",
+        "number": "T-KEEP-1",
         "planting_year": 2020,
         "latitude": 53.55,
         "longitude": 9.99,
-        "description": "Testbaum",
-        "sensor_id": "eui-conflict-3"
+        "description": "Testbaum"
     });
     let response = app
         .put_json(&format!("/api/v1/trees/{tree_id}"), &update)
         .await;
 
     assert_eq!(response.status().as_u16(), 200);
-}
-
-async fn switch_irrigation(app: &TestApp, on: bool) {
-    let res = app
-        .put_json(
-            &format!("/api/v1/organizations/{ROOT_ORG_ID}/modules"),
-            &serde_json::json!({ "modules": { "irrigation": on } }),
-        )
-        .await;
-    assert_eq!(res.status().as_u16(), 200);
-}
-
-async fn switch_irrigation_off(app: &TestApp) {
-    switch_irrigation(app, false).await;
-}
-
-#[tokio::test]
-async fn create_tree_with_sensor_is_refused_before_writing_when_irrigation_is_off() {
-    let app = spawn_app().await;
-    insert_sensor(&app, "eui-off-1").await;
-    switch_irrigation_off(&app).await;
-
-    let response = create_tree_with_sensor(&app, "eui-off-1").await;
-
-    assert_eq!(response.status().as_u16(), 403);
     let body: serde_json::Value = response.json().await.unwrap();
-    assert_eq!(body["code"], "module.disabled");
-    switch_irrigation(&app, true).await;
-    let trees: serde_json::Value = app.get("/api/v1/trees").await.json().await.unwrap();
-    assert_eq!(trees["pagination"]["total_records"], 0);
-}
-
-#[tokio::test]
-async fn update_tree_with_new_sensor_keeps_the_old_one_when_irrigation_is_off() {
-    let app = spawn_app().await;
-    insert_sensor(&app, "eui-off-2").await;
-    insert_sensor(&app, "eui-off-3").await;
-    let tree_id = insert_tree_with_sensor(&app, "T-OFF-1", "eui-off-2").await;
-    switch_irrigation_off(&app).await;
-
-    let update = serde_json::json!({
-        "species": "Eiche",
-        "number": "T-OFF-1",
-        "planting_year": 2020,
-        "latitude": 53.56,
-        "longitude": 9.98,
-        "description": "Testbaum",
-        "sensor_id": "eui-off-3"
-    });
-    let response = app
-        .put_json(&format!("/api/v1/trees/{tree_id}"), &update)
-        .await;
-
-    assert_eq!(response.status().as_u16(), 403);
-    let body: serde_json::Value = response.json().await.unwrap();
-    assert_eq!(body["code"], "module.disabled");
-    switch_irrigation(&app, true).await;
-    let after = app.get(&format!("/api/v1/trees/{tree_id}")).await;
-    let after: serde_json::Value = after.json().await.unwrap();
-    assert_eq!(after["sensor"]["id"], "eui-off-2");
+    assert_eq!(body["species"], "Linde");
+    assert_eq!(body["sensor"]["id"], "eui-keep-1");
 }
 
 // -- Trees whose planting year has not arrived yet cannot carry a sensor --
 
 fn future_year() -> i32 {
     chrono::Datelike::year(&chrono::Utc::now()) + 3
-}
-
-#[tokio::test]
-async fn create_tree_planted_in_the_future_with_sensor_returns_422() {
-    let app = spawn_app().await;
-    insert_sensor(&app, "eui-future-1").await;
-
-    let body = serde_json::json!({
-        "species": "Eiche",
-        "number": "T-FUT-1",
-        "planting_year": future_year(),
-        "latitude": 53.56,
-        "longitude": 9.98,
-        "description": "Testbaum",
-        "sensor_id": "eui-future-1"
-    });
-    let response = app.post_json("/api/v1/trees", &body).await;
-
-    assert_eq!(response.status().as_u16(), 422);
-    let body: serde_json::Value = response.json().await.unwrap();
-    assert_eq!(body["code"], "tree.not_yet_planted");
 }
 
 #[tokio::test]
@@ -1139,8 +1015,7 @@ async fn moving_a_sensor_carrying_tree_into_the_future_returns_422() {
         "planting_year": future_year(),
         "latitude": 53.55,
         "longitude": 9.99,
-        "description": "Test",
-        "sensor_id": "eui-future-2"
+        "description": "Test"
     });
     let response = app
         .put_json(&format!("/api/v1/trees/{}", tree_id), &update)
@@ -1149,14 +1024,24 @@ async fn moving_a_sensor_carrying_tree_into_the_future_returns_422() {
     assert_eq!(response.status().as_u16(), 422);
     let body: serde_json::Value = response.json().await.unwrap();
     assert_eq!(body["code"], "tree.not_yet_planted");
+    let after: serde_json::Value = app
+        .get(&format!("/api/v1/trees/{tree_id}"))
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(after["planting_year"], 2020);
 }
 
-// Dropping the sensor in the same edit is the way out of the rejection above.
+// Releasing the sensor first is the way out of the rejection above.
 #[tokio::test]
-async fn moving_a_tree_into_the_future_while_dropping_its_sensor_succeeds() {
+async fn moving_a_tree_into_the_future_after_releasing_its_sensor_succeeds() {
     let app = spawn_app().await;
     insert_sensor(&app, "eui-future-3").await;
     let tree_id = insert_tree_with_sensor(&app, "T-FUT-4", "eui-future-3").await;
+
+    let released = app.delete("/api/v1/sensors/eui-future-3/target").await;
+    assert!(released.status().is_success());
 
     let update = serde_json::json!({
         "species": "Eiche",
@@ -1164,8 +1049,7 @@ async fn moving_a_tree_into_the_future_while_dropping_its_sensor_succeeds() {
         "planting_year": future_year(),
         "latitude": 53.55,
         "longitude": 9.99,
-        "description": "Test",
-        "sensor_id": null
+        "description": "Test"
     });
     let response = app
         .put_json(&format!("/api/v1/trees/{}", tree_id), &update)
@@ -1173,7 +1057,7 @@ async fn moving_a_tree_into_the_future_while_dropping_its_sensor_succeeds() {
 
     assert_eq!(response.status().as_u16(), 200);
     let body: serde_json::Value = response.json().await.unwrap();
-    assert!(body["sensor_id"].is_null());
+    assert!(body["sensor"].is_null());
 }
 
 #[tokio::test]

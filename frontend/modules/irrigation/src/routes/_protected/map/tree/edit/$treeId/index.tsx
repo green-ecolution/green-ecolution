@@ -5,7 +5,6 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@green-ecolution/ui'
 import { Trash2 } from 'lucide-react'
-import { sensorQueries } from '@/api/queries'
 import { clusterQueries, irrigationRoots, treeQueries } from '../../../../../../api/queries'
 import { treeApi } from '../../../../../../api/client'
 import { TreeForm } from '../../../../../../schema/treeSchema'
@@ -40,7 +39,6 @@ export const Route = createFileRoute('/_protected/map/tree/edit/$treeId/')({
   component: EditTreeOnMap,
   loader: ({ context: { queryClient }, params: { treeId } }) => {
     prefetch(queryClient, treeQueries.detail(treeId), 'treeQueries.detail')
-    prefetch(queryClient, sensorQueries.list(), 'sensorQueries.list')
     prefetch(queryClient, clusterQueries.list(), 'clusterQueries.list')
   },
 })
@@ -53,7 +51,6 @@ function EditTreeOnMap() {
   const showToast = createToast()
   const map = useMaplibreMap()
   const { data: tree } = useSuspenseQuery(treeQueries.detail(treeId))
-  const { data: sensors } = useSuspenseQuery(sensorQueries.list())
   const { data: treeClusters } = useSuspenseQuery(clusterQueries.list())
   const [pos, setPos] = useState<DraggableMarkerLngLat>({ lng: tree.longitude, lat: tree.latitude })
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -68,7 +65,6 @@ function EditTreeOnMap() {
     species: tree.species,
     plantingYear: tree.plantingYear,
     treeClusterId: tree.treeClusterId ?? null,
-    sensorId: tree.sensor?.id ?? null,
     description: tree.description,
     provider: tree.provider ?? undefined,
   }
@@ -102,7 +98,6 @@ function EditTreeOnMap() {
   const onSubmit = (data: TreeForm) => {
     mutate({
       ...data,
-      sensorId: data.sensorId ?? undefined,
       treeClusterId: data.treeClusterId ?? undefined,
     })
   }
@@ -141,7 +136,6 @@ function EditTreeOnMap() {
           <FormForTree
             isReadonly={isProvider}
             treeClusters={treeClusters.data}
-            sensors={sensors.data}
             displayError={isError}
             errorMessage={error?.message}
             onSubmit={onSubmit}

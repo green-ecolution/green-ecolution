@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use domain::{
     Id,
     organization::Organization,
-    sensor::{SensorId, SensorView},
+    sensor::SensorView,
     shared::{
         coordinates::Coordinate,
         geo::BoundingBox,
@@ -188,9 +188,6 @@ pub struct TreeCreateRequest {
     #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000", nullable)]
     #[serde(default)]
     pub tree_cluster_id: Option<uuid::Uuid>,
-    #[schema(example = "eui-a81758fffe0c3b52", nullable)]
-    #[serde(default)]
-    pub sensor_id: Option<String>,
     #[schema(example = "green-ecolution", nullable)]
     #[serde(default)]
     pub provider: Option<String>,
@@ -203,13 +200,8 @@ pub struct TreeCreateRequest {
 }
 
 impl TreeCreateRequest {
-    /// The sensor is not part of the tree; it is attached once the tree exists.
-    pub fn into_draft(
-        self,
-        organization_id: Id<Organization>,
-    ) -> Result<(TreeDraft, Option<SensorId>), ServiceError> {
-        let sensor_id = self.sensor_id.map(SensorId::new).transpose()?;
-        let draft = TreeDraft {
+    pub fn into_draft(self, organization_id: Id<Organization>) -> Result<TreeDraft, ServiceError> {
+        Ok(TreeDraft {
             cluster_id: self.tree_cluster_id.map(Id::new),
             planting_year: PlantingYear::new(self.planting_year as u32)?,
             species: Species::new(self.species)?,
@@ -225,8 +217,7 @@ impl TreeCreateRequest {
                 self.additional_information,
             ),
             organization_id,
-        };
-        Ok((draft, sensor_id))
+        })
     }
 }
 
@@ -248,15 +239,30 @@ pub struct TreeUpdateRequest {
     #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000", nullable)]
     #[serde(default)]
     pub tree_cluster_id: Option<uuid::Uuid>,
-    #[schema(example = "eui-a81758fffe0c3b52", nullable)]
-    #[serde(default)]
-    pub sensor_id: Option<String>,
     #[schema(example = "green-ecolution", nullable)]
     #[serde(default)]
     pub provider: Option<String>,
     #[schema(value_type = Object, nullable)]
     #[serde(default)]
     pub additional_information: Option<serde_json::Value>,
+}
+
+impl TreeUpdateRequest {
+    pub fn into_draft(self, organization_id: Id<Organization>) -> Result<TreeDraft, ServiceError> {
+        TreeCreateRequest {
+            species: self.species,
+            number: self.number,
+            planting_year: self.planting_year,
+            latitude: self.latitude,
+            longitude: self.longitude,
+            description: self.description,
+            tree_cluster_id: self.tree_cluster_id,
+            provider: self.provider,
+            additional_information: self.additional_information,
+            organization_id: None,
+        }
+        .into_draft(organization_id)
+    }
 }
 
 /// Lightweight tree marker for the map.

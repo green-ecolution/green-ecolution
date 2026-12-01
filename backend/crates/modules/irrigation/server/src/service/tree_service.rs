@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use chrono::{DateTime, Utc};
 use domain::{
     Id,
     authorization::Visibility,
@@ -145,10 +146,19 @@ impl TreeService {
     }
 
     #[tracing::instrument(level = "debug", skip_all, fields(tree.id = %id))]
-    pub async fn replace(&self, id: Id<Tree>, draft: TreeDraft) -> Result<Tree, IrrigationError> {
+    pub async fn replace(
+        &self,
+        id: Id<Tree>,
+        draft: TreeDraft,
+        now: DateTime<Utc>,
+    ) -> Result<Tree, IrrigationError> {
         let mut tree = self.reader.by_id(id).await?;
         self.ensure_cluster_matches_org(draft.cluster_id, tree.organization_id())
             .await?;
+        // A measured tree must stay planted; the sensor has to be released first.
+        if draft.planting_year.is_future(now) && !self.reader.sensor_ids(&[id]).await?.is_empty() {
+            return Err(IrrigationError::TreeNotYetPlanted);
+        }
         let mut events = Vec::new();
         events.extend(tree.replace_details(
             draft.species,

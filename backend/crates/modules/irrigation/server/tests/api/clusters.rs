@@ -4,7 +4,7 @@ use domain::{Id, organization::Organization};
 use irrigation_domain::cluster::TreeClusterReader;
 use irrigation_server::infra::pg_cluster::PgTreeClusterRepository;
 
-use crate::helpers::spawn_app;
+use crate::helpers::{spawn_app, tree_target};
 
 #[tokio::test]
 async fn list_clusters_returns_200() {
@@ -910,20 +910,10 @@ async fn attaching_sensor_to_tree_recalculates_cluster_status() {
         "no sensor-equipped trees yet"
     );
 
-    let update = serde_json::json!({
-        "species": "Eiche",
-        "number": "T-ATT",
-        "planting_year": 2020,
-        "latitude": 53.55,
-        "longitude": 9.99,
-        "description": "Test",
-        "tree_cluster_id": cid,
-        "sensor_id": "s-attach",
-    });
-    let upd = app
-        .put_json(&format!("/api/v1/trees/{}", tree_id), &update)
+    let attached = app
+        .put_json("/api/v1/sensors/s-attach/target", &tree_target(tree_id))
         .await;
-    assert_eq!(upd.status().as_u16(), 200);
+    assert_eq!(attached.status().as_u16(), 200);
 
     let after = app.get(&format!("/api/v1/clusters/{}", cid)).await;
     let after: serde_json::Value = after.json().await.unwrap();

@@ -6,6 +6,5 @@ export interface TreeForm {
   longitude: number
   description: string
   treeClusterId: string | null
-  sensorId: string | null
   provider?: string
 }

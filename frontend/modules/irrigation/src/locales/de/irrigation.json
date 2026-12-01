@@ -480,6 +480,9 @@
       "conflict": {
         "tree_in_cluster": "Der Baum gehört zu einer Bewässerungsgruppe und muss erst daraus entfernt werden."
       },
+      "tree": {
+        "not_yet_planted": "Ein Baum, dessen Pflanzjahr in der Zukunft liegt, kann keinen Sensor tragen. Hat der Baum bereits einen Sensor, löse ihn zuerst auf der Detailseite des Sensors."
+      },
       "plan": {
         "outcome_missing": "Für mindestens eine Bewässerungsgruppe fehlt noch die verbrauchte Wassermenge.",
         "outcome_duplicate": "Für eine Bewässerungsgruppe wurde die Wassermenge mehrfach angegeben.",

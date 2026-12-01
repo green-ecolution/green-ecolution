@@ -480,6 +480,9 @@
       "conflict": {
         "tree_in_cluster": "The tree belongs to a watering group and must be removed from it first."
       },
+      "tree": {
+        "not_yet_planted": "A tree whose planting year lies in the future cannot carry a sensor. If the tree already has one, release it on the sensor's detail page first."
+      },
       "plan": {
         "outcome_missing": "Consumed water is still missing for at least one watering group.",
         "outcome_duplicate": "The water amount was entered more than once for a watering group.",

@@ -24,9 +24,7 @@ async fn a_cluster_takes_no_sensors() {
 async fn deleting_a_tree_frees_its_sensor() {
     let app = spawn_app().await;
     let sensor = create_prepared_sensor(&app, "eui-f").await;
-    let res = create_tree_with_sensor(&app, &sensor).await;
-    assert_eq!(res.status(), 201);
-    let tree: serde_json::Value = res.json().await.unwrap();
+    let tree = create_tree_with_sensor(&app, &sensor).await;
     app.delete(&format!("/api/v1/trees/{}", tree["id"].as_str().unwrap()))
         .await;
 
@@ -43,8 +41,7 @@ async fn deleting_a_tree_frees_its_sensor() {
 async fn releasing_a_tree_sensor_forgets_the_measured_status() {
     let app = spawn_app().await;
     let sensor = create_prepared_sensor(&app, "eui-g").await;
-    let res = create_tree_with_sensor(&app, &sensor).await;
-    let tree: serde_json::Value = res.json().await.unwrap();
+    let tree = create_tree_with_sensor(&app, &sensor).await;
     let tree_id = tree["id"].as_str().unwrap();
     let res = app
         .post_json(

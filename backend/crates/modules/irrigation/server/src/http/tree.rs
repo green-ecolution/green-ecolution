@@ -14,19 +14,17 @@ use super::{
     ensure_readable,
     state::IrrigationHttpState,
 };
-use crate::{error::IrrigationError, targets::tree_target};
 use chrono::Utc;
 use domain::{
     Id,
-    authorization::{Action, Permission, ResourceKey},
-    organization::Organization,
-    sensor::{SensorId, SensorView},
+    authorization::{Action, Permission},
+    sensor::SensorId,
     shared::{
         coordinates::Coordinate, distance::Distance, pagination::Pagination, sort::SortDirection,
     },
 };
 use irrigation_domain::tree::{
-    PlantingYear, Tree, TreeMarker, TreeSearchQuery, TreeSort, TreeSortField, TreeView,
+    PlantingYear, TreeMarker, TreeSearchQuery, TreeSort, TreeSortField, TreeView,
 };
 use server::{
     http::{
@@ -37,7 +35,7 @@ use server::{
             scope,
         },
     },
-    service::{Malformed, OrganizationMismatch, ServiceError},
+    service::{Malformed, ServiceError},
 };
 
 pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
@@ -189,14 +187,13 @@ pub async fn get_tree(
 #[utoipa::path(post, path = "/trees", tag = "Trees",
     operation_id = "createTree",
     summary = "Create a new tree",
-    description = "Creates a new tree with location and optional cluster or sensor association.",
+    description = "Creates a new tree with location and optional cluster association. A sensor is attached through the sensor endpoints once the tree exists.",
     request_body = TreeCreateRequest,
     responses(
         (status = 201, description = "Tree created", body = TreeResponse),
         (status = 400, description = "Invalid input", body = ErrorBody),
         (status = 403, description = "Missing tree:create, or the irrigation module is off in the organization (code `module.disabled`)", body = ErrorBody),
-        (status = 409, description = "The given sensor is already attached to another target (code `sensor.already_attached`)", body = ErrorBody),
-        (status = 422, description = "The given cluster or sensor belongs to a different organization, or a sensor is given for a tree not planted yet (codes `organization_mismatch.cluster_vs_tree`, `organization_mismatch.sensor_vs_target`, `tree.not_yet_planted`)", body = ErrorBody),
+        (status = 422, description = "The given cluster belongs to a different organization (code `organization_mismatch.cluster_vs_tree`)", body = ErrorBody),
         (status = 500, description = "Internal server error", body = ErrorBody),
     )
 )]
@@ -221,43 +218,9 @@ pub async fn create_tree(
             org,
         )
         .await?;
-    let mut sensor = None;
-    if let Some(sid) = entity.sensor_id.as_deref() {
-        let sensor_id = SensorId::new(sid)?;
-        let sensor_view = state.sensors.view_by_id(&sensor_id).await?;
-        state
-            .authorization
-            .require(
-                user.caller(),
-                Permission::new(ResourceKey::SENSOR, Action::Update),
-                Id::new(sensor_view.organization_id),
-            )
-            .await?;
-        sensor = Some(sensor_view);
-    }
-    let (draft, sensor_id) = entity.into_draft(org)?;
-    if let Some(sensor) = &sensor {
-        ensure_sensor_fits(sensor, None, org, draft.planting_year).await?;
-    }
-    let tree = state.trees.create(draft).await?;
-    if let Some(sensor_id) = sensor_id {
-        state
-            .sensors
-            .attach(&sensor_id, tree_target(tree.id))
-            .await?;
-    }
+    let tree = state.trees.create(entity.into_draft(org)?).await?;
     let view = state.trees.view_by_id(tree.id).await?;
-    let sensor = match view.sensor_id.as_deref() {
-        Some(sid) => {
-            let sensor_id = SensorId::new(sid)?;
-            Some(state.sensors.view_by_id(&sensor_id).await?)
-        }
-        None => None,
-    };
-    Ok((
-        StatusCode::CREATED,
-        Json(TreeResponse::from((&view, sensor.as_ref()))),
-    ))
+    Ok((StatusCode::CREATED, Json(TreeResponse::from((&view, None)))))
 }
 
 #[utoipa::path(put, path = "/trees/{tree_id}", tag = "Trees",
@@ -269,9 +232,8 @@ pub async fn create_tree(
     responses(
         (status = 200, description = "Tree updated", body = TreeResponse),
         (status = 403, description = "Missing tree:update in the owning organization, or the irrigation module is off there (code `module.disabled`)", body = ErrorBody),
-        (status = 409, description = "The given sensor is already attached to another target (code `sensor.already_attached`)", body = ErrorBody),
         (status = 404, description = "Tree not found", body = ErrorBody),
-        (status = 422, description = "The given cluster or sensor belongs to a different organization, or a sensor is given for a tree not planted yet (codes `organization_mismatch.cluster_vs_tree`, `organization_mismatch.sensor_vs_target`, `tree.not_yet_planted`)", body = ErrorBody),
+        (status = 422, description = "The given cluster belongs to a different organization, or the planting year moves into the future while a sensor measures the tree (codes `organization_mismatch.cluster_vs_tree`, `tree.not_yet_planted`)", body = ErrorBody),
         (status = 500, description = "Internal server error", body = ErrorBody),
     )
 )]
@@ -297,50 +259,8 @@ pub async fn update_tree(
             Id::new(current.organization_id),
         )
         .await?;
-    if entity.sensor_id != current.sensor_id {
-        for sid in [entity.sensor_id.as_deref(), current.sensor_id.as_deref()]
-            .into_iter()
-            .flatten()
-        {
-            let sensor_id = SensorId::new(sid)?;
-            let sensor_view = state.sensors.view_by_id(&sensor_id).await?;
-            state
-                .authorization
-                .require(
-                    user.caller(),
-                    Permission::new(ResourceKey::SENSOR, Action::Update),
-                    Id::new(sensor_view.organization_id),
-                )
-                .await?;
-        }
-    }
-    let create = TreeCreateRequest {
-        species: entity.species,
-        number: entity.number,
-        planting_year: entity.planting_year,
-        latitude: entity.latitude,
-        longitude: entity.longitude,
-        description: entity.description,
-        tree_cluster_id: entity.tree_cluster_id,
-        sensor_id: entity.sensor_id,
-        provider: entity.provider,
-        additional_information: entity.additional_information,
-        organization_id: None,
-    };
-    let org = Id::new(current.organization_id);
-    let (draft, sensor_id) = create.into_draft(org)?;
-    if let Some(sensor_id) = &sensor_id {
-        let sensor = state.sensors.view_by_id(sensor_id).await?;
-        ensure_sensor_fits(&sensor, Some(Id::new(id)), org, draft.planting_year).await?;
-    }
-    let tree = state.trees.replace(Id::new(id), draft).await?;
-    if sensor_id.as_ref().map(SensorId::as_str) != current.sensor_id.as_deref() {
-        let target = tree_target(tree.id);
-        state.sensors.release_target(&target).await?;
-        if let Some(sensor_id) = sensor_id {
-            state.sensors.attach(&sensor_id, target).await?;
-        }
-    }
+    let draft = entity.into_draft(Id::new(current.organization_id))?;
+    let tree = state.trees.replace(Id::new(id), draft, Utc::now()).await?;
     let view = state.trees.view_by_id(tree.id).await?;
     let sensor = match view.sensor_id.as_deref() {
         Some(sid) => {
@@ -350,27 +270,6 @@ pub async fn update_tree(
         None => None,
     };
     Ok(Json(TreeResponse::from((&view, sensor.as_ref()))))
-}
-
-/// Checked before the tree is written, so a refused sensor leaves the tree
-/// untouched; attaching afterwards repeats these rules.
-async fn ensure_sensor_fits(
-    sensor: &SensorView,
-    tree: Option<Id<Tree>>,
-    org: Id<Organization>,
-    planting_year: PlantingYear,
-) -> Result<(), ServiceError> {
-    if planting_year.is_future(Utc::now()) {
-        return Err(IrrigationError::TreeNotYetPlanted.into());
-    }
-    let here = tree.map(tree_target);
-    if sensor.target.is_some() && sensor.target != here {
-        return Err(ServiceError::SensorAlreadyAttached);
-    }
-    if Id::new(sensor.organization_id) != org {
-        return Err(OrganizationMismatch::SensorVsTarget.into());
-    }
-    Ok(())
 }
 
 #[utoipa::path(delete, path = "/trees/{tree_id}", tag = "Trees",

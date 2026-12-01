@@ -119,10 +119,6 @@
     "clusterLabel": "Bewässerungsgruppe",
     "clusterPlaceholder": "Wähle eine Bewässerungsgruppe aus",
     "clusterNoneOption": "Keine Bewässerungsgruppe",
-    "sensorLabel": "Verknüpfter Sensor",
-    "sensorPlaceholder": "Wähle einen Sensor aus, sofern vorhanden",
-    "sensorNoneOption": "Kein Sensor",
-    "sensorOptionLabel": "Sensor {id}",
     "locationHeading": "Standort des Baumes",
     "latitudeLabel": "Breitengrad:",
     "longitudeLabel": "Längengrad:",
@@ -131,7 +127,6 @@
     "updateLeaveMessage": "Möchtest du die Seite wirklich verlassen? Deine Änderungen am Baum gehen verloren, wenn du jetzt gehst.",
     "createSuccessMessage": "Der Baum wurde erfolgreich erstellt.",
     "updateSuccessMessage": "Der Baum wurde erfolgreich bearbeitet.",
-    "plantingYearFutureHint": "Dieses Jahr liegt in der Zukunft. Der Baum gilt damit als geplant und noch nicht gepflanzt.",
-    "sensorFutureDisabledHint": "Solange das Pflanzjahr in der Zukunft liegt, kann kein Sensor verknüpft werden."
+    "plantingYearFutureHint": "Dieses Jahr liegt in der Zukunft. Der Baum gilt damit als geplant und noch nicht gepflanzt."
   }
 }

@@ -2,7 +2,7 @@ use crate::helpers::{
     IrrigationFixtures, NewTree, insert_tree, spawn_app, spawn_with_auth, tree_target,
 };
 use serde_json::json;
-use testkit::{ROOT_ORG_ID, TBZ_ORG_ID, insert_tbz_org, seed_user_with_permissions};
+use testkit::{TBZ_ORG_ID, insert_tbz_org, seed_user_with_permissions};
 use uuid::Uuid;
 
 fn sensor_payload(id: &str, model_id: Uuid, org: Option<Uuid>) -> serde_json::Value {
@@ -23,29 +23,8 @@ fn sensor_payload(id: &str, model_id: Uuid, org: Option<Uuid>) -> serde_json::Va
     p
 }
 
-fn tree_update_payload(number: &str, sensor_id: Option<&str>) -> serde_json::Value {
-    let mut p = json!({
-        "species": "Quercus robur", "number": number, "planting_year": 2024,
-        "latitude": 54.79, "longitude": 9.44, "description": ""
-    });
-    if let Some(sensor_id) = sensor_id {
-        p["sensor_id"] = json!(sensor_id);
-    }
-    p
-}
-
-fn tree_create_payload(
-    number: &str,
-    organization_id: Uuid,
-    sensor_id: Option<&str>,
-) -> serde_json::Value {
-    let mut p = tree_update_payload(number, sensor_id);
-    p["organization_id"] = json!(organization_id);
-    p
-}
-
 #[tokio::test]
-async fn update_tree_with_sensor_from_foreign_org_is_unprocessable() {
+async fn activating_a_sensor_on_a_tree_of_another_org_is_unprocessable() {
     let app = spawn_app().await;
     insert_tbz_org(&app).await;
     let model_id = app.ecodrizzler_model_id().await;
@@ -62,9 +41,9 @@ async fn update_tree_with_sensor_from_foreign_org_is_unprocessable() {
     let tree_id = insert_tree(&app, NewTree::numbered("SCOPE-S-005")).await;
 
     let resp = app
-        .put_json(
-            &format!("/api/v1/trees/{tree_id}"),
-            &tree_update_payload("SCOPE-S-005", Some("eui-scope-005")),
+        .post_json(
+            "/api/v1/sensors/eui-scope-005/activate",
+            &tree_target(tree_id),
         )
         .await;
     assert_eq!(resp.status(), 422);
@@ -73,33 +52,7 @@ async fn update_tree_with_sensor_from_foreign_org_is_unprocessable() {
 }
 
 #[tokio::test]
-async fn create_tree_with_sensor_from_foreign_org_is_unprocessable() {
-    let app = spawn_app().await;
-    insert_tbz_org(&app).await;
-    let model_id = app.ecodrizzler_model_id().await;
-
-    // sensor lives in TBZ, tree is created in ROOT -> org mismatch.
-    let sensor_resp = app
-        .post_json(
-            "/api/v1/sensors",
-            &sensor_payload("eui-scope-006", model_id, Some(TBZ_ORG_ID)),
-        )
-        .await;
-    assert_eq!(sensor_resp.status(), 201);
-
-    let resp = app
-        .post_json(
-            "/api/v1/trees",
-            &tree_create_payload("SCOPE-S-006", ROOT_ORG_ID, Some("eui-scope-006")),
-        )
-        .await;
-    assert_eq!(resp.status(), 422);
-    let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["code"], "organization_mismatch.sensor_vs_target");
-}
-
-#[tokio::test]
-async fn update_tree_with_sensor_from_same_org_returns_200() {
+async fn activating_a_sensor_on_a_tree_of_the_same_org_returns_200() {
     let app = spawn_app().await;
     insert_tbz_org(&app).await;
     let model_id = app.ecodrizzler_model_id().await;
@@ -115,9 +68,9 @@ async fn update_tree_with_sensor_from_same_org_returns_200() {
     let tree_id = insert_tree(&app, NewTree::numbered("SCOPE-S-007").in_org(TBZ_ORG_ID)).await;
 
     let resp = app
-        .put_json(
-            &format!("/api/v1/trees/{tree_id}"),
-            &tree_update_payload("SCOPE-S-007", Some("eui-scope-007")),
+        .post_json(
+            "/api/v1/sensors/eui-scope-007/activate",
+            &tree_target(tree_id),
         )
         .await;
     assert_eq!(resp.status(), 200);
