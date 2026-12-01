@@ -34,11 +34,6 @@ import {
     UpdateCommentRequestToJSON,
 } from '../models/index';
 
-export interface CreateClusterCommentRequest {
-    clusterId: string;
-    createCommentRequest: CreateCommentRequest;
-}
-
 export interface CreatePlanCommentRequest {
     planId: string;
     createCommentRequest: CreateCommentRequest;
@@ -49,11 +44,6 @@ export interface CreateTargetCommentRequest {
     kind: string;
     targetId: string;
     createCommentRequest: CreateCommentRequest;
-}
-
-export interface DeleteClusterCommentRequest {
-    clusterId: string;
-    commentId: string;
 }
 
 export interface DeletePlanCommentRequest {
@@ -68,12 +58,6 @@ export interface DeleteTargetCommentRequest {
     commentId: string;
 }
 
-export interface ListClusterCommentsRequest {
-    clusterId: string;
-    page?: number;
-    perPage?: number;
-}
-
 export interface ListPlanCommentsRequest {
     planId: string;
     page?: number;
@@ -86,12 +70,6 @@ export interface ListTargetCommentsRequest {
     targetId: string;
     page?: number;
     perPage?: number;
-}
-
-export interface UpdateClusterCommentRequest {
-    clusterId: string;
-    commentId: string;
-    updateCommentRequest: UpdateCommentRequest;
 }
 
 export interface UpdatePlanCommentRequest {
@@ -112,55 +90,6 @@ export interface UpdateTargetCommentRequest {
  * 
  */
 export class CommentsApi extends runtime.BaseAPI {
-
-    /**
-     * Adds a comment to a tree cluster. Requires `tree_cluster:read` in the cluster\'s organization — anyone who may see the cluster may annotate it.
-     * Comment on a tree cluster
-     */
-    async createClusterCommentRaw(requestParameters: CreateClusterCommentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<CommentResponse>> {
-        if (requestParameters['clusterId'] == null) {
-            throw new runtime.RequiredError(
-                'clusterId',
-                'Required parameter "clusterId" was null or undefined when calling createClusterComment().'
-            );
-        }
-
-        if (requestParameters['createCommentRequest'] == null) {
-            throw new runtime.RequiredError(
-                'createCommentRequest',
-                'Required parameter "createCommentRequest" was null or undefined when calling createClusterComment().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-
-        let urlPath = `/v1/clusters/{cluster_id}/comments`;
-        urlPath = urlPath.replace(`{${"cluster_id"}}`, encodeURIComponent(String(requestParameters['clusterId'])));
-
-        const response = await this.request({
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: CreateCommentRequestToJSON(requestParameters['createCommentRequest']),
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => CommentResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * Adds a comment to a tree cluster. Requires `tree_cluster:read` in the cluster\'s organization — anyone who may see the cluster may annotate it.
-     * Comment on a tree cluster
-     */
-    async createClusterComment(requestParameters: CreateClusterCommentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CommentResponse> {
-        const response = await this.createClusterCommentRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
 
     /**
      * Adds a comment to a plan. Requires read permission on the plan resource of the plan\'s module in the plan\'s organization — anyone who may see the plan may annotate it.
@@ -278,52 +207,6 @@ export class CommentsApi extends runtime.BaseAPI {
 
     /**
      * Removes a comment. Only the comment\'s author may delete it.
-     * Delete a comment on a tree cluster
-     */
-    async deleteClusterCommentRaw(requestParameters: DeleteClusterCommentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
-        if (requestParameters['clusterId'] == null) {
-            throw new runtime.RequiredError(
-                'clusterId',
-                'Required parameter "clusterId" was null or undefined when calling deleteClusterComment().'
-            );
-        }
-
-        if (requestParameters['commentId'] == null) {
-            throw new runtime.RequiredError(
-                'commentId',
-                'Required parameter "commentId" was null or undefined when calling deleteClusterComment().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-
-        let urlPath = `/v1/clusters/{cluster_id}/comments/{comment_id}`;
-        urlPath = urlPath.replace(`{${"cluster_id"}}`, encodeURIComponent(String(requestParameters['clusterId'])));
-        urlPath = urlPath.replace(`{${"comment_id"}}`, encodeURIComponent(String(requestParameters['commentId'])));
-
-        const response = await this.request({
-            path: urlPath,
-            method: 'DELETE',
-            headers: headerParameters,
-            query: queryParameters,
-        }, initOverrides);
-
-        return new runtime.VoidApiResponse(response);
-    }
-
-    /**
-     * Removes a comment. Only the comment\'s author may delete it.
-     * Delete a comment on a tree cluster
-     */
-    async deleteClusterComment(requestParameters: DeleteClusterCommentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
-        await this.deleteClusterCommentRaw(requestParameters, initOverrides);
-    }
-
-    /**
-     * Removes a comment. Only the comment\'s author may delete it.
      * Delete a comment on a plan
      */
     async deletePlanCommentRaw(requestParameters: DeletePlanCommentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
@@ -428,53 +311,6 @@ export class CommentsApi extends runtime.BaseAPI {
      */
     async deleteTargetComment(requestParameters: DeleteTargetCommentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.deleteTargetCommentRaw(requestParameters, initOverrides);
-    }
-
-    /**
-     * Returns the comments of a tree cluster, newest first. Requires `tree_cluster:read` in the cluster\'s organization.
-     * List comments on a tree cluster
-     */
-    async listClusterCommentsRaw(requestParameters: ListClusterCommentsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListResponseCommentResponse>> {
-        if (requestParameters['clusterId'] == null) {
-            throw new runtime.RequiredError(
-                'clusterId',
-                'Required parameter "clusterId" was null or undefined when calling listClusterComments().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters['page'] != null) {
-            queryParameters['page'] = requestParameters['page'];
-        }
-
-        if (requestParameters['perPage'] != null) {
-            queryParameters['per_page'] = requestParameters['perPage'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-
-        let urlPath = `/v1/clusters/{cluster_id}/comments`;
-        urlPath = urlPath.replace(`{${"cluster_id"}}`, encodeURIComponent(String(requestParameters['clusterId'])));
-
-        const response = await this.request({
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => ListResponseCommentResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * Returns the comments of a tree cluster, newest first. Requires `tree_cluster:read` in the cluster\'s organization.
-     * List comments on a tree cluster
-     */
-    async listClusterComments(requestParameters: ListClusterCommentsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ListResponseCommentResponse> {
-        const response = await this.listClusterCommentsRaw(requestParameters, initOverrides);
-        return await response.value();
     }
 
     /**
@@ -584,63 +420,6 @@ export class CommentsApi extends runtime.BaseAPI {
      */
     async listTargetComments(requestParameters: ListTargetCommentsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ListResponseCommentResponse> {
         const response = await this.listTargetCommentsRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Replaces a comment\'s text. Only the comment\'s author may edit it.
-     * Edit a comment on a tree cluster
-     */
-    async updateClusterCommentRaw(requestParameters: UpdateClusterCommentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<CommentResponse>> {
-        if (requestParameters['clusterId'] == null) {
-            throw new runtime.RequiredError(
-                'clusterId',
-                'Required parameter "clusterId" was null or undefined when calling updateClusterComment().'
-            );
-        }
-
-        if (requestParameters['commentId'] == null) {
-            throw new runtime.RequiredError(
-                'commentId',
-                'Required parameter "commentId" was null or undefined when calling updateClusterComment().'
-            );
-        }
-
-        if (requestParameters['updateCommentRequest'] == null) {
-            throw new runtime.RequiredError(
-                'updateCommentRequest',
-                'Required parameter "updateCommentRequest" was null or undefined when calling updateClusterComment().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-
-        let urlPath = `/v1/clusters/{cluster_id}/comments/{comment_id}`;
-        urlPath = urlPath.replace(`{${"cluster_id"}}`, encodeURIComponent(String(requestParameters['clusterId'])));
-        urlPath = urlPath.replace(`{${"comment_id"}}`, encodeURIComponent(String(requestParameters['commentId'])));
-
-        const response = await this.request({
-            path: urlPath,
-            method: 'PUT',
-            headers: headerParameters,
-            query: queryParameters,
-            body: UpdateCommentRequestToJSON(requestParameters['updateCommentRequest']),
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => CommentResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * Replaces a comment\'s text. Only the comment\'s author may edit it.
-     * Edit a comment on a tree cluster
-     */
-    async updateClusterComment(requestParameters: UpdateClusterCommentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CommentResponse> {
-        const response = await this.updateClusterCommentRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

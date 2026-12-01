@@ -186,7 +186,6 @@ impl Module for IrrigationModule {
             sensors: ctx.sensors.clone(),
             plans: ctx.plans.clone(),
             regions: ctx.regions.clone(),
-            comments: ctx.comments.clone(),
             access: ctx.access.clone(),
             authorization: ctx.authorization.clone(),
             organizations: ctx.organizations.clone(),

@@ -1,4 +1,3 @@
-use crate::clusters::create_cluster;
 use crate::helpers::{IrrigationFixtures, create_prepared_sensor, spawn_app, tree_target};
 use crate::trees::create_tree_with_sensor;
 use serde_json::json;
@@ -87,26 +86,4 @@ async fn a_tree_is_not_commentable() {
         res.json::<serde_json::Value>().await.unwrap()["code"],
         "target.not_accepted"
     );
-}
-
-#[tokio::test]
-async fn cluster_comments_are_target_comments() {
-    let app = spawn_app().await;
-    let cluster = create_cluster(&app).await;
-    let res = app
-        .post_json(
-            &format!("/api/v1/clusters/{cluster}/comments"),
-            &json!({ "body": "a" }),
-        )
-        .await;
-    assert_eq!(res.status(), 201);
-    let via_target: serde_json::Value = app
-        .get(&format!(
-            "/api/v1/targets/irrigation/cluster/{cluster}/comments"
-        ))
-        .await
-        .json()
-        .await
-        .unwrap();
-    assert_eq!(via_target["data"][0]["body"], "a");
 }

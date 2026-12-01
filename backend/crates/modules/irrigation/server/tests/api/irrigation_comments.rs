@@ -4,6 +4,17 @@ use uuid::Uuid;
 use crate::helpers::spawn_with_auth;
 use testkit::{TestApp, seed_user_in_org, seed_user_with_permissions};
 
+fn comments_url(app: &TestApp, cluster_id: impl std::fmt::Display) -> String {
+    format!(
+        "{}/api/v1/targets/irrigation/cluster/{cluster_id}/comments",
+        app.address
+    )
+}
+
+fn comment_url(app: &TestApp, cluster_id: &str, comment_id: &str) -> String {
+    format!("{}/{comment_id}", comments_url(app, cluster_id))
+}
+
 async fn create_cluster(app: &TestApp, token: &str, org: Uuid) -> String {
     let created: serde_json::Value = reqwest::Client::new()
         .post(format!("{}/api/v1/clusters", app.address))
@@ -27,10 +38,7 @@ async fn create_cluster(app: &TestApp, token: &str, org: Uuid) -> String {
 
 async fn post_comment(app: &TestApp, token: &str, cluster_id: &str, body: &str) -> String {
     let created: serde_json::Value = reqwest::Client::new()
-        .post(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .post(comments_url(app, cluster_id))
         .bearer_auth(token)
         .json(&json!({ "body": body }))
         .send()
@@ -40,6 +48,18 @@ async fn post_comment(app: &TestApp, token: &str, cluster_id: &str, body: &str) 
         .await
         .unwrap();
     created["id"].as_str().unwrap().to_owned()
+}
+
+async fn list_comments(app: &TestApp, token: &str, cluster_id: &str) -> serde_json::Value {
+    reqwest::Client::new()
+        .get(comments_url(app, cluster_id))
+        .bearer_auth(token)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap()
 }
 
 #[tokio::test]
@@ -57,13 +77,9 @@ async fn creates_and_lists_a_cluster_comment() {
     )
     .await;
     let cluster_id = create_cluster(&app, &token, org).await;
-    let client = reqwest::Client::new();
 
-    let created = client
-        .post(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+    let created = reqwest::Client::new()
+        .post(comments_url(&app, &cluster_id))
         .bearer_auth(&token)
         .json(&json!({ "body": "Boden war noch feucht" }))
         .send()
@@ -72,19 +88,7 @@ async fn creates_and_lists_a_cluster_comment() {
     assert_eq!(created.status(), 201);
     let created: serde_json::Value = created.json().await.unwrap();
 
-    let list: serde_json::Value = client
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
-        .bearer_auth(&token)
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
-
+    let list = list_comments(&app, &token, &cluster_id).await;
     assert_eq!(list["pagination"]["total_records"], 1);
     assert_eq!(list["data"][0]["id"], created["id"]);
 }
@@ -105,26 +109,10 @@ async fn cluster_comments_are_not_visible_on_another_cluster() {
     .await;
     let first = create_cluster(&app, &token, org).await;
     let second = create_cluster(&app, &token, org).await;
-    let client = reqwest::Client::new();
 
-    let posted = client
-        .post(format!("{}/api/v1/clusters/{first}/comments", app.address))
-        .bearer_auth(&token)
-        .json(&json!({ "body": "nur hier" }))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(posted.status(), 201);
+    post_comment(&app, &token, &first, "nur hier").await;
 
-    let list: serde_json::Value = client
-        .get(format!("{}/api/v1/clusters/{second}/comments", app.address))
-        .bearer_auth(&token)
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
+    let list = list_comments(&app, &token, &second).await;
     assert_eq!(list["pagination"]["total_records"], 0);
 }
 
@@ -141,10 +129,7 @@ async fn commenting_a_cluster_needs_only_read_on_it() {
     let cluster_id = create_cluster(&app, &token, org).await;
 
     let response = reqwest::Client::new()
-        .post(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .post(comments_url(&app, &cluster_id))
         .bearer_auth(&token)
         .json(&json!({ "body": "darf ich jetzt" }))
         .send()
@@ -154,18 +139,7 @@ async fn commenting_a_cluster_needs_only_read_on_it() {
     assert_eq!(response.status(), 201);
     let created: serde_json::Value = response.json().await.unwrap();
 
-    let list: serde_json::Value = reqwest::Client::new()
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
-        .bearer_auth(&token)
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
+    let list = list_comments(&app, &token, &cluster_id).await;
     assert_eq!(list["pagination"]["total_records"], 1);
     assert_eq!(list["data"][0]["id"], created["id"]);
 }
@@ -195,10 +169,7 @@ async fn cluster_comments_of_a_foreign_organization_are_not_found() {
     let client = reqwest::Client::new();
 
     let list = client
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .get(comments_url(&app, &cluster_id))
         .bearer_auth(&token_b)
         .send()
         .await
@@ -206,10 +177,7 @@ async fn cluster_comments_of_a_foreign_organization_are_not_found() {
     assert_eq!(list.status(), 404);
 
     let create = client
-        .post(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
+        .post(comments_url(&app, &cluster_id))
         .bearer_auth(&token_b)
         .json(&json!({ "body": "fremd" }))
         .send()
@@ -223,13 +191,9 @@ async fn comments_of_an_unknown_cluster_are_not_found() {
     let (harness, app) = spawn_with_auth().await;
     let (_org, token) =
         seed_user_with_permissions(&harness, &app, "Unbekannt", &["tree_cluster:read"]).await;
-    let missing = Uuid::now_v7();
 
     let response = reqwest::Client::new()
-        .get(format!(
-            "{}/api/v1/clusters/{missing}/comments",
-            app.address
-        ))
+        .get(comments_url(&app, Uuid::now_v7()))
         .bearer_auth(&token)
         .send()
         .await
@@ -254,31 +218,16 @@ async fn author_deletes_own_cluster_comment() {
     .await;
     let cluster_id = create_cluster(&app, &token, org).await;
     let comment_id = post_comment(&app, &token, &cluster_id, "weg damit").await;
-    let client = reqwest::Client::new();
 
-    let response = client
-        .delete(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments/{comment_id}",
-            app.address
-        ))
+    let response = reqwest::Client::new()
+        .delete(comment_url(&app, &cluster_id, &comment_id))
         .bearer_auth(&token)
         .send()
         .await
         .unwrap();
     assert_eq!(response.status(), 204);
 
-    let list: serde_json::Value = client
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
-        .bearer_auth(&token)
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
+    let list = list_comments(&app, &token, &cluster_id).await;
     assert_eq!(list["pagination"]["total_records"], 0);
 }
 
@@ -299,10 +248,7 @@ async fn only_the_author_may_delete_a_cluster_comment() {
     let cluster_id = create_cluster(&app, &author_token, org).await;
     let comment_id = post_comment(&app, &author_token, &cluster_id, "nicht deiner").await;
     let client = reqwest::Client::new();
-    let url = format!(
-        "{}/api/v1/clusters/{cluster_id}/comments/{comment_id}",
-        app.address
-    );
+    let url = comment_url(&app, &cluster_id, &comment_id);
 
     let reader_token = seed_user_in_org(&harness, &app, org, "Reader", &["tree_cluster:read"])
         .await
@@ -338,18 +284,7 @@ async fn only_the_author_may_delete_a_cluster_comment() {
         403
     );
 
-    let list: serde_json::Value = client
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
-        .bearer_auth(&author_token)
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
+    let list = list_comments(&app, &author_token, &cluster_id).await;
     assert_eq!(list["pagination"]["total_records"], 1);
 }
 
@@ -370,28 +305,16 @@ async fn deleting_through_another_cluster_is_not_found() {
     let first = create_cluster(&app, &token, org).await;
     let second = create_cluster(&app, &token, org).await;
     let comment_id = post_comment(&app, &token, &first, "gehört zu first").await;
-    let client = reqwest::Client::new();
 
-    let response = client
-        .delete(format!(
-            "{}/api/v1/clusters/{second}/comments/{comment_id}",
-            app.address
-        ))
+    let response = reqwest::Client::new()
+        .delete(comment_url(&app, &second, &comment_id))
         .bearer_auth(&token)
         .send()
         .await
         .unwrap();
     assert_eq!(response.status(), 404);
 
-    let list: serde_json::Value = client
-        .get(format!("{}/api/v1/clusters/{first}/comments", app.address))
-        .bearer_auth(&token)
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
+    let list = list_comments(&app, &token, &first).await;
     assert_eq!(list["pagination"]["total_records"], 1);
 }
 
@@ -411,13 +334,9 @@ async fn author_edits_own_cluster_comment() {
     .await;
     let cluster_id = create_cluster(&app, &token, org).await;
     let comment_id = post_comment(&app, &token, &cluster_id, "erste fassung").await;
-    let client = reqwest::Client::new();
 
-    let response = client
-        .put(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments/{comment_id}",
-            app.address
-        ))
+    let response = reqwest::Client::new()
+        .put(comment_url(&app, &cluster_id, &comment_id))
         .bearer_auth(&token)
         .json(&json!({ "body": "zweite fassung" }))
         .send()
@@ -425,18 +344,7 @@ async fn author_edits_own_cluster_comment() {
         .unwrap();
     assert_eq!(response.status(), 200);
 
-    let list: serde_json::Value = client
-        .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
-            app.address
-        ))
-        .bearer_auth(&token)
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
+    let list = list_comments(&app, &token, &cluster_id).await;
     assert_eq!(list["data"][0]["body"], "zweite fassung");
 }
 
@@ -468,10 +376,7 @@ async fn non_author_with_delete_permission_cannot_edit_a_cluster_comment() {
     .1;
 
     let response = reqwest::Client::new()
-        .put(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments/{comment_id}",
-            app.address
-        ))
+        .put(comment_url(&app, &cluster_id, &comment_id))
         .bearer_auth(&moderator_token)
         .json(&json!({ "body": "fremdbearbeitung" }))
         .send()
@@ -497,13 +402,9 @@ async fn editing_through_another_cluster_is_not_found() {
     let first = create_cluster(&app, &token, org).await;
     let second = create_cluster(&app, &token, org).await;
     let comment_id = post_comment(&app, &token, &first, "gehört zu first").await;
-    let client = reqwest::Client::new();
 
-    let response = client
-        .put(format!(
-            "{}/api/v1/clusters/{second}/comments/{comment_id}",
-            app.address
-        ))
+    let response = reqwest::Client::new()
+        .put(comment_url(&app, &second, &comment_id))
         .bearer_auth(&token)
         .json(&json!({ "body": "sollte nicht klappen" }))
         .send()
@@ -511,17 +412,33 @@ async fn editing_through_another_cluster_is_not_found() {
         .unwrap();
     assert_eq!(response.status(), 404);
 
-    let list: serde_json::Value = client
-        .get(format!("{}/api/v1/clusters/{first}/comments", app.address))
+    let list = list_comments(&app, &token, &first).await;
+    assert_eq!(list["data"][0]["body"], "gehört zu first");
+    assert!(list["data"][0]["edited_at"].is_null());
+}
+
+#[tokio::test]
+async fn the_former_cluster_comment_route_is_gone() {
+    let (harness, app) = spawn_with_auth().await;
+    let (org, token) = seed_user_with_permissions(
+        &harness,
+        &app,
+        "Alter Pfad",
+        &["tree_cluster:read", "tree_cluster:create"],
+    )
+    .await;
+    let cluster_id = create_cluster(&app, &token, org).await;
+
+    let response = reqwest::Client::new()
+        .get(format!(
+            "{}/api/v1/clusters/{cluster_id}/comments",
+            app.address
+        ))
         .bearer_auth(&token)
         .send()
         .await
-        .unwrap()
-        .json()
-        .await
         .unwrap();
-    assert_eq!(list["data"][0]["body"], "gehört zu first");
-    assert!(list["data"][0]["edited_at"].is_null());
+    assert_eq!(response.status(), 404);
 }
 
 #[tokio::test]
@@ -541,9 +458,8 @@ async fn deleting_a_cluster_removes_its_comments() {
     .await;
     let cluster_id = create_cluster(&app, &token, org).await;
     post_comment(&app, &token, &cluster_id, "verschwindet mit").await;
-    let client = reqwest::Client::new();
 
-    let deleted = client
+    let deleted = reqwest::Client::new()
         .delete(format!("{}/api/v1/clusters/{cluster_id}", app.address))
         .bearer_auth(&token)
         .send()

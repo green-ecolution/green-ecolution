@@ -13,9 +13,9 @@ use crate::{
 use server::{
     http::extractors::PluginAuthenticator,
     service::{
-        authorization::AuthorizationService, comment_service::CommentService,
-        module_access::ModuleAccess, operation_plan_service::OperationPlanService,
-        sensor_service::SensorService, user_service::UserService,
+        authorization::AuthorizationService, module_access::ModuleAccess,
+        operation_plan_service::OperationPlanService, sensor_service::SensorService,
+        user_service::UserService,
     },
 };
 
@@ -36,7 +36,6 @@ pub struct IrrigationHttpState {
     pub sensors: Arc<SensorService>,
     pub plans: Arc<OperationPlanService>,
     pub regions: Arc<dyn RegionReader>,
-    pub comments: Arc<CommentService>,
     pub access: ModuleAccess,
     pub authorization: Arc<AuthorizationService>,
     pub organizations: Arc<dyn OrganizationReader>,
