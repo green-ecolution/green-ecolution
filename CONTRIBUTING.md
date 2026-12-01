@@ -447,9 +447,15 @@ over an `include_dir!`). Each file is `NN_name.sql` with an optional
 the modules, so the number prefix decides where a module's rows land, and a name used
 twice stops the run. Core seeds carry no module data, not even a module's capacity kind
 on a depot.
-A down file removes only the rows its own up file wrote (filter plans by `module_key`,
-sensors and readings by the seeded ids), because `seed-down` runs the down files of the
-core and every module in one reverse order.
+A down file stays within its owner's data, because `seed-down` runs the down files of the
+core and every module in one reverse order. It empties the owner's own tables (`trees`,
+`waste_bins`, `vehicles`). In a table it shares with others it removes only what it can
+attribute to itself: plans and sensor attachments by `module_key`, sensors and readings by
+the seeded ids, capacities by the module's own kind. Emptying the own tables is
+deliberate: every resource row points at its organization with `ON DELETE RESTRICT`, so a
+row left behind in a seeded organization would stop the down file that removes those
+organizations. `seed-down` therefore returns a development database to its empty state
+and does not preserve hand-made or imported rows.
 
 ### Writing a new list query
 
