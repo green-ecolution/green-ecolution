@@ -1,0 +1,567 @@
+use crate::helpers::{IrrigationFixtures, NewTree, insert_tree, spawn_app, tree_target};
+use domain::{
+    Id,
+    sensor::{SensorId, repository::NormalizedValue},
+};
+use irrigation_domain::cluster::SoilCondition;
+use rust_decimal::Decimal;
+use serde_json::json;
+use server::service::sensor_service::ReadingIngest;
+use testkit::TestApp;
+use uuid::Uuid;
+
+fn create_body(id: &str, model_id: Uuid) -> serde_json::Value {
+    json!({
+        "id": id,
+        "sensor_type": "lorawan",
+        "model_id": model_id,
+        "lorawan": {
+            "serial_number": "SN",
+            "dev_eui": "a81758fffe0c3b52",
+            "app_eui": "70b3d57ed00abcd1",
+            "app_key": "00112233445566778899aabbccddeeff"
+        }
+    })
+}
+
+async fn create_sensor(app: &TestApp, id: &str, model_id: Uuid) {
+    let r = app
+        .post_json("/api/v1/sensors", &create_body(id, model_id))
+        .await;
+    assert_eq!(r.status().as_u16(), 201, "sensor create failed");
+}
+
+async fn ability_value_count(app: &TestApp, sensor_id: &str) -> i64 {
+    sqlx::query_scalar!(
+        r#"SELECT COUNT(*) AS "count!"
+           FROM sensor_data_ability_values dav
+           JOIN sensor_data sd ON sd.id = dav.sensor_data_id
+           WHERE sd.sensor_id = $1"#,
+        sensor_id
+    )
+    .fetch_one(&app.db_pool)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn ecodrizzler_ingest_writes_five_normalized_values() {
+    let app = spawn_app().await;
+    let model_id = app.ecodrizzler_model_id().await;
+    create_sensor(&app, "eui-mqtt-eco", model_id).await;
+    let tree_id = insert_tree(&app, NewTree::numbered("T-MQ-ECO-1")).await;
+    let r = app
+        .post_json(
+            "/api/v1/sensors/eui-mqtt-eco/activate",
+            &tree_target(tree_id),
+        )
+        .await;
+    assert_eq!(r.status().as_u16(), 200);
+
+    app.ingest_ecodrizzler("eui-mqtt-eco", 45)
+        .await
+        .expect("ingest succeeds");
+
+    // 3 watermarks + 1 temperature + 1 humidity = 5 normalized values
+    let count = ability_value_count(&app, "eui-mqtt-eco").await;
+    assert_eq!(count, 5, "expected 5 normalized values, got {count}");
+}
+
+#[tokio::test]
+async fn ecodrizzler_ingest_updates_linked_tree_watering_status() {
+    let app = spawn_app().await;
+    let model_id = app.ecodrizzler_model_id().await;
+    create_sensor(&app, "eui-mqtt-eco-2", model_id).await;
+    let tree_id = insert_tree(&app, NewTree::numbered("T-MQ-ECO-2")).await;
+
+    let r = app
+        .post_json(
+            "/api/v1/sensors/eui-mqtt-eco-2/activate",
+            &tree_target(tree_id),
+        )
+        .await;
+    assert_eq!(r.status().as_u16(), 200);
+
+    // 5 centibar across all depths → score=0 per depth (year 0/1 calibration) → Good.
+    app.ingest_ecodrizzler("eui-mqtt-eco-2", 5).await.unwrap();
+
+    let status: String = sqlx::query_scalar!(
+        r#"SELECT watering_status::text AS "ws!" FROM trees WHERE number = 'T-MQ-ECO-2'"#
+    )
+    .fetch_one(&app.db_pool)
+    .await
+    .unwrap();
+    assert_eq!(status, "good");
+}
+
+/// Inserts a cluster with a given KA5 soil_condition; returns its id.
+async fn insert_cluster_with_soil(app: &TestApp, soil: &str) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        r#"INSERT INTO tree_clusters
+             (id, name, address, description, moisture_level, soil_condition, watering_status, organization_id)
+           VALUES ($1, 'C', 'A', 'D', 0.5, $2::tree_soil_condition, 'unknown', '01980000-0000-7000-8000-000000000001')"#,
+    )
+    .bind(id)
+    .bind(soil)
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+    id
+}
+
+async fn ingest_moisture(app: &TestApp, sensor: &str, model_id: Uuid, v40: f64, v80: f64) {
+    ingest_moisture_at(app, sensor, model_id, &[(40, v40), (80, v80)]).await;
+}
+
+/// Ingests soil-moisture readings at arbitrary depths.
+async fn ingest_moisture_at(app: &TestApp, sensor: &str, model_id: Uuid, readings: &[(i32, f64)]) {
+    let model = app
+        .state
+        .sensor_service
+        .model_by_id(domain::Id::new(model_id))
+        .await
+        .unwrap();
+    let mut normalized = Vec::with_capacity(readings.len());
+    for (depth_cm, value) in readings {
+        normalized.push(NormalizedValue {
+            model_ability_id: model.ability_id_for("soil_moisture", *depth_cm).unwrap(),
+            value: Decimal::from_f64_retain(*value).unwrap(),
+            issue: None,
+        });
+    }
+    app.state
+        .sensor_service
+        .ingest_reading(ReadingIngest {
+            sensor_id: SensorId::new(sensor).unwrap(),
+            raw_payload: json!({ "device": sensor }),
+            normalized,
+        })
+        .await
+        .unwrap();
+}
+
+/// Replaces the cluster's soil condition, leaving every other field as-is.
+async fn set_soil(app: &TestApp, cluster_id: Uuid, soil: SoilCondition) {
+    let path = format!("/api/v1/clusters/{cluster_id}");
+    let cluster: serde_json::Value = app.get(&path).await.json().await.unwrap();
+    let tree_ids: Vec<&serde_json::Value> = cluster["trees"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tree| &tree["id"])
+        .collect();
+    let response = app
+        .put_json(
+            &path,
+            &json!({
+                "name": cluster["name"],
+                "address": cluster["address"],
+                "description": cluster["description"],
+                "soil_condition": irrigation_server::http::dto::SoilCondition::from(soil),
+                "tree_ids": tree_ids,
+            }),
+        )
+        .await;
+    assert_eq!(response.status(), 200, "{}", response.text().await.unwrap());
+}
+
+async fn watering_status(app: &TestApp, number: &str) -> String {
+    sqlx::query_scalar::<_, String>("SELECT watering_status::text FROM trees WHERE number = $1")
+        .bind(number)
+        .fetch_one(&app.db_pool)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn volumetric_status_depends_on_soil_and_age() {
+    let app = spawn_app().await;
+    let model_id = app.ges_1000_model_id().await;
+    // Uu @ both depths: VWC_min=20, VWC_crit=18.
+    let cluster = insert_cluster_with_soil(&app, "Uu").await;
+
+    // Established tree (5y): worst-case over 40 cm (Good, 25) + 80 cm (Bad, 15) → bad.
+    create_sensor(&app, "eui-soil-old", model_id).await;
+    let old_tree = insert_tree(
+        &app,
+        NewTree::numbered("T-SOIL-OLD")
+            .in_cluster(cluster)
+            .planted_years_ago(5),
+    )
+    .await;
+    app.post_json(
+        "/api/v1/sensors/eui-soil-old/activate",
+        &tree_target(old_tree),
+    )
+    .await;
+    ingest_moisture(&app, "eui-soil-old", model_id, 25.0, 15.0).await;
+    assert_eq!(watering_status(&app, "T-SOIL-OLD").await, "bad");
+
+    // Young tree (0y): only 40 cm (Good, 25) counts → good, despite the dry 80 cm probe.
+    create_sensor(&app, "eui-soil-young", model_id).await;
+    let young_tree = insert_tree(&app, NewTree::numbered("T-SOIL-YOUNG").in_cluster(cluster)).await;
+    app.post_json(
+        "/api/v1/sensors/eui-soil-young/activate",
+        &tree_target(young_tree),
+    )
+    .await;
+    ingest_moisture(&app, "eui-soil-young", model_id, 25.0, 15.0).await;
+    assert_eq!(watering_status(&app, "T-SOIL-YOUNG").await, "good");
+}
+
+/// The TTN shape goes through the irrigation module's own parser, the core
+/// service and the irrigation handler, the way an MQTT uplink does.
+#[tokio::test]
+async fn a_ges_1000_ttn_uplink_sets_the_volumetric_status_through_the_module_parser() {
+    use server::service::sensor_parsers::SensorPayloadParser;
+
+    let app = spawn_app().await;
+    let model_id = app.ges_1000_model_id().await;
+    let cluster = insert_cluster_with_soil(&app, "Uu").await;
+    create_sensor(&app, "eui-ges-ttn", model_id).await;
+    let tree = insert_tree(
+        &app,
+        NewTree::numbered("T-GES-TTN")
+            .in_cluster(cluster)
+            .planted_years_ago(5),
+    )
+    .await;
+    app.post_json("/api/v1/sensors/eui-ges-ttn/activate", &tree_target(tree))
+        .await;
+    let model = app
+        .state
+        .sensor_service
+        .model_by_id(Id::new(model_id))
+        .await
+        .unwrap();
+
+    let ingest = irrigation_server::sensor_parsers::Ges1000Parser
+        .parse(
+            &model,
+            &json!({
+                "battery_v": 3.58,
+                "sensor1": { "humidity": 25.0, "id": 1, "temperature": 18.5 },
+                "sensor2": { "humidity": 15.0, "id": 2, "temperature": 18.7 }
+            }),
+            SensorId::new("eui-ges-ttn").unwrap(),
+        )
+        .unwrap();
+    app.state
+        .sensor_service
+        .ingest_reading(ingest)
+        .await
+        .unwrap();
+
+    // Same readings as `volumetric_status_depends_on_soil_and_age`: 80 cm is dry under Uu.
+    assert_eq!(watering_status(&app, "T-GES-TTN").await, "bad");
+    assert_eq!(ability_value_count(&app, "eui-ges-ttn").await, 5);
+}
+
+async fn cluster_watering_status(app: &TestApp, cluster_id: Uuid) -> String {
+    sqlx::query_scalar::<_, String>("SELECT watering_status::text FROM tree_clusters WHERE id = $1")
+        .bind(cluster_id)
+        .fetch_one(&app.db_pool)
+        .await
+        .unwrap()
+}
+
+/// Changing a cluster's soil condition must re-derive the watering status of
+/// member trees and roll it up to the cluster.
+///
+/// Setup: Su3 cluster, established tree (5 y), moisture 13% at 40 + 80 cm.
+/// Under Su3 (min=12): 13% → Good for both depths → tree Good, cluster Good.
+/// After soil change to Uu (min=20): 13% → Bad for both depths → tree Bad, cluster Bad.
+#[tokio::test]
+async fn soil_condition_change_retriggers_tree_and_cluster_status() {
+    let app = spawn_app().await;
+    let model_id = app.ges_1000_model_id().await;
+
+    // Su3: min @ 40 cm = 12, min @ 80 cm ≈ 10.8; 13 % is Good at both depths.
+    let cluster_id = insert_cluster_with_soil(&app, "Su3").await;
+
+    create_sensor(&app, "eui-soil-change", model_id).await;
+    let tree_id = insert_tree(
+        &app,
+        NewTree::numbered("T-SOIL-CHG")
+            .in_cluster(cluster_id)
+            .planted_years_ago(5),
+    )
+    .await;
+    app.post_json(
+        "/api/v1/sensors/eui-soil-change/activate",
+        &tree_target(tree_id),
+    )
+    .await;
+
+    // 13% moisture at both depths → Good under Su3.
+    ingest_moisture(&app, "eui-soil-change", model_id, 13.0, 13.0).await;
+    assert_eq!(
+        watering_status(&app, "T-SOIL-CHG").await,
+        "good",
+        "pre-condition: tree should be good under Su3"
+    );
+    assert_eq!(
+        cluster_watering_status(&app, cluster_id).await,
+        "good",
+        "pre-condition: cluster should be good under Su3"
+    );
+
+    // Change soil to Uu: min @ 40 cm = 20, min @ 80 cm = 20; 13% is Bad at both.
+    set_soil(&app, cluster_id, SoilCondition::Uu).await;
+
+    assert_eq!(
+        watering_status(&app, "T-SOIL-CHG").await,
+        "bad",
+        "tree must be bad after soil changed to Uu"
+    );
+    assert_eq!(
+        cluster_watering_status(&app, cluster_id).await,
+        "bad",
+        "cluster must be bad after soil changed to Uu"
+    );
+}
+
+#[tokio::test]
+async fn soil_condition_unknown_invalidates_tree_and_cluster_status() {
+    let app = spawn_app().await;
+    let model_id = app.ges_1000_model_id().await;
+    let cluster_id = insert_cluster_with_soil(&app, "Su3").await;
+
+    create_sensor(&app, "eui-soil-unknown", model_id).await;
+    let tree_id = insert_tree(
+        &app,
+        NewTree::numbered("T-SOIL-UNK")
+            .in_cluster(cluster_id)
+            .planted_years_ago(5),
+    )
+    .await;
+    app.post_json(
+        "/api/v1/sensors/eui-soil-unknown/activate",
+        &tree_target(tree_id),
+    )
+    .await;
+    ingest_moisture(&app, "eui-soil-unknown", model_id, 13.0, 13.0).await;
+    assert_eq!(
+        watering_status(&app, "T-SOIL-UNK").await,
+        "good",
+        "pre-condition: tree should be good under Su3"
+    );
+
+    set_soil(&app, cluster_id, SoilCondition::Unknown).await;
+
+    assert_eq!(
+        watering_status(&app, "T-SOIL-UNK").await,
+        "unknown",
+        "tree status must be dropped once the soil type is gone"
+    );
+    assert_eq!(
+        cluster_watering_status(&app, cluster_id).await,
+        "unknown",
+        "cluster must follow its trees instead of keeping a stale value"
+    );
+}
+
+/// The EcoDrizzler's 15 cm probe has no KA5 calibration, so its
+/// watermark-derived status must survive a soil type going unknown.
+#[tokio::test]
+async fn soil_condition_unknown_keeps_status_derived_from_watermarks() {
+    let app = spawn_app().await;
+    let model_id = app.ecodrizzler_model_id().await;
+    let cluster_id = insert_cluster_with_soil(&app, "Su3").await;
+
+    create_sensor(&app, "eui-soil-eco", model_id).await;
+    let tree_id = insert_tree(&app, NewTree::numbered("T-SOIL-ECO").in_cluster(cluster_id)).await;
+    app.post_json(
+        "/api/v1/sensors/eui-soil-eco/activate",
+        &tree_target(tree_id),
+    )
+    .await;
+    // 5 centibar across all depths → Good under the year-0 watermark table.
+    app.ingest_ecodrizzler("eui-soil-eco", 5).await.unwrap();
+    // The SMT-100 moisture value lands in the newest reading, so the soil
+    // recalc will see a 15 cm volumetric payload.
+    ingest_moisture_at(&app, "eui-soil-eco", model_id, &[(15, 30.0)]).await;
+    assert_eq!(watering_status(&app, "T-SOIL-ECO").await, "good");
+
+    set_soil(&app, cluster_id, SoilCondition::Unknown).await;
+
+    assert_eq!(
+        watering_status(&app, "T-SOIL-ECO").await,
+        "good",
+        "a 15 cm probe carries no KA5 calibration, so the soil type is irrelevant"
+    );
+}
+
+/// No calibration table covers a tree past the monitored growth period.
+#[tokio::test]
+async fn watermark_ingest_beyond_monitoring_drops_stale_status() {
+    let app = spawn_app().await;
+    let model_id = app.ecodrizzler_model_id().await;
+    let cluster_id = insert_cluster_with_soil(&app, "Su3").await;
+
+    create_sensor(&app, "eui-soil-old-eco", model_id).await;
+    let tree_id = insert_tree(
+        &app,
+        NewTree::numbered("T-SOIL-OLD-ECO")
+            .in_cluster(cluster_id)
+            .planted_years_ago(12),
+    )
+    .await;
+    app.post_json(
+        "/api/v1/sensors/eui-soil-old-eco/activate",
+        &tree_target(tree_id),
+    )
+    .await;
+    sqlx::query("UPDATE trees SET watering_status = 'good' WHERE id = $1")
+        .bind(tree_id)
+        .execute(&app.db_pool)
+        .await
+        .unwrap();
+
+    app.ingest_ecodrizzler("eui-soil-old-eco", 5).await.unwrap();
+
+    assert_eq!(
+        watering_status(&app, "T-SOIL-OLD-ECO").await,
+        "unknown",
+        "no calibration table covers year 12, so the status is not derivable"
+    );
+}
+
+#[tokio::test]
+async fn ingest_flags_a_sentinel_and_leaves_the_tree_status_untouched() {
+    let app = spawn_app().await;
+    let model_id = app.ges_1000_model_id().await;
+    create_sensor(&app, "eui-sentinel", model_id).await;
+    let tree_id = insert_tree(&app, NewTree::numbered("T-MQ-SENT-1")).await;
+    let r = app
+        .post_json(
+            "/api/v1/sensors/eui-sentinel/activate",
+            &tree_target(tree_id),
+        )
+        .await;
+    assert_eq!(r.status().as_u16(), 200);
+
+    let before = sqlx::query_scalar!(
+        r#"SELECT watering_status::text AS "status!" FROM trees WHERE id = $1"#,
+        tree_id
+    )
+    .fetch_one(&app.db_pool)
+    .await
+    .unwrap();
+
+    let model = app
+        .state
+        .sensor_service
+        .model_by_id(Id::new(model_id))
+        .await
+        .expect("model exists");
+    let ability_40 = model
+        .ability_id_for("soil_moisture", 40)
+        .expect("soil moisture at 40 cm");
+
+    app.state
+        .sensor_service
+        .ingest_reading(ReadingIngest {
+            sensor_id: SensorId::new("eui-sentinel").unwrap(),
+            raw_payload: json!({ "device": "eui-sentinel" }),
+            normalized: vec![NormalizedValue {
+                model_ability_id: ability_40,
+                value: Decimal::new(65535, 1),
+                issue: None,
+            }],
+        })
+        .await
+        .expect("ingest succeeds");
+
+    let row = sqlx::query!(
+        r#"SELECT dav.plausible AS "plausible!", dav.quality_reason
+           FROM sensor_data_ability_values dav
+           JOIN sensor_data sd ON sd.id = dav.sensor_data_id
+           WHERE sd.sensor_id = 'eui-sentinel'"#
+    )
+    .fetch_one(&app.db_pool)
+    .await
+    .unwrap();
+    assert!(!row.plausible, "the service must flag the sentinel itself");
+    assert_eq!(row.quality_reason.as_deref(), Some("out_of_range"));
+
+    let after = sqlx::query_scalar!(
+        r#"SELECT watering_status::text AS "status!" FROM trees WHERE id = $1"#,
+        tree_id
+    )
+    .fetch_one(&app.db_pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        before, after,
+        "watering status must survive a faulty uplink"
+    );
+}
+
+fn future_planting_year() -> i32 {
+    chrono::Datelike::year(&chrono::Utc::now()) + 3
+}
+
+#[tokio::test]
+async fn activating_a_sensor_on_a_tree_planted_in_the_future_returns_422() {
+    let app = spawn_app().await;
+    let model_id = app.ecodrizzler_model_id().await;
+    create_sensor(&app, "eui-mqtt-future-1", model_id).await;
+
+    let tree_id = Uuid::now_v7();
+    sqlx::query!(
+        r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
+        VALUES ($1, $2, 'Eiche', 'T-MQ-FUT-1', 54.79, 9.45, ST_SetSRID(ST_MakePoint(9.45, 54.79), 4326), 'Test', '01980000-0000-7000-8000-000000000001')"#,
+        tree_id,
+        future_planting_year(),
+    )
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+
+    let r = app
+        .post_json(
+            "/api/v1/sensors/eui-mqtt-future-1/activate",
+            &tree_target(tree_id),
+        )
+        .await;
+
+    assert_eq!(r.status().as_u16(), 422);
+    let body: serde_json::Value = r.json().await.unwrap();
+    assert_eq!(body["code"], "tree.not_yet_planted");
+}
+
+// The API now refuses this pairing, but rows predating the rule still carry it.
+// Such a tree must report no status rather than a score invented from readings.
+#[tokio::test]
+async fn ingest_leaves_a_tree_planted_in_the_future_on_unknown() {
+    let app = spawn_app().await;
+    let model_id = app.ecodrizzler_model_id().await;
+    create_sensor(&app, "eui-mqtt-future-2", model_id).await;
+
+    let tree_id = Uuid::now_v7();
+    sqlx::query!(
+        r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, watering_status, organization_id)
+        VALUES ($1, $2, 'Eiche', 'T-MQ-FUT-2', 54.79, 9.45, ST_SetSRID(ST_MakePoint(9.45, 54.79), 4326), 'Test', 'good'::watering_status, '01980000-0000-7000-8000-000000000001')"#,
+        tree_id,
+        future_planting_year(),
+    )
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+    app.attach_sensor_to_tree("eui-mqtt-future-2", tree_id)
+        .await;
+
+    app.ingest_ecodrizzler("eui-mqtt-future-2", 5)
+        .await
+        .unwrap();
+
+    let status: String = sqlx::query_scalar!(
+        r#"SELECT watering_status::text AS "ws!" FROM trees WHERE number = 'T-MQ-FUT-2'"#
+    )
+    .fetch_one(&app.db_pool)
+    .await
+    .unwrap();
+    assert_eq!(status, "unknown");
+}

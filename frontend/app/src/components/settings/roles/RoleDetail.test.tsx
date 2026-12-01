@@ -3,17 +3,19 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, userEvent } from '@/test/utils'
 import { UNRESTRICTED } from '@/lib/auth/permissions'
 import type { Role } from '@/api/backendApi'
-import { manifestOf } from '@/test/moduleFixtures'
+import { probeResourcesModule } from '@/test/probeManifest'
 import RoleDetail from './RoleDetail'
 
-const irrigationManifest = manifestOf('irrigation')
+vi.mock('@/modules/registry', async () => ({
+  moduleManifests: [(await import('@/test/probeManifest')).probeResourcesModule()],
+}))
 
 const template: Role = {
   id: 't1',
   name: 'Routenplanung',
   description: 'Planung von Bewässerungsrouten',
   isTemplate: true,
-  permissions: ['watering_plan:read', 'tree:read'],
+  permissions: ['probe_plan:read', 'thing:read'],
 }
 
 const ownRole: Role = {
@@ -21,12 +23,12 @@ const ownRole: Role = {
   name: 'Bezirksleiter Nord',
   description: 'Kopie von Routenplanung',
   isTemplate: false,
-  permissions: ['watering_plan:read'],
+  permissions: ['probe_plan:read'],
 }
 
 const baseProps: Omit<ComponentProps<typeof RoleDetail>, 'role' | 'draft' | 'dirty'> = {
   grantable: UNRESTRICTED,
-  activeManifests: [irrigationManifest],
+  activeManifests: [probeResourcesModule()],
   canUpdate: true,
   canDelete: true,
   canCreate: true,
@@ -168,7 +170,7 @@ describe('RoleDetail', () => {
         role={ownRole}
         draft={{
           ...draftFor(ownRole),
-          permissions: new Set(['watering_plan:read', 'report:export']),
+          permissions: new Set(['probe_plan:read', 'report:export']),
         }}
         dirty={false}
       />,

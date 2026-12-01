@@ -24,7 +24,7 @@ const CLUSTER_ID = '0190a8e9-7c4f-7000-8000-000000000002'
 const planSubject: CommentSubject = { kind: 'plan', id: PLAN_ID }
 const targetSubject: CommentSubject = {
   kind: 'target',
-  target: { module: 'irrigation', kind: 'cluster', id: CLUSTER_ID },
+  target: { module: 'alpha', kind: 'cluster', id: CLUSTER_ID },
 }
 
 const setup = (subject: CommentSubject) => {
@@ -64,7 +64,7 @@ describe('useCommentMutations', () => {
       'createTargetComment',
       { planId: PLAN_ID, createCommentRequest: { body: 'Text' } },
       {
-        module: 'irrigation',
+        module: 'alpha',
         kind: 'cluster',
         targetId: CLUSTER_ID,
         createCommentRequest: { body: 'Text' },
@@ -76,7 +76,7 @@ describe('useCommentMutations', () => {
       'updateTargetComment',
       { planId: PLAN_ID, commentId: 'c1', updateCommentRequest: { body: 'Neu' } },
       {
-        module: 'irrigation',
+        module: 'alpha',
         kind: 'cluster',
         targetId: CLUSTER_ID,
         commentId: 'c1',
@@ -88,7 +88,7 @@ describe('useCommentMutations', () => {
       'deletePlanComment',
       'deleteTargetComment',
       { planId: PLAN_ID, commentId: 'c1' },
-      { module: 'irrigation', kind: 'cluster', targetId: CLUSTER_ID, commentId: 'c1' },
+      { module: 'alpha', kind: 'cluster', targetId: CLUSTER_ID, commentId: 'c1' },
     ],
   ])('%s', (op, planMethod, targetMethod, planParams, targetParams) => {
     it('uses the plan route and invalidates only the plan comments', async () => {

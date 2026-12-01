@@ -14,7 +14,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends lld clang \
 # left this layer empty and CI recompiled the whole dependency tree every run.
 # Writing into the layer is what makes cargo-chef work across machines.
 COPY --from=planner /app/recipe.json recipe.json
-RUN cargo chef cook --release --locked --recipe-path recipe.json
+# Same target selection as the build below: a bare cook compiles every
+# workspace member, test harness and its container tooling included.
+RUN cargo chef cook --release --locked --recipe-path recipe.json \
+    --bin green-ecolution --bin migrate
 
 COPY . .
 

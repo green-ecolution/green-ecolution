@@ -24,7 +24,7 @@ vi.mock('@/lib/auth/Can', () => ({
 
 const issue = (recordedAt: string) => ({
   recordedAt,
-  ability: 'soil_moisture',
+  ability: 'temperature',
   depthCm: 40,
   value: 6553.5,
   reason: 'out_of_range',

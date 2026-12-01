@@ -14,33 +14,33 @@ const chapter = (slug: string, module?: string): ChapterMeta => ({
 
 const chapters = {
   intro: chapter('intro'),
-  trees: chapter('trees', 'irrigation'),
-  waste: chapter('waste', 'waste'),
+  things: chapter('things', 'alpha'),
+  boxes: chapter('boxes', 'beta'),
 }
 
 describe('chapterFilter', () => {
   it('shows everything to a visitor who is not logged in', () => {
     const visible = chapterFilter(chapters, { loggedIn: false, activeKeys: undefined })
 
-    expect(['intro', 'trees', 'waste'].map(visible)).toEqual([true, true, true])
+    expect(['intro', 'things', 'boxes'].map(visible)).toEqual([true, true, true])
   })
 
   it('hides chapters of inactive modules from a logged-in user', () => {
-    const visible = chapterFilter(chapters, { loggedIn: true, activeKeys: new Set(['irrigation']) })
+    const visible = chapterFilter(chapters, { loggedIn: true, activeKeys: new Set(['alpha']) })
 
-    expect(['intro', 'trees', 'waste'].map(visible)).toEqual([true, true, false])
+    expect(['intro', 'things', 'boxes'].map(visible)).toEqual([true, true, false])
   })
 
   it('hides every module chapter when no module is active', () => {
     const visible = chapterFilter(chapters, { loggedIn: true, activeKeys: new Set() })
 
-    expect(['intro', 'trees', 'waste'].map(visible)).toEqual([true, false, false])
+    expect(['intro', 'things', 'boxes'].map(visible)).toEqual([true, false, false])
   })
 
   it('shows everything while the active modules are not known yet', () => {
     const visible = chapterFilter(chapters, { loggedIn: true, activeKeys: undefined })
 
-    expect(['intro', 'trees', 'waste'].map(visible)).toEqual([true, true, true])
+    expect(['intro', 'things', 'boxes'].map(visible)).toEqual([true, true, true])
   })
 
   it('treats an unknown slug as visible', () => {
@@ -52,8 +52,8 @@ describe('chapterFilter', () => {
 
 describe('visibleParts', () => {
   const parts: HandbookPart[] = [
-    { id: 'a', title: 'A', chapters: ['intro', 'trees'] },
-    { id: 'b', title: 'B', chapters: ['waste'] },
+    { id: 'a', title: 'A', chapters: ['intro', 'things'] },
+    { id: 'b', title: 'B', chapters: ['boxes'] },
   ]
 
   it('drops hidden chapters and parts left without chapters', () => {

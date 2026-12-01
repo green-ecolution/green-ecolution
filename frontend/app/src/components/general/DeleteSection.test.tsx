@@ -266,7 +266,7 @@ describe('DeleteSection', () => {
           mutationFn={deleteClusterFn}
           invalidates={queryRoots.vehicle}
           entityName="die Bewässerungsgruppe"
-          redirectUrl={{ to: '/treecluster' }}
+          redirectUrl={{ to: '/vehicles' }}
         />,
         { wrapper: createWrapper() },
       )

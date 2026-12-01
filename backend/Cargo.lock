@@ -107,44 +107,17 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 name = "app"
 version = "0.9.0"
 dependencies = [
- "async-trait",
- "axum",
- "base64 0.23.1",
- "chrono",
- "claims",
  "domain",
- "futures",
- "geo-types",
- "include_dir",
- "irrigation-domain",
  "irrigation-server",
- "jsonwebtoken",
- "libc",
- "polyline",
- "quickcheck",
- "quickcheck_macros",
- "rand 0.10.4",
  "reqwest",
- "rsa",
- "rust_decimal",
- "secrecy",
- "serde",
  "serde_json",
  "server",
  "sqlx",
- "testcontainers",
- "testcontainers-modules",
- "thiserror 2.0.21",
+ "testkit",
  "tokio",
  "tracing",
- "url",
- "urlencoding",
- "utoipa",
- "utoipa-axum",
  "uuid",
- "waste-domain",
  "waste-server",
- "wiremock",
 ]
 
 [[package]]
@@ -2198,6 +2171,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d98f6fed1fde3f8c21bc40a1abb88dd75e67924f9cffc3ef95607bad8017f8e2"
 
 [[package]]
+name = "irrigation-bench"
+version = "0.9.0"
+dependencies = [
+ "chrono",
+ "domain",
+ "irrigation-domain",
+ "irrigation-server",
+ "serde_json",
+ "server",
+ "sqlx",
+ "testkit",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "irrigation-domain"
 version = "0.9.0"
 dependencies = [
@@ -2223,19 +2212,24 @@ dependencies = [
  "chrono",
  "config",
  "domain",
+ "include_dir",
  "irrigation-domain",
+ "reqwest",
  "rust_decimal",
  "secrecy",
  "serde",
  "serde_json",
  "server",
  "sqlx",
+ "testkit",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "urlencoding",
  "utoipa",
  "utoipa-axum",
  "uuid",
+ "wiremock",
 ]
 
 [[package]]
@@ -4104,15 +4098,11 @@ dependencies = [
  "hostname",
  "include_dir",
  "jsonwebtoken",
- "libc",
  "log",
  "percent-encoding",
  "polyline",
- "quickcheck",
- "quickcheck_macros",
  "rand 0.10.4",
  "reqwest",
- "rsa",
  "rumqttc",
  "rust_decimal",
  "secrecy",
@@ -4120,10 +4110,9 @@ dependencies = [
  "serde-aux",
  "serde_json",
  "serde_urlencoded",
- "sha2 0.11.2",
+ "sha2 0.11.3",
  "sqlx",
- "testcontainers",
- "testcontainers-modules",
+ "testkit",
  "thiserror 2.0.21",
  "tokio",
  "tower",
@@ -4131,7 +4120,6 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "url",
- "urlencoding",
  "utoipa",
  "utoipa-axum",
  "utoipa-swagger-ui",
@@ -4163,9 +4151,9 @@ dependencies = [
 
 [[package]]
 name = "sha2"
-version = "0.11.2"
+version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b0e5c7d67bc53f435386b2130fdc900488c5703770f6d8a4633060e34288a27"
+checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
 dependencies = [
  "cfg-if",
  "cpufeatures 0.3.0",
@@ -4781,12 +4769,31 @@ dependencies = [
 ]
 
 [[package]]
-name = "testcontainers-modules"
-version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5985fde5befe4ffa77a052e035e16c2da86e8bae301baa9f9904ad3c494d357"
+name = "testkit"
+version = "0.9.0"
 dependencies = [
+ "async-trait",
+ "axum",
+ "base64 0.23.1",
+ "domain",
+ "geo-types",
+ "jsonwebtoken",
+ "libc",
+ "polyline",
+ "reqwest",
+ "rsa",
+ "secrecy",
+ "serde",
+ "serde_json",
+ "server",
+ "sqlx",
  "testcontainers",
+ "tokio",
+ "url",
+ "utoipa",
+ "utoipa-axum",
+ "uuid",
+ "wiremock",
 ]
 
 [[package]]
@@ -5657,12 +5664,15 @@ dependencies = [
  "chrono",
  "config",
  "domain",
+ "include_dir",
+ "reqwest",
  "rust_decimal",
  "secrecy",
  "serde",
  "serde_json",
  "server",
  "sqlx",
+ "testkit",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -5670,6 +5680,7 @@ dependencies = [
  "utoipa-axum",
  "uuid",
  "waste-domain",
+ "wiremock",
 ]
 
 [[package]]

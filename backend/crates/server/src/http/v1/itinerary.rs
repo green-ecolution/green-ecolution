@@ -163,11 +163,11 @@ mod tests {
         let itinerary = vec![
             ItineraryEntry::Depot(visit("Hof", 54.0, 9.0)),
             ItineraryEntry::Stop(stop),
-            ItineraryEntry::Station(visit("Hydrant", 54.2, 9.2)),
+            ItineraryEntry::Station(visit("Station Süd", 54.2, 9.2)),
         ];
         let stops = vec![ResolvedStop {
             stop,
-            label: "Cluster Nord".into(),
+            label: "Stopp Nord".into(),
             location: Some(coord(54.1, 9.1)),
             demand: 640.0,
         }];
@@ -180,7 +180,7 @@ mod tests {
         assert_eq!(entries[1].kind, ItineraryKind::Stop);
         assert_eq!(entries[1].index, 1);
         assert_eq!(entries[1].stop, Some(stop.value()));
-        assert_eq!(entries[1].name.as_deref(), Some("Cluster Nord"));
+        assert_eq!(entries[1].name.as_deref(), Some("Stopp Nord"));
         assert_eq!(entries[1].lat, Some(54.1));
         assert_eq!(entries[1].demand, Some(640.0));
         assert_eq!(entries[2].kind, ItineraryKind::Station);

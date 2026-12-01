@@ -3,7 +3,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { manifestOf } from '@/test/moduleFixtures'
+import { probeKey } from '@/test/probeManifest'
+import { probeTarget } from '@/test/targetManifest'
 import {
   createRootRoute,
   createRoute,
@@ -14,8 +15,6 @@ import {
 } from '@tanstack/react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { type Permissions } from '@/lib/auth/permissions'
-
-const irrigationManifest = manifestOf('irrigation')
 
 const permissions = vi.fn((): Permissions => new Set<string>())
 const textTarget = vi.fn(() => undefined as unknown)
@@ -110,15 +109,24 @@ describe('SensorActionsMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Verknüpfung aufheben' })).toBeInTheDocument()
   })
 
-  it('takes the wording of the tree target', async () => {
+  it('takes the wording of the target kind', async () => {
     permissions.mockReturnValue(new Set(['sensor:update']))
-    textTarget.mockReturnValue(irrigationManifest.targets?.[0])
+    textTarget.mockReturnValue(
+      probeTarget('probe', 'thing', {
+        texts: {
+          reassignAction: probeKey('target.reassignAction'),
+          removeLinkAction: probeKey('target.removeLinkAction'),
+        },
+      }),
+    )
     await renderMenu()
     await userEvent.click(await screen.findByRole('button', { name: 'Aktionen' }))
     expect(
-      await screen.findByRole('menuitem', { name: 'Anderen Baum zuweisen' }),
+      await screen.findByRole('menuitem', { name: 'Anderes Prüfobjekt zuweisen' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Baumverknüpfung aufheben' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('menuitem', { name: 'Prüfobjektverknüpfung aufheben' }),
+    ).toBeInTheDocument()
   })
 })
 
@@ -164,7 +172,7 @@ describe('SensorActionsMenu transfer', () => {
 
   it('explains why a bound sensor cannot move alone', async () => {
     const user = userEvent.setup()
-    await renderMenu({ ...sensor, target: { module: 'irrigation', kind: 'tree', id: 't-1' } })
+    await renderMenu({ ...sensor, target: { module: 'alpha', kind: 'thing', id: 't-1' } })
 
     await user.click(await screen.findByRole('button', { name: 'Aktionen' }))
     const item = await screen.findByRole('menuitem', {

@@ -19,11 +19,11 @@ import type { ModuleManifest } from './types'
 
 const SRC = path.resolve(import.meta.dirname, '..')
 const LOCALES = path.join(SRC, 'locales')
+const APP_ROOT = path.resolve(SRC, '..')
 const MODULE_PACKAGES = path.resolve(SRC, '../../modules')
-// Fixtures and MSW handlers are test code like the *.test files: they stand in
-// for a backend that has a module registered.
-const TEST_SUPPORT = path.join(SRC, 'test')
-const COMPOSITION_ROOTS = new Set(['modules/registry.ts', 'routeTree.gen.ts'])
+const REGISTRY = path.join(SRC, 'modules/registry')
+// The registry reaches the modules only through `virtual:module-manifests`.
+const COMPOSITION_ROOTS = new Set(['routeTree.gen.ts', 'routeTree.selection.gen.ts'])
 const ACTIONS = 'read|create|update|delete'
 
 /**
@@ -91,7 +91,12 @@ function forbidden(
     builds.flatMap(({ root }) => apiIdentifiers(root)),
     (any) => new RegExp(`\\b(${any})\\b`),
   )
-  derive('names a module', keys, (any) => new RegExp(`['"](${any})['"]`))
+  // As a literal or an unquoted object key: `'things'`, `{ things: false }`.
+  derive(
+    'names a module',
+    keys,
+    (any) => new RegExp(`['"](${any})['"]|(?<![\\w$.])(${any})\\s*:(?!:)`),
+  )
   derive(
     'names a module resource',
     manifests.flatMap(({ resources }) => (resources ?? []).map(({ key }) => key)),
@@ -121,9 +126,87 @@ const moduleAbilities = (manifests: readonly ModuleManifest[]) =>
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const full = path.join(dir, entry)
-    if (statSync(full).isDirectory()) return full === TEST_SUPPORT ? [] : sourceFiles(full)
-    return /\.(ts|tsx)$/.test(entry) && !/\.(test|spec)\.tsx?$/.test(entry) ? [full] : []
+    if (statSync(full).isDirectory()) return sourceFiles(full)
+    return /\.(ts|tsx)$/.test(entry) ? [full] : []
   })
+}
+
+const isTestFile = (file: string) => /\.(test|spec)\.tsx?$/.test(file)
+
+const inside = (target: string, dir: string) => target === dir || target.startsWith(dir + path.sep)
+
+/** Where a specifier may land; a root-absolute one is either app-root relative or a file path. */
+function resolveSpecifier(file: string, specifier: string): string[] {
+  const fixedPart = specifier.replace(/[*?{[].*$/, '')
+  if (fixedPart.startsWith('@/')) return [path.join(SRC, fixedPart.slice(2))]
+  if (fixedPart.startsWith('.')) return [path.resolve(path.dirname(file), fixedPart)]
+  if (fixedPart.startsWith('/')) return [path.join(APP_ROOT, fixedPart), path.resolve(fixedPart)]
+  return []
+}
+
+const STRING = /['"`]([^'"`]+)['"`]/g
+
+// A test names fixture paths in plain strings, so only what it loads counts:
+// imports, mocks and every entry of a glob.
+const LOADING_CALL =
+  /(?:\bfrom\s+|\bimport\s+|\bimport\s*\(\s*|vi\.(?:mock|doMock|importActual|importMock)(?:<[^>]*>)?\(\s*)['"`]([^'"`]+)['"`]/g
+const GLOB_CALL = /import\.meta\.glob(?:<[^>]*>)?\(\s*(\[[^\]]*\]|['"`][^'"`]*['"`])/g
+
+function loadedSpecifiers(source: string): string[] {
+  return [
+    ...[...source.matchAll(LOADING_CALL)].map(([, specifier]) => specifier),
+    ...[...source.matchAll(GLOB_CALL)].flatMap(([, patterns]) =>
+      [...patterns.matchAll(STRING)]
+        .map(([, pattern]) => pattern)
+        .filter((pattern) => !pattern.startsWith('!')),
+    ),
+  ]
+}
+
+function loadsModulePackage(file: string, source: string, modulePackages: string): boolean {
+  return loadedSpecifiers(source).some(
+    (specifier) =>
+      specifier.startsWith('@green-ecolution/module-') ||
+      resolveSpecifier(file, specifier).some((target) => inside(target, modulePackages)),
+  )
+}
+
+const MOCK_WITH_FACTORY =
+  /vi\.(?:mock|doMock)\(\s*(?:import\s*\(\s*)?['"`]([^'"`]+)['"`]\s*\)?\s*,\s*(?:async\s*)?(?:function\s*[\w$]*\s*)?(?:\(([^)]*)\)|([A-Za-z_$][\w$]*)\s*=>)/g
+const IMPORT_ACTUAL = /vi\.importActual(?:<[^>]*>)?\(\s*['"`]([^'"`]+)['"`]/g
+
+const isRegistry = (file: string, specifier: string) =>
+  resolveSpecifier(file, specifier).some(
+    (target) => target.replace(/\.(ts|tsx|js)$/, '') === REGISTRY,
+  )
+
+/**
+ * Spreading the actual registry into a mock hands the test every real module
+ * again: through `importActual`, or a mock factory that takes `importOriginal`.
+ */
+function spreadsRealRegistry(file: string, source: string): boolean {
+  const viaFactory = [...source.matchAll(MOCK_WITH_FACTORY)].some(
+    ([, specifier, params = '', bare]) =>
+      (params.trim() !== '' || bare !== undefined) && isRegistry(file, specifier),
+  )
+  const viaActual = [...source.matchAll(IMPORT_ACTUAL)].some(([, specifier]) =>
+    isRegistry(file, specifier),
+  )
+  return viaFactory || viaActual
+}
+
+const ROUTE_TREE = path.join(SRC, 'routeTree.gen')
+const ROUTE_TREE_SPECIFIER = '@/routeTree.gen'
+
+/** A build for a module selection swaps the route tree only behind its alias. */
+function loadsRouteTreeBypassingAlias(file: string, source: string): boolean {
+  return loadedSpecifiers(source).some(
+    (specifier) =>
+      specifier !== ROUTE_TREE_SPECIFIER &&
+      resolveSpecifier(file, specifier).some(
+        (target) => target.replace(/\.(ts|tsx|js)$/, '') === ROUTE_TREE,
+      ),
+  )
 }
 
 // Every relative path literal counts, not only import specifiers: a glob or a
@@ -131,11 +214,9 @@ function sourceFiles(dir: string): string[] {
 const RELATIVE_PATH = /['"`](\.{1,2}\/[^'"`]*)['"`]/g
 
 function reachesModulePackage(file: string, source: string, modulePackages: string): boolean {
-  return [...source.matchAll(RELATIVE_PATH)].some(([, specifier]) => {
-    const fixedPart = specifier.replace(/[*?{[].*$/, '')
-    const target = path.resolve(path.dirname(file), fixedPart)
-    return target === modulePackages || target.startsWith(modulePackages + path.sep)
-  })
+  return [...source.matchAll(RELATIVE_PATH)].some(([, specifier]) =>
+    resolveSpecifier(file, specifier).some((target) => inside(target, modulePackages)),
+  )
 }
 
 interface Catalog {
@@ -187,7 +268,13 @@ const coreCatalog = (language: string, namespace: string) =>
   JSON.parse(readFileSync(path.join(LOCALES, language, `${namespace}.json`), 'utf8')) as Catalog
 
 describe('core boundary', () => {
-  const files = sourceFiles(SRC).filter((f) => !COMPOSITION_ROOTS.has(path.relative(SRC, f)))
+  // The boundary test itself spells module terms and paths out as fixtures.
+  const files = sourceFiles(SRC).filter(
+    (f) => !COMPOSITION_ROOTS.has(path.relative(SRC, f)) && f !== import.meta.filename,
+  )
+  const tests = files.filter(isTestFile)
+  // Test support (fixtures, MSW handlers) is checked like production code.
+  const sources = files.filter((f) => !isTestFile(f))
 
   it.each(forbidden(MODULE_BUILDS, moduleManifests, path.join(SRC, 'routes')))(
     'no core file %s',
@@ -198,9 +285,26 @@ describe('core boundary', () => {
   )
 
   it('no core file reaches a module package by relative path', () => {
-    const offenders = files.filter((f) =>
+    const offenders = sources.filter((f) =>
       reachesModulePackage(f, readFileSync(f, 'utf8'), MODULE_PACKAGES),
     )
+    expect(offenders.map((f) => path.relative(SRC, f))).toEqual([])
+  })
+
+  it('no core test loads a module package, not even by glob', () => {
+    const offenders = tests.filter((f) =>
+      loadsModulePackage(f, readFileSync(f, 'utf8'), MODULE_PACKAGES),
+    )
+    expect(offenders.map((f) => path.relative(SRC, f))).toEqual([])
+  })
+
+  it('no core file spreads the real registry into a mock', () => {
+    const offenders = files.filter((f) => spreadsRealRegistry(f, readFileSync(f, 'utf8')))
+    expect(offenders.map((f) => path.relative(SRC, f))).toEqual([])
+  })
+
+  it('every core file loads the route tree through its alias', () => {
+    const offenders = files.filter((f) => loadsRouteTreeBypassingAlias(f, readFileSync(f, 'utf8')))
     expect(offenders.map((f) => path.relative(SRC, f))).toEqual([])
   })
 
@@ -313,6 +417,64 @@ describe('derived terms', () => {
     )
   })
 
+  it('sees a test load a module package by import, glob, mock or alias', () => {
+    const test = path.join(SRC, 'components/thing.test.tsx')
+    const loads = (source: string) => loadsModulePackage(test, source, MODULE_PACKAGES)
+
+    expect(loads("import x from '../../../modules/a/src/x'")).toBe(true)
+    expect(loads("import.meta.glob('../../../modules/*/src/manifest.tsx')")).toBe(true)
+    expect(loads("import.meta.glob(['../locales/*.json', '../../../modules/*/src/x.ts'])")).toBe(
+      true,
+    )
+    expect(loads("import.meta.glob(['../locales/*.json', '!../../../modules/*/x.ts'])")).toBe(false)
+    expect(loads("import.meta.glob('/../modules/*/src/manifest.tsx', { eager: true })")).toBe(true)
+    expect(loads(`import x from '${path.join(MODULE_PACKAGES, 'a/src/x')}'`)).toBe(true)
+    expect(loads("vi.mock('@/../../modules/a/src/x')")).toBe(true)
+    expect(loads("vi.doMock('../../../modules/a/src/x', () => ({}))")).toBe(true)
+    expect(loads("await import('@green-ecolution/module-a')")).toBe(true)
+    expect(loads("const fixture = '../../../modules/a/src/routes'")).toBe(false)
+    expect(loads("import { probe } from '@/test/probeManifest'")).toBe(false)
+  })
+
+  it('sees the route tree loaded around its alias', () => {
+    const main = path.join(SRC, 'main.tsx')
+    const bypasses = (source: string) => loadsRouteTreeBypassingAlias(main, source)
+
+    expect(bypasses("import { routeTree } from './routeTree.gen'")).toBe(true)
+    expect(bypasses("import { routeTree } from './routeTree.gen.ts'")).toBe(true)
+    expect(bypasses("await import('/src/routeTree.gen')")).toBe(true)
+    expect(bypasses("import { routeTree } from '@/routeTree.gen'")).toBe(false)
+    expect(bypasses("import { router } from './lib/router'")).toBe(false)
+  })
+
+  it('sees a test spread the real registry into its mock, however it is spelled', () => {
+    const test = path.join(SRC, 'components/thing.test.tsx')
+    const spreads = (source: string, file = test) => spreadsRealRegistry(file, source)
+
+    expect(
+      spreads("await vi.importActual<typeof import('@/modules/registry')>('@/modules/registry')"),
+    ).toBe(true)
+    expect(
+      spreads(
+        "vi.importActual('../../modules/registry')",
+        path.join(SRC, 'components/sensor/x.test.tsx'),
+      ),
+    ).toBe(true)
+    expect(spreads("vi.importActual('./registry')", path.join(SRC, 'modules/x.test.ts'))).toBe(true)
+    expect(spreads("vi.mock('@/modules/registry', async (importOriginal) => ({")).toBe(true)
+    expect(spreads("vi.mock('@/modules/registry', async (orig) => ({")).toBe(true)
+    expect(spreads("vi.mock('@/modules/registry', async orig => ({")).toBe(true)
+    expect(spreads("vi.mock(import('@/modules/registry'), async (importOriginal) => ({")).toBe(true)
+    expect(spreads("vi.doMock('@/modules/registry', async (importOriginal) => ({")).toBe(true)
+    expect(spreads("vi.mock('@/modules/registry', async function (importOriginal) {")).toBe(true)
+    expect(spreads("vi.mock('@/modules/registry', () => ({ moduleManifests: [] }))")).toBe(false)
+    expect(spreads("vi.mock('@/modules/registry', async () => ({ moduleManifests: [] }))")).toBe(
+      false,
+    )
+    expect(spreads("vi.mock('@/modules/capacities', async (importOriginal) => ({")).toBe(false)
+    expect(spreads("vi.importActual('@tanstack/react-query')")).toBe(false)
+  })
+
   it("takes a section for a module's own from the first part the core does not know", () => {
     const core = ['plan.stop_ids.empty', 'settings.map_view.out_of_range']
 
@@ -373,6 +535,10 @@ describe('derived terms', () => {
     expect(rules.get('uses a module api')?.test('thingApi.list()')).toBe(true)
     expect(rules.get('names a module')?.test("key === 'things'")).toBe(true)
     expect(rules.get('names a module')?.test("key === 'thingsx'")).toBe(false)
+    expect(rules.get('names a module')?.test('modules: { things: false }')).toBe(true)
+    expect(rules.get('names a module')?.test('{ alpha: true, things : false }')).toBe(true)
+    expect(rules.get('names a module')?.test('{ otherthings: false }')).toBe(false)
+    expect(rules.get('names a module')?.test('settings.things: x')).toBe(false)
     expect(rules.get('names a module resource')?.test("['thing:read']")).toBe(true)
     expect(
       rules.get('names a sensor ability of a module')?.test("a.ability === 'fill_level'"),

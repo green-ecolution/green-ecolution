@@ -9,11 +9,11 @@ import {
 } from '@green-ecolution/backend-client'
 import type { Vehicle } from '@/api/backendApi'
 import type { ModuleCapacityKind } from '@/modules/types'
-import { manifestOf } from '@/test/moduleFixtures'
+import { probeCapacity } from '@/test/probeManifest'
 
-const water = manifestOf('irrigation').capacities![0]
-const cargo = manifestOf('waste').capacities![0]
-const offered = vi.fn((): ModuleCapacityKind[] => [water, cargo])
+const liquid = probeCapacity('liquid')
+const bulk = probeCapacity('bulk')
+const offered = vi.fn((): ModuleCapacityKind[] => [liquid, bulk])
 const offeredFor = vi.fn()
 vi.mock('@/modules/capacities', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/modules/capacities')>()),
@@ -37,7 +37,7 @@ const vehicleFixture = (overrides: Partial<Vehicle> = {}): Vehicle => ({
   status: VehicleStatus.Available,
   availability: VehicleAvailability.Available,
   drivingLicense: DrivingLicense.B,
-  capacities: { water: 1000 },
+  capacities: { liquid: 1000 },
   height: 2.5,
   width: 2,
   length: 5,
@@ -65,22 +65,20 @@ describe('VehicleCard', () => {
     expect(screen.getByText(/archiviert/i)).toBeInTheDocument()
   })
 
-  it('shows the cargo volume and no water row for a vehicle with cargo volume only', () => {
-    render(
-      <VehicleCard vehicle={vehicleFixture({ capacities: { cargo_volume: 6000 } })} query="" />,
-    )
+  it('shows the bulk space and no liquid row for a vehicle with bulk space only', () => {
+    render(<VehicleCard vehicle={vehicleFixture({ capacities: { bulk: 6000 } })} query="" />)
 
-    expect(screen.getByText(/laderaum/i)).toBeInTheDocument()
-    expect(screen.queryByText(/wassertank/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/schüttgutraum/i)).toBeInTheDocument()
+    expect(screen.queryByText(/flüssigkeitstank/i)).not.toBeInTheDocument()
     expect(screen.getByText('6000 Liter')).toBeInTheDocument()
   })
 
   it('shows only the kinds of the modules active in its organization', () => {
-    offered.mockReturnValueOnce([cargo])
+    offered.mockReturnValueOnce([bulk])
 
     render(
       <VehicleCard
-        vehicle={vehicleFixture({ capacities: { water: 1000, cargo_volume: 6000, sand: 3 } })}
+        vehicle={vehicleFixture({ capacities: { liquid: 1000, bulk: 6000, sand: 3 } })}
         query=""
       />,
     )

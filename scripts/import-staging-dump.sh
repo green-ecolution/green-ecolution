@@ -22,10 +22,11 @@ pg_db="${POSTGRES_DB:-postgres}"
 pg_host="${POSTGRES_HOST:-localhost}"
 pg_port="${POSTGRES_PORT:-5432}"
 
-seed_orgs="${repo_root}/backend/seeds/01_organizations.sql"
+seed_orgs="${repo_root}/backend/crates/server/seeds/01_organizations.sql"
+seed_irrigation_activation="${repo_root}/backend/crates/modules/irrigation/seeds/02_irrigation_activation.sql"
 overlay="${repo_root}/scripts/staging-to-dev.sql"
 
-for f in "$dump" "$seed_orgs" "$overlay"; do
+for f in "$dump" "$seed_orgs" "$seed_irrigation_activation" "$overlay"; do
   [[ -f "$f" ]] || { echo "error: missing $f" >&2; exit 1; }
 done
 
@@ -67,7 +68,7 @@ echo "Restoring dump..."
 filter_dump < "$dump" | run_psql -f -
 
 echo "Applying dev overlay..."
-{ echo 'BEGIN;'; cat "$seed_orgs"; cat "$overlay"; echo 'COMMIT;'; } | run_psql -f -
+{ echo 'BEGIN;'; cat "$seed_orgs"; cat "$seed_irrigation_activation"; cat "$overlay"; echo 'COMMIT;'; } | run_psql -f -
 
 echo
 echo "Resources per organization:"

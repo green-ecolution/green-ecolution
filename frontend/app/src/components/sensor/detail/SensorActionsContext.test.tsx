@@ -52,8 +52,8 @@ const renderWith = (sensor: Partial<Sensor>) =>
   )
 
 const probe = probeTargetManifest('probe', [probeTarget('probe', 'probe')])
-const waste = probeTargetManifest('waste', [
-  probeTarget('waste', 'bin', { labelKey: 'sensor:entity.name' }),
+const beta = probeTargetManifest('beta', [
+  probeTarget('beta', 'bin', { labelKey: 'sensor:entity.name' }),
 ])
 
 describe('SensorActionsProvider', () => {
@@ -84,7 +84,7 @@ describe('SensorActionsProvider', () => {
   })
 
   it('asks for the target kind first when several modules offer one', async () => {
-    activeManifests.current = [probe, waste]
+    activeManifests.current = [probe, beta]
     renderWith({})
 
     fireEvent.click(screen.getByRole('button', { name: 'activate' }))
@@ -95,8 +95,8 @@ describe('SensorActionsProvider', () => {
   })
 
   it('reassigns through the dialog of the current target kind', async () => {
-    activeManifests.current = [probe, waste]
-    renderWith({ target: { module: 'waste', kind: 'bin', id: 'b-0' } })
+    activeManifests.current = [probe, beta]
+    renderWith({ target: { module: 'beta', kind: 'bin', id: 'b-0' } })
 
     fireEvent.click(screen.getByRole('button', { name: 'reassign' }))
     fireEvent.click(await screen.findByRole('button', { name: 'reassign-bin' }))
@@ -104,7 +104,7 @@ describe('SensorActionsProvider', () => {
     await waitFor(() =>
       expect(setSensorTarget).toHaveBeenCalledWith({
         sensorId: 'eui-1',
-        setSensorTargetRequest: { target: { module: 'waste', kind: 'bin', id: 'bin-1' } },
+        setSensorTargetRequest: { target: { module: 'beta', kind: 'bin', id: 'bin-1' } },
       }),
     )
   })

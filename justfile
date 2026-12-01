@@ -550,6 +550,16 @@ test:
     @echo "Frontend tests..."
     cd {{ frontend_dir }} && pnpm run test
 
+# Run the core tests and build the core frontend without any module
+[group('check')]
+test-core: build-domain-wasm
+    @echo "Rust core tests..."
+    cd {{ backend_dir }} && SQLX_OFFLINE=true cargo test --locked -p domain -p server -p testkit
+    @echo "Frontend core tests and build..."
+    cd {{ frontend_dir }} && pnpm --filter=!frontend --filter=!@green-ecolution/demo-plugin -r build
+    cd {{ frontend_dir }} && GE_MODULES= pnpm --filter frontend run test:run
+    cd {{ frontend_dir }} && pnpm --filter frontend build:core
+
 # Remove testcontainer leftovers; only a hard kill (SIGKILL) can leave any behind
 [group('check')]
 test-clean:
@@ -575,21 +585,21 @@ bench-check:
 [group('check')]
 bench-db-seed scale="s" history="730":
     @test -n "${BENCH_DATABASE_URL:-}" || (echo "BENCH_DATABASE_URL is required; never point this at your dev database" >&2; exit 1)
-    cd {{ backend_dir }} && cargo run --release --locked --bin benchdb -- \
+    cd {{ backend_dir }} && cargo run --release --locked -p irrigation-bench --bin benchdb -- \
       seed --database-url "$BENCH_DATABASE_URL" --scale {{ scale }} --history-days {{ history }}
 
 # Measure the read paths against an already seeded benchmark database
 [group('check')]
 bench-db-run out="target/bench/manual":
     @test -n "${BENCH_DATABASE_URL:-}" || (echo "BENCH_DATABASE_URL is required" >&2; exit 1)
-    cd {{ backend_dir }} && cargo run --release --locked --bin benchdb -- \
+    cd {{ backend_dir }} && cargo run --release --locked -p irrigation-bench --bin benchdb -- \
       run --database-url "$BENCH_DATABASE_URL" --out {{ out }}
 
 # Grow through every scale and measure after each
 [group('check')]
 bench-db-campaign out="target/bench/campaign" history="730":
     @test -n "${BENCH_DATABASE_URL:-}" || (echo "BENCH_DATABASE_URL is required" >&2; exit 1)
-    cd {{ backend_dir }} && cargo run --release --locked --bin benchdb -- \
+    cd {{ backend_dir }} && cargo run --release --locked -p irrigation-bench --bin benchdb -- \
       campaign --database-url "$BENCH_DATABASE_URL" --out {{ out }} --history-days {{ history }}
 
 # Run Rust tests with verbose output

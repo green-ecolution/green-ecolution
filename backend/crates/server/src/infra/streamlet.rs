@@ -335,8 +335,8 @@ mod tests {
     use wiremock::matchers::{body_partial_json, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
-    fn water() -> CapacityKind {
-        CapacityKind::new("water").unwrap()
+    fn fluid() -> CapacityKind {
+        CapacityKind::new("fluid").unwrap()
     }
 
     fn vehicle(vehicle_type: VehicleType, capacity: f64) -> Vehicle {
@@ -345,7 +345,7 @@ mod tests {
             archived_at: None,
             number_plate: "FL GE 1234".to_string(),
             description: None,
-            capacities: BTreeMap::from([(water(), capacity)]),
+            capacities: BTreeMap::from([(fluid(), capacity)]),
             availability: VehicleAvailability::Available,
             vehicle_type,
             model: "Unimog".to_string(),
@@ -368,8 +368,8 @@ mod tests {
     ) -> RouteRequest<'a> {
         RouteRequest {
             transporter,
-            kind: water(),
-            capacity: transporter.capacity(&water()).unwrap(),
+            kind: fluid(),
+            capacity: transporter.capacity(&fluid()).unwrap(),
             stops,
             depot,
             stations,

@@ -23,14 +23,14 @@ const templates: Role[] = [
     name: 'Baumpflege',
     isTemplate: true,
     templateKey: 'tree_care',
-    permissions: ['tree:read', 'tree:create'],
+    permissions: ['region:read', 'region:create'],
   }),
   role({
     id: 't2',
     name: 'Beobachter',
     isTemplate: true,
     templateKey: 'observer',
-    permissions: ['tree:read'],
+    permissions: ['region:read'],
   }),
 ]
 

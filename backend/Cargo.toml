@@ -6,8 +6,10 @@ members = [
     "crates/domain",
     "crates/domain-wasm",
     "crates/devcli",
+    "crates/testkit",
     "crates/modules/*/domain",
     "crates/modules/*/server",
+    "crates/modules/irrigation/bench",
 ]
 
 [workspace.package]

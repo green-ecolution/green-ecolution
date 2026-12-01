@@ -3,7 +3,7 @@ import { renderHook, waitFor, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactNode } from 'react'
 import { NEW_VEHICLE_DEFAULTS, useVehicleForm, vehicleCapacityDefaults } from './useVehicleForm'
-import { manifestOf } from '@/test/moduleFixtures'
+import { probeCapacity } from '@/test/probeManifest'
 import { Toaster } from '@green-ecolution/ui'
 import {
   VehicleType,
@@ -62,14 +62,11 @@ const defaultInitForm = {
   width: 2.0,
   length: 6.0,
   weight: 3.5,
-  capacities: { water: 1000 },
+  capacities: { liquid: 1000 },
   description: '',
 }
 
-const offered = [
-  ...(manifestOf('irrigation').capacities ?? []),
-  ...(manifestOf('waste').capacities ?? []),
-]
+const offered = [probeCapacity('liquid'), probeCapacity('bulk')]
 
 describe('useVehicleForm', () => {
   beforeEach(() => {
@@ -89,7 +86,7 @@ describe('useVehicleForm', () => {
     expect(result.current.form.getValues('numberPlate')).toBe('HH-AB-1234')
     expect(result.current.form.getValues('model')).toBe('Mercedes Sprinter')
     expect(result.current.form.getValues('type')).toBe(VehicleType.Transporter)
-    expect(result.current.form.getValues('capacities.water')).toBe(1000)
+    expect(result.current.form.getValues('capacities.liquid')).toBe(1000)
   })
 
   it('returns form methods', () => {
@@ -128,7 +125,7 @@ describe('useVehicleForm', () => {
         width: 2.0,
         length: 6.0,
         weight: 3.5,
-        capacities: { water: 1000 },
+        capacities: { liquid: 1000 },
         description: '',
       })
     })
@@ -177,7 +174,7 @@ describe('useVehicleForm', () => {
         width: 2.0,
         length: 6.0,
         weight: 3.5,
-        capacities: { water: 1000 },
+        capacities: { liquid: 1000 },
         description: '',
       })
     })
@@ -214,7 +211,7 @@ describe('useVehicleForm', () => {
         width: 2.5,
         length: 7.0,
         weight: 4.0,
-        capacities: { water: 2000 },
+        capacities: { liquid: 2000 },
       })
     })
 
@@ -226,7 +223,7 @@ describe('useVehicleForm', () => {
             width: 2.5,
             length: 7.0,
             weight: 4.0,
-            capacities: { water: 2000 },
+            capacities: { liquid: 2000 },
           }) as unknown,
         }),
       )
@@ -240,7 +237,7 @@ describe('useVehicleForm', () => {
     updateMock.mockResolvedValueOnce(mockResponse)
     const initForm = {
       ...defaultInitForm,
-      capacities: vehicleCapacityDefaults(offered, { water: 1000, sand: 12.5 }),
+      capacities: vehicleCapacityDefaults(offered, { liquid: 1000, sand: 12.5 }),
     }
 
     const { result } = renderHook(
@@ -249,14 +246,14 @@ describe('useVehicleForm', () => {
     )
 
     act(() => {
-      result.current.mutate({ ...initForm, capacities: { ...initForm.capacities, water: 1500 } })
+      result.current.mutate({ ...initForm, capacities: { ...initForm.capacities, liquid: 1500 } })
     })
 
     await waitFor(() => {
       expect(updateMock).toHaveBeenCalledWith(
         expect.objectContaining({
           vehicleUpdateRequest: expect.objectContaining({
-            capacities: { water: 1500, sand: 12.5 },
+            capacities: { liquid: 1500, sand: 12.5 },
           }) as unknown,
         }),
       )
@@ -276,14 +273,14 @@ describe('useVehicleForm', () => {
     act(() => {
       result.current.mutate({
         ...defaultInitForm,
-        capacities: { water: undefined, cargo_volume: 6000 },
+        capacities: { liquid: undefined, bulk: 6000 },
       })
     })
 
     await waitFor(() => {
       expect(createMock).toHaveBeenCalledWith({
         vehicleCreateRequest: expect.objectContaining({
-          capacities: { cargo_volume: 6000 },
+          capacities: { bulk: 6000 },
         }) as unknown,
       })
     })
@@ -312,7 +309,7 @@ describe('useVehicleForm', () => {
 
   it('starts with empty capacity fields', () => {
     expect(NEW_VEHICLE_DEFAULTS).not.toHaveProperty('capacities')
-    expect(vehicleCapacityDefaults(offered)).toEqual({ water: undefined, cargo_volume: undefined })
+    expect(vehicleCapacityDefaults(offered)).toEqual({ liquid: undefined, bulk: undefined })
   })
 
   describe('draft management', () => {

@@ -9,9 +9,7 @@ import {
   readPermissionsOf,
   resourcesFor,
 } from './permissions'
-import { manifestOf } from '@/test/moduleFixtures'
-
-const irrigationManifest = manifestOf('irrigation')
+import { probeResourcesModule } from '@/test/probeManifest'
 
 const userWithRoles = (...permissionSets: string[][]): RoleResponse[] =>
   permissionSets.map(
@@ -28,20 +26,20 @@ const userWithRoles = (...permissionSets: string[][]): RoleResponse[] =>
 
 describe('permissionsOf', () => {
   it('unions the permissions of all assigned roles', () => {
-    const perms = permissionsOf(userWithRoles(['tree:read'], ['vehicle:read', 'vehicle:update']))
+    const perms = permissionsOf(userWithRoles(['region:read'], ['vehicle:read', 'vehicle:update']))
 
     expect(perms).not.toBe(UNRESTRICTED)
     expect([...(perms as ReadonlySet<string>)].sort()).toEqual([
-      'tree:read',
+      'region:read',
       'vehicle:read',
       'vehicle:update',
     ])
   })
 
   it('deduplicates permissions granted by several roles', () => {
-    const perms = permissionsOf(userWithRoles(['tree:read'], ['tree:read']))
+    const perms = permissionsOf(userWithRoles(['region:read'], ['region:read']))
 
-    expect([...(perms as ReadonlySet<string>)]).toEqual(['tree:read'])
+    expect([...(perms as ReadonlySet<string>)]).toEqual(['region:read'])
   })
 
   it('returns an empty set for a user without roles', () => {
@@ -61,17 +59,17 @@ describe('permissionsOf', () => {
 
 describe('satisfies', () => {
   it('accepts when the required permission is present', () => {
-    expect(satisfies(permissionsOf(userWithRoles(['tree:read'])), ['tree:read'])).toBe(true)
+    expect(satisfies(permissionsOf(userWithRoles(['region:read'])), ['region:read'])).toBe(true)
   })
 
   it('rejects when the required permission is missing', () => {
-    expect(satisfies(permissionsOf(userWithRoles(['tree:read'])), ['vehicle:read'])).toBe(false)
+    expect(satisfies(permissionsOf(userWithRoles(['region:read'])), ['vehicle:read'])).toBe(false)
   })
 
   it('treats a requirement as OR: one of several is enough', () => {
-    const perms = permissionsOf(userWithRoles(['tree_cluster:read']))
+    const perms = permissionsOf(userWithRoles(['sensor:read']))
 
-    expect(satisfies(perms, ['tree:read', 'tree_cluster:read'])).toBe(true)
+    expect(satisfies(perms, ['region:read', 'sensor:read'])).toBe(true)
   })
 
   it('always accepts unrestricted access', () => {
@@ -83,8 +81,8 @@ describe('satisfies', () => {
   })
 
   it('a read requirement over several resources matches any single read grant', () => {
-    const anyRead = readPermissionsOf(resourcesFor([irrigationManifest]))
-    expect(anyRead).toHaveLength(resourcesFor([irrigationManifest]).length)
+    const anyRead = readPermissionsOf(resourcesFor([probeResourcesModule()]))
+    expect(anyRead).toHaveLength(resourcesFor([probeResourcesModule()]).length)
     expect(satisfies(permissionsOf(userWithRoles(['vehicle:read'])), anyRead)).toBe(true)
     expect(satisfies(permissionsOf(userWithRoles(['vehicle:update'])), anyRead)).toBe(false)
   })
@@ -92,15 +90,14 @@ describe('satisfies', () => {
 
 describe('resourcesFor', () => {
   it('keeps the module resources out of the core list', () => {
-    expect(CORE_RESOURCES).not.toContain('tree')
-    expect(CORE_RESOURCES).not.toContain('tree_cluster')
-    expect(CORE_RESOURCES).not.toContain('watering_plan')
+    expect(CORE_RESOURCES).not.toContain('thing')
+    expect(CORE_RESOURCES).not.toContain('probe_plan')
     expect(resourcesFor([])).toEqual([...CORE_RESOURCES])
   })
 
   it('adds the resources of the given manifests', () => {
-    expect([...resourcesFor([irrigationManifest])].sort()).toEqual(
-      [...CORE_RESOURCES, 'tree', 'tree_cluster', 'watering_plan'].sort(),
+    expect([...resourcesFor([probeResourcesModule()])].sort()).toEqual(
+      [...CORE_RESOURCES, 'probe_plan', 'thing'].sort(),
     )
   })
 })

@@ -4,7 +4,7 @@ import { sanitizeReturnTo } from './redirect'
 describe('sanitizeReturnTo', () => {
   it('keeps a normal internal path', () => {
     expect(sanitizeReturnTo('/dashboard')).toBe('/dashboard')
-    expect(sanitizeReturnTo('/trees?page=2')).toBe('/trees?page=2')
+    expect(sanitizeReturnTo('/vehicles?page=2')).toBe('/vehicles?page=2')
   })
 
   it('falls back to /dashboard for empty or non-path input', () => {

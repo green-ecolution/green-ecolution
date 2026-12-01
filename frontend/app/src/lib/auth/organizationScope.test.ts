@@ -17,8 +17,8 @@ describe('orgsWithPermission', () => {
   it('includes the role organization and its whole subtree', () => {
     const result = orgsWithPermission(
       orgs,
-      [role('tbz', ['tree_cluster:create'])],
-      'tree_cluster:create',
+      [role('tbz', ['start_point:create'])],
+      'start_point:create',
     )
 
     expect(result.map((o) => o.id)).toEqual(['extern', 'tbz'])
@@ -27,8 +27,8 @@ describe('orgsWithPermission', () => {
   it('ignores roles that lack the permission', () => {
     const result = orgsWithPermission(
       orgs,
-      [role('tbz', ['tree_cluster:read'])],
-      'tree_cluster:create',
+      [role('tbz', ['start_point:read'])],
+      'start_point:create',
     )
 
     expect(result).toEqual([])
@@ -37,8 +37,8 @@ describe('orgsWithPermission', () => {
   it('ignores template roles without an organization', () => {
     const result = orgsWithPermission(
       orgs,
-      [role(null, ['tree_cluster:create'])],
-      'tree_cluster:create',
+      [role(null, ['start_point:create'])],
+      'start_point:create',
     )
 
     expect(result).toEqual([])
@@ -47,8 +47,8 @@ describe('orgsWithPermission', () => {
   it('never grants upwards from the role organization', () => {
     const result = orgsWithPermission(
       orgs,
-      [role('extern', ['tree_cluster:create'])],
-      'tree_cluster:create',
+      [role('extern', ['start_point:create'])],
+      'start_point:create',
     )
 
     expect(result.map((o) => o.id)).toEqual(['extern'])
@@ -57,8 +57,8 @@ describe('orgsWithPermission', () => {
   it('unions overlapping subtrees without duplicates', () => {
     const result = orgsWithPermission(
       orgs,
-      [role('tbz', ['tree_cluster:create']), role('extern', ['tree_cluster:create'])],
-      'tree_cluster:create',
+      [role('tbz', ['start_point:create']), role('extern', ['start_point:create'])],
+      'start_point:create',
     )
 
     expect(result.map((o) => o.id)).toEqual(['extern', 'tbz'])
@@ -70,8 +70,8 @@ describe('orgsWithPermission', () => {
     const visible = orgs.filter((o) => o.id !== 'other')
     const result = orgsWithPermission(
       visible,
-      [role('other', ['tree_cluster:create'])],
-      'tree_cluster:create',
+      [role('other', ['start_point:create'])],
+      'start_point:create',
     )
 
     expect(result).toEqual([])

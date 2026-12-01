@@ -65,6 +65,11 @@ pub trait Module: Send + Sync {
     fn sensor_abilities(&self) -> Vec<AbilitySpec> {
         Vec::new()
     }
+    /// Demo and development data, applied by `migrate seed` in name order
+    /// together with the core's and the other modules' seeds.
+    fn seeds(&self) -> Result<Vec<crate::seeds::Seed>, crate::seeds::SeedSetupError> {
+        Ok(Vec::new())
+    }
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError>;
 }
 

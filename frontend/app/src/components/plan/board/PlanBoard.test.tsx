@@ -18,7 +18,7 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
 }))
 
-const activeManifests = vi.fn(() => [probeManifest('irrigation')])
+const activeManifests = vi.fn(() => [probeManifest('alpha')])
 vi.mock('@/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests(), isActive: () => true }),
 }))
@@ -27,7 +27,7 @@ vi.mock('@/modules/useActiveModules', () => ({
 const plan = {
   id: 'p1',
   date: new Date().toISOString(),
-  module: 'irrigation',
+  module: 'alpha',
   stops: [],
   status: 'planned',
   userIds: [],
@@ -60,7 +60,7 @@ vi.mock('@/hooks/usePlanBoardMutations', () => ({
   }),
 }))
 
-// AssignUsersPopover is watering_plan:update only; render a marker we can assert on.
+// AssignUsersPopover is probe_plan:update only; render a marker we can assert on.
 vi.mock('./AssignUsersPopover', () => ({
   default: () => <div data-testid="assign-users" />,
 }))
@@ -71,36 +71,36 @@ describe('PlanBoard modify gating', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     permissions.mockReturnValue(new Set<string>())
-    activeManifests.mockReturnValue([probeManifest('irrigation')])
+    activeManifests.mockReturnValue([probeManifest('alpha')])
   })
 
-  it('hides the assign-users control without watering_plan:update', () => {
-    permissions.mockReturnValue(new Set(['watering_plan:read']))
+  it('hides the assign-users control without probe_plan:update', () => {
+    permissions.mockReturnValue(new Set(['probe_plan:read']))
     render(<PlanBoard />)
     expect(screen.queryByTestId('assign-users')).not.toBeInTheDocument()
   })
 
-  it('shows the assign-users control with watering_plan:update', () => {
-    permissions.mockReturnValue(new Set(['watering_plan:update']))
+  it('shows the assign-users control with probe_plan:update', () => {
+    permissions.mockReturnValue(new Set(['probe_plan:update']))
     render(<PlanBoard />)
     expect(screen.getByTestId('assign-users')).toBeInTheDocument()
   })
 
-  it('omits the drag instruction without watering_plan:update', () => {
-    permissions.mockReturnValue(new Set(['watering_plan:read']))
+  it('omits the drag instruction without probe_plan:update', () => {
+    permissions.mockReturnValue(new Set(['probe_plan:read']))
     render(<PlanBoard />)
     expect(screen.queryByText(/Ziehe einen geplanten Einsatzplan/)).not.toBeInTheDocument()
     expect(screen.getByText('Aktuell ist kein Einsatzplan unterwegs.')).toBeInTheDocument()
   })
 
-  it('renders planned plans as plain cards without watering_plan:update', () => {
-    permissions.mockReturnValue(new Set(['watering_plan:read']))
+  it('renders planned plans as plain cards without probe_plan:update', () => {
+    permissions.mockReturnValue(new Set(['probe_plan:read']))
     const { container } = render(<PlanBoard />)
     expect(container.querySelector('[aria-roledescription="draggable"]')).toBeNull()
   })
 
-  it('renders planned plans as draggable cards with watering_plan:update', () => {
-    permissions.mockReturnValue(new Set(['watering_plan:update']))
+  it('renders planned plans as draggable cards with probe_plan:update', () => {
+    permissions.mockReturnValue(new Set(['probe_plan:update']))
     const { container } = render(<PlanBoard />)
     expect(container.querySelector('[aria-roledescription="draggable"]')).not.toBeNull()
   })
@@ -109,32 +109,32 @@ describe('PlanBoard modify gating', () => {
 describe('PlanBoard planning module', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    permissions.mockReturnValue(new Set(['watering_plan:read']))
+    permissions.mockReturnValue(new Set(['probe_plan:read']))
   })
 
   it('renders the suggestions of the plan module and none of an inactive one', async () => {
-    activeManifests.mockReturnValue([probeManifest('irrigation')])
-    render(<PlanBoard module="waste" />)
+    activeManifests.mockReturnValue([probeManifest('alpha')])
+    render(<PlanBoard module="beta" />)
 
-    expect(await screen.findByTestId('suggestions-irrigation')).toBeInTheDocument()
-    expect(screen.queryByTestId('suggestions-waste')).not.toBeInTheDocument()
+    expect(await screen.findByTestId('suggestions-alpha')).toBeInTheDocument()
+    expect(screen.queryByTestId('suggestions-beta')).not.toBeInTheDocument()
   })
 
   it('switches between several planning modules above the columns', async () => {
     activeManifests.mockReturnValue([
-      probeManifest('irrigation'),
-      probeManifest('waste', { labelKey: 'plan:entity.name' }),
+      probeManifest('alpha'),
+      probeManifest('beta', { labelKey: 'plan:entity.name' }),
     ])
-    render(<PlanBoard module="waste" />)
+    render(<PlanBoard module="beta" />)
 
-    expect(await screen.findByTestId('suggestions-waste')).toBeInTheDocument()
-    expect(screen.queryByTestId('suggestions-irrigation')).not.toBeInTheDocument()
+    expect(await screen.findByTestId('suggestions-beta')).toBeInTheDocument()
+    expect(screen.queryByTestId('suggestions-alpha')).not.toBeInTheDocument()
     expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Einsatzplan')
     expect(screen.getAllByRole('tab')).toHaveLength(2)
   })
 
   it('shows no module switcher with a single planning module', () => {
-    activeManifests.mockReturnValue([probeManifest('irrigation')])
+    activeManifests.mockReturnValue([probeManifest('alpha')])
     render(<PlanBoard />)
 
     expect(screen.queryByRole('tab')).not.toBeInTheDocument()

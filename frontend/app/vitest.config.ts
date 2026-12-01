@@ -1,33 +1,56 @@
 import { defineConfig } from 'vitest/config'
+import { tanstackRouterGenerator } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import wasm from 'vite-plugin-wasm'
 import topLevelAwait from 'vite-plugin-top-level-await'
+import { moduleRegistry } from './src/modules/buildConfig'
+import { MODULE_BUILDS } from './modules.config'
+import { routeTreeAliases, routerConfig, selectionRouteTree } from './routeTree.config'
+
+const selectionTree = selectionRouteTree(process.env.GE_MODULES)
+
+const moduleTests = MODULE_BUILDS.map(
+  ({ root }) => `${path.relative(__dirname, root)}/src/**/*.{test,spec}.{ts,tsx}`,
+)
 
 export default defineConfig({
-  plugins: [react(), wasm(), topLevelAwait()],
+  plugins: [
+    // Only a selection regenerates its tree; the committed tree stays the full build's.
+    ...(selectionTree ? [tanstackRouterGenerator(routerConfig(MODULE_BUILDS, selectionTree))] : []),
+    moduleRegistry(MODULE_BUILDS),
+    react(),
+    wasm(),
+    topLevelAwait(),
+  ],
   test: {
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: [
-      'src/**/*.{test,spec}.{ts,tsx}',
-      '../modules/*/src/**/*.{test,spec}.{ts,tsx}',
-      '../handbook/src/**/*.test.mjs',
-    ],
+    include: ['src/**/*.{test,spec}.{ts,tsx}', ...moduleTests, '../handbook/src/**/*.test.mjs'],
     exclude: ['node_modules', 'dist'],
     css: true,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/test/**', 'src/routes/**', '**/*.d.ts', 'src/routeTree.gen.ts'],
+      exclude: [
+        'src/test/**',
+        'src/routes/**',
+        '**/*.d.ts',
+        'src/routeTree.gen.ts',
+        'src/routeTree.selection.gen.ts',
+      ],
     },
   },
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-      'virtual:pwa-register/react': path.resolve(__dirname, './src/test/mocks/pwaRegister.ts'),
-    },
+    alias: [
+      ...routeTreeAliases(selectionTree),
+      { find: '@', replacement: path.resolve(__dirname, './src') },
+      {
+        find: 'virtual:pwa-register/react',
+        replacement: path.resolve(__dirname, './src/test/mocks/pwaRegister.ts'),
+      },
+    ],
   },
 })

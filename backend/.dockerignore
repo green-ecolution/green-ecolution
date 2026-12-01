@@ -21,9 +21,6 @@ target/
 Dockerfile
 .dockerignore
 
-# Integration tests are not needed in the image
-test/
-
 # Docs
 README*
 LICENSE*

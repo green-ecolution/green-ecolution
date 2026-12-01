@@ -303,6 +303,7 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-core
 dist-ssr
 *.local
 
@@ -330,6 +331,9 @@ backend-rs/target/
 # Handbook build output
 frontend/handbook/generated/
 frontend/app/public/handbook/*.pdf
+
+# Route tree generated for a GE_MODULES selection
+frontend/app/src/routeTree.selection.gen.ts
 
 # geco supervisor state (socket, lock, PIDs)
 .geco/

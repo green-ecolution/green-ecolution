@@ -8,7 +8,7 @@ import type {
 export function planInList(overrides: Partial<PlanInListResponse> = {}): PlanInListResponse {
   return {
     id: '0190a8e9-7c4f-7000-8000-000000000000',
-    module: 'irrigation',
+    module: 'alpha',
     createdAt: '2026-07-01T00:00:00Z',
     updatedAt: '2026-07-01T00:00:00Z',
     date: '2026-07-08T00:00:00Z',

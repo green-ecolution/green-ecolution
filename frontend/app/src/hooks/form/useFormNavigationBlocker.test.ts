@@ -73,8 +73,8 @@ describe('useFormNavigationBlocker', () => {
       )
 
       const shouldBlock = capturedShouldBlockFn({
-        next: { pathname: '/map/tree/new' },
-        current: { pathname: '/map/tree/new' },
+        next: { pathname: '/map/thing/new' },
+        current: { pathname: '/map/thing/new' },
       })
       expect(shouldBlock).toBe(false)
     })
@@ -83,12 +83,12 @@ describe('useFormNavigationBlocker', () => {
       renderHook(() =>
         useFormNavigationBlocker({
           isDirty: true,
-          allowedPaths: ['/map/tree/edit'],
+          allowedPaths: ['/map/thing/edit'],
           message: 'Test message',
         }),
       )
 
-      const shouldBlock = capturedShouldBlockFn({ next: { pathname: '/map/tree/edit' } })
+      const shouldBlock = capturedShouldBlockFn({ next: { pathname: '/map/thing/edit' } })
       expect(shouldBlock).toBe(false)
     })
 
@@ -96,12 +96,12 @@ describe('useFormNavigationBlocker', () => {
       renderHook(() =>
         useFormNavigationBlocker({
           isDirty: true,
-          allowedPaths: ['/map/tree'],
+          allowedPaths: ['/map/thing'],
           message: 'Test message',
         }),
       )
 
-      const shouldBlock = capturedShouldBlockFn({ next: { pathname: '/map/tree/edit/123' } })
+      const shouldBlock = capturedShouldBlockFn({ next: { pathname: '/map/thing/edit/123' } })
       expect(shouldBlock).toBe(false)
     })
 
@@ -109,12 +109,12 @@ describe('useFormNavigationBlocker', () => {
       renderHook(() =>
         useFormNavigationBlocker({
           isDirty: true,
-          allowedPaths: ['/map/tree/edit', '/map/cluster/select'],
+          allowedPaths: ['/map/thing/edit', '/map/group/select'],
           message: 'Test message',
         }),
       )
 
-      const shouldBlock = capturedShouldBlockFn({ next: { pathname: '/trees' } })
+      const shouldBlock = capturedShouldBlockFn({ next: { pathname: '/things' } })
       expect(shouldBlock).toBe(true)
     })
 

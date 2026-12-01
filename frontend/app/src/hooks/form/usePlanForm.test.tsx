@@ -52,7 +52,7 @@ const futureDate = new Date()
 futureDate.setDate(futureDate.getDate() + 7)
 
 const defaultInitForm: PlanForm = {
-  module: 'irrigation',
+  module: 'alpha',
   date: futureDate,
   status: PlanStatus.Planned,
   transporterId: 'transporter-uuid-1',
@@ -77,7 +77,7 @@ function createMockPlan(overrides: Partial<PlanResponse> = {}): PlanResponse {
       status: 'available',
       drivingLicense: 'B',
     },
-    module: 'irrigation',
+    module: 'alpha',
     stops: [],
     outcomes: [],
     userIds: [],
@@ -141,7 +141,7 @@ describe('usePlanForm', () => {
       expect(createMock).toHaveBeenCalledTimes(1)
       expect(createMock).toHaveBeenCalledWith({
         planCreateRequest: {
-          module: 'irrigation',
+          module: 'alpha',
           date: futureDate.toISOString(),
           transporterId: 'transporter-uuid-1',
           trailerId: 'trailer-uuid-2',

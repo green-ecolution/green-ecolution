@@ -17,20 +17,20 @@ describe('useHasPermission', () => {
   })
 
   it('is true when the user holds one of the required permissions', () => {
-    permissions.mockReturnValue(new Set(['tree:create']))
-    const { result } = renderHook(() => useHasPermission(['tree:create']))
+    permissions.mockReturnValue(new Set(['region:create']))
+    const { result } = renderHook(() => useHasPermission(['region:create']))
     expect(result.current).toBe(true)
   })
 
   it('is true when any one of several required permissions is held (OR)', () => {
-    permissions.mockReturnValue(new Set(['tree_cluster:read']))
-    const { result } = renderHook(() => useHasPermission(['tree:read', 'tree_cluster:read']))
+    permissions.mockReturnValue(new Set(['start_point:read']))
+    const { result } = renderHook(() => useHasPermission(['region:read', 'start_point:read']))
     expect(result.current).toBe(true)
   })
 
   it('is false when none of the required permissions are held', () => {
-    permissions.mockReturnValue(new Set(['tree:read']))
-    const { result } = renderHook(() => useHasPermission(['tree:delete']))
+    permissions.mockReturnValue(new Set(['region:read']))
+    const { result } = renderHook(() => useHasPermission(['region:delete']))
     expect(result.current).toBe(false)
   })
 

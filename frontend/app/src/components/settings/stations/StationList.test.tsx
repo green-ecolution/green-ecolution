@@ -29,6 +29,10 @@ vi.mock('@/api/backendApi', async (importOriginal) => ({
   organizationApi: { listOrganizations: () => listOrganizations() as unknown },
 }))
 
+vi.mock('@/modules/registry', async () => ({
+  moduleManifests: (await import('@/test/probeManifest')).probeCapacityModules(),
+}))
+
 vi.mock('@/lib/auth/authSessionContext', () => ({
   useAuthSession: () => ({ isAuthenticated: true, accessToken: null }),
 }))
@@ -41,7 +45,7 @@ const stations: StartPointResponse[] = [
     lon: 9.4,
     isDefault: true,
     organizationId: 'org-1',
-    replenishes: ['water'],
+    replenishes: ['liquid'],
   },
   {
     id: 's-2',
@@ -50,7 +54,7 @@ const stations: StartPointResponse[] = [
     lon: 9.5,
     isDefault: false,
     organizationId: 'org-2',
-    replenishes: ['water', 'cargo_volume', 'sand'],
+    replenishes: ['liquid', 'bulk', 'sand'],
   },
 ]
 const organizations = [
@@ -84,8 +88,8 @@ describe('StationList', () => {
     renderList()
     expect(screen.getByText('Betriebshof')).toBeInTheDocument()
     expect(screen.getByText('TBZ')).toBeInTheDocument()
-    expect(screen.getAllByText('Wasser')).toHaveLength(2)
-    expect(screen.getByText('Laderaum')).toBeInTheDocument()
+    expect(screen.getAllByText('Flüssigkeit')).toHaveLength(2)
+    expect(screen.getByText('Schüttgut')).toBeInTheDocument()
     expect(screen.getAllByText('Standard')).toHaveLength(1)
   })
 

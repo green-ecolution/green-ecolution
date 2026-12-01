@@ -46,18 +46,18 @@ describe('useTransferTargets', () => {
     canReadOrganizations.mockReturnValue(true)
     bypass.mockReturnValue(false)
     listOrganizations.mockResolvedValue(orgs)
-    getMe.mockResolvedValue(me('tbz', ['tree_cluster:update']))
+    getMe.mockResolvedValue(me('tbz', ['start_point:update']))
   })
 
   it('offers the organizations holding the update right, minus the current one', async () => {
-    const { result } = renderHookWithClient(() => useTransferTargets('tree_cluster:update', 'tbz'))
+    const { result } = renderHookWithClient(() => useTransferTargets('start_point:update', 'tbz'))
 
     await waitFor(() => expect(result.current.map((org) => org.id)).toEqual(['extern']))
   })
 
   it('offers nothing when the right is held elsewhere', async () => {
-    getMe.mockResolvedValue(me('tbz', ['tree:update']))
-    const { result } = renderHookWithClient(() => useTransferTargets('tree_cluster:update', 'tbz'))
+    getMe.mockResolvedValue(me('tbz', ['region:update']))
+    const { result } = renderHookWithClient(() => useTransferTargets('start_point:update', 'tbz'))
 
     await waitFor(() => expect(listOrganizations).toHaveBeenCalled())
     expect(result.current).toEqual([])
@@ -65,7 +65,7 @@ describe('useTransferTargets', () => {
 
   it('stays empty without organization:read', () => {
     canReadOrganizations.mockReturnValue(false)
-    const { result } = renderHookWithClient(() => useTransferTargets('tree_cluster:update', 'tbz'))
+    const { result } = renderHookWithClient(() => useTransferTargets('start_point:update', 'tbz'))
 
     expect(result.current).toEqual([])
     expect(listOrganizations).not.toHaveBeenCalled()
@@ -74,7 +74,7 @@ describe('useTransferTargets', () => {
   it('offers every other organization under the auth bypass', async () => {
     bypass.mockReturnValue(true)
     getMe.mockResolvedValue(me(null, []))
-    const { result } = renderHookWithClient(() => useTransferTargets('tree_cluster:update', 'root'))
+    const { result } = renderHookWithClient(() => useTransferTargets('start_point:update', 'root'))
 
     await waitFor(() =>
       expect(result.current.map((org) => org.name)).toEqual([

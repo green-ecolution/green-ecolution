@@ -1,0 +1,39 @@
+[package]
+name = "testkit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Green Ecolution backend: integration test harness for any module list"
+readme = "../../../README.md"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+async-trait = { workspace = true }
+axum = { version = "0.8.9", features = ["json"] }
+base64 = "0.23"
+domain = { path = "../domain", features = ["sqlx"] }
+geo-types = "0.7.19"
+jsonwebtoken = { version = "11.0", default-features = false, features = ["use_pem", "aws_lc_rs"] }
+libc = "0.2"
+polyline = "0.11.0"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+rsa = { version = "0.9", features = ["sha2"] }
+secrecy = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+server = { path = "../server" }
+sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json", "rust_decimal"] }
+testcontainers = { version = "0.27", features = ["watchdog"] }
+tokio = { version = "1.52.3", features = ["full"] }
+url = { workspace = true }
+utoipa = { version = "6", features = ["axum_extras", "uuid", "chrono"] }
+utoipa-axum = "0.3"
+uuid = { workspace = true }
+wiremock = "0.6.5"

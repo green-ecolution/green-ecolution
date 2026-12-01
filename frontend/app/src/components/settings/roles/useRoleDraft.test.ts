@@ -9,7 +9,7 @@ const role = (overrides: Partial<Role> = {}): Role => ({
   name: 'Praktikant',
   description: 'Eingeschränkt',
   isTemplate: false,
-  permissions: ['tree:read'],
+  permissions: ['region:read'],
   ...overrides,
 })
 
@@ -39,21 +39,21 @@ describe('useRoleDraft', () => {
 
   it('becomes dirty on a permission change regardless of order', () => {
     const { result } = renderHook(() => useRoleDraft(UNRESTRICTED))
-    act(() => result.current.editExisting(role({ permissions: ['tree:read', 'sensor:read'] })))
+    act(() => result.current.editExisting(role({ permissions: ['region:read', 'sensor:read'] })))
     expect(result.current.dirty).toBe(false)
-    act(() => result.current.toggle('tree:read'))
+    act(() => result.current.toggle('region:read'))
     expect(result.current.dirty).toBe(true)
   })
 
   it('applies a level preset to one resource only', () => {
     const { result } = renderHook(() => useRoleDraft(UNRESTRICTED))
     act(() => result.current.editExisting(role({ permissions: ['sensor:read'] })))
-    act(() => result.current.setLevel('tree', 'edit'))
+    act(() => result.current.setLevel('region', 'edit'))
     expect([...result.current.draft!.permissions].sort()).toEqual([
+      'region:create',
+      'region:read',
+      'region:update',
       'sensor:read',
-      'tree:create',
-      'tree:read',
-      'tree:update',
     ])
   })
 
@@ -69,7 +69,7 @@ describe('useRoleDraft', () => {
     const { result } = renderHook(() => useRoleDraft(UNRESTRICTED))
     act(() =>
       result.current.startCopy(
-        role({ name: 'Routenplanung', description: 'Planung', permissions: ['tree:read'] }),
+        role({ name: 'Routenplanung', description: 'Planung', permissions: ['region:read'] }),
       ),
     )
     expect(result.current.draft).toMatchObject({
@@ -77,25 +77,25 @@ describe('useRoleDraft', () => {
       name: 'Routenplanung (Kopie)',
       description: 'Kopie von Routenplanung',
     })
-    expect([...result.current.draft!.permissions]).toEqual(['tree:read'])
+    expect([...result.current.draft!.permissions]).toEqual(['region:read'])
     expect(result.current.draft!.clampedAway).toEqual([])
   })
 
   it('clamps a copy to the grantable set and records what it dropped', () => {
-    const { result } = renderHook(() => useRoleDraft(new Set(['tree:read'])))
+    const { result } = renderHook(() => useRoleDraft(new Set(['region:read'])))
     act(() =>
       result.current.startCopy(
-        role({ name: 'Administrator', permissions: ['tree:read', 'role:delete'] }),
+        role({ name: 'Administrator', permissions: ['region:read', 'role:delete'] }),
       ),
     )
-    expect([...result.current.draft!.permissions]).toEqual(['tree:read'])
+    expect([...result.current.draft!.permissions]).toEqual(['region:read'])
     expect(result.current.draft!.clampedAway).toEqual(['role:delete'])
   })
 
   it('keeps unknown permissions through an edit', () => {
     const { result } = renderHook(() => useRoleDraft(UNRESTRICTED))
-    act(() => result.current.editExisting(role({ permissions: ['tree:read', 'report:export'] })))
-    act(() => result.current.setLevel('tree', 'manage'))
+    act(() => result.current.editExisting(role({ permissions: ['region:read', 'report:export'] })))
+    act(() => result.current.setLevel('region', 'manage'))
     expect(result.current.draft!.permissions.has('report:export')).toBe(true)
   })
 

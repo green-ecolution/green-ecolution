@@ -300,7 +300,7 @@ mod tests {
         async fn delete(&self, id: Id<Organization>) -> Result<(), RepositoryError> {
             if self.fk_violation_on_delete {
                 return Err(RepositoryError::ForeignKeyViolation(
-                    "insert or update on table \"trees\" violates foreign key constraint \"trees_organization_id_fkey\""
+                    "insert or update on table \"things\" violates foreign key constraint \"things_organization_id_fkey\""
                         .into(),
                 ));
             }

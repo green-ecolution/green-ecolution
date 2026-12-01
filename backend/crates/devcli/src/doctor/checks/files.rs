@@ -285,7 +285,7 @@ impl Check for MigrateBinary {
                 "A stale migrate binary reports \"Migrations applied\" without applying the new \
                  migration.\n{MANUAL_MIGRATION}"
             ))
-            .fix(migrate_fix(&env.root)),
+            .fix(migrate_fix()),
         ])
     }
 }
@@ -495,10 +495,7 @@ mod tests {
         touch(root, "backend/target/debug/migrate", 10);
         let findings = MigrateBinary.diagnose(&test_env(root)).await.unwrap();
         assert_eq!(findings[0].id, "migrate-binary");
-        assert_eq!(
-            findings[0].fix.as_ref().unwrap().command,
-            "touch backend/crates/app/src/migrations.rs && just migrate-up"
-        );
+        assert_eq!(findings[0].fix.as_ref().unwrap().command, "just migrate-up");
         assert!(findings[0].detail.contains("cargo sqlx migrate run"));
 
         touch(root, "backend/target/debug/migrate", 30);

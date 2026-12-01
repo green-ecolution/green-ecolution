@@ -18,7 +18,7 @@ describe('Can', () => {
   it('renders children when permitted', () => {
     hasPermission.mockReturnValue(true)
     render(
-      <Can permission={['tree:create']}>
+      <Can permission={['region:create']}>
         <button>Neuen Baum</button>
       </Can>,
     )
@@ -27,7 +27,7 @@ describe('Can', () => {
 
   it('renders nothing when denied and no fallback is given', () => {
     render(
-      <Can permission={['tree:create']}>
+      <Can permission={['region:create']}>
         <button>Neuen Baum</button>
       </Can>,
     )
@@ -36,7 +36,7 @@ describe('Can', () => {
 
   it('renders the fallback when denied', () => {
     render(
-      <Can permission={['tree:create']} fallback={<span>Keine Berechtigung</span>}>
+      <Can permission={['region:create']} fallback={<span>Keine Berechtigung</span>}>
         <button>Neuen Baum</button>
       </Can>,
     )

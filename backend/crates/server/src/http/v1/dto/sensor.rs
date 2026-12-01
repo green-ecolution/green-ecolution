@@ -513,7 +513,7 @@ impl From<&SensorModelAbility> for SensorModelAbilityResponse {
 pub struct SensorModelResponse {
     #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000")]
     pub id: uuid::Uuid,
-    #[schema(example = "EcoDrizzler")]
+    #[schema(example = "GE Sensor X1")]
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable)]

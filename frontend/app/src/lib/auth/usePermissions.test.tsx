@@ -71,7 +71,7 @@ describe('usePermissions', () => {
       createdAt: '2026-07-27T00:00:00Z',
     })
     queryFn.mockResolvedValue({
-      roles: [roleAt('tbz', ['tree:read']), roleAt('firma_b', ['vehicle:read'])],
+      roles: [roleAt('tbz', ['region:read']), roleAt('firma_b', ['vehicle:read'])],
     } as unknown as UserResponse)
     reachableFn.mockResolvedValue([
       { id: 'tbz', name: 'TBZ', parentId: null },
@@ -83,19 +83,19 @@ describe('usePermissions', () => {
     const { result } = renderHook(() => usePermissions(), { wrapper })
 
     await waitFor(() => {
-      expect([...(result.current as ReadonlySet<string>)]).toEqual(['tree:read'])
+      expect([...(result.current as ReadonlySet<string>)]).toEqual(['region:read'])
     })
   })
 
   it('returns the union of the roles of the current user', async () => {
-    queryFn.mockResolvedValue(me(['tree:read', 'vehicle:read']))
+    queryFn.mockResolvedValue(me(['region:read', 'vehicle:read']))
 
     const { result } = renderHook(() => usePermissions(), { wrapper })
 
     await waitFor(() => {
       expect(result.current).not.toBe(UNRESTRICTED)
       expect([...(result.current as ReadonlySet<string>)].sort()).toEqual([
-        'tree:read',
+        'region:read',
         'vehicle:read',
       ])
     })

@@ -14820,7 +14820,7 @@
           },
           "name": {
             "type": "string",
-            "example": "EcoDrizzler"
+            "example": "GE Sensor X1"
           }
         }
       },

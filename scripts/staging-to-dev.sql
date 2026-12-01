@@ -1,6 +1,7 @@
 -- Adapts a freshly restored staging pg_dump to the local dev setup.
 --
--- Runs directly after backend/seeds/01_organizations.sql inside one
+-- Runs directly after backend/crates/server/seeds/01_organizations.sql and the
+-- irrigation activation seed inside one
 -- transaction (see scripts/import-staging-dump.sh). The dump brings the
 -- staging organization tree and the staging Keycloak identities, neither of
 -- which exists locally: every resource is re-pointed at the seeded TBZ org,
@@ -8,7 +9,7 @@
 -- imported dev realm users (.docker/infra/keycloak/green-ecolution-realm.json)
 -- replace the staging ones.
 --
--- Dev ids (kept in sync with backend/seeds/01_organizations.sql):
+-- Dev ids (kept in sync with backend/crates/server/seeds/01_organizations.sql):
 --   root      01980000-0000-7000-8000-000000000001  (created by the RBAC migration)
 --   TBZ       01980000-0000-7000-8000-000000000002
 --   Extern A  01980000-0000-7000-8000-000000000003
@@ -62,7 +63,7 @@ BEGIN
 END $$;
 
 -- 4. Profiles and role assignments for the dev realm users. Mirrors
---    backend/seeds/99_demo_data.sql; username = password.
+--    backend/crates/server/seeds/99_demo_data.sql; username = password.
 INSERT INTO user_profiles (id, status, driving_licenses, organization_id) VALUES
   -- Root
   ('01980000-0000-7000-8001-000000000001'::uuid, 'available', ARRAY['B','C']::driving_license[],            '01980000-0000-7000-8000-000000000001'),

@@ -37,7 +37,7 @@ const station = (id: string, name: string, organizationId: string): StartPointRe
   lon: 9.4,
   isDefault: false,
   organizationId,
-  replenishes: ['water'],
+  replenishes: ['liquid'],
 })
 
 vi.mock('@tanstack/react-router', () => ({

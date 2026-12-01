@@ -8,26 +8,27 @@ import {
   planTextKey,
 } from './planning'
 import { probeManifest, probePlanning } from '@/test/planningManifest'
+import { probeKey } from '@/test/probeManifest'
 
-const irrigation = probeManifest('irrigation')
-const waste = probeManifest('waste')
+const alpha = probeManifest('alpha')
+const beta = probeManifest('beta')
 const withoutPlanning = { ...probeManifest('sensors-only'), planning: undefined }
 
 describe('planModule', () => {
   it('takes the module named in the search', () => {
-    expect(planModule({ module: 'waste' }, [irrigation, waste])?.key).toBe('waste')
+    expect(planModule({ module: 'beta' }, [alpha, beta])?.key).toBe('beta')
   })
 
   it('falls back to the only active planning module', () => {
-    expect(planModule({}, [withoutPlanning, irrigation])?.key).toBe('irrigation')
+    expect(planModule({}, [withoutPlanning, alpha])?.key).toBe('alpha')
   })
 
   it('ignores a search naming an inactive module', () => {
-    expect(planModule({ module: 'waste' }, [irrigation])?.key).toBe('irrigation')
+    expect(planModule({ module: 'beta' }, [alpha])?.key).toBe('alpha')
   })
 
   it('starts with the first planning module when several are active', () => {
-    expect(planModule({}, [irrigation, waste])?.key).toBe('irrigation')
+    expect(planModule({}, [alpha, beta])?.key).toBe('alpha')
   })
 
   it('finds nothing without an active planning module', () => {
@@ -37,11 +38,11 @@ describe('planModule', () => {
 
 describe('planningFor', () => {
   it('returns the planning slots of the plan module', () => {
-    expect(planningFor([irrigation, waste], 'waste')).toBe(waste.planning)
+    expect(planningFor([alpha, beta], 'beta')).toBe(beta.planning)
   })
 
   it('returns nothing for a module that is not active', () => {
-    expect(planningFor([irrigation], 'waste')).toBeUndefined()
+    expect(planningFor([alpha], 'beta')).toBeUndefined()
   })
 })
 
@@ -78,9 +79,9 @@ describe('keepUnresolvedStops', () => {
 
 describe('planTextKey', () => {
   it('takes the wording the plan module gives', () => {
-    const planning = probePlanning({ texts: { listDescription: 'irrigation:label' } })
+    const planning = probePlanning({ texts: { listDescription: probeKey('label') } })
     expect(planTextKey(planning, 'listDescription', 'plan:list.description')).toBe(
-      'irrigation:label',
+      probeKey('label'),
     )
   })
 
@@ -95,21 +96,21 @@ describe('planTextKey', () => {
 })
 
 it('provides a complete planning fixture', () => {
-  expect(probePlanning().capacityKind).toBe('water')
+  expect(probePlanning().capacityKind).toBe('liquid')
 })
 
 describe('draftForModule', () => {
-  const draft = { module: 'irrigation', stopIds: ['a'] }
+  const draft = { module: 'alpha', stopIds: ['a'] }
 
   it('restores a draft of the same module', () => {
-    expect(draftForModule(draft, 'irrigation')).toBe(draft)
+    expect(draftForModule(draft, 'alpha')).toBe(draft)
   })
 
   it('ignores the draft of another module', () => {
-    expect(draftForModule(draft, 'waste')).toBeUndefined()
+    expect(draftForModule(draft, 'beta')).toBeUndefined()
   })
 
   it('has nothing without a draft', () => {
-    expect(draftForModule(undefined, 'waste')).toBeUndefined()
+    expect(draftForModule(undefined, 'beta')).toBeUndefined()
   })
 })

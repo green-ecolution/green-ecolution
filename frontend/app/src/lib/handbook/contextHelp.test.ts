@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { createRouter } from '@tanstack/react-router'
 import { describe, expect, it } from 'vitest'
 import { routeTree } from '@/routeTree.gen'
@@ -6,8 +8,41 @@ import { handbookIndex } from './index'
 
 const declaredRoutes = () =>
   Object.values(handbookIndex.chapters).flatMap((chapter) =>
-    chapter.routes.map((route) => ({ chapter: chapter.slug, route })),
+    chapter.routes.map((route) => ({ chapter: chapter.slug, module: chapter.module, route })),
   )
+
+/**
+ * The committed tree of the full build, read as text: importing it would load the route
+ * files of modules a `GE_MODULES` selection leaves out.
+ */
+const fullRouteTreeSource = () =>
+  readFileSync(path.resolve(import.meta.dirname, '../../routeTree.gen.ts'), 'utf8')
+
+const fullBuildRoutes = (): Set<string> =>
+  new Set(
+    [...fullRouteTreeSource().matchAll(/fullPath: '([^']*)'/g)].map(([, fullPath]) =>
+      normaliseRoute(fullPath),
+    ),
+  )
+
+/** Routes of the full build that only a module package provides. */
+const moduleOnlyRoutes = (): Set<string> => {
+  const source = fullRouteTreeSource()
+  const importPaths = new Map(
+    [...source.matchAll(/import \{ Route as (\w+) \} from '([^']+)'/g)].map(
+      ([, name, from]) => [name, from] as const,
+    ),
+  )
+  const coreRoutes = new Set<string>()
+  const moduleRoutes = new Set<string>()
+  for (const [, fullPath, imported] of source.matchAll(
+    /fullPath: '([^']*)'\s+preLoaderRoute: typeof (\w+)/g,
+  )) {
+    const fromModule = importPaths.get(imported)?.includes('/modules/') ?? false
+    ;(fromModule ? moduleRoutes : coreRoutes).add(normaliseRoute(fullPath))
+  }
+  return new Set([...moduleRoutes].filter((route) => !coreRoutes.has(route)))
+}
 
 /** Every path the router itself can hand a match, index routes included. */
 const routerFullPaths = (): string[] => {
@@ -24,11 +59,11 @@ describe('chapterForRoute', () => {
   })
 
   it('maps the trailing-slash form a router match carries', () => {
-    expect(chapterForRoute('/trees/')).toBe('trees')
+    expect(chapterForRoute('/vehicles/')).toBe('vehicles')
   })
 
   it('maps a parameterised route', () => {
-    expect(chapterForRoute('/trees/$treeId/')).toBe('trees')
+    expect(chapterForRoute('/vehicles/$vehicleId/')).toBe('vehicles')
   })
 
   it('maps a nested route', () => {
@@ -51,10 +86,25 @@ describe('chapterForRoute', () => {
 describe('chapter route declarations', () => {
   it('only references routes that exist in the router', () => {
     const known = new Set(routerFullPaths().map(normaliseRoute))
+    const leftOut = new Set([...fullBuildRoutes()].filter((route) => !known.has(route)))
 
-    const unknown = declaredRoutes().filter(({ route }) => !known.has(normaliseRoute(route)))
+    const unknown = declaredRoutes()
+      .map(({ chapter, route }) => ({ chapter, route: normaliseRoute(route) }))
+      .filter(({ route }) => !known.has(route) && !leftOut.has(route))
 
     expect(unknown).toEqual([])
+  })
+
+  it('lets only module chapters claim routes a module provides', () => {
+    const moduleRoutes = moduleOnlyRoutes()
+    expect(moduleRoutes.size).toBeGreaterThan(0)
+
+    const coreClaims = declaredRoutes()
+      .filter(({ module }) => module === undefined)
+      .map(({ chapter, route }) => ({ chapter, route: normaliseRoute(route) }))
+      .filter(({ route }) => moduleRoutes.has(route))
+
+    expect(coreClaims).toEqual([])
   })
 
   it('resolves every declared route in the form the router hands the link', () => {

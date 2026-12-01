@@ -435,7 +435,7 @@ mod tests {
             ServiceError::Repository(RepositoryError::DataIntegrity("x".into())),
             ServiceError::Repository(RepositoryError::Internal("x".into())),
             ServiceError::Validation(ValidationError::EmptyString {
-                field: "tree.species",
+                field: "thing.label",
             }),
             ServiceError::Malformed {
                 kind: Malformed::Date,
@@ -514,7 +514,7 @@ mod tests {
                 kind: "y".into(),
             },
             ServiceError::TargetRefused {
-                code: "tree.not_yet_planted",
+                code: "thing.not_ready",
                 message: "x".into(),
             },
             ServiceError::VehicleCapacityMissing {

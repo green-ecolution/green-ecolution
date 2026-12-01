@@ -12,11 +12,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from '@green-ecolution/ui'
 import { VehicleType, DrivingLicense, VehicleAvailability } from '@green-ecolution/backend-client'
 import type { ModuleCapacityKind } from '@/modules/types'
-import { manifestOf } from '@/test/moduleFixtures'
+import { probeCapacity } from '@/test/probeManifest'
 
-const water = manifestOf('irrigation').capacities![0]
-const cargo = manifestOf('waste').capacities![0]
-let offered: ModuleCapacityKind[] = [water, cargo]
+const liquid = probeCapacity('liquid')
+const bulk = probeCapacity('bulk')
+let offered: ModuleCapacityKind[] = [liquid, bulk]
+
+vi.mock('@/modules/registry', async () => ({
+  moduleManifests: (await import('@/test/probeManifest')).probeCapacityModules(),
+}))
 
 function TestWrapper({
   children,
@@ -53,7 +57,7 @@ const defaultFormValues: VehicleForm = {
   width: 0,
   length: 0,
   weight: 0,
-  capacities: { water: 0, cargo_volume: undefined },
+  capacities: { liquid: 0, bulk: undefined },
   description: '',
 }
 
@@ -62,7 +66,7 @@ describe('FormForVehicle', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    offered = [water, cargo]
+    offered = [liquid, bulk]
   })
 
   it('renders all form fields', () => {
@@ -75,7 +79,7 @@ describe('FormForVehicle', () => {
     expect(screen.getByLabelText(/kennzeichen/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/fahrzeugmodell/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/fahrzeugtyp/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/wassertank/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/flüssigkeitstank/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/verfügbarkeit/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/führerscheinklasse/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/höhe des fahrzeugs/i)).toBeInTheDocument()
@@ -188,7 +192,7 @@ describe('FormForVehicle', () => {
       width: 2.0,
       length: 6.0,
       weight: 3.5,
-      capacities: { water: 1000 },
+      capacities: { liquid: 1000 },
       description: '',
     }
 
@@ -231,11 +235,11 @@ describe('FormForVehicle', () => {
       </TestWrapper>,
     )
 
-    const waterCapacityInput = screen.getByLabelText(/wassertank/i)
-    await user.clear(waterCapacityInput)
-    await user.type(waterCapacityInput, '1500')
+    const liquidCapacityInput = screen.getByLabelText(/flüssigkeitstank/i)
+    await user.clear(liquidCapacityInput)
+    await user.type(liquidCapacityInput, '1500')
 
-    expect(waterCapacityInput).toHaveValue(1500)
+    expect(liquidCapacityInput).toHaveValue(1500)
   })
 
   it('allows selecting vehicle type', async () => {
@@ -271,7 +275,7 @@ describe('FormForVehicle', () => {
       width: 2.0,
       length: 6.0,
       weight: 3.5,
-      capacities: { water: 1000 },
+      capacities: { liquid: 1000 },
       description: '',
     }
 
@@ -285,9 +289,9 @@ describe('FormForVehicle', () => {
     await user.clear(heightInput)
     await user.type(heightInput, '1,88')
 
-    const waterCapacityInput = screen.getByLabelText(/wassertank/i)
-    await user.clear(waterCapacityInput)
-    await user.type(waterCapacityInput, '1500')
+    const liquidCapacityInput = screen.getByLabelText(/flüssigkeitstank/i)
+    await user.clear(liquidCapacityInput)
+    await user.type(liquidCapacityInput, '1500')
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /speichern/i })).not.toBeDisabled()
@@ -298,7 +302,7 @@ describe('FormForVehicle', () => {
 
     const submitted = mockOnSubmit.mock.calls[0][0] as VehicleForm
     expect(submitted.height).toBe(1.88)
-    expect(submitted.capacities.water).toBe(1500)
+    expect(submitted.capacities.liquid).toBe(1500)
     expect(submitted.width).toBe(2)
     expect(submitted.length).toBe(6)
     expect(submitted.weight).toBe(3.5)
@@ -312,15 +316,15 @@ describe('FormForVehicle', () => {
     )
 
     const group = screen.getByRole('group', { name: /kapazität/i })
-    expect(within(group).getByLabelText(/wassertank/i)).toBeInTheDocument()
-    expect(within(group).getByLabelText(/laderaum/i)).toBeInTheDocument()
+    expect(within(group).getByLabelText(/flüssigkeitstank/i)).toBeInTheDocument()
+    expect(within(group).getByLabelText(/schüttgutraum/i)).toBeInTheDocument()
     expect(within(group).getAllByText('Liter')).toHaveLength(2)
-    expect(within(group).getByText('für Bewässerung')).toBeInTheDocument()
-    expect(within(group).getByText('für Abfall')).toBeInTheDocument()
+    expect(within(group).getByText('für Alpha')).toBeInTheDocument()
+    expect(within(group).getByText('für Beta')).toBeInTheDocument()
   })
 
   it('shows only the kinds it is offered', () => {
-    offered = [water]
+    offered = [liquid]
 
     render(
       <TestWrapper defaultValues={defaultFormValues}>
@@ -328,8 +332,8 @@ describe('FormForVehicle', () => {
       </TestWrapper>,
     )
 
-    expect(screen.getByLabelText(/wassertank/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/laderaum/i)).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/flüssigkeitstank/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/schüttgutraum/i)).not.toBeInTheDocument()
   })
 
   it('shows no capacity section without an offered kind', async () => {
@@ -365,7 +369,7 @@ describe('FormForVehicle', () => {
       <TestWrapper
         defaultValues={{
           ...defaultFormValues,
-          capacities: { water: undefined, cargo_volume: undefined },
+          capacities: { liquid: undefined, bulk: undefined },
         }}
       >
         <FormForVehicle displayError={false} onSubmit={mockOnSubmit} capacities={offered} />
@@ -381,7 +385,7 @@ describe('FormForVehicle', () => {
 
   it('saves a vehicle whose only capacity belongs to a kind that is not offered', async () => {
     const user = userEvent.setup()
-    offered = [water]
+    offered = [liquid]
 
     render(
       <TestWrapper
@@ -393,7 +397,7 @@ describe('FormForVehicle', () => {
           width: 2,
           length: 6,
           weight: 3.5,
-          capacities: { water: undefined, cargo_volume: 16000 },
+          capacities: { liquid: undefined, bulk: 16000 },
         }}
       >
         <FormForVehicle displayError={false} onSubmit={mockOnSubmit} capacities={offered} />
@@ -404,21 +408,21 @@ describe('FormForVehicle', () => {
 
     await waitFor(() => expect(mockOnSubmit).toHaveBeenCalled())
     const submitted = mockOnSubmit.mock.calls[0][0] as VehicleForm
-    expect(submitted.capacities.cargo_volume).toBe(16000)
+    expect(submitted.capacities.bulk).toBe(16000)
   })
 
   it("reports the module validator's issue at the field", async () => {
     const user = userEvent.setup()
 
     render(
-      <TestWrapper defaultValues={{ ...defaultFormValues, capacities: { water: -5 } }}>
+      <TestWrapper defaultValues={{ ...defaultFormValues, capacities: { liquid: -5 } }}>
         <FormForVehicle displayError={false} onSubmit={mockOnSubmit} capacities={offered} />
       </TestWrapper>,
     )
 
     await user.click(screen.getByRole('button', { name: /speichern/i }))
 
-    const field = screen.getByLabelText(/wassertank/i)
+    const field = screen.getByLabelText(/flüssigkeitstank/i)
     await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'))
     expect(screen.getByText('capacity.amount.outOfRange')).toBeInTheDocument()
     expect(mockOnSubmit).not.toHaveBeenCalled()
@@ -432,8 +436,8 @@ describe('FormForVehicle', () => {
 
     // A dirty flag here makes leaving the empty form ask "Seite verlassen?".
     it.each([
-      ['only water is offered', [water]],
-      ['both capacities are offered', [water, cargo]],
+      ['only liquid is offered', [liquid]],
+      ['both capacities are offered', [liquid, bulk]],
       ['no kind is offered', []],
     ])('is not dirty after typing and deleting when %s', async (_, kinds) => {
       offered = kinds

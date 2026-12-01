@@ -44,7 +44,7 @@ mod tests {
         // pg_vehicle.rs; changing it requires a matching change there.
         let keys: Vec<&str> = [
             VehicleSortField::NumberPlate,
-            VehicleSortField::Capacity(crate::capacity::CapacityKind::new("water").unwrap()),
+            VehicleSortField::Capacity(crate::capacity::CapacityKind::new("fluid").unwrap()),
             VehicleSortField::Model,
             VehicleSortField::Type,
         ]

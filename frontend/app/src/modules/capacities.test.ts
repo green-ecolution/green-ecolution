@@ -57,14 +57,11 @@ describe('activeManifestsIn', () => {
 })
 
 describe('capacityKindsIn', () => {
-  const manifests = [manifest('alpha', ['water']), manifest('beta', ['cargo_volume'])]
+  const manifests = [manifest('alpha', ['liquid']), manifest('beta', ['bulk'])]
 
   it('offers the kinds of the modules active in the organization', () => {
-    expect(capacityKindsIn(manifests, response, 'a').map((c) => c.kind)).toEqual(['water'])
-    expect(capacityKindsIn(manifests, response, 'b').map((c) => c.kind)).toEqual([
-      'water',
-      'cargo_volume',
-    ])
+    expect(capacityKindsIn(manifests, response, 'a').map((c) => c.kind)).toEqual(['liquid'])
+    expect(capacityKindsIn(manifests, response, 'b').map((c) => c.kind)).toEqual(['liquid', 'bulk'])
   })
 
   it('offers nothing where no module is active', () => {
@@ -73,17 +70,17 @@ describe('capacityKindsIn', () => {
 
   it('falls back to every reachable organization while the organization is unknown', () => {
     expect(capacityKindsIn(manifests, response, null).map((c) => c.kind)).toEqual([
-      'water',
-      'cargo_volume',
+      'liquid',
+      'bulk',
     ])
   })
 })
 
 describe('capacityKindOf', () => {
-  const manifests = [manifest('alpha', ['water']), manifest('beta', ['cargo_volume'])]
+  const manifests = [manifest('alpha', ['liquid']), manifest('beta', ['bulk'])]
 
   it('finds the declaration of a kind in any registered module', () => {
-    expect(capacityKindOf('cargo_volume', manifests)?.kind).toBe('cargo_volume')
+    expect(capacityKindOf('bulk', manifests)?.kind).toBe('bulk')
   })
 
   it('knows nothing about a kind no module declares', () => {

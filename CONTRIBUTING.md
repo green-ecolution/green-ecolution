@@ -59,6 +59,7 @@ For a reproducible environment, use `nix develop`.
 | Command | Description |
 |---------|-------------|
 | `just test` | Run all tests (Rust workspace + frontend) |
+| `just test-core` | Run the core tests (Rust `domain`, `server`, `testkit`; frontend with `GE_MODULES=`) and build the core frontend without any module |
 | `just test-clean` | Remove testcontainer leftovers (only a hard kill of the test runner can leave any behind) |
 | `just lint` | Lint Rust workspace + frontend |
 | `just generate` | Run code generation |
@@ -155,8 +156,9 @@ recalculation, watering status), parametrized over growing input sizes. They are
 fast and deterministic, and `just bench-check` executes each of them once without
 measuring, which is what backend PRs run to make sure they still compile.
 
-The large-data harness is a separate binary, `benchdb` in the `app` crate (it
-fills core and irrigation tables together), which seeds a dedicated
+The large-data harness is a separate binary, `benchdb` in the `irrigation-bench`
+crate (`backend/crates/modules/irrigation/bench/`; it fills core and irrigation
+tables together and migrates through `server::migrations`), which seeds a dedicated
 Postgres database in steps and measures the real repository implementations
 against it. It never runs automatically and it never runs against your
 development database: the recipes require `BENCH_DATABASE_URL` and refuse to
@@ -204,7 +206,9 @@ has to be written twice for the two outputs.
 A change a user would notice belongs in the handbook in the same pull request: a new feature,
 a renamed label, a changed workflow, a status that no longer exists. The `routes` list in a
 chapter's frontmatter links the context-help button in the application to that chapter, so a
-new or renamed route belongs there too.
+new or renamed route belongs there too. A chapter about a module's feature carries
+`module: <key>` in its frontmatter, and only such a chapter may claim a route the module
+provides; `frontend/app/src/lib/handbook/contextHelp.test.ts` rejects a core chapter that does.
 
 Figures are part of that. `frontend/handbook/images/README.md` holds the brief and the capture
 conditions for every screenshot in the handbook. A feature that needs its own figure gets a
@@ -392,7 +396,66 @@ Use the [Feature Request template](https://github.com/green-ecolution/green-ecol
 - `domain` and `server` never depend on a module crate, and module crates depend only on the core, never on each other. Only `app` (and `domain-wasm` for the domain crates) knows the modules.
 - Aggregate invariants live in private fields with intent-named methods that return `Vec<DomainEvent>`. HTTP handlers return `*View` types, never raw aggregates.
 - Errors are typed: repository traits return `RepositoryError`; the HTTP layer maps to `ApiError`. Avoid `unwrap()` / `expect()` / `panic!` outside `reconstitute` paths and tests.
-- Write tests next to the code (`#[cfg(test)] mod tests`) for unit tests; integration tests live in `backend/crates/app/test/api/`. Run a single one with `cargo test -p app --test api -- <name> --nocapture`.
+- Write tests next to the code (`#[cfg(test)] mod tests`) for unit tests. Integration tests live in the crate that owns the behaviour; see [Backend tests and seeds](#backend-tests-and-seeds).
+
+### Backend tests and seeds
+
+The core (`domain` and `server`) builds, starts and tests without any module, and every
+module brings its own tests and seed data. Integration tests run against a real Postgres
+started by testcontainers, so they need a local Docker daemon. Each crate has one
+integration test binary under `tests/api/` (`main.rs` plus one file per topic), and the
+place a test goes follows from what it exercises:
+
+- Core behaviour (plans, routing, sensors, vehicles, organizations, roles, plugins, …)
+  goes into `backend/crates/server/tests/api/`. These tests mount only the neutral
+  `TestModule` from `testkit::test_module` (a `thing` target kind, a `thing_load` capacity
+  kind, its own sensor models and migrations), never a real module, and they name no
+  module either, not even as data such as a permission string or a capacity kind.
+- A module's behaviour goes into `backend/crates/modules/<name>/server/tests/api/`, where
+  the tests mount that module alone.
+- `backend/crates/app/tests/` holds only what needs all registered modules at once: the
+  composed OpenAPI document, the permission catalog, the merged migration history and
+  interactions between modules.
+
+All of them start the application through `testkit`, a dev-only crate that knows no
+module. `TestAppBuilder::new(modules)` migrates a fresh database with exactly the core
+and the given modules' migrations and starts the app; `.auth(..)`, `.routing(url)` with
+`.station_kinds(..)`, `.plugins()`, `.plugin_proxy(..)` and `.configure(..)` adjust the
+settings before `.spawn()`. `testkit::auth` provides a mocked Keycloak with signed tokens,
+and the module-agnostic fixtures (organizations, users with permissions, module switches,
+vehicles) are exported from `testkit` instead of being copied into each test binary.
+Run a single test with the crate's package name:
+
+```bash
+cd backend
+SQLX_OFFLINE=true cargo test --locked -p server --test api -- <name> --nocapture
+SQLX_OFFLINE=true cargo test --locked -p irrigation-server --test api -- <name> --nocapture
+SQLX_OFFLINE=true cargo test --locked -p app --test api -- <name> --nocapture
+```
+
+`backend/crates/app/tests/core_boundary.rs` scans `domain`, `server`, `testkit` and the
+core seeds for module names. It derives the forbidden terms from the registered modules,
+so a new module is covered automatically; an exception belongs into its `ALLOWED` list
+with a reason. `just test-core` runs the Rust core crates and the frontend without any
+module, and CI does the same on every pull request.
+
+Seed data (`just seed-up`, `just seed-reset`) belongs to its owner as well: core rows in
+`backend/crates/server/seeds/`, a module's rows in `backend/crates/modules/<name>/seeds/`,
+which the module returns from `Module::seeds()` (usually `server::seeds::seeds_from_dir`
+over an `include_dir!`). Each file is `NN_name.sql` with an optional
+`NN_name.down.sql`; all files are applied in one order sorted by name across the core and
+the modules, so the number prefix decides where a module's rows land, and a name used
+twice stops the run. Core seeds carry no module data, not even a module's capacity kind
+on a depot.
+A down file stays within its owner's data, because `seed-down` runs the down files of the
+core and every module in one reverse order. It empties the owner's own tables (`trees`,
+`waste_bins`, `vehicles`). In a table it shares with others it removes only what it can
+attribute to itself: plans and sensor attachments by `module_key`, sensors and readings by
+the seeded ids, capacities by the module's own kind. Emptying the own tables is
+deliberate: every resource row points at its organization with `ON DELETE RESTRICT`, so a
+row left behind in a seeded organization would stop the down file that removes those
+organizations. `seed-down` therefore returns a development database to its empty state
+and does not preserve hand-made or imported rows.
 
 ### Writing a new list query
 
@@ -427,7 +490,7 @@ copy); adding a sort option without extending that test leaves the contract unch
 update it in the same change.
 
 Finally, add an integration test per filter and per sort option in
-`backend/crates/app/test/api/`, following the existing naming
+`backend/crates/server/tests/api/` (or the module's `tests/api/` for a module list), following the existing naming
 (`vehicle_list_searches_plate_model_and_description`,
 `vehicle_list_filters_by_derived_status`, `vehicle_list_sorts_by_the_capacity_of_one_kind`,
 `vehicle_list_can_include_and_isolate_archived_vehicles`). These are what actually catch a
@@ -527,12 +590,20 @@ backend/                  Cargo workspace (Rust API)
                              WASM / mobile targets.
     server/                  server library (axum router, Postgres adapters,
                              Keycloak, MQTT, application services). Uses `domain`
-                             with the `sqlx` feature enabled.
-    app/                     composition root (`src/startup.rs`, registered
-                             modules in `src/modules.rs`) and the
-                             `green-ecolution`, `migrate`, `dump-openapi` and
-                             `benchdb` binaries. Integration tests live in
-                             `app/test/api/`.
+                             with the `sqlx` feature enabled. `src/startup.rs`
+                             starts the application with any module list
+                             (`Application::build`), `src/migrations.rs` and
+                             `src/seeds.rs` merge core and module migrations and
+                             seeds. Core seed data in `seeds/`, core integration
+                             tests in `tests/api/`.
+    testkit/                 integration-test harness (`TestAppBuilder`,
+                             fixtures, mocked Keycloak, the neutral
+                             `TestModule`); a dev-dependency only.
+    app/                     composition: registered modules in
+                             `src/modules.rs` and the `green-ecolution`,
+                             `migrate` and `dump-openapi` binaries. Its
+                             `tests/` cover all registered modules together
+                             and scan the core for module names.
     domain-wasm/             wasm-bindgen wrapper over the core and module
                              domain drafts, used by the frontend for validation.
     modules/
@@ -540,11 +611,17 @@ backend/                  Cargo workspace (Rust API)
                              portable like `domain`.
       irrigation/server/     `irrigation-server`: the irrigation module's
                              services, Postgres adapters, routes, event handlers
-                             and the `import-kataster-fl` binary.
+                             and the `import-kataster-fl` binary; integration
+                             tests in `tests/api/`.
+      irrigation/seeds/      the irrigation module's seed data.
+      irrigation/bench/      `irrigation-bench`: the `benchdb` scaling
+                             benchmark.
+      waste/{domain,server}/ `waste-domain`, `waste-server`: the waste module,
+                             laid out like irrigation; its migrations in
+                             `waste/migrations/`, seeds in `waste/seeds/`.
     devcli/                  `geco` developer console (TUI + CLI); not part of
                              any deployed artifact.
-  migrations/                sqlx-managed SQL migrations (workspace root)
-  seeds/                     SQL seed data
+  migrations/                sqlx-managed core SQL migrations (workspace root)
   config/                    YAML config (base, local, staging, demo, production)
   .sqlx/                     committed offline query metadata
 frontend/
@@ -555,6 +632,7 @@ frontend/
     plugin-interface/        Plugin system interface
   modules/
     irrigation/              Frontend module package of the irrigation module
+    waste/                   Frontend module package of the waste module
 ```
 
 Features that can be switched on per organization are called modules. The root
@@ -583,8 +661,8 @@ server crate exports a type implementing `server::module::Module`, and
 find both crates by their path, so outside its own directory a new module needs only the
 dependency in `backend/crates/app/Cargo.toml` and that line in `registered()`. The reference
 implementation is the irrigation module (`irrigation-domain`, `irrigation-server`); a
-minimal one for tests lives in `backend/crates/app/test/api/test_module/`
-(`ThingCatalog`, `ThingPlanning`). Because the core does not depend on any module, the
+minimal one for tests is `TestModule` in `backend/crates/testkit/src/test_module/`
+(`ThingCatalog`, `ThingPlanning`, migrations in `backend/crates/testkit/test_module/`). Because the core does not depend on any module, the
 compiler rejects a module that reaches into core internals; everything a module may use
 is handed to `Module::build` in the `ModuleContext` (pool, event bus, authorization,
 `ModuleAccess`, core readers and the narrow core services). The routers a module returns
@@ -656,11 +734,17 @@ A module's migrations live in `backend/crates/modules/<name>/migrations` and are
 with the core's into one history and one `_sqlx_migrations` table. To take a module out
 of use, lock it for the tenants or switch it off. Removing a deployed module from the code
 is possible, but its migration files have to stay in the history that
-`backend/crates/app/src/migrations.rs` assembles: sqlx checks for applied versions
+`backend/crates/server/src/migrations.rs` assembles: sqlx checks for applied versions
 missing from the sources before it applies anything, so `migrate` would refuse to run.
 The module's tables, and core rows that still point at it (plans with its `module_key`,
 sensor attachments and comments on its targets, its rows in `organization_modules`),
 are then removed by a new migration.
+
+The module's server crate embeds its `migrations/` and `seeds/` at compile time, and
+`include_dir!` and `migrate!` do not tell cargo about the embedded files. Its `build.rs`
+therefore declares each directory with `cargo:rerun-if-changed=../migrations` and
+`../seeds`, so `just migrate-up` and `just seed-up` rebuild the `migrate` binary after a
+change; `backend/crates/app/tests/build_scripts.rs` fails while a line is missing.
 
 ### Frontend Module Packages
 
@@ -671,8 +755,12 @@ the app through a manifest. Whether a module is shown is decided at runtime by t
 organization's module switches, so the app only renders the manifests of active modules.
 
 A module package is a directory under `frontend/modules/` that holds `src/manifest.tsx`.
-The app finds it by that file: `frontend/app/modules.config.ts` discovers the packages for
-Vite and Vitest, and `modules/registry.ts` loads the manifests. The directory name is the
+The app finds it by that file: `frontend/app/modules.config.ts` discovers the packages and
+selects the ones a build ships (`MODULE_BUILDS`), and Vite, Vitest and the route generator
+all take that selection; `modules/registry.ts` loads their manifests through the virtual
+module `virtual:module-manifests`. The environment variable `GE_MODULES` picks the
+modules: unset ships every module, empty ships none, otherwise it names the keys separated
+by commas (`GE_MODULES=waste`); an unknown key stops the build. The directory name is the
 module's key. Nothing outside the package has to be edited to add one; only the lockfile
 and `routeTree.gen.ts` are regenerated (see below).
 
@@ -703,8 +791,24 @@ A module package consists of:
   module renders a "module not active" page without sending any module request.
 
 A module may import from the app with `@/…`, but the app must never import a module. The
-only places in `frontend/app/src` that may reference a module package are
-`modules/registry.ts` (which loads the manifests) and the generated `routeTree.gen.ts`.
+only place in `frontend/app/src` that references a module package is the generated
+`routeTree.gen.ts`; `modules/registry.ts` receives the manifests through
+`virtual:module-manifests`. Core tests stand in for modules with the neutral probe
+manifests and the `probe` catalog in `frontend/app/src/test/` (`probeManifest.ts`,
+`planningManifest.tsx`, `targetManifest.tsx`) and never load a module package or spread
+the real registry into a mock. Core tests and test support name no module key, module
+route, module permission, capacity kind or ability either, not even as plain data: use a
+core resource or a probe key. A test about a module's own texts, permissions or routes
+belongs into that module's package. `GE_MODULES= pnpm --filter frontend exec vitest run`
+runs the core tests alone, and `pnpm --filter frontend build:core` builds the frontend
+without any module (into the git-ignored `frontend/app/dist-core`, so a full build in
+`dist` stays untouched), type-checks `frontend/app/src` on its own (`tsconfig.core.json`) and
+fails if that program loads a file of a module package. The committed `routeTree.gen.ts`
+always holds every module: with `GE_MODULES` set, Vite and Vitest generate the git-ignored
+`routeTree.selection.gen.ts` instead and resolve `@/routeTree.gen` to it
+(`frontend/app/routeTree.config.ts`), so import the route tree only through
+`@/routeTree.gen`. `tsconfig.core.json` reads whatever selection tree was generated last,
+so run it through `build:core`, not on its own.
 `frontend/app/src/modules/boundary.test.ts` enforces this and fails with the offending
 files. It derives what it forbids (module keys, routes, API names, permissions) from the
 module packages, so a new module is covered without touching the test; do not add
@@ -714,11 +818,12 @@ wording belongs in the module's catalogs.
 A module package keeps the same devDependencies as the app, including the peer variants
 (`typescript` as alias for `@typescript/typescript6`, `@types/node`, `jsdom`,
 `@vitest/*`). If they drift, pnpm installs a second copy of `react-i18next` or `vitest`
-and translations come back empty in tests. `frontend/app/src/modules/instances.test.ts`
-checks for every module that the packages resolve to the same instance. Tailwind only finds a module's classes
-through the `@source "../../../modules/*/src/**/*.{ts,tsx}"` line in
-`frontend/app/src/css/site.css`, which `src/modules/tailwindSource.test.ts` guards; a
-module outside `frontend/modules/` needs its own `@source` line. After adding or moving route files,
+and translations come back empty in tests. `frontend/app/src/modules/modulePackages.test.ts`
+checks for every selected module that its package resolves them to the app's instances.
+Tailwind only finds a module's classes through the
+`@source "../../../modules/*/src/**/*.{ts,tsx}"` line in `frontend/app/src/css/site.css`,
+which the same test guards; a module outside `frontend/modules/` needs its own `@source`
+line. After adding or moving route files,
 regenerate `routeTree.gen.ts` by starting the dev server briefly
 (`timeout 30 pnpm exec vite --port 5199` in `frontend/app`) and check the diff.
 

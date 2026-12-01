@@ -252,7 +252,7 @@ mod tests {
 
     fn template_with_key() -> Role {
         let mut t = role(None);
-        t.template_key = Some(RoleTemplateKey::new("tree_care").unwrap());
+        t.template_key = Some(RoleTemplateKey::new("street_care").unwrap());
         t
     }
 
@@ -261,7 +261,7 @@ mod tests {
         let draft = template_with_key().copy_for(Id::new_v7());
         assert_eq!(
             draft.template_key.as_ref().map(RoleTemplateKey::as_str),
-            Some("tree_care"),
+            Some("street_care"),
             "the copy is still the delivered role, so a client may translate its name"
         );
     }

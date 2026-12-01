@@ -3,7 +3,13 @@ slug: treecluster
 title: Bewässerungsgruppen
 part: greenspaces
 summary: Die Übersicht und ihre Gruppenkarten lesen, eine Gruppe anlegen, ihr Bäume zuordnen, das Gruppendashboard lesen und verstehen, wie der Bewässerungsstatus zustande kommt.
-routes: ['/treecluster', '/treecluster/$treeclusterId']
+routes:
+  [
+    '/treecluster',
+    '/treecluster/$treeclusterId',
+    '/map/treecluster/new',
+    '/map/watering-plan/select/cluster',
+  ]
 module: irrigation
 ---
 
@@ -90,6 +96,31 @@ zu jedem Zeitpunkt nur einer Gruppe angehören oder gar keiner.
 > lässt. Darfst du auch in der anderen Organisation Gruppen anlegen, bietet sie dir
 > stattdessen an, die Gruppe gleich für diese anzulegen; bereits ausgewählte Bäume gehen
 > dabei verloren, weil eine Gruppe nicht zwei Organisationen gleichzeitig gehören kann.
+
+## Gruppen für einen Einsatzplan auswählen
+
+Welche Bewässerungsgruppen ein Einsatzplan anfährt, fügst du über
+**Bewässerungsgruppen hinzufügen** im Formular hinzu; die Schaltfläche öffnet die Karte
+im Auswahlmodus **Bewässerungsgruppen auswählen**. Dort klickst du die gewünschten
+Gruppen einzeln an, ein erneuter Klick wählt eine Gruppe wieder ab. Gruppen, deren Bäume
+zusammen mehr Wasser benötigen, als das gewählte Fahrzeug und ein eventueller Anhänger
+zusammen fassen (oder der Anhänger allein, wenn der
+[Wassertank des Fahrzeugs](./watering-plans.md#einsatz-anlegen) nicht mitgenutzt wird),
+sind ausgegraut und lassen sich nicht auswählen; die Anwendung rechnet
+dafür mit 80 Litern je Baum einer Gruppe. Diese 80 Liter sind ein anwendungsweiter
+Standardwert, kein fester Bedarf des einzelnen Baums; die tatsächlich ausgebrachte Menge
+trägst du beim
+[Beenden des Einsatzes](./watering-plans.md#einsatz-mit-auswertung-beenden) je Gruppe
+einzeln ein. Ist noch kein Fahrzeug gewählt, weist ein
+Hinweis darauf hin, dass ohne Fahrzeug keine Route berechnet werden kann. Ist keine
+Gruppe ausgewählt, steht unter der Auswahl der Hinweis **Wähle mindestens eine
+Bewässerungsgruppe aus.** Sobald
+mindestens eine Gruppe und ein Fahrzeug feststehen, zeichnet die Karte zur Orientierung
+bereits eine vorläufige Route ein. **Übernehmen** speichert die Auswahl im Formular und
+führt zurück zum Einsatzplan.
+
+Wie die Anwendung daraus die Route berechnet, beschreibt das Kapitel
+[Einsatzpläne](./watering-plans.md#route-festlegen).
 
 ## Das Gruppendashboard lesen
 

@@ -45,25 +45,67 @@ vi.mock('@/lib/auth/scope/settingsOrganization', () => ({
   useSettingsHomeOrganizationId: () => homeOrganizationId.value,
 }))
 
+// `green` stands for a module with green-space pages, a map and plans, `boxes`
+// for one with an asset page and a map, `probe` for one with a single link.
 vi.mock('@/modules/registry', async () => {
-  const actual = await vi.importActual<typeof import('@/modules/registry')>('@/modules/registry')
-  const probe = {
-    key: 'probe',
-    labelKey: 'irrigation:label',
-    i18n: { namespaces: [], load: () => Promise.resolve({}) },
-    nav: {
-      links: [
-        {
-          key: 'nav-probe',
-          to: '/probe',
-          labelKey: 'irrigation:label',
-          icon: () => null,
-          section: 'planning',
+  const { probeKey, probeModule, probePermission } = await import('@/test/probeManifest')
+  const { probePlanning } = await import('@/test/planningManifest')
+  const { z } = await import('zod')
+  const link = (key: string, to: string, section: string) => ({
+    key: `nav-${key}`,
+    to,
+    labelKey: probeKey(`nav.${key}`),
+    icon: () => null,
+    section,
+  })
+  const map = (permissions: string[], navSection?: string) => ({
+    permissions,
+    navSection,
+    searchSchema: z.object({}),
+    interactiveLayerIds: [],
+    Overview: () => null,
+  })
+  const thingRead = probePermission('thing', 'read')
+  const groupRead = probePermission('group', 'read')
+  const boxRead = probePermission('box', 'read')
+  return {
+    moduleManifests: [
+      probeModule('green', {
+        nav: {
+          links: [
+            link('groups', '/groups', 'greenspaces'),
+            link('things', '/things', 'greenspaces'),
+            link('report', '/report', 'analysis'),
+          ],
         },
-      ],
-    },
+        routePermissions: {
+          '/things': [thingRead],
+          '/groups': [groupRead],
+          '/report': [thingRead, groupRead, 'vehicle:read', 'sensor:read'],
+        },
+        map: map([thingRead, groupRead], 'greenspaces'),
+        planning: probePlanning(),
+      }),
+      probeModule('boxes', {
+        nav: { links: [link('boxes', '/boxes', 'assets')] },
+        routePermissions: { '/boxes': [boxRead] },
+        map: map([boxRead]),
+      }),
+      probeModule('probe', {
+        nav: {
+          links: [
+            {
+              key: 'nav-probe',
+              to: '/probe',
+              labelKey: probeKey('label'),
+              icon: () => null,
+              section: 'planning',
+            },
+          ],
+        },
+      }),
+    ],
   }
-  return { moduleManifests: [...actual.moduleManifests, probe] }
 })
 
 const { default: Navigation } = await import('./Navigation')
@@ -72,7 +114,7 @@ const respondWithActive = (active: string[]) =>
   server.use(
     http.get('*/v1/modules', () =>
       HttpResponse.json({
-        modules: ['irrigation', 'probe'],
+        modules: ['green', 'boxes', 'probe'],
         organizations: [{ organizationId: 'a', active }],
       }),
     ),
@@ -133,27 +175,28 @@ describe('Navigation', () => {
     vi.clearAllMocks()
     adminMode.value = false
     homeOrganizationId.value = 'org-root'
+    respondWithActive(['green'])
   })
 
   it('shows only the entries the permissions allow', async () => {
-    permissions.mockReturnValue(new Set(['tree:read']))
+    permissions.mockReturnValue(new Set(['thing:read']))
 
     renderNavigation()
 
     await waitFor(() => {
-      expect(screen.getByText('Bäume')).toBeInTheDocument()
+      expect(screen.getByText('Dinge')).toBeInTheDocument()
     })
-    // tree:read satisfies the map (tree OR cluster) and evaluations (any read).
+    // thing:read satisfies the map (thing OR group) and the report (any read).
     expect(screen.getByText('Karte')).toBeInTheDocument()
-    expect(screen.getByText('Auswertung')).toBeInTheDocument()
-    expect(screen.queryByText('Bewässerungsgruppen')).not.toBeInTheDocument()
+    expect(screen.getByText('Bericht')).toBeInTheDocument()
+    expect(screen.queryByText('Dinggruppen')).not.toBeInTheDocument()
     expect(screen.queryByText('Einsatzpläne')).not.toBeInTheDocument()
     expect(screen.queryByText('Fahrzeuge')).not.toBeInTheDocument()
     expect(screen.queryByText('Sensoren')).not.toBeInTheDocument()
   })
 
   it('drops the headline of a section without any reachable entry', async () => {
-    permissions.mockReturnValue(new Set(['tree:read']))
+    permissions.mockReturnValue(new Set(['thing:read']))
 
     renderNavigation()
 
@@ -169,10 +212,9 @@ describe('Navigation', () => {
     renderNavigation()
 
     await waitFor(() => {
-      expect(screen.getByText('Bewässerungsgruppen')).toBeInTheDocument()
+      expect(screen.getByText('Dinggruppen')).toBeInTheDocument()
     })
     expect(screen.getByText('Fahrzeuge')).toBeInTheDocument()
-    expect(screen.getByText('Bewässerungsgruppen')).toBeInTheDocument()
     expect(screen.getByText('Sensoren')).toBeInTheDocument()
     expect(screen.getByText('Einsatzpläne')).toBeInTheDocument()
     // Mitarbeitende lives under settings now, not the global nav.
@@ -184,19 +226,19 @@ describe('Navigation', () => {
     respondWithActive(['probe'])
     renderNavigation()
 
-    expect(await screen.findByText('Bewässerung')).toBeInTheDocument()
+    expect(await screen.findByText('Probe')).toBeInTheDocument()
   })
 
   it('omits the link of a module that is not active', async () => {
     permissions.mockReturnValue(UNRESTRICTED)
-    respondWithActive(['irrigation'])
+    respondWithActive(['green'])
     renderNavigation()
 
-    await screen.findByText('Bäume')
-    expect(screen.queryByText('Bewässerung')).not.toBeInTheDocument()
+    await screen.findByText('Dinge')
+    expect(screen.queryByText('Probe')).not.toBeInTheDocument()
   })
 
-  it('shows neither map, trees, clusters, evaluations nor plans without an active module', async () => {
+  it('shows neither map, module pages nor plans without an active module', async () => {
     permissions.mockReturnValue(UNRESTRICTED)
     respondWithActive([])
     const { queryClient } = renderNavigation()
@@ -205,9 +247,9 @@ describe('Navigation', () => {
     await waitFor(() => expect(queryClient.getQueryState(['modules'])?.status).toBe('success'))
     expect(screen.queryByText('Karte')).not.toBeInTheDocument()
     expect(screen.getByText('Sensoren')).toBeInTheDocument()
-    expect(screen.queryByText('Bäume')).not.toBeInTheDocument()
-    expect(screen.queryByText('Bewässerungsgruppen')).not.toBeInTheDocument()
-    expect(screen.queryByText('Auswertung')).not.toBeInTheDocument()
+    expect(screen.queryByText('Dinge')).not.toBeInTheDocument()
+    expect(screen.queryByText('Dinggruppen')).not.toBeInTheDocument()
+    expect(screen.queryByText('Bericht')).not.toBeInTheDocument()
     expect(screen.queryByText('Einsatzpläne')).not.toBeInTheDocument()
   })
 
@@ -218,7 +260,7 @@ describe('Navigation', () => {
 
     expect(await screen.findByText('Fahrzeuge')).toBeInTheDocument()
     expect(screen.queryByText('Karte')).not.toBeInTheDocument()
-    expect(screen.queryByText('Bäume')).not.toBeInTheDocument()
+    expect(screen.queryByText('Dinge')).not.toBeInTheDocument()
     expect(screen.queryByText('Einsatzpläne')).not.toBeInTheDocument()
   })
 
@@ -230,42 +272,32 @@ describe('Navigation', () => {
     expect(await screen.findByText('Fahrzeuge')).toBeInTheDocument()
     await waitFor(() => expect(queryClient.getQueryState(['modules'])?.status).toBe('error'))
     expect(screen.getByText('Sensoren')).toBeInTheDocument()
-    expect(screen.queryByText('Bäume')).not.toBeInTheDocument()
+    expect(screen.queryByText('Dinge')).not.toBeInTheDocument()
   })
 
-  it('keeps the module links in their old order inside the sections', async () => {
+  it('keeps the module links in their manifest order inside the sections', async () => {
     permissions.mockReturnValue(UNRESTRICTED)
     renderNavigation()
 
-    await screen.findByText('Bäume')
+    await screen.findByText('Dinge')
     const labels = screen.getAllByRole('link').map((link) => link.textContent)
     const position = (label: string) => labels.indexOf(label)
-    expect(position('Karte')).toBeLessThan(position('Bewässerungsgruppen'))
-    expect(position('Bewässerungsgruppen')).toBeLessThan(position('Bäume'))
-    expect(position('Bäume')).toBeLessThan(position('Einsatzpläne'))
-    expect(position('Sensoren')).toBeLessThan(position('Auswertung'))
+    expect(position('Karte')).toBeLessThan(position('Dinggruppen'))
+    expect(position('Dinggruppen')).toBeLessThan(position('Dinge'))
+    expect(position('Dinge')).toBeLessThan(position('Einsatzpläne'))
+    expect(position('Sensoren')).toBeLessThan(position('Bericht'))
   })
 
   describe('map link', () => {
-    const respondWithModules = (active: string[]) =>
-      server.use(
-        http.get('*/v1/modules', () =>
-          HttpResponse.json({
-            modules: ['irrigation', 'waste', 'probe'],
-            organizations: [{ organizationId: 'a', active }],
-          }),
-        ),
-      )
-
     const sidebarTexts = (container: HTMLElement) =>
       [...container.querySelectorAll('p, a')].map((element) => element.textContent)
 
     it('puts the map link into the section the first map module names', async () => {
       permissions.mockReturnValue(UNRESTRICTED)
-      respondWithModules(['irrigation', 'waste'])
+      respondWithActive(['green', 'boxes'])
       const { container } = renderNavigation()
 
-      await screen.findByText('Abfallbehälter')
+      await screen.findByText('Kisten')
       const texts = sidebarTexts(container)
       expect(texts.indexOf('Grünflächen')).toBeLessThan(texts.indexOf('Karte'))
       expect(texts.indexOf('Karte')).toBeLessThan(texts.indexOf('Bestand'))
@@ -274,65 +306,55 @@ describe('Navigation', () => {
 
     it('puts the map link under assets when the module names no section', async () => {
       permissions.mockReturnValue(UNRESTRICTED)
-      respondWithModules(['waste'])
+      respondWithActive(['boxes'])
       const { container } = renderNavigation()
 
-      await screen.findByText('Abfallbehälter')
+      await screen.findByText('Kisten')
       const texts = sidebarTexts(container)
       expect(texts).not.toContain('Grünflächen')
       expect(texts.indexOf('Bestand')).toBeLessThan(texts.indexOf('Karte'))
-      expect(texts.indexOf('Karte')).toBeLessThan(texts.indexOf('Abfallbehälter'))
+      expect(texts.indexOf('Karte')).toBeLessThan(texts.indexOf('Kisten'))
     })
 
     it('shows no map link without a module that draws on the map', async () => {
       permissions.mockReturnValue(UNRESTRICTED)
-      respondWithModules(['probe'])
+      respondWithActive(['probe'])
       renderNavigation()
 
-      await screen.findByText('Bewässerung')
+      await screen.findByText('Probe')
       expect(screen.queryByText('Karte')).not.toBeInTheDocument()
     })
   })
 
   describe('assets section', () => {
-    const respondWithModules = (active: string[]) =>
-      server.use(
-        http.get('*/v1/modules', () =>
-          HttpResponse.json({
-            modules: ['irrigation', 'waste'],
-            organizations: [{ organizationId: 'a', active }],
-          }),
-        ),
-      )
-
-    it('lists the waste bins under the assets headline while the module is active', async () => {
-      permissions.mockReturnValue(new Set(['waste_bin:read']))
-      respondWithModules(['waste'])
+    it('lists the link of an asset module under the assets headline while it is active', async () => {
+      permissions.mockReturnValue(new Set(['box:read']))
+      respondWithActive(['boxes'])
       renderNavigation()
 
       expect(await screen.findByText('Bestand')).toBeInTheDocument()
-      expect(screen.getByText('Abfallbehälter')).toBeInTheDocument()
+      expect(screen.getByText('Kisten')).toBeInTheDocument()
     })
 
-    it('keeps only the sensors under the assets headline while the waste module is not active', async () => {
+    it('keeps only the sensors under the assets headline while the asset module is not active', async () => {
       permissions.mockReturnValue(UNRESTRICTED)
-      respondWithModules(['irrigation'])
+      respondWithActive(['green'])
       renderNavigation()
 
-      await screen.findByText('Bäume')
+      await screen.findByText('Dinge')
       expect(screen.getByText('Bestand')).toBeInTheDocument()
       expect(screen.getByText('Sensoren')).toBeInTheDocument()
-      expect(screen.queryByText('Abfallbehälter')).not.toBeInTheDocument()
+      expect(screen.queryByText('Kisten')).not.toBeInTheDocument()
     })
 
-    it('omits the section without the right to read waste bins', async () => {
-      permissions.mockReturnValue(new Set(['tree:read']))
-      respondWithModules(['irrigation', 'waste'])
+    it('omits the section without the right to read the asset', async () => {
+      permissions.mockReturnValue(new Set(['thing:read']))
+      respondWithActive(['green', 'boxes'])
       renderNavigation()
 
-      await screen.findByText('Bäume')
+      await screen.findByText('Dinge')
       expect(screen.queryByText('Bestand')).not.toBeInTheDocument()
-      expect(screen.queryByText('Abfallbehälter')).not.toBeInTheDocument()
+      expect(screen.queryByText('Kisten')).not.toBeInTheDocument()
     })
   })
 
@@ -345,7 +367,7 @@ describe('Navigation', () => {
       expect(screen.getByText('Einstellungen')).toBeInTheDocument()
     })
     expect(screen.queryByText('Grünflächen')).not.toBeInTheDocument()
-    expect(screen.queryByText('Bäume')).not.toBeInTheDocument()
+    expect(screen.queryByText('Dinge')).not.toBeInTheDocument()
   })
 
   it('lists the plugin views the user may open', async () => {

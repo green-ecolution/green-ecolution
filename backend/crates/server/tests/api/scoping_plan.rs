@@ -1,0 +1,91 @@
+use serde_json::json;
+use uuid::Uuid;
+
+use crate::helpers::{create_thing, spawn_active};
+use testkit::test_module::THING_LOAD;
+use testkit::{TBZ_ORG_ID, TBZ_SUB_ORG_ID, insert_org_with_id, insert_tbz_org};
+
+async fn insert_tbz_and_sub_org(app: &testkit::TestApp) {
+    insert_tbz_org(app).await;
+    insert_org_with_id(app, TBZ_SUB_ORG_ID, TBZ_ORG_ID, "TBZ Unter-Org").await;
+}
+
+async fn create_stop(app: &testkit::TestApp, org: Uuid) -> String {
+    create_thing(app, org, "Scope Plan Stopp").await.to_string()
+}
+
+async fn create_transporter(app: &testkit::TestApp) -> serde_json::Value {
+    let body = json!({
+        "number_plate": "FL-GE 300",
+        "description": "Sammelwagen",
+        "capacities": { THING_LOAD: 5000.0 },
+        "model": "MAN TGS",
+        "availability": "available",
+        "type": "transporter",
+        "driving_license": "C",
+        "height": 3.2, "width": 2.5, "length": 8.0, "weight": 12000.0
+    });
+    let resp = app.post_json("/api/v1/vehicles", &body).await;
+    assert_eq!(resp.status(), 201);
+    resp.json().await.unwrap()
+}
+
+fn plan_payload(transporter_id: &str, stop_ids: &[&str], org: Uuid) -> serde_json::Value {
+    json!({
+        "date": "2026-05-01T08:00:00Z",
+        "description": "Scope Plan",
+        "transporter_id": transporter_id,
+        "module": "test_module",
+        "stops": stop_ids,
+        "user_ids": [],
+        "organization_id": org,
+    })
+}
+
+#[tokio::test]
+async fn create_plan_over_stop_in_org_subtree_returns_201() {
+    let app = spawn_active().await;
+    insert_tbz_and_sub_org(&app).await;
+
+    // the stop lives in the sub-org of TBZ, plan targets TBZ -> subtree is
+    // reachable from the plan's org.
+    let stop_id = create_stop(&app, TBZ_SUB_ORG_ID).await;
+
+    let transporter = create_transporter(&app).await;
+    let transporter_id = transporter["id"].as_str().unwrap();
+
+    let resp = app
+        .post_json(
+            "/api/v1/plans",
+            &plan_payload(transporter_id, &[&stop_id], TBZ_ORG_ID),
+        )
+        .await;
+
+    assert_eq!(resp.status(), 201);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["organization_id"], TBZ_ORG_ID.to_string());
+}
+
+#[tokio::test]
+async fn create_plan_over_stop_outside_org_subtree_is_unprocessable() {
+    let app = spawn_active().await;
+    insert_tbz_and_sub_org(&app).await;
+
+    // the stop lives in TBZ, plan targets the sub-org -> TBZ is an ancestor,
+    // not reachable from the plan's org.
+    let stop_id = create_stop(&app, TBZ_ORG_ID).await;
+
+    let transporter = create_transporter(&app).await;
+    let transporter_id = transporter["id"].as_str().unwrap();
+
+    let resp = app
+        .post_json(
+            "/api/v1/plans",
+            &plan_payload(transporter_id, &[&stop_id], TBZ_SUB_ORG_ID),
+        )
+        .await;
+
+    assert_eq!(resp.status(), 422);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["code"], "organization_mismatch.stops_vs_plan");
+}

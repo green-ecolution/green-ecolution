@@ -42,19 +42,19 @@ describe('requirePermission', () => {
 
   it('passes when the user holds the required permission', async () => {
     await expect(
-      requirePermission(['tree:read'])(contextWith(['tree:read'])),
+      requirePermission(['region:read'])(contextWith(['region:read'])),
     ).resolves.toBeUndefined()
   })
 
   it('throws ForbiddenError when the permission is missing', async () => {
-    await expect(requirePermission(['tree:read'])(contextWith(['vehicle:read']))).rejects.toThrow(
+    await expect(requirePermission(['region:read'])(contextWith(['vehicle:read']))).rejects.toThrow(
       ForbiddenError,
     )
   })
 
   it('accepts any of an OR requirement', async () => {
     await expect(
-      requirePermission(['tree:read', 'tree_cluster:read'])(contextWith(['tree_cluster:read'])),
+      requirePermission(['region:read', 'start_point:read'])(contextWith(['start_point:read'])),
     ).resolves.toBeUndefined()
   })
 
@@ -138,7 +138,7 @@ describe('guardedRoute', () => {
 
   it('keeps the wrapped options and adds the guard', async () => {
     const component = () => null
-    const options = guardedRoute(['tree:read'], { component })
+    const options = guardedRoute(['region:read'], { component })
 
     expect(options.component).toBe(component)
     await expect(options.beforeLoad(contextWith(['vehicle:read']))).rejects.toThrow(ForbiddenError)
@@ -146,7 +146,7 @@ describe('guardedRoute', () => {
 
   it('composes an existing errorComponent', () => {
     const fallback = vi.fn(() => <span data-testid="entity-not-found" />)
-    const options = guardedRoute(['tree:read'], { errorComponent: fallback })
+    const options = guardedRoute(['region:read'], { errorComponent: fallback })
 
     const element = options.errorComponent({ error: new Error('boom'), reset: () => undefined })
 

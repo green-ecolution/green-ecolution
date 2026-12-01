@@ -4,6 +4,10 @@ import { render, screen, userEvent, within } from '@/test/utils'
 import { UNRESTRICTED, type Permissions } from '@/lib/auth/permissions'
 import type { PluginResponse } from '@/api/backendApi'
 
+vi.mock('@/modules/registry', async () => ({
+  moduleManifests: [(await import('@/test/probeManifest')).probeResourcesModule()],
+}))
+
 const permissions = vi.fn((orgId: string | null): Permissions => (orgId ? UNRESTRICTED : new Set()))
 vi.mock('@/lib/auth/usePermissionsIn', () => ({
   usePermissionsIn: (orgId: string | null) => permissions(orgId),
@@ -61,8 +65,8 @@ const plugin: PluginResponse = {
   name: 'TBZ Baumkataster',
   description: null,
   organizationId: 'org-1',
-  permissions: ['tree:create', 'tree:delete'],
-  requiredPermissions: ['tree:read'],
+  permissions: ['thing:create', 'thing:delete'],
+  requiredPermissions: ['thing:read'],
   deviceCapabilities: [],
   frontendMode: 'none',
   frontendTarget: null,
@@ -105,7 +109,7 @@ describe('PluginDetailPage', () => {
    * PluginService::update runs require_superset only when the request carries
    * a permission set, deliberately, so that a rename does not demand every
    * right the plugin holds. Sending both sets unconditionally turned that back
-   * into a blanket check: an admin with plugin:update but without tree:delete
+   * into a blanket check: an admin with plugin:update but without thing:delete
    * could not even change the name.
    */
   it('sends neither permission set when only the name changed', async () => {
@@ -127,12 +131,12 @@ describe('PluginDetailPage', () => {
     const user = userEvent.setup()
     render(<PluginDetailPage plugin={plugin} />)
 
-    await user.click(pluginMatrixOf().getByRole('checkbox', { name: /bäume bearbeiten/i }))
+    await user.click(pluginMatrixOf().getByRole('checkbox', { name: /dinge bearbeiten/i }))
     await save()
 
     const { change } = updateMutate.mock.calls[0][0] as { change: Record<string, unknown> }
     expect(change.permissions).toEqual(
-      expect.arrayContaining(['tree:create', 'tree:delete', 'tree:update']),
+      expect.arrayContaining(['thing:create', 'thing:delete', 'thing:update']),
     )
   })
 
@@ -146,7 +150,7 @@ describe('PluginDetailPage', () => {
     const { change } = updateMutate.mock.calls[0][0] as { change: Record<string, unknown> }
     expect(change).not.toHaveProperty('permissions')
     expect(change.requiredPermissions).toEqual(
-      expect.arrayContaining(['tree:read', 'vehicle:read']),
+      expect.arrayContaining(['thing:read', 'vehicle:read']),
     )
   })
 

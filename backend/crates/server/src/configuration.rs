@@ -517,7 +517,7 @@ impl Settings {
 
     /// Build a `Settings` value for integration tests. Database settings are
     /// dummy — the test pool is created separately and passed to
-    /// `Application::build_with_pool`.
+    /// `Application::build`.
     pub fn for_test(auth: AuthSettings) -> Self {
         Self {
             database: DatabaseSettings {
@@ -661,20 +661,17 @@ mod tests {
     fn module_sections_keep_unknown_fields_for_the_module() {
         let raw = config::Config::builder()
             .add_source(config::File::from_str(
-                "modules:\n  irrigation:\n    tree_demand_liters: 80.0\n",
+                "modules:\n  alpha:\n    demand_liters: 80.0\n",
                 config::FileFormat::Yaml,
             ))
             .build()
             .unwrap();
         let modules: std::collections::BTreeMap<String, ModuleSettings> =
             raw.get("modules").unwrap();
-        let irrigation = &modules["irrigation"];
-        assert_eq!(irrigation.default_enabled, None);
+        let alpha = &modules["alpha"];
+        assert_eq!(alpha.default_enabled, None);
         assert_eq!(
-            irrigation.extra["tree_demand_liters"]
-                .clone()
-                .into_float()
-                .unwrap(),
+            alpha.extra["demand_liters"].clone().into_float().unwrap(),
             80.0
         );
     }

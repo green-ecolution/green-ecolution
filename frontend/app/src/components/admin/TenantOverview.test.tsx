@@ -26,6 +26,16 @@ vi.mock('@/lib/auth/scope/useSwitchOrganizationScope', () => ({
   useSwitchOrganizationScope: () => switchScope,
 }))
 
+vi.mock('@/modules/registry', async () => {
+  const { probeKey, probeModule } = await import('@/test/probeManifest')
+  return {
+    moduleManifests: [
+      probeModule('alpha', { labelKey: probeKey('alpha.label') }),
+      probeModule('beta', { labelKey: probeKey('beta.label') }),
+    ],
+  }
+})
+
 const { default: TenantOverview } = await import('./TenantOverview')
 
 const ROOT = '01980000-0000-7000-8000-000000000001'
@@ -44,8 +54,8 @@ interface Release {
   enabled: boolean
 }
 const DEFAULT_RELEASES: Release[] = [
-  { key: 'irrigation', released: true, enabled: true },
-  { key: 'waste', released: false, enabled: false },
+  { key: 'alpha', released: true, enabled: true },
+  { key: 'beta', released: false, enabled: false },
 ]
 
 const respondWith = (organizations: unknown[], releases: Release[] = DEFAULT_RELEASES) =>
@@ -58,7 +68,7 @@ const respondWith = (organizations: unknown[], releases: Release[] = DEFAULT_REL
     ),
     http.get('*/v1/modules/releases', () =>
       HttpResponse.json({
-        modules: ['irrigation', 'waste'],
+        modules: ['alpha', 'beta'],
         tenants: [{ organization_id: TBZ, modules: releases }],
       }),
     ),
@@ -192,14 +202,12 @@ describe('TenantOverview', () => {
       respondWith(ORGANIZATIONS)
       renderOverview()
 
-      expect(
-        await screen.findByRole('columnheader', { name: /Bewässerung\s*irrigation/ }),
-      ).toBeInTheDocument()
-      expect(screen.getByRole('columnheader', { name: /Abfall\s*waste/ })).toBeInTheDocument()
-      const irrigation = screen.getByRole('switch', { name: 'Bewässerung für TBZ freigeben' })
-      expect(irrigation).toHaveAttribute('aria-checked', 'true')
-      const waste = screen.getByRole('switch', { name: 'Abfall für TBZ freigeben' })
-      expect(waste).toHaveAttribute('aria-checked', 'false')
+      expect(await screen.findByRole('columnheader', { name: /Alpha\s*alpha/ })).toBeInTheDocument()
+      expect(screen.getByRole('columnheader', { name: /Beta\s*beta/ })).toBeInTheDocument()
+      const alpha = screen.getByRole('switch', { name: 'Alpha für TBZ freigeben' })
+      expect(alpha).toHaveAttribute('aria-checked', 'true')
+      const beta = screen.getByRole('switch', { name: 'Beta für TBZ freigeben' })
+      expect(beta).toHaveAttribute('aria-checked', 'false')
       expect(screen.getByText('Freigegeben')).toBeInTheDocument()
       expect(screen.getByText('Vom Mandanten eingeschaltet')).toBeInTheDocument()
       expect(screen.getByText('Gesperrt')).toBeInTheDocument()
@@ -212,9 +220,9 @@ describe('TenantOverview', () => {
       renderOverview()
       const user = userEvent.setup()
 
-      await user.click(await screen.findByRole('switch', { name: 'Abfall für TBZ freigeben' }))
+      await user.click(await screen.findByRole('switch', { name: 'Beta für TBZ freigeben' }))
 
-      await waitFor(() => expect(bodies).toEqual([{ id: TBZ, body: { modules: { waste: true } } }]))
+      await waitFor(() => expect(bodies).toEqual([{ id: TBZ, body: { modules: { beta: true } } }]))
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     })
 
@@ -224,45 +232,45 @@ describe('TenantOverview', () => {
       renderOverview()
       const user = userEvent.setup()
 
-      await user.click(await screen.findByRole('switch', { name: 'Bewässerung für TBZ freigeben' }))
+      await user.click(await screen.findByRole('switch', { name: 'Alpha für TBZ freigeben' }))
       const dialog = await screen.findByRole('alertdialog')
-      expect(within(dialog).getByText('Bewässerung für TBZ sperren?')).toBeInTheDocument()
+      expect(within(dialog).getByText('Alpha für TBZ sperren?')).toBeInTheDocument()
       expect(bodies).toEqual([])
 
       await user.click(within(dialog).getByRole('button', { name: 'Abbrechen' }))
       await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
       expect(bodies).toEqual([])
 
-      await user.click(screen.getByRole('switch', { name: 'Bewässerung für TBZ freigeben' }))
+      await user.click(screen.getByRole('switch', { name: 'Alpha für TBZ freigeben' }))
       await user.click(
         within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sperren' }),
       )
       await waitFor(() =>
-        expect(bodies).toEqual([{ id: TBZ, body: { modules: { irrigation: false } } }]),
+        expect(bodies).toEqual([{ id: TBZ, body: { modules: { alpha: false } } }]),
       )
     })
 
     it('locks a released module the tenant has switched off without asking', async () => {
       respondWith(ORGANIZATIONS, [
-        { key: 'irrigation', released: true, enabled: false },
-        { key: 'waste', released: false, enabled: false },
+        { key: 'alpha', released: true, enabled: false },
+        { key: 'beta', released: false, enabled: false },
       ])
       const bodies = captureReleases()
       renderOverview()
       const user = userEvent.setup()
 
-      await user.click(await screen.findByRole('switch', { name: 'Bewässerung für TBZ freigeben' }))
+      await user.click(await screen.findByRole('switch', { name: 'Alpha für TBZ freigeben' }))
 
       await waitFor(() =>
-        expect(bodies).toEqual([{ id: TBZ, body: { modules: { irrigation: false } } }]),
+        expect(bodies).toEqual([{ id: TBZ, body: { modules: { alpha: false } } }]),
       )
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     })
 
     it('shows the state of a switched-off module', async () => {
       respondWith(ORGANIZATIONS, [
-        { key: 'irrigation', released: true, enabled: false },
-        { key: 'waste', released: false, enabled: false },
+        { key: 'alpha', released: true, enabled: false },
+        { key: 'beta', released: false, enabled: false },
       ])
       renderOverview()
 
@@ -274,10 +282,8 @@ describe('TenantOverview', () => {
       respondWith(ORGANIZATIONS)
       renderOverview()
 
-      expect(
-        await screen.findByRole('switch', { name: 'Bewässerung für TBZ freigeben' }),
-      ).toBeDisabled()
-      expect(screen.getByRole('switch', { name: 'Abfall für TBZ freigeben' })).toBeDisabled()
+      expect(await screen.findByRole('switch', { name: 'Alpha für TBZ freigeben' })).toBeDisabled()
+      expect(screen.getByRole('switch', { name: 'Beta für TBZ freigeben' })).toBeDisabled()
     })
 
     it('leaves the module columns out when the releases cannot be read', async () => {
@@ -292,7 +298,7 @@ describe('TenantOverview', () => {
       expect(await screen.findByText('TBZ')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'TBZ als Mandant öffnen' })).toBeInTheDocument()
       await waitFor(() => expect(screen.queryByRole('switch')).not.toBeInTheDocument())
-      expect(screen.queryByRole('columnheader', { name: /Bewässerung/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('columnheader', { name: /Alpha/ })).not.toBeInTheDocument()
       expect(showToast).not.toHaveBeenCalled()
     })
 
@@ -306,7 +312,7 @@ describe('TenantOverview', () => {
       renderOverview()
       const user = userEvent.setup()
 
-      await user.click(await screen.findByRole('switch', { name: 'Abfall für TBZ freigeben' }))
+      await user.click(await screen.findByRole('switch', { name: 'Beta für TBZ freigeben' }))
 
       await waitFor(() =>
         expect(showToast).toHaveBeenCalledWith(
@@ -314,9 +320,9 @@ describe('TenantOverview', () => {
           'error',
         ),
       )
-      const waste = screen.getByRole('switch', { name: 'Abfall für TBZ freigeben' })
-      await waitFor(() => expect(waste).toBeEnabled())
-      expect(waste).toHaveAttribute('aria-checked', 'false')
+      const beta = screen.getByRole('switch', { name: 'Beta für TBZ freigeben' })
+      await waitFor(() => expect(beta).toBeEnabled())
+      expect(beta).toHaveAttribute('aria-checked', 'false')
     })
 
     it('sends nothing for a second click while a change is pending', async () => {
@@ -336,12 +342,12 @@ describe('TenantOverview', () => {
       renderOverview()
       const user = userEvent.setup()
 
-      await user.click(await screen.findByRole('switch', { name: 'Abfall für TBZ freigeben' }))
+      await user.click(await screen.findByRole('switch', { name: 'Beta für TBZ freigeben' }))
       await waitFor(() => expect(bodies).toHaveLength(1))
-      expect(screen.getByRole('switch', { name: 'Abfall für TBZ freigeben' })).toBeDisabled()
-      expect(screen.getByRole('switch', { name: 'Bewässerung für TBZ freigeben' })).toBeDisabled()
-      await user.click(screen.getByRole('switch', { name: 'Abfall für TBZ freigeben' }))
-      await user.click(screen.getByRole('switch', { name: 'Bewässerung für TBZ freigeben' }))
+      expect(screen.getByRole('switch', { name: 'Beta für TBZ freigeben' })).toBeDisabled()
+      expect(screen.getByRole('switch', { name: 'Alpha für TBZ freigeben' })).toBeDisabled()
+      await user.click(screen.getByRole('switch', { name: 'Beta für TBZ freigeben' }))
+      await user.click(screen.getByRole('switch', { name: 'Alpha für TBZ freigeben' }))
 
       expect(bodies).toHaveLength(1)
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
@@ -356,7 +362,7 @@ describe('TenantOverview', () => {
           reads += 1
           if (reads > 1) await delay('infinite')
           return HttpResponse.json({
-            modules: ['irrigation', 'waste'],
+            modules: ['alpha', 'beta'],
             tenants: [{ organization_id: TBZ, modules: DEFAULT_RELEASES }],
           })
         }),
@@ -364,8 +370,8 @@ describe('TenantOverview', () => {
           HttpResponse.json({
             organization_id: params.id,
             modules: [
-              { key: 'irrigation', released: true, enabled: true },
-              { key: 'waste', released: true, enabled: true },
+              { key: 'alpha', released: true, enabled: true },
+              { key: 'beta', released: true, enabled: true },
             ],
           }),
         ),
@@ -373,10 +379,10 @@ describe('TenantOverview', () => {
       renderOverview()
       const user = userEvent.setup()
 
-      await user.click(await screen.findByRole('switch', { name: 'Abfall für TBZ freigeben' }))
+      await user.click(await screen.findByRole('switch', { name: 'Beta für TBZ freigeben' }))
 
       await waitFor(() =>
-        expect(screen.getByRole('switch', { name: 'Abfall für TBZ freigeben' })).toHaveAttribute(
+        expect(screen.getByRole('switch', { name: 'Beta für TBZ freigeben' })).toHaveAttribute(
           'aria-checked',
           'true',
         ),
@@ -399,7 +405,7 @@ describe('TenantOverview', () => {
         ),
       ).toBeInTheDocument()
       expect(screen.queryByRole('switch')).not.toBeInTheDocument()
-      expect(screen.queryByRole('columnheader', { name: /Bewässerung/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('columnheader', { name: /Alpha/ })).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'TBZ als Mandant öffnen' })).toBeInTheDocument()
     })
   })

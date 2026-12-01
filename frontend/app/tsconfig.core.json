@@ -1,0 +1,13 @@
+// Resolves the route tree that `GE_MODULES= vite build` generates: run it through `build:core`.
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.core.tsbuildinfo",
+    "paths": {
+      "@/routeTree.gen": ["./src/routeTree.selection.gen.ts"],
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "globals.d.ts"],
+  "exclude": ["src/routeTree.gen.ts"]
+}

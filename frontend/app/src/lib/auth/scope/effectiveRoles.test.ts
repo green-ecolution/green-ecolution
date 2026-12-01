@@ -15,7 +15,7 @@ const role = (organizationId: string | null): RoleResponse =>
     id: `r-${organizationId}`,
     name: 'Rolle',
     organizationId,
-    permissions: ['tree:read'],
+    permissions: ['region:read'],
   }) as RoleResponse
 
 describe('effectiveRoles', () => {

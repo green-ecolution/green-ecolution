@@ -2,9 +2,9 @@ use std::env;
 use std::error::Error;
 use std::process::ExitCode;
 
-use app::startup::Application;
 use server::{
     configuration::{ConfigError, get_configuration},
+    startup::{Application, get_connection_pool},
     telemetry,
 };
 
@@ -39,7 +39,16 @@ async fn main() -> ExitCode {
         tracing::warn!(kind = "security", "{advisory}");
     }
 
-    let app = match Application::build(config).await {
+    let pool = match get_connection_pool(&config.database).await {
+        Ok(pool) => pool,
+        Err(err) => {
+            tracing::error!(error = %err, "failed to connect to database");
+            return ExitCode::FAILURE;
+        }
+    };
+    let address = format!("{}:{}", config.application.host, config.application.port);
+
+    let app = match Application::build(pool, &address, config, app::modules::registered()).await {
         Ok(app) => app,
         Err(err) => {
             tracing::error!(error = %err, "failed to start application");

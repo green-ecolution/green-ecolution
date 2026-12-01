@@ -32,13 +32,10 @@ vi.mock('./useVehicleListSearch', async () => {
 })
 
 vi.mock('@/modules/capacities', async (importOriginal) => {
-  const { manifestOf } = await import('@/test/moduleFixtures')
+  const { probeCapacity } = await import('@/test/probeManifest')
   return {
     ...(await importOriginal<typeof import('@/modules/capacities')>()),
-    useCapacityKinds: () => [
-      ...(manifestOf('irrigation').capacities ?? []),
-      ...(manifestOf('waste').capacities ?? []),
-    ],
+    useCapacityKinds: () => [probeCapacity('liquid'), probeCapacity('bulk')],
   }
 })
 
@@ -54,16 +51,16 @@ describe('VehicleListToolbar', () => {
   })
 
   it('offers one sort entry per offered capacity kind', () => {
-    searchMock.current = { sort: 'capacity', capacityKind: 'cargo_volume' }
+    searchMock.current = { sort: 'capacity', capacityKind: 'bulk' }
     renderToolbar()
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: /Laderaum/ }), {
+    fireEvent.pointerDown(screen.getByRole('button', { name: /Schüttgutraum/ }), {
       button: 0,
       ctrlKey: false,
     })
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Wassertank' }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Flüssigkeitstank' }))
 
-    expect(setSort).toHaveBeenCalledExactlyOnceWith('capacity:water', 'asc')
+    expect(setSort).toHaveBeenCalledExactlyOnceWith('capacity:liquid', 'asc')
   })
 
   it('picking a status option calls setFilter with the selected statuses', () => {

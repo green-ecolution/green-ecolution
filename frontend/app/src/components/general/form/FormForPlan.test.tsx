@@ -29,7 +29,11 @@ import { routingApi } from '@/api/backendApi'
 import { probeManifest } from '@/test/planningManifest'
 import type { ModuleManifest, StopPickerProps } from '@/modules/types'
 
-const activeManifests = vi.fn((): ModuleManifest[] => [probeManifest('irrigation')])
+vi.mock('@/modules/registry', async () => ({
+  moduleManifests: (await import('@/test/probeManifest')).probeCapacityModules(),
+}))
+
+const activeManifests = vi.fn((): ModuleManifest[] => [probeManifest('alpha')])
 vi.mock('@/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests(), isActive: () => true }),
 }))
@@ -90,7 +94,7 @@ const defaultFormValues: PlanForm = {
   stopIds: [],
   description: '',
   startPointName: '',
-  module: 'irrigation',
+  module: 'alpha',
 }
 
 const mockTransporters = [
@@ -161,7 +165,7 @@ describe('FormForPlan', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    activeManifests.mockReturnValue([probeManifest('irrigation')])
+    activeManifests.mockReturnValue([probeManifest('alpha')])
   })
 
   it('renders all form fields', () => {
@@ -312,15 +316,15 @@ describe('FormForPlan', () => {
   it('renders the stop picker of the plan module without asking for a module', () => {
     renderForm(defaultFormValues)
 
-    expect(screen.getByTestId('stop-picker-irrigation')).toBeInTheDocument()
+    expect(screen.getByTestId('stop-picker-alpha')).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: /modul/i })).not.toBeInTheDocument()
   })
 
   it('asks for the module before the other fields when several can plan', async () => {
     const user = userEvent.setup()
     activeManifests.mockReturnValue([
-      probeManifest('irrigation'),
-      probeManifest('waste', { labelKey: 'plan:entity.name' }),
+      probeManifest('alpha'),
+      probeManifest('beta', { labelKey: 'plan:entity.name' }),
     ])
     renderForm(defaultFormValues)
 
@@ -333,15 +337,15 @@ describe('FormForPlan', () => {
     await user.click(moduleSelect)
     await user.click(within(await screen.findByRole('listbox')).getByText('Einsatzplan'))
 
-    await waitFor(() => expect(screen.getByTestId('module')).toHaveTextContent('waste'))
-    expect(screen.getByTestId('stop-picker-waste')).toBeInTheDocument()
-    expect(screen.queryByTestId('stop-picker-irrigation')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('module')).toHaveTextContent('beta'))
+    expect(screen.getByTestId('stop-picker-beta')).toBeInTheDocument()
+    expect(screen.queryByTestId('stop-picker-alpha')).not.toBeInTheDocument()
   })
 
   it('hands the stop validation error to the stop picker', async () => {
     const user = userEvent.setup()
     const StopPicker = ({ error }: StopPickerProps) => <p data-testid="picker-error">{error}</p>
-    activeManifests.mockReturnValue([probeManifest('irrigation', { StopPicker })])
+    activeManifests.mockReturnValue([probeManifest('alpha', { StopPicker })])
     renderForm(defaultFormValues)
 
     await user.click(screen.getByRole('button', { name: /speichern/i }))
@@ -353,11 +357,11 @@ describe('FormForPlan', () => {
 
   it('keeps the module of an existing plan fixed', () => {
     activeManifests.mockReturnValue([
-      probeManifest('irrigation'),
-      probeManifest('waste', { labelKey: 'plan:entity.name' }),
+      probeManifest('alpha'),
+      probeManifest('beta', { labelKey: 'plan:entity.name' }),
     ])
     render(
-      <TestWrapper defaultValues={{ ...defaultFormValues, module: 'waste' }}>
+      <TestWrapper defaultValues={{ ...defaultFormValues, module: 'beta' }}>
         <FormForPlan
           displayError={false}
           transporters={mockTransporters}
@@ -371,7 +375,7 @@ describe('FormForPlan', () => {
     )
 
     expect(screen.queryByRole('combobox', { name: /modul/i })).not.toBeInTheDocument()
-    expect(screen.getByTestId('stop-picker-waste')).toBeInTheDocument()
+    expect(screen.getByTestId('stop-picker-beta')).toBeInTheDocument()
   })
 
   it('shows error message when displayError is true', () => {
@@ -594,7 +598,7 @@ describe('FormForPlan', () => {
   }
 
   const tankCheckbox = () =>
-    screen.queryByRole('checkbox', { name: /wassertank des fahrzeugs mitnutzen/i })
+    screen.queryByRole('checkbox', { name: /flüssigkeitstank des fahrzeugs mitnutzen/i })
 
   it('offers leaving out the transporter tank only once a trailer is selected', () => {
     renderForm(defaultFormValues)
@@ -626,13 +630,15 @@ describe('FormForPlan', () => {
     expect(screen.getByTestId('tank-used')).toHaveTextContent('true')
   })
 
-  it('words the vehicle option as cargo space for a cargo volume module', () => {
-    activeManifests.mockReturnValue([probeManifest('irrigation', { capacityKind: 'cargo_volume' })])
+  it('words the vehicle option after the capacity kind of the plan module', () => {
+    activeManifests.mockReturnValue([probeManifest('alpha', { capacityKind: 'bulk' })])
     renderForm({ ...defaultFormValues, trailerId: 'vehicle-uuid-10' })
 
     expect(
-      screen.getByRole('checkbox', { name: 'Laderaum des Fahrzeugs mitnutzen' }),
+      screen.getByRole('checkbox', { name: 'Schüttgutraum des Fahrzeugs mitnutzen' }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Abwählen, wenn nur der Anhänger geladen wird/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Abwählen, wenn nur der Anhänger Schüttgut mitführt/),
+    ).toBeInTheDocument()
   })
 })

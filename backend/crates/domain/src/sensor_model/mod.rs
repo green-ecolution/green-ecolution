@@ -53,7 +53,7 @@ impl SensorModel {
 mod tests {
     use super::*;
 
-    fn eco_drizzler() -> (SensorModel, [uuid::Uuid; 4]) {
+    fn probe_model() -> (SensorModel, [uuid::Uuid; 4]) {
         let tension_ability = uuid::Uuid::now_v7();
         let moisture_ability = uuid::Uuid::now_v7();
         let st_30 = uuid::Uuid::now_v7();
@@ -64,7 +64,7 @@ mod tests {
             id,
             ability: SensorAbility {
                 id: tension_ability,
-                key: AbilityKey::new("soil_tension").unwrap(),
+                key: AbilityKey::new("pressure").unwrap(),
                 unit: SensorAbilityUnit::Centibar,
             },
             depth_cm,
@@ -73,14 +73,14 @@ mod tests {
             id: moisture_15_id,
             ability: SensorAbility {
                 id: moisture_ability,
-                key: AbilityKey::new("soil_moisture").unwrap(),
+                key: AbilityKey::new("wetness").unwrap(),
                 unit: SensorAbilityUnit::Percent,
             },
             depth_cm: 15,
         };
         let model = SensorModel {
             id: Id::new_v7(),
-            name: SensorModelName::new("EcoDrizzler").unwrap(),
+            name: SensorModelName::new("Probe").unwrap(),
             description: None,
             abilities: vec![st(st_30, 30), st(st_60, 60), st(st_90, 90), moisture_15],
         };
@@ -89,31 +89,31 @@ mod tests {
 
     #[test]
     fn ability_id_for_known_returns_some() {
-        let (m, ids) = eco_drizzler();
-        assert_eq!(m.ability_id_for("soil_tension", 60), Some(ids[1]));
-        assert_eq!(m.ability_id_for("soil_moisture", 15), Some(ids[3]));
+        let (m, ids) = probe_model();
+        assert_eq!(m.ability_id_for("pressure", 60), Some(ids[1]));
+        assert_eq!(m.ability_id_for("wetness", 15), Some(ids[3]));
     }
 
     #[test]
     fn ability_id_for_unknown_returns_none() {
-        let (m, _) = eco_drizzler();
-        assert_eq!(m.ability_id_for("soil_tension", 99), None);
+        let (m, _) = probe_model();
+        assert_eq!(m.ability_id_for("pressure", 99), None);
         assert_eq!(m.ability_id_for("humidity", 15), None);
     }
 
     #[test]
     fn model_ability_by_id_finds_the_entry() {
-        let (m, ids) = eco_drizzler();
+        let (m, ids) = probe_model();
         let found = m.model_ability_by_id(ids[1]).expect("ability exists");
         assert_eq!(found.depth_cm, 60);
-        assert_eq!(found.ability.key.as_str(), "soil_tension");
+        assert_eq!(found.ability.key.as_str(), "pressure");
         assert!(m.model_ability_by_id(uuid::Uuid::now_v7()).is_none());
     }
 
     #[test]
     fn depths_for_returns_all_matching() {
-        let (m, _) = eco_drizzler();
-        let mut depths = m.depths_for("soil_tension");
+        let (m, _) = probe_model();
+        let mut depths = m.depths_for("pressure");
         depths.sort();
         assert_eq!(depths, vec![30, 60, 90]);
     }
