@@ -115,10 +115,51 @@ fn route_shape(path: &str) -> String {
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
+pub(crate) mod test_support {
+    use domain::{
+        authorization::ResourceKey,
+        capacity::{CapacityCatalog, CapacityKind, CapacityKindSpec},
+        module::ModuleKey,
+        planning::PlanningProvider,
+    };
+
+    pub(crate) struct PlansWith(pub(crate) &'static str);
+
+    #[async_trait::async_trait]
+    impl PlanningProvider for PlansWith {
+        fn capacity_kind(&self) -> CapacityKind {
+            CapacityKind::new(self.0).unwrap()
+        }
+        fn plan_resource(&self) -> ResourceKey {
+            ResourceKey::declare("fake_plan")
+        }
+        async fn resolve_stops(
+            &self,
+            _stops: &[domain::planning::StopRef],
+            _org: domain::Id<domain::organization::Organization>,
+        ) -> Result<Vec<domain::planning::ResolvedStop>, domain::planning::PlanningError> {
+            unreachable!("startup checks never resolve stops")
+        }
+    }
+
+    pub(crate) fn catalog() -> CapacityCatalog {
+        CapacityCatalog::new([(
+            ModuleKey::new("alpha").unwrap(),
+            CapacityKindSpec {
+                kind: CapacityKind::new("sand").unwrap(),
+                unit: "t",
+                returns_replenished: false,
+            },
+        )])
+        .unwrap()
+    }
+}
+
+#[cfg(test)]
+mod tests {
     use super::*;
-    use domain::{authorization::ResourceKey, capacity::CapacityKindSpec};
     use module_kit::module::ModuleBuildError;
+    use test_support::{PlansWith, catalog};
     use utoipa_axum::{router::OpenApiRouter, routes};
 
     #[utoipa::path(get, path = "/organizations")]
@@ -219,37 +260,6 @@ pub(crate) mod tests {
             }),
         ];
         assert!(check_modules(&core(), &modules).is_ok());
-    }
-
-    pub(crate) struct PlansWith(pub(crate) &'static str);
-
-    #[async_trait::async_trait]
-    impl PlanningProvider for PlansWith {
-        fn capacity_kind(&self) -> CapacityKind {
-            CapacityKind::new(self.0).unwrap()
-        }
-        fn plan_resource(&self) -> ResourceKey {
-            ResourceKey::declare("fake_plan")
-        }
-        async fn resolve_stops(
-            &self,
-            _stops: &[domain::planning::StopRef],
-            _org: domain::Id<domain::organization::Organization>,
-        ) -> Result<Vec<domain::planning::ResolvedStop>, domain::planning::PlanningError> {
-            unreachable!("startup checks never resolve stops")
-        }
-    }
-
-    pub(crate) fn catalog() -> CapacityCatalog {
-        CapacityCatalog::new([(
-            ModuleKey::new("alpha").unwrap(),
-            CapacityKindSpec {
-                kind: CapacityKind::new("sand").unwrap(),
-                unit: "t",
-                returns_replenished: false,
-            },
-        )])
-        .unwrap()
     }
 
     #[test]

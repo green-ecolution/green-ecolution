@@ -102,7 +102,7 @@ mod tests {
     use super::*;
     use crate::module::{
         ModuleRoutes,
-        tests::{PlansWith, catalog},
+        test_support::{PlansWith, catalog},
     };
 
     struct Handler;
@@ -190,20 +190,28 @@ mod tests {
 
     #[test]
     fn absorb_rejects_a_planning_kind_the_module_does_not_declare() {
+        let mut runtime = planning_with("gravel");
+        runtime.event_handlers.push(Arc::new(Handler));
+        runtime.background_tasks.push(Box::pin(async {}));
+        runtime.sensor_parsers.push(Arc::new(Parser));
+        runtime.targets = Some(Arc::new(Catalog));
+        runtime.statistics = Some(Arc::new(Statistics));
         let mut contributions = ModuleContributions::new(Arc::new(catalog()));
         let err = contributions
-            .absorb(
-                &alpha(),
-                planning_with("gravel"),
-                OpenApi::default(),
-                access(),
-            )
+            .absorb(&alpha(), runtime, OpenApi::default(), access())
             .unwrap_err();
         assert!(
             matches!(err, ModuleSetupError::UndeclaredCapacityKind { ref module, ref kind }
                 if module == &alpha() && kind.as_str() == "gravel"),
             "{err}"
         );
+        assert!(contributions.mounts.is_empty());
+        assert!(contributions.event_handlers.is_empty());
+        assert!(contributions.background_tasks.is_empty());
+        assert!(contributions.sensor_parsers.is_empty());
+        assert!(contributions.targets.is_empty());
+        assert!(contributions.planning.is_empty());
+        assert!(contributions.statistics.is_empty());
     }
 
     #[test]
