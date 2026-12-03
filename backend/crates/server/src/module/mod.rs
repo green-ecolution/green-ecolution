@@ -1,134 +1,27 @@
-//! The host side of feature modules: what a module implements, what it is
-//! given at startup and what it hands back.
+//! The host side of feature modules: the startup checks, the collection of
+//! what the modules hand back and what the HTTP layer mounts. The contract
+//! itself lives in `module_kit::module`.
 
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    future::Future,
-    pin::Pin,
-    sync::Arc,
-};
+use std::collections::{BTreeMap, BTreeSet};
 
 use domain::{
-    authorization::ResourceKey,
-    capacity::{CapacityCatalog, CapacityKind, CapacityKindSpec},
-    module::{ModuleKey, ModuleStatistics},
-    organization::OrganizationReader,
+    capacity::{CapacityCatalog, CapacityKind},
+    module::ModuleKey,
     planning::PlanningProvider,
-    region::RegionReader,
-    sensor::SensorReadingReader,
-    sensor_model::AbilitySpec,
-    settings::SettingsResolver,
-    target::TargetCatalog,
 };
-use sqlx::PgPool;
-use utoipa_axum::router::OpenApiRouter;
 
-use crate::{
-    configuration::Settings,
-    http::extractors::PluginAuthenticator,
-    service::{
-        authorization::AuthorizationService,
-        comment_service::CommentService,
-        event_bus::{EventBus, EventHandler},
-        module_access::ModuleAccess,
-        operation_plan_service::OperationPlanService,
-        sensor_parsers::SensorPayloadParser,
-        sensor_service::SensorService,
-        user_service::UserService,
+pub use module_kit::{
+    config::ModuleConfig,
+    module::{
+        BackgroundTask, Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime,
     },
+    ports::{Authorizer, CommentPort, PlanPort, SensorPort, UserDirectory},
 };
 
+use crate::service::module_access::ModuleAccess;
+
+pub mod contributions;
 mod ports;
-
-pub type BackgroundTask = Pin<Box<dyn Future<Output = ()> + Send + 'static>>;
-
-pub trait Module: Send + Sync {
-    fn key(&self) -> ModuleKey;
-    /// The root organization's switch where it stored none of its own; tenants
-    /// do not inherit it.
-    fn default_enabled(&self) -> bool;
-    /// Built from the same routes as the runtime router but without state, so
-    /// `dump-openapi` and the startup checks need no database.
-    fn openapi(&self) -> utoipa::openapi::OpenApi;
-    /// Resources this module adds to the permission catalog.
-    fn resources(&self) -> &'static [ResourceKey] {
-        &[]
-    }
-    fn migrations(&self) -> Vec<sqlx::migrate::Migration> {
-        Vec::new()
-    }
-    /// Static like `resources`: vehicle and station services check against
-    /// the catalog before any module is built.
-    fn capacity_kinds(&self) -> Vec<CapacityKindSpec> {
-        Vec::new()
-    }
-    /// Static like `resources`: the sensor repository and service read the
-    /// plausibility rules before any module is built.
-    fn sensor_abilities(&self) -> Vec<AbilitySpec> {
-        Vec::new()
-    }
-    /// Demo and development data, applied by `migrate seed` in name order
-    /// together with the core's and the other modules' seeds.
-    fn seeds(&self) -> Result<Vec<crate::seeds::Seed>, crate::seeds::SeedSetupError> {
-        Ok(Vec::new())
-    }
-    fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError>;
-}
-
-#[derive(Clone)]
-pub struct ModuleContext {
-    pub pool: PgPool,
-    pub event_bus: Arc<dyn EventBus>,
-    pub authorization: Arc<AuthorizationService>,
-    pub organizations: Arc<dyn OrganizationReader>,
-    pub settings: Arc<dyn SettingsResolver>,
-    pub access: ModuleAccess,
-    pub users: Arc<UserService>,
-    pub config: Arc<Settings>,
-    /// An event handler must hold this as `Weak` (or not at all): the service owns the
-    /// event bus, so a strong reference keeps the whole graph alive.
-    pub sensors: Arc<SensorService>,
-    /// Same rule as `sensors`: hold as `Weak` in event handlers.
-    pub plans: Arc<OperationPlanService>,
-    /// For handlers that read the readings an event points at.
-    pub sensor_readings: Arc<dyn SensorReadingReader>,
-    pub regions: Arc<dyn RegionReader>,
-    pub comments: Arc<CommentService>,
-    pub plugin_auth: PluginAuthenticator,
-}
-
-impl ModuleContext {
-    /// The module's own `modules.<key>` section, minus `default_enabled`.
-    pub fn module_config<T: serde::de::DeserializeOwned>(
-        &self,
-        key: &ModuleKey,
-    ) -> Result<T, ModuleBuildError> {
-        self.config
-            .module_config(key.as_str())
-            .map_err(|e| ModuleBuildError {
-                module: key.clone(),
-                reason: format!("invalid modules.{key} section: {e}"),
-            })
-    }
-}
-
-/// Routes relative to `/api/v1`. `protected` runs behind the same
-/// authentication layer as the core's protected routes. Both carry their
-/// state already (`.with_state(..)`), so module handlers cannot extract the
-/// core's `AppState`.
-pub struct ModuleRoutes {
-    pub public: OpenApiRouter,
-    pub protected: OpenApiRouter,
-}
-
-impl ModuleRoutes {
-    pub fn empty() -> Self {
-        Self {
-            public: OpenApiRouter::new(),
-            protected: OpenApiRouter::new(),
-        }
-    }
-}
 
 /// What the HTTP layer mounts for one module. The routers carry the module's
 /// paths but not its tag descriptions, which only `Module::openapi` has.
@@ -137,39 +30,6 @@ pub struct ModuleMount {
     pub access: ModuleAccess,
     pub routes: ModuleRoutes,
     pub openapi: utoipa::openapi::OpenApi,
-}
-
-pub struct ModuleRuntime {
-    pub routes: ModuleRoutes,
-    pub event_handlers: Vec<Arc<dyn EventHandler>>,
-    /// Spawned once at startup, like the core's sweeps.
-    pub background_tasks: Vec<BackgroundTask>,
-    pub targets: Option<Arc<dyn TargetCatalog>>,
-    pub planning: Option<Arc<dyn PlanningProvider>>,
-    pub statistics: Option<Arc<dyn ModuleStatistics>>,
-    /// Decoders for the module's own sensor models, used by the MQTT ingestor.
-    pub sensor_parsers: Vec<Arc<dyn SensorPayloadParser>>,
-}
-
-impl ModuleRuntime {
-    pub fn new(routes: ModuleRoutes) -> Self {
-        Self {
-            routes,
-            event_handlers: Vec::new(),
-            background_tasks: Vec::new(),
-            targets: None,
-            planning: None,
-            statistics: None,
-            sensor_parsers: Vec::new(),
-        }
-    }
-}
-
-#[derive(Debug, thiserror::Error)]
-#[error("module {module} failed to build: {reason}")]
-pub struct ModuleBuildError {
-    pub module: ModuleKey,
-    pub reason: String,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -259,9 +119,10 @@ fn route_shape(path: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
-    use utoipa_axum::routes;
+    use domain::{authorization::ResourceKey, capacity::CapacityKindSpec};
+    use utoipa_axum::{router::OpenApiRouter, routes};
 
     #[utoipa::path(get, path = "/organizations")]
     async fn shadows_core() {}
@@ -363,7 +224,7 @@ mod tests {
         assert!(check_modules(&core(), &modules).is_ok());
     }
 
-    struct PlansWith(&'static str);
+    pub(crate) struct PlansWith(pub(crate) &'static str);
 
     #[async_trait::async_trait]
     impl PlanningProvider for PlansWith {
@@ -382,7 +243,7 @@ mod tests {
         }
     }
 
-    fn catalog() -> CapacityCatalog {
+    pub(crate) fn catalog() -> CapacityCatalog {
         CapacityCatalog::new([(
             ModuleKey::new("alpha").unwrap(),
             CapacityKindSpec {

@@ -2216,7 +2216,6 @@ dependencies = [
  "irrigation-domain",
  "reqwest",
  "rust_decimal",
- "secrecy",
  "serde",
  "serde_json",
  "server",
@@ -2557,6 +2556,7 @@ dependencies = [
  "axum",
  "axum-extra",
  "chrono",
+ "config",
  "domain",
  "include_dir",
  "rust_decimal",
@@ -2568,6 +2568,7 @@ dependencies = [
  "tower",
  "tracing",
  "utoipa",
+ "utoipa-axum",
  "uuid",
 ]
 
@@ -5690,7 +5691,6 @@ dependencies = [
  "include_dir",
  "reqwest",
  "rust_decimal",
- "secrecy",
  "serde",
  "serde_json",
  "server",

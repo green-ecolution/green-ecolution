@@ -12,10 +12,7 @@ use domain::{
     planning::StopRef,
     shared::pagination::{Page, Pagination, SearchPage},
 };
-use server::service::{
-    comment_service::CommentService, operation_plan_service::OperationPlanService,
-    sensor_service::SensorService,
-};
+use server::module::{CommentPort, PlanPort, SensorPort};
 use waste_domain::{
     fill::FillState,
     waste_bin::{
@@ -85,9 +82,9 @@ pub fn filter_for(
 pub struct WasteBinService {
     reader: Arc<dyn WasteBinReader>,
     writer: Arc<dyn WasteBinWriter>,
-    sensors: Arc<SensorService>,
-    plans: Arc<OperationPlanService>,
-    comments: Arc<CommentService>,
+    sensors: Arc<dyn SensorPort>,
+    plans: Arc<dyn PlanPort>,
+    comments: Arc<dyn CommentPort>,
     fill_rules: Arc<FillRulesResolver>,
     organizations: Arc<dyn OrganizationReader>,
 }
@@ -96,9 +93,9 @@ impl WasteBinService {
     pub fn new(
         reader: Arc<dyn WasteBinReader>,
         writer: Arc<dyn WasteBinWriter>,
-        sensors: Arc<SensorService>,
-        plans: Arc<OperationPlanService>,
-        comments: Arc<CommentService>,
+        sensors: Arc<dyn SensorPort>,
+        plans: Arc<dyn PlanPort>,
+        comments: Arc<dyn CommentPort>,
         fill_rules: Arc<FillRulesResolver>,
         organizations: Arc<dyn OrganizationReader>,
     ) -> Self {

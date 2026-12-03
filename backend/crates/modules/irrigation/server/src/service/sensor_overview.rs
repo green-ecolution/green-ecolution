@@ -7,19 +7,19 @@ use irrigation_domain::{
     tree::{TreeReader, volumetric_thresholds},
 };
 
-use server::service::{ServiceError, sensor_service::SensorService};
+use server::{module::SensorPort, service::ServiceError};
 
 /// A sensor's soil-moisture series read against the soil of the cluster its
 /// tree stands in.
 pub struct IrrigationSensorService {
-    sensors: Arc<SensorService>,
+    sensors: Arc<dyn SensorPort>,
     trees: Arc<dyn TreeReader>,
     clusters: Arc<dyn TreeClusterReader>,
 }
 
 impl IrrigationSensorService {
     pub fn new(
-        sensors: Arc<SensorService>,
+        sensors: Arc<dyn SensorPort>,
         trees: Arc<dyn TreeReader>,
         clusters: Arc<dyn TreeClusterReader>,
     ) -> Self {

@@ -7,9 +7,9 @@ use irrigation_domain::{
 };
 
 use crate::targets::{is_tree, tree_target};
-use server::service::{
-    event_bus::{EventHandler, EventHandlerError},
-    sensor_service::SensorService,
+use server::{
+    module::SensorPort,
+    service::event_bus::{EventHandler, EventHandlerError},
 };
 
 /// A tree without a sensor shows no measured status; a deleted tree frees its sensor.
@@ -18,14 +18,14 @@ pub struct SensorLifecycle {
     tree_writer: Arc<dyn TreeWriter>,
     // The service publishes on the bus that owns this handler; a strong
     // reference would close that cycle and keep the bus and its pool alive.
-    sensors: Weak<SensorService>,
+    sensors: Weak<dyn SensorPort>,
 }
 
 impl SensorLifecycle {
     pub fn new(
         trees: Arc<dyn TreeReader>,
         tree_writer: Arc<dyn TreeWriter>,
-        sensors: &Arc<SensorService>,
+        sensors: &Arc<dyn SensorPort>,
     ) -> Self {
         Self {
             trees,
@@ -93,7 +93,9 @@ mod tests {
             pg_organization::PgOrganizationRepository, pg_sensor::PgSensorRepository,
             pg_sensor_model::PgSensorModelRepository,
         },
-        service::{event_bus::DeferredEventBus, targets::TargetRegistry},
+        service::{
+            event_bus::DeferredEventBus, sensor_service::SensorService, targets::TargetRegistry,
+        },
     };
 
     #[tokio::test]
@@ -109,7 +111,7 @@ mod tests {
             3,
             &AbilityCatalog::core(),
         ));
-        let service = Arc::new(SensorService::new(
+        let service: Arc<dyn SensorPort> = Arc::new(SensorService::new(
             sensors.clone(),
             sensors.clone(),
             sensors.clone(),

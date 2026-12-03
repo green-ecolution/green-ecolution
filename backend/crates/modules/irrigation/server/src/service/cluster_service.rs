@@ -24,9 +24,9 @@ use irrigation_domain::{
 };
 
 use crate::error::IrrigationError;
-use server::service::{
-    comment_service::CommentService, event_bus::EventBus,
-    operation_plan_service::OperationPlanService, sensor_service::SensorService,
+use server::{
+    module::{CommentPort, PlanPort, SensorPort},
+    service::event_bus::EventBus,
 };
 
 pub struct ClusterService {
@@ -34,10 +34,10 @@ pub struct ClusterService {
     writer: Arc<dyn TreeClusterWriter>,
     tree_reader: Arc<dyn TreeReader>,
     tree_writer: Arc<dyn TreeWriter>,
-    sensors: Arc<SensorService>,
+    sensors: Arc<dyn SensorPort>,
     event_bus: Arc<dyn EventBus>,
-    comments: Arc<CommentService>,
-    plans: Arc<OperationPlanService>,
+    comments: Arc<dyn CommentPort>,
+    plans: Arc<dyn PlanPort>,
 }
 
 impl ClusterService {
@@ -47,10 +47,10 @@ impl ClusterService {
         writer: Arc<dyn TreeClusterWriter>,
         tree_reader: Arc<dyn TreeReader>,
         tree_writer: Arc<dyn TreeWriter>,
-        sensors: Arc<SensorService>,
+        sensors: Arc<dyn SensorPort>,
         event_bus: Arc<dyn EventBus>,
-        comments: Arc<CommentService>,
-        plans: Arc<OperationPlanService>,
+        comments: Arc<dyn CommentPort>,
+        plans: Arc<dyn PlanPort>,
     ) -> Self {
         Self {
             reader,

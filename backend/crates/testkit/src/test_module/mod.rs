@@ -26,11 +26,10 @@ use server::{
         auth::extractor::AuthUserExtractor,
         extractors::{Json, Path},
     },
-    module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime},
+    module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime, PlanPort},
     service::{
         ServiceError,
         module_access::ModuleAccess,
-        operation_plan_service::OperationPlanService,
         sensor_parsers::{PayloadError, SensorPayloadParser, normalize},
         sensor_service::ReadingIngest,
     },
@@ -73,7 +72,7 @@ impl TestModule {
 struct TestState {
     pool: PgPool,
     access: ModuleAccess,
-    plans: Arc<OperationPlanService>,
+    plans: Arc<dyn PlanPort>,
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]

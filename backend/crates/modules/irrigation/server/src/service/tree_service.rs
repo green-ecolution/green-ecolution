@@ -19,7 +19,10 @@ use irrigation_domain::{
 };
 
 use crate::error::IrrigationError;
-use server::service::{ServiceError, event_bus::EventBus, sensor_service::SensorService};
+use server::{
+    module::SensorPort,
+    service::{ServiceError, event_bus::EventBus},
+};
 
 /// The single tree operation another service needs from this one.
 ///
@@ -45,7 +48,7 @@ pub struct TreeService {
     reader: Arc<dyn TreeReader>,
     writer: Arc<dyn TreeWriter>,
     cluster_reader: Arc<dyn TreeClusterReader>,
-    sensors: Arc<SensorService>,
+    sensors: Arc<dyn SensorPort>,
     event_bus: Arc<dyn EventBus>,
 }
 
@@ -54,7 +57,7 @@ impl TreeService {
         reader: Arc<dyn TreeReader>,
         writer: Arc<dyn TreeWriter>,
         cluster_reader: Arc<dyn TreeClusterReader>,
-        sensors: Arc<SensorService>,
+        sensors: Arc<dyn SensorPort>,
         event_bus: Arc<dyn EventBus>,
     ) -> Self {
         Self {

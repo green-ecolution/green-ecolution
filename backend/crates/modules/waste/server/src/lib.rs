@@ -93,7 +93,7 @@ impl Module for WasteModule {
     }
 
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
-        let config: WasteConfig = ctx.module_config(&key())?;
+        let config: WasteConfig = ctx.module_config()?;
         let defaults = WasteDefaults::from_config(&config).map_err(|e| ModuleBuildError {
             module: key(),
             reason: e.to_string(),
@@ -146,48 +146,39 @@ impl Module for WasteModule {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use server::configuration::Settings;
+    use server::module::ModuleConfig;
 
-    fn settings_with(overrides: &[(&str, &str)]) -> Settings {
+    fn config_with(overrides: &[(&str, &str)]) -> ModuleConfig {
         let mut builder = config::Config::builder();
         for (k, v) in overrides {
             builder = builder.set_override(*k, *v).unwrap();
         }
-        let modules: std::collections::BTreeMap<String, server::configuration::ModuleSettings> =
-            builder.build().unwrap().get("modules").unwrap_or_default();
-        let mut settings = Settings::for_test(server::configuration::AuthSettings {
-            enabled: false,
-            issuer_url: String::new(),
-            frontend_client_id: String::new(),
-            backend_client_id: String::new(),
-            backend_client_secret: secrecy::SecretString::from(String::new()),
-            jwks_refresh_interval_secs: 1,
-            jwks_refresh_timeout_secs: 1,
-            default_redirect_url: String::new(),
-            expected_audience: None,
-        });
-        settings.modules = modules;
-        settings
+        let section = builder
+            .build()
+            .unwrap()
+            .get("modules.waste")
+            .unwrap_or_default();
+        ModuleConfig::new(key(), section)
     }
 
     #[test]
     fn string_values_from_env_overrides_fill_the_numeric_field() {
-        let config: WasteConfig = settings_with(&[("modules.waste.full_threshold_percent", "90")])
-            .module_config(KEY)
+        let config: WasteConfig = config_with(&[("modules.waste.full_threshold_percent", "90")])
+            .deserialize()
             .unwrap();
         assert_eq!(config.full_threshold_percent, 90);
     }
 
     #[test]
     fn an_absent_section_yields_the_defaults() {
-        let config: WasteConfig = settings_with(&[]).module_config(KEY).unwrap();
+        let config: WasteConfig = config_with(&[]).deserialize().unwrap();
         assert_eq!(config.full_threshold_percent, 80);
     }
 
     #[test]
     fn a_misspelled_key_is_rejected_at_load() {
-        let err = settings_with(&[("modules.waste.full_treshold_percent", "90")])
-            .module_config::<WasteConfig>(KEY)
+        let err = config_with(&[("modules.waste.full_treshold_percent", "90")])
+            .deserialize::<WasteConfig>()
             .unwrap_err()
             .to_string();
         assert!(err.contains("unknown field"), "{err}");
@@ -196,10 +187,10 @@ mod tests {
 
     #[test]
     fn default_enabled_does_not_reach_the_module_config() {
-        let config: WasteConfig = settings_with(&[("modules.waste.default_enabled", "true")])
-            .module_config(KEY)
+        let config: WasteConfig = config_with(&[("modules.waste.default_enabled", "true")])
+            .deserialize()
             .unwrap();
-        assert_eq!(config, settings_with(&[]).module_config(KEY).unwrap());
+        assert_eq!(config, config_with(&[]).deserialize().unwrap());
     }
 
     #[test]
@@ -211,7 +202,7 @@ mod tests {
             .unwrap();
         let section: config::Value = file.get("modules.waste").unwrap();
         let from_yaml: WasteConfig = section.try_deserialize().unwrap();
-        let defaults: WasteConfig = settings_with(&[]).module_config(KEY).unwrap();
+        let defaults: WasteConfig = config_with(&[]).deserialize().unwrap();
         assert_eq!(from_yaml, defaults);
     }
 

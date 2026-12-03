@@ -25,9 +25,12 @@ use irrigation_domain::{
 };
 
 use super::tree_service::TreeDeletion;
-use server::service::{
-    AuthError, ServiceError, authorization::AuthorizationService, event_bus::EventBus,
-    module_access::ModuleAccess, plugin_service::plugin_access_context,
+use server::{
+    module::Authorizer,
+    service::{
+        AuthError, ServiceError, event_bus::EventBus, module_access::ModuleAccess,
+        plugin_service::plugin_access_context,
+    },
 };
 
 /// Batch size cap for [`PluginIngestService::upsert_trees`]. Enforced by the
@@ -77,7 +80,7 @@ pub struct PluginIngestService {
     /// status recalculated) instead of a second, drifting copy of it.
     tree_deletion: Arc<dyn TreeDeletion>,
     event_bus: Arc<dyn EventBus>,
-    authorization: Arc<AuthorizationService>,
+    authorization: Arc<dyn Authorizer>,
     /// The key check is state-independent, so activation has to be enforced
     /// here: a plugin must not keep writing into an organization that
     /// switched the module off.
@@ -91,7 +94,7 @@ impl PluginIngestService {
         tree_refs: Arc<dyn PluginTreeRefs>,
         tree_deletion: Arc<dyn TreeDeletion>,
         event_bus: Arc<dyn EventBus>,
-        authorization: Arc<AuthorizationService>,
+        authorization: Arc<dyn Authorizer>,
         access: ModuleAccess,
     ) -> Self {
         Self {
@@ -390,6 +393,7 @@ mod tests {
     use irrigation_domain::tree::TreeSnapshot;
     use irrigation_domain::watering_status::WateringStatus;
     use serde_json::json;
+    use server::service::authorization::AuthorizationService;
     use uuid::Uuid;
 
     use domain::module::{ModuleActivationReader, ModuleKey, ModuleState};
