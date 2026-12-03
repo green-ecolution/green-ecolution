@@ -14,13 +14,14 @@ use super::{
     },
     state::IrrigationHttpState,
 };
-use server::{
+use module_kit::{
+    error::ServiceError,
     http::{
-        auth::extractor::AuthUserExtractor,
+        auth::AuthUserExtractor,
+        error::ErrorBody,
         extractors::{Json, Query, SensorIdPath},
-        v1::{error::ErrorBody, scope},
+        scope,
     },
-    service::ServiceError,
 };
 
 /// Reads must not reveal that the object exists in an organization without the module.

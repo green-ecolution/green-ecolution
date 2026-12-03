@@ -19,10 +19,8 @@ use irrigation_domain::{
 };
 
 use crate::error::IrrigationError;
-use server::{
-    module::SensorPort,
-    service::{ServiceError, event_bus::EventBus},
-};
+use domain::event_bus::EventBus;
+use module_kit::{error::ServiceError, ports::SensorPort};
 
 /// The single tree operation another service needs from this one.
 ///

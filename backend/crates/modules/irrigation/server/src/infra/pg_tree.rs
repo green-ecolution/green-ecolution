@@ -25,7 +25,7 @@ use irrigation_domain::{
     },
     watering_status::WateringStatus,
 };
-use server::infra::list::{ListSpec, Predicate, SortColumns};
+use module_kit::list::{ListSpec, Predicate, SortColumns};
 
 /// Organization scope of a tree query: the orgs the caller may see, narrowed
 /// by the single org the caller asked for.

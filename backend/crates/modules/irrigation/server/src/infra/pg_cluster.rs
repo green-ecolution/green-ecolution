@@ -27,7 +27,7 @@ use irrigation_domain::{
     },
     watering_status::WateringStatus,
 };
-use server::infra::list::{ListSpec, Predicate, SortColumns};
+use module_kit::list::{ListSpec, Predicate, SortColumns};
 
 /// Boundary buffer applied to a cluster's convex hull, in meters. Keeps the
 /// outermost trees inside the drawn area and rounds off the corners. A buffer

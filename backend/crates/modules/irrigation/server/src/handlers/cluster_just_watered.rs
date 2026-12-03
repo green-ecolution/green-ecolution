@@ -7,7 +7,7 @@ use irrigation_domain::{
     cluster::{TreeCluster, TreeClusterReader, TreeClusterWriter},
     tree::{TreeReader, TreeWriter},
 };
-use server::service::event_bus::{EventHandler, EventHandlerError};
+use module_kit::events::{EventHandler, EventHandlerError};
 
 /// Flags the clusters a finished irrigation plan completed, and their trees, as
 /// [`irrigation_domain::watering_status::WateringStatus::JustWatered`].

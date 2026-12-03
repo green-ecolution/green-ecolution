@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use chrono::Utc;
 use domain::{Id, RepositoryError, events::DomainEvent, sensor_model::SensorAbilityUnit};
-use server::service::event_bus::{EventHandler, EventHandlerError};
+use module_kit::events::{EventHandler, EventHandlerError};
 use waste_domain::{
     sensor::DISTANCE,
     waste_bin::{WasteBinReader, WasteBinWriter},

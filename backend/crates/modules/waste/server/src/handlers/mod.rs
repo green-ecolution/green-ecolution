@@ -3,7 +3,7 @@ pub mod fill_level;
 
 use std::sync::Arc;
 
-use server::service::event_bus::EventHandler;
+use module_kit::events::EventHandler;
 use waste_domain::waste_bin::{WasteBinReader, WasteBinWriter};
 
 pub fn all(

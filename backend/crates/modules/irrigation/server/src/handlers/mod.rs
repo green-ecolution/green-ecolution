@@ -13,7 +13,7 @@ use irrigation_domain::{
     tree::{TreeReader, TreeWriter},
 };
 
-use server::{module::SensorPort, service::event_bus::EventHandler};
+use module_kit::{events::EventHandler, ports::SensorPort};
 
 pub fn all(
     trees: Arc<dyn TreeReader>,

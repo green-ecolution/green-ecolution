@@ -10,10 +10,10 @@ use crate::{
     },
     settings::service::IrrigationSettingsService,
 };
-use server::{
-    http::extractors::PluginAuthenticator,
-    module::{Authorizer, PlanPort, SensorPort, UserDirectory},
-    service::module_access::ModuleAccess,
+use module_kit::{
+    access::ModuleAccess,
+    http::plugin::PluginAuthenticator,
+    ports::{Authorizer, PlanPort, SensorPort, UserDirectory},
 };
 
 #[derive(Debug, Clone, Copy)]

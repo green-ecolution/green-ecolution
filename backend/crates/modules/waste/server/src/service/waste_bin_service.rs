@@ -12,7 +12,7 @@ use domain::{
     planning::StopRef,
     shared::pagination::{Page, Pagination, SearchPage},
 };
-use server::module::{CommentPort, PlanPort, SensorPort};
+use module_kit::ports::{CommentPort, PlanPort, SensorPort};
 use waste_domain::{
     fill::FillState,
     waste_bin::{

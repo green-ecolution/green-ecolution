@@ -9,17 +9,15 @@ use domain::{
     authorization::{Action, Caller, Permission},
     shared::pagination::Pagination,
 };
-use server::{
+use module_kit::{
+    error::ServiceError,
     http::{
-        auth::extractor::AuthUserExtractor,
+        auth::AuthUserExtractor,
+        dto::{ListResponse, TransferRequest},
+        error::ErrorBody,
         extractors::{Json, Path, Query},
-        v1::{
-            dto::{ListResponse, TransferRequest},
-            error::ErrorBody,
-            scope,
-        },
+        scope,
     },
-    service::ServiceError,
 };
 use waste_domain::waste_bin::WasteBinUpdate;
 

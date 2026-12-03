@@ -2198,20 +2198,16 @@ dependencies = [
  "include_dir",
  "irrigation-domain",
  "module-kit",
- "reqwest",
  "rust_decimal",
  "serde",
  "serde_json",
- "server",
  "sqlx",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
- "urlencoding",
  "utoipa",
  "utoipa-axum",
  "uuid",
- "wiremock",
 ]
 
 [[package]]
@@ -5711,11 +5707,9 @@ dependencies = [
  "domain",
  "include_dir",
  "module-kit",
- "reqwest",
  "rust_decimal",
  "serde",
  "serde_json",
- "server",
  "sqlx",
  "thiserror 2.0.21",
  "tokio",
@@ -5724,7 +5718,6 @@ dependencies = [
  "utoipa-axum",
  "uuid",
  "waste-domain",
- "wiremock",
 ]
 
 [[package]]

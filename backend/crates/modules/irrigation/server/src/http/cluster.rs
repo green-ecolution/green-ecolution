@@ -1,7 +1,5 @@
 use std::{collections::HashMap, sync::Arc};
 
-use server::http::v1::error::ErrorBody;
-
 use axum::{extract::State, http::StatusCode};
 use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -32,16 +30,16 @@ use irrigation_domain::cluster::{
     ClusterAddress, ClusterName, ClusterSort, ClusterSortField, TreeClusterSearchQuery,
     TreeClusterUpdate, TreeClusterView,
 };
-use server::{
+use module_kit::{
+    error::ServiceError,
     http::{
-        auth::extractor::AuthUserExtractor,
+        auth::AuthUserExtractor,
+        dto::{ListResponse, TransferRequest},
+        error::ErrorBody,
         extractors::{Json, Path, Query},
-        v1::{
-            dto::{ListResponse, TransferRequest, sensor::resolve_sensors_by_str_ids},
-            scope,
-        },
+        scope,
+        sensor::resolve_sensors_by_str_ids,
     },
-    service::ServiceError,
 };
 
 pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {

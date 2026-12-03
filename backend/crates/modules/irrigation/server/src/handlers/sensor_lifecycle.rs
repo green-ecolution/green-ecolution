@@ -7,9 +7,9 @@ use irrigation_domain::{
 };
 
 use crate::targets::{is_tree, tree_target};
-use server::{
-    module::SensorPort,
-    service::event_bus::{EventHandler, EventHandlerError},
+use module_kit::{
+    events::{EventHandler, EventHandlerError},
+    ports::SensorPort,
 };
 
 /// A tree without a sensor shows no measured status; a deleted tree frees its sensor.
@@ -80,54 +80,26 @@ impl EventHandler for SensorLifecycle {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
+    use module_kit::fakes::FakeSensors;
     use sqlx::postgres::PgPoolOptions;
 
     use super::*;
     use crate::infra::pg_tree::PgTreeRepository;
-    use domain::sensor_model::AbilityCatalog;
-    use server::{
-        infra::{
-            pg_module_activation::PgModuleActivationRepository,
-            pg_organization::PgOrganizationRepository, pg_sensor::PgSensorRepository,
-            pg_sensor_model::PgSensorModelRepository,
-        },
-        service::{
-            event_bus::DeferredEventBus, sensor_service::SensorService, targets::TargetRegistry,
-        },
-    };
 
-    #[tokio::test]
-    async fn a_tree_deleted_after_the_sensor_service_is_gone_is_an_error() {
+    fn trees() -> Arc<PgTreeRepository> {
         // Lazy: nothing here reaches the database.
         let pool = PgPoolOptions::new()
             .connect_lazy("postgres://unused@127.0.0.1:1/unused")
             .unwrap();
-        let trees = Arc::new(PgTreeRepository::new(pool.clone()));
-        let sensors = Arc::new(PgSensorRepository::new(
-            pool.clone(),
-            chrono::Duration::hours(24),
-            3,
-            &AbilityCatalog::core(),
-        ));
-        let service: Arc<dyn SensorPort> = Arc::new(SensorService::new(
-            sensors.clone(),
-            sensors.clone(),
-            sensors.clone(),
-            sensors,
-            Arc::new(PgSensorModelRepository::new(pool.clone())),
-            Arc::new(AbilityCatalog::core()),
-            Arc::new(TargetRegistry::new()),
-            Arc::new(PgModuleActivationRepository::new(
-                pool.clone(),
-                Arc::new(PgOrganizationRepository::new(pool)),
-                BTreeMap::new(),
-            )),
-            Arc::new(DeferredEventBus::new()),
-        ));
-        let handler = SensorLifecycle::new(trees.clone(), trees, &service);
-        drop(service);
+        Arc::new(PgTreeRepository::new(pool))
+    }
+
+    #[tokio::test]
+    async fn a_tree_deleted_after_the_sensor_service_is_gone_is_an_error() {
+        let trees = trees();
+        let sensors: Arc<dyn SensorPort> = Arc::new(FakeSensors::default());
+        let handler = SensorLifecycle::new(trees.clone(), trees, &sensors);
+        drop(sensors);
 
         let result = handler
             .handle(
@@ -140,5 +112,17 @@ mod tests {
             .await;
 
         assert!(matches!(result, Err(EventHandlerError::Failed(_))));
+    }
+
+    #[tokio::test]
+    async fn handler_does_not_keep_the_sensor_port_alive() {
+        let trees = trees();
+        let fake = Arc::new(FakeSensors::default());
+        let weak = Arc::downgrade(&fake);
+        let sensors: Arc<dyn SensorPort> = fake;
+        let _handler = SensorLifecycle::new(trees.clone(), trees, &sensors);
+        drop(sensors);
+
+        assert_eq!(Weak::strong_count(&weak), 0);
     }
 }

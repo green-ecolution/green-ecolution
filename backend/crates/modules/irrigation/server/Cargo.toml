@@ -24,7 +24,6 @@ irrigation-domain = { path = "../domain", features = ["sqlx"] }
 rust_decimal = { version = "1.42", default-features = false }
 serde = { workspace = true }
 serde_json = { workspace = true }
-server = { path = "../../../server" }
 sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json", "rust_decimal"] }
 thiserror = { workspace = true }
 tokio = { version = "1.52.3", features = ["full"] }
@@ -35,6 +34,4 @@ uuid = { workspace = true }
 
 [dev-dependencies]
 config = "0.15.23"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
-urlencoding = "2"
-wiremock = "0.6.5"
+module-kit = { path = "../../../module-kit", features = ["fakes"] }

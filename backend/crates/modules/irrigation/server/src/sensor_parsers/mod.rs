@@ -6,8 +6,8 @@ mod payload;
 
 use std::sync::Arc;
 
+use module_kit::sensor_parsers::{PayloadError, SensorPayloadParser};
 use serde_json::Value;
-use server::service::sensor_parsers::{PayloadError, SensorPayloadParser};
 
 pub use eco_drizzler::EcoDrizzlerParser;
 pub use ges_1000::Ges1000Parser;

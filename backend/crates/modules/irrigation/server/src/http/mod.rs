@@ -12,7 +12,7 @@ use domain::{
     Id, RepositoryError,
     authorization::{Caller, Permission},
 };
-use server::service::ServiceError;
+use module_kit::error::ServiceError;
 use utoipa::openapi::tag::{Tag, TagBuilder};
 use utoipa_axum::router::OpenApiRouter;
 use uuid::Uuid;

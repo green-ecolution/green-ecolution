@@ -12,16 +12,14 @@ use uuid::Uuid;
 
 use super::{IrrigationResolution, IrrigationSettingsUpdate};
 use crate::http::state::IrrigationHttpState;
-use server::{
+use module_kit::{
+    error::ServiceError,
     http::{
-        auth::extractor::AuthUserExtractor,
+        auth::AuthUserExtractor,
+        error::ErrorBody,
         extractors::{Json, Path},
-        v1::{
-            dto::settings::{SettingField, field, patch},
-            error::ErrorBody,
-        },
+        settings::{SettingField, field, patch},
     },
-    service::ServiceError,
 };
 
 pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {

@@ -19,8 +19,8 @@ use domain::{
     sensor_model::AbilitySpec,
 };
 use include_dir::{Dir, include_dir};
-use server::module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime};
-use server::seeds::{Seed, SeedSetupError, seeds_from_dir};
+use module_kit::module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime};
+use module_kit::seeds::{Seed, SeedSetupError, seeds_from_dir};
 
 use http::state::{IrrigationHttpState, NearestTreeLimits};
 use infra::{
@@ -241,7 +241,7 @@ impl Module for IrrigationModule {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use server::module::ModuleConfig;
+    use module_kit::config::ModuleConfig;
 
     fn config_with(overrides: &[(&str, &str)]) -> ModuleConfig {
         let mut builder = config::Config::builder();

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use server::{
-    module::{Authorizer, UserDirectory},
-    service::module_access::ModuleAccess,
+use module_kit::{
+    access::ModuleAccess,
+    ports::{Authorizer, UserDirectory},
 };
 
 use crate::{service::waste_bin_service::WasteBinService, settings::service::WasteSettingsService};

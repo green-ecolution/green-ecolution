@@ -7,7 +7,7 @@ use super::{
     IrrigationResolution, IrrigationSettings, IrrigationSettingsUpdate,
     repository::PgIrrigationSettings,
 };
-use server::service::ServiceError;
+use module_kit::error::ServiceError;
 
 pub struct IrrigationSettingsService {
     repo: Arc<PgIrrigationSettings>,

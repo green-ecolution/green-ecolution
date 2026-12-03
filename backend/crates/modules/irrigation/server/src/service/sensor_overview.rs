@@ -7,7 +7,7 @@ use irrigation_domain::{
     tree::{TreeReader, volumetric_thresholds},
 };
 
-use server::{module::SensorPort, service::ServiceError};
+use module_kit::{error::ServiceError, ports::SensorPort};
 
 /// A sensor's soil-moisture series read against the soil of the cluster its
 /// tree stands in.

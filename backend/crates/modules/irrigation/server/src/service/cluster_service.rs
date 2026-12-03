@@ -24,10 +24,8 @@ use irrigation_domain::{
 };
 
 use crate::error::IrrigationError;
-use server::{
-    module::{CommentPort, PlanPort, SensorPort},
-    service::event_bus::EventBus,
-};
+use domain::event_bus::EventBus;
+use module_kit::ports::{CommentPort, PlanPort, SensorPort};
 
 pub struct ClusterService {
     reader: Arc<dyn TreeClusterReader>,
