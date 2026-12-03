@@ -18,7 +18,6 @@ use domain::{
     sensor_model::AbilityCatalog,
     shared::{coordinates::Coordinate, distance::Distance, pagination::Pagination},
 };
-use irrigation_bench::{scale::Scale, seed::BENCH_USER_ID};
 use irrigation_domain::{
     cluster::{TreeCluster, TreeClusterSearchQuery, repository::TreeClusterReader},
     evaluation::EvaluationRepository,
@@ -33,6 +32,7 @@ use irrigation_server::infra::{
     pg_cluster::PgTreeClusterRepository, pg_evaluation::PgEvaluationRepository,
     pg_tree::PgTreeRepository,
 };
+use irrigation_tools::{scale::Scale, seed::BENCH_USER_ID};
 use server::{
     infra::{
         pg_organization::PgOrganizationRepository, pg_role::PgRoleRepository,

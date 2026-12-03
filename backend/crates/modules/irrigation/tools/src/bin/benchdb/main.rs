@@ -10,7 +10,7 @@ mod explain;
 mod measure;
 mod paths;
 
-use irrigation_bench::{scale::Scale, seed};
+use irrigation_tools::{scale::Scale, seed};
 use server::configuration::SESSION_OPTIONS;
 use sqlx::{
     PgPool,

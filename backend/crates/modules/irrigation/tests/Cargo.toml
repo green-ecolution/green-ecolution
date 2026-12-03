@@ -1,5 +1,5 @@
 [package]
-name = "irrigation-bench"
+name = "irrigation-tests"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,26 +7,29 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Green Ecolution irrigation module: scaling benchmark and large-data seeder"
+description = "Green Ecolution irrigation module: integration tests against the full server"
 publish = false
 
-[lib]
-path = "src/lib.rs"
+[package.metadata.geco]
+role = "harness"
 
-[[bin]]
-path = "src/bin/benchdb/main.rs"
-name = "benchdb"
+[[test]]
+name = "api"
+path = "tests/api/main.rs"
 
-[dependencies]
+[dev-dependencies]
 chrono = { workspace = true }
+config = "0.15.23"
 domain = { path = "../../../domain", features = ["sqlx"] }
 irrigation-domain = { path = "../domain", features = ["sqlx"] }
 irrigation-server = { path = "../server" }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+rust_decimal = { version = "1.42", default-features = false }
 serde_json = { workspace = true }
 server = { path = "../../../server" }
 sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json", "rust_decimal"] }
-tokio = { version = "1.52.3", features = ["full"] }
-uuid = { workspace = true }
-
-[dev-dependencies]
 testkit = { path = "../../../testkit" }
+tokio = { version = "1.52.3", features = ["full"] }
+urlencoding = "2"
+uuid = { workspace = true }
+wiremock = "0.6.5"

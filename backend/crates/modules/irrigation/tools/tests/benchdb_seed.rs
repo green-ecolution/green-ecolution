@@ -1,10 +1,10 @@
 use domain::{sensor::repository::SensorReadingReader, shared::pagination::Pagination};
-use irrigation_bench::{
+use irrigation_domain::tree::{TreeSearchQuery, repository::TreeReader};
+use irrigation_server::infra::pg_tree::PgTreeRepository;
+use irrigation_tools::{
     scale::Scale,
     seed::{SeedPlan, seed_core},
 };
-use irrigation_domain::tree::{TreeSearchQuery, repository::TreeReader};
-use irrigation_server::infra::pg_tree::PgTreeRepository;
 
 use irrigation_server::IrrigationModule;
 use testkit::TestAppBuilder;
@@ -255,7 +255,7 @@ async fn seeding_creates_a_user_with_role_grants() {
         )),
         true,
     );
-    let user_id: uuid::Uuid = irrigation_bench::seed::BENCH_USER_ID
+    let user_id: uuid::Uuid = irrigation_tools::seed::BENCH_USER_ID
         .parse()
         .expect("the constant is a valid uuid");
 

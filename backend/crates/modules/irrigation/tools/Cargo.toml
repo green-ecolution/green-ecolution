@@ -1,0 +1,40 @@
+[package]
+name = "irrigation-tools"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Green Ecolution irrigation module: scaling benchmark, large-data seeder and Kataster import"
+publish = false
+
+[package.metadata.geco]
+role = "harness"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+path = "src/bin/benchdb/main.rs"
+name = "benchdb"
+
+[[bin]]
+path = "src/bin/import_kataster_fl.rs"
+name = "import-kataster-fl"
+
+[dependencies]
+anyhow = "1.0.102"
+chrono = { workspace = true }
+domain = { path = "../../../domain", features = ["sqlx"] }
+irrigation-domain = { path = "../domain", features = ["sqlx"] }
+irrigation-server = { path = "../server" }
+serde_json = { workspace = true }
+server = { path = "../../../server" }
+sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json", "rust_decimal"] }
+tokio = { version = "1.52.3", features = ["full"] }
+uuid = { workspace = true }
+
+[dev-dependencies]
+testkit = { path = "../../../testkit" }

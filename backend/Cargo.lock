@@ -2171,22 +2171,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d98f6fed1fde3f8c21bc40a1abb88dd75e67924f9cffc3ef95607bad8017f8e2"
 
 [[package]]
-name = "irrigation-bench"
-version = "0.9.0"
-dependencies = [
- "chrono",
- "domain",
- "irrigation-domain",
- "irrigation-server",
- "serde_json",
- "server",
- "sqlx",
- "testkit",
- "tokio",
- "uuid",
-]
-
-[[package]]
 name = "irrigation-domain"
 version = "0.9.0"
 dependencies = [
@@ -2206,7 +2190,6 @@ dependencies = [
 name = "irrigation-server"
 version = "0.9.0"
 dependencies = [
- "anyhow",
  "async-trait",
  "axum",
  "chrono",
@@ -2221,7 +2204,6 @@ dependencies = [
  "serde_json",
  "server",
  "sqlx",
- "testkit",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -2230,6 +2212,44 @@ dependencies = [
  "utoipa-axum",
  "uuid",
  "wiremock",
+]
+
+[[package]]
+name = "irrigation-tests"
+version = "0.9.0"
+dependencies = [
+ "chrono",
+ "config",
+ "domain",
+ "irrigation-domain",
+ "irrigation-server",
+ "reqwest",
+ "rust_decimal",
+ "serde_json",
+ "server",
+ "sqlx",
+ "testkit",
+ "tokio",
+ "urlencoding",
+ "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "irrigation-tools"
+version = "0.9.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "domain",
+ "irrigation-domain",
+ "irrigation-server",
+ "serde_json",
+ "server",
+ "sqlx",
+ "testkit",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -5697,7 +5717,6 @@ dependencies = [
  "serde_json",
  "server",
  "sqlx",
- "testkit",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -5705,6 +5724,26 @@ dependencies = [
  "utoipa-axum",
  "uuid",
  "waste-domain",
+ "wiremock",
+]
+
+[[package]]
+name = "waste-tests"
+version = "0.9.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "config",
+ "domain",
+ "reqwest",
+ "serde_json",
+ "server",
+ "sqlx",
+ "testkit",
+ "tokio",
+ "uuid",
+ "waste-domain",
+ "waste-server",
  "wiremock",
 ]
 

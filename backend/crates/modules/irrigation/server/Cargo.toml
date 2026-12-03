@@ -13,12 +13,7 @@ publish.workspace = true
 [lib]
 path = "src/lib.rs"
 
-[[bin]]
-path = "src/bin/import_kataster_fl.rs"
-name = "import-kataster-fl"
-
 [dependencies]
-anyhow = "1.0.102"
 async-trait = { workspace = true }
 axum = { version = "0.8.9", features = ["json"] }
 chrono = { workspace = true }
@@ -41,6 +36,5 @@ uuid = { workspace = true }
 [dev-dependencies]
 config = "0.15.23"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
-testkit = { path = "../../../testkit" }
 urlencoding = "2"
 wiremock = "0.6.5"

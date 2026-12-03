@@ -35,6 +35,5 @@ waste-domain = { path = "../domain", features = ["sqlx"] }
 [dev-dependencies]
 config = "0.15.23"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
-testkit = { path = "../../../testkit" }
 tokio = { version = "1.52.3", features = ["macros", "rt", "rt-multi-thread"] }
 wiremock = "0.6.5"

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use irrigation_bench::scale::Scale;
+use irrigation_tools::scale::Scale;
 
 #[derive(Debug)]
 // reason: the Run and Campaign payloads are consumed once the measuring and

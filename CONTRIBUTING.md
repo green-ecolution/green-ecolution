@@ -156,8 +156,8 @@ recalculation, watering status), parametrized over growing input sizes. They are
 fast and deterministic, and `just bench-check` executes each of them once without
 measuring, which is what backend PRs run to make sure they still compile.
 
-The large-data harness is a separate binary, `benchdb` in the `irrigation-bench`
-crate (`backend/crates/modules/irrigation/bench/`; it fills core and irrigation
+The large-data harness is a separate binary, `benchdb` in the `irrigation-tools`
+crate (`backend/crates/modules/irrigation/tools/`; it fills core and irrigation
 tables together and migrates through `server::migrations`), which seeds a dedicated
 Postgres database in steps and measures the real repository implementations
 against it. It never runs automatically and it never runs against your
@@ -411,8 +411,8 @@ place a test goes follows from what it exercises:
   `TestModule` from `testkit::test_module` (a `thing` target kind, a `thing_load` capacity
   kind, its own sensor models and migrations), never a real module, and they name no
   module either, not even as data such as a permission string or a capacity kind.
-- A module's behaviour goes into `backend/crates/modules/<name>/server/tests/api/`, where
-  the tests mount that module alone.
+- A module's behaviour goes into `backend/crates/modules/<name>/tests/api/` (the harness crate
+  `<name>-tests`), where the tests mount that module alone.
 - `backend/crates/app/tests/` holds only what needs all registered modules at once: the
   composed OpenAPI document, the permission catalog, the merged migration history and
   interactions between modules.
@@ -429,7 +429,7 @@ Run a single test with the crate's package name:
 ```bash
 cd backend
 SQLX_OFFLINE=true cargo test --locked -p server --test api -- <name> --nocapture
-SQLX_OFFLINE=true cargo test --locked -p irrigation-server --test api -- <name> --nocapture
+SQLX_OFFLINE=true cargo test --locked -p irrigation-tests --test api -- <name> --nocapture
 SQLX_OFFLINE=true cargo test --locked -p app --test api -- <name> --nocapture
 ```
 
@@ -490,7 +490,7 @@ copy); adding a sort option without extending that test leaves the contract unch
 update it in the same change.
 
 Finally, add an integration test per filter and per sort option in
-`backend/crates/server/tests/api/` (or the module's `tests/api/` for a module list), following the existing naming
+`backend/crates/server/tests/api/` (or the module's harness crate `tests/api/` for a module list), following the existing naming
 (`vehicle_list_searches_plate_model_and_description`,
 `vehicle_list_filters_by_derived_status`, `vehicle_list_sorts_by_the_capacity_of_one_kind`,
 `vehicle_list_can_include_and_isolate_archived_vehicles`). These are what actually catch a
@@ -610,13 +610,15 @@ backend/                  Cargo workspace (Rust API)
       irrigation/domain/     `irrigation-domain`: trees, clusters, soil physics;
                              portable like `domain`.
       irrigation/server/     `irrigation-server`: the irrigation module's
-                             services, Postgres adapters, routes, event handlers
-                             and the `import-kataster-fl` binary; integration
-                             tests in `tests/api/`.
+                             services, Postgres adapters, routes and event handlers.
       irrigation/seeds/      the irrigation module's seed data.
-      irrigation/bench/      `irrigation-bench`: the `benchdb` scaling
-                             benchmark.
-      waste/{domain,server}/ `waste-domain`, `waste-server`: the waste module,
+      irrigation/tests/      `irrigation-tests`: the irrigation module's
+                             integration tests (harness crate).
+      irrigation/tools/      `irrigation-tools`: the `benchdb` scaling
+                             benchmark and the `import-kataster-fl` binary
+                             (harness crate).
+      waste/{domain,server,tests}/ `waste-domain`, `waste-server`, `waste-tests`:
+                             the waste module,
                              laid out like irrigation; its migrations in
                              `waste/migrations/`, seeds in `waste/seeds/`.
     devcli/                  `geco` developer console (TUI + CLI); not part of
