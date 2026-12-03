@@ -10,7 +10,7 @@ use domain::{
     authorization::Visibility,
     organization::Organization,
     sensor::{
-        SensorId, SensorReadingReader,
+        SensorReadingReader,
         data::{DepthSeries, SeriesBucket},
     },
     shared::{
@@ -28,6 +28,8 @@ use irrigation_domain::{
     watering_status::WateringStatus,
 };
 use module_kit::list::{ListSpec, Predicate, SortColumns};
+
+use crate::targets::tree_target;
 
 /// Boundary buffer applied to a cluster's convex hull, in meters. Keeps the
 /// outermost trees inside the drawn area and rounds off the corners. A buffer
@@ -442,27 +444,20 @@ impl TreeClusterReader for PgTreeClusterRepository {
         to: DateTime<Utc>,
         bucket: SeriesBucket,
     ) -> Result<Vec<DepthSeries>, RepositoryError> {
-        let sensor_ids = sqlx::query_scalar!(
-            r#"SELECT att.sensor_id
-               FROM trees t
-               JOIN sensor_attachments att
-                 ON att.module_key = 'irrigation' AND att.target_kind = 'tree' AND att.target_id = t.id
-               WHERE t.tree_cluster_id = $1"#,
+        let trees = sqlx::query_scalar!(
+            r#"SELECT id FROM trees WHERE tree_cluster_id = $1"#,
             id.value(),
         )
         .fetch_all(&self.pool)
         .await?
         .into_iter()
-        .map(SensorId::reconstitute)
+        .map(|tree| tree_target(Id::new(tree)))
         .collect::<Vec<_>>();
-        if sensor_ids.is_empty() {
-            return Ok(Vec::new());
-        }
         // Sentinel guard: disconnected Dragino probes report ~6553.5, so
         // anything outside 0–100 Vol.-% is a sensor error, not a reading.
         self.readings
             .pooled_series(
-                &sensor_ids,
+                &trees,
                 &irrigation_domain::sensor::soil_moisture(),
                 0.0..=100.0,
                 from,

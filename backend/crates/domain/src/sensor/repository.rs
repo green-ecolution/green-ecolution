@@ -111,12 +111,14 @@ pub trait SensorReadingReader: Send + Sync {
         bucket: SeriesBucket,
     ) -> Result<Vec<DepthSeries>, RepositoryError>;
 
-    /// Bucketed values of `ability` (mean/min/max per depth) pooled over all
-    /// given sensors. Pools raw values: the plausibility flag is ignored, only
-    /// values within `accept` count.
+    /// Bucketed values of `ability` (mean/min/max per depth) pooled over the
+    /// sensors attached to the given targets. Attachments and readings are read
+    /// in one statement, so a concurrent attach or detach cannot mix states.
+    /// Pools raw values: the plausibility flag is ignored, only values within
+    /// `accept` count.
     async fn pooled_series(
         &self,
-        sensors: &[SensorId],
+        targets: &[TargetRef],
         ability: &AbilityKey,
         accept: RangeInclusive<f64>,
         from: DateTime<Utc>,
