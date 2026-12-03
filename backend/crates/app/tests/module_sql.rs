@@ -233,7 +233,7 @@ fn sql_tokens(sql: &str) -> Vec<Token> {
             c if c.is_alphabetic() || c == '_' || (c == '"' && quoted_end(i).is_some()) => {
                 let mut text = String::new();
                 while let Some(c) = at(i) {
-                    if let Some(close) = quoted_end(i).filter(|_| c == '"') {
+                    if let Some(close) = (c == '"').then(|| quoted_end(i)).flatten() {
                         text.extend(&chars[i + 1..close]);
                         i = close + 1;
                     } else if c.is_alphanumeric() || matches!(c, '_' | '$' | '.') {
@@ -911,6 +911,21 @@ fn list_spec_base_lookback_ignores_whitespace_only() {
     assert_eq!(flags, [true, false, false]);
 }
 
+/// Lines of `ListSpec::new(` calls whose base is not a plain string literal.
+fn non_literal_list_spec_bases(source: &str) -> Vec<usize> {
+    source
+        .match_indices("ListSpec::new(")
+        .filter(|(at, call)| !source[at + call.len()..].trim_start().starts_with('"'))
+        .map(|(at, _)| source[..at].matches('\n').count() + 1)
+        .collect()
+}
+
+#[test]
+fn list_spec_base_from_a_const_is_flagged() {
+    let source = "const BASE: &str = \"organizations o\";\nListSpec::new(BASE, cols)\nListSpec::new(\n  \"trees t\", cols)";
+    assert_eq!(non_literal_list_spec_bases(source), [2]);
+}
+
 #[test]
 fn every_list_spec_base_is_a_literal() {
     let root = backend_root();
@@ -923,12 +938,8 @@ fn every_list_spec_base_is_a_literal() {
     let mut offenders = Vec::new();
     for path in files {
         let source = fs::read_to_string(&path).expect("source file is UTF-8");
-        for (at, _) in source.match_indices("ListSpec::new(") {
-            let next = source[at + "ListSpec::new(".len()..].trim_start();
-            if !next.starts_with('"') {
-                let line = source[..at].matches('\n').count() + 1;
-                offenders.push(format!("{}:{line}", path.display()));
-            }
+        for line in non_literal_list_spec_bases(&source) {
+            offenders.push(format!("{}:{line}", path.display()));
         }
     }
     assert!(
