@@ -264,6 +264,7 @@ impl Application {
                 })?;
         }
         let ModuleContributions {
+            capacities: _,
             mounts: module_mounts,
             event_handlers,
             background_tasks,
@@ -271,7 +272,6 @@ impl Application {
             targets: target_catalogs,
             planning: planning_providers,
             statistics: statistics_providers,
-            ..
         } = contributions;
         targets
             .install(target_catalogs)

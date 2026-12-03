@@ -15,7 +15,7 @@ use crate::service::{module_access::ModuleAccess, sensor_parsers::SensorPayloadP
 /// Everything the built modules hand back, collected before any registry is
 /// installed, so startup fails on a bad module before it mounts anything.
 pub struct ModuleContributions {
-    capacities: Arc<CapacityCatalog>,
+    pub(crate) capacities: Arc<CapacityCatalog>,
     pub mounts: Vec<ModuleMount>,
     pub event_handlers: Vec<Arc<dyn EventHandler>>,
     pub background_tasks: Vec<BackgroundTask>,
@@ -46,24 +46,33 @@ impl ModuleContributions {
         openapi: OpenApi,
         access: ModuleAccess,
     ) -> Result<(), ModuleSetupError> {
-        if let Some(provider) = &runtime.planning {
+        let ModuleRuntime {
+            routes,
+            event_handlers,
+            background_tasks,
+            targets,
+            planning,
+            statistics,
+            sensor_parsers,
+        } = runtime;
+        if let Some(provider) = &planning {
             check_planning_kind(key, provider.as_ref(), &self.capacities)?;
         }
         self.mounts.push(ModuleMount {
             access,
-            routes: runtime.routes,
+            routes,
             openapi,
         });
-        self.event_handlers.extend(runtime.event_handlers);
-        self.background_tasks.extend(runtime.background_tasks);
-        self.sensor_parsers.extend(runtime.sensor_parsers);
-        if let Some(catalog) = runtime.targets {
+        self.event_handlers.extend(event_handlers);
+        self.background_tasks.extend(background_tasks);
+        self.sensor_parsers.extend(sensor_parsers);
+        if let Some(catalog) = targets {
             self.targets.insert(key.clone(), catalog);
         }
-        if let Some(provider) = runtime.planning {
+        if let Some(provider) = planning {
             self.planning.insert(key.clone(), provider);
         }
-        if let Some(provider) = runtime.statistics {
+        if let Some(provider) = statistics {
             self.statistics.insert(key.clone(), provider);
         }
         Ok(())
