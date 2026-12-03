@@ -17,4 +17,14 @@ path = "src/lib.rs"
 fakes = []
 
 [dependencies]
+axum = { version = "0.8.9", features = ["json"] }
 domain = { path = "../domain", features = ["sqlx"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tracing = "0.1"
+utoipa = { version = "6", features = ["axum_extras", "uuid", "chrono"] }
+uuid = { workspace = true }
+
+[dev-dependencies]
+tokio = { version = "1.52.3", features = ["macros", "rt"] }

@@ -2553,7 +2553,15 @@ dependencies = [
 name = "module-kit"
 version = "0.9.0"
 dependencies = [
+ "axum",
  "domain",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "utoipa",
+ "uuid",
 ]
 
 [[package]]

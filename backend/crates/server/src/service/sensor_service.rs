@@ -8,7 +8,7 @@ use domain::{
     organization::Organization,
     sensor::{
         AcknowledgementNote, DataHealth, DataQualityAcknowledgement, ReadingQualityIssue, Sensor,
-        SensorDraft, SensorError, SensorId, SensorReader, SensorReadingReader, SensorReadingWriter,
+        SensorDraft, SensorId, SensorReader, SensorReadingReader, SensorReadingWriter,
         SensorSearchQuery, SensorView, SensorWriter,
         data::{DepthSeries, Measurement, SensorReadingView, SeriesBucket},
         plausibility::{self, ReadingContext},
@@ -482,17 +482,6 @@ impl SensorService {
             }
         }
         Ok(())
-    }
-}
-
-impl From<SensorError> for ServiceError {
-    fn from(err: SensorError) -> Self {
-        match err {
-            SensorError::AlreadyActivated => ServiceError::AlreadyActivated,
-            SensorError::NotActivated => ServiceError::NotActivated,
-            SensorError::AlreadyAttached => ServiceError::SensorAlreadyAttached,
-            SensorError::Validation(e) => ServiceError::Validation(e),
-        }
     }
 }
 
