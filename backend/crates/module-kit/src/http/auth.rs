@@ -2,7 +2,7 @@ use std::ops::Deref;
 
 use axum::{extract::FromRequestParts, http::request::Parts};
 
-use crate::service::AuthError;
+use crate::error::AuthError;
 use domain::auth::AuthUser;
 
 /// Local newtype that implements [`FromRequestParts`] for [`AuthUser`].

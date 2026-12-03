@@ -3,7 +3,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 
-use crate::http::v1::error::coded_error_response;
+use crate::http::error::coded_error_response;
 
 /// Drop-in replacement for [`axum::Json`] that renders extraction failures as
 /// the API's JSON error body. Axum's own rejections are `text/plain`, which

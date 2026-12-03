@@ -4,7 +4,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 
-use crate::http::v1::error::coded_error_response;
+use crate::http::error::coded_error_response;
 
 /// Drop-in replacement for [`axum::extract::Path`] that renders extraction
 /// failures as the API's JSON error body. Axum's own rejection is `text/plain`,

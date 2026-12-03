@@ -1,6 +1,6 @@
 use sqlx::{Encode, Postgres, QueryBuilder, Type};
 
-use crate::infra::sql::like_escape;
+use super::sql::like_escape;
 
 /// How a list treats rows that carry an archive timestamp.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

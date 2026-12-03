@@ -1,11 +1,6 @@
-pub mod json;
-pub mod path;
 pub mod plugin;
-pub mod query;
-pub mod sensor_id;
 
-pub use json::Json;
-pub use path::Path;
+pub use module_kit::http::extractors::{
+    Json, Path, Query, SensorIdPath, json, path, query, sensor_id,
+};
 pub use plugin::{PluginAuthenticator, PluginPrincipal};
-pub use query::Query;
-pub use sensor_id::SensorIdPath;

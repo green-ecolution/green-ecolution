@@ -1,5 +1,3 @@
-//! Small SQL helpers shared across the Postgres repositories.
-
 /// Escapes `\`, `%`, `_` for use inside an ILIKE pattern with `ESCAPE '\'`.
 ///
 /// Backslash must be escaped first so an injected `\%` does not survive as a

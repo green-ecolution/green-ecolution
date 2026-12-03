@@ -15,6 +15,7 @@
 
 pub mod order;
 pub mod predicate;
+mod sql;
 
 use domain::{
     RepositoryError,

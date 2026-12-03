@@ -18,7 +18,7 @@ pub mod module;
 pub mod my_plans;
 pub mod navigation;
 pub mod organization;
-pub mod pagination;
+pub use module_kit::http::pagination;
 pub mod plan;
 pub mod plan_execution;
 pub mod plugin;

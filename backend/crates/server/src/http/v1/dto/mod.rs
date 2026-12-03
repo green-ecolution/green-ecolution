@@ -4,7 +4,7 @@ pub mod module;
 pub mod organization;
 pub mod plan;
 pub mod plugin;
-pub mod region;
+pub use module_kit::http::region;
 pub mod role;
 pub mod routing;
 pub mod sensor;
@@ -12,139 +12,15 @@ pub mod settings;
 pub mod user;
 pub mod vehicle;
 
-use serde::{Deserialize, Serialize};
-
-use crate::http::v1::pagination::PaginationResponse;
-use domain::{
-    sensor::SensorStatus as DomainSensorStatus,
-    shared::{
-        pagination::{Page, Pagination},
-        sort::SortDirection,
-    },
-    vehicle::{
-        DrivingLicense as DomainDrivingLicense, VehicleAvailability as DomainVehicleAvailability,
-        VehicleStatus as DomainVehicleStatus, VehicleType as DomainVehicleType,
-    },
+pub use module_kit::http::{
+    dto::{ListResponse, SortOrderParam, TransferRequest},
+    sensor::{DataHealth, SensorStatus},
 };
 
-#[derive(Debug, Serialize, utoipa::ToSchema)]
-pub struct ListResponse<T: Serialize + utoipa::ToSchema> {
-    pub data: Vec<T>,
-    pub pagination: PaginationResponse,
-}
-
-impl<T: Serialize + utoipa::ToSchema> ListResponse<T> {
-    /// Build a `ListResponse` from a domain `Page` using the standard `T: From<&D>` conversion.
-    pub fn from_page<D>(page: Page<D>, pagination: &Pagination) -> Self
-    where
-        T: for<'a> From<&'a D>,
-    {
-        Self {
-            data: page.items.iter().map(T::from).collect(),
-            pagination: PaginationResponse::new(page.total, pagination),
-        }
-    }
-
-    /// Build a `ListResponse` from a domain `Page` with a custom mapping closure.
-    /// Use this when the DTO needs additional context (e.g. a sensor map) beyond the domain item.
-    pub fn from_page_with<D, F>(page: Page<D>, pagination: &Pagination, map_fn: F) -> Self
-    where
-        F: FnMut(&D) -> T,
-    {
-        Self {
-            data: page.items.iter().map(map_fn).collect(),
-            pagination: PaginationResponse::new(page.total, pagination),
-        }
-    }
-
-    /// Adds the pre-filter total to the pagination block.
-    pub fn with_total_unfiltered(mut self, total_unfiltered: u64) -> Self {
-        self.pagination = self.pagination.with_total_unfiltered(total_unfiltered);
-        self
-    }
-
-    /// Like [`Self::from_page_with`], but drops items the mapping declines.
-    /// Use this when a data inconsistency in a single item (logged by the
-    /// caller) must not take down the whole list response. `total` still
-    /// reflects the unfiltered count.
-    pub fn from_page_filter_map<D, F>(page: Page<D>, pagination: &Pagination, map_fn: F) -> Self
-    where
-        F: FnMut(&D) -> Option<T>,
-    {
-        Self {
-            data: page.items.iter().filter_map(map_fn).collect(),
-            pagination: PaginationResponse::new(page.total, pagination),
-        }
-    }
-}
-
-// -- Shared enums used across multiple DTOs --
-
-/// Request body for transferring a resource's ownership to another
-/// organization.
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-pub struct TransferRequest {
-    #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000")]
-    pub organization_id: uuid::Uuid,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum SortOrderParam {
-    Asc,
-    Desc,
-}
-
-impl From<SortOrderParam> for SortDirection {
-    fn from(value: SortOrderParam) -> Self {
-        match value {
-            SortOrderParam::Asc => Self::Ascending,
-            SortOrderParam::Desc => Self::Descending,
-        }
-    }
-}
-
-/// Connectivity status of a LoRaWAN sensor.
-#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-#[schema(example = "online")]
-pub enum SensorStatus {
-    /// Sensor record exists but has not been activated yet.
-    Prepared,
-    /// Sensor is transmitting data within expected intervals.
-    Online,
-    /// Sensor has not transmitted data within the expected interval.
-    Offline,
-}
-
-/// Whether a sensor's recent readings look trustworthy.
-#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-#[schema(example = "ok")]
-pub enum DataHealth {
-    /// Recent readings passed the plausibility rules.
-    Ok,
-    /// Consecutive uplinks carried no plausible measurement.
-    Suspect,
-}
-
-impl From<domain::sensor::DataHealth> for DataHealth {
-    fn from(value: domain::sensor::DataHealth) -> Self {
-        match value {
-            domain::sensor::DataHealth::Ok => Self::Ok,
-            domain::sensor::DataHealth::Suspect => Self::Suspect,
-        }
-    }
-}
-
-impl From<DataHealth> for domain::sensor::DataHealth {
-    fn from(value: DataHealth) -> Self {
-        match value {
-            DataHealth::Ok => Self::Ok,
-            DataHealth::Suspect => Self::Suspect,
-        }
-    }
-}
+use domain::vehicle::{
+    DrivingLicense as DomainDrivingLicense, VehicleAvailability as DomainVehicleAvailability,
+    VehicleStatus as DomainVehicleStatus, VehicleType as DomainVehicleType,
+};
 
 /// European driving license category required to operate a vehicle.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
@@ -252,26 +128,6 @@ impl From<VehicleStatus> for DomainVehicleStatus {
 }
 
 // -- From impls: Domain -> DTO --
-
-impl From<DomainSensorStatus> for SensorStatus {
-    fn from(value: DomainSensorStatus) -> Self {
-        match value {
-            DomainSensorStatus::Prepared => Self::Prepared,
-            DomainSensorStatus::Online => Self::Online,
-            DomainSensorStatus::Offline => Self::Offline,
-        }
-    }
-}
-
-impl From<SensorStatus> for DomainSensorStatus {
-    fn from(value: SensorStatus) -> Self {
-        match value {
-            SensorStatus::Prepared => Self::Prepared,
-            SensorStatus::Online => Self::Online,
-            SensorStatus::Offline => Self::Offline,
-        }
-    }
-}
 
 impl From<DomainDrivingLicense> for DrivingLicense {
     fn from(value: DomainDrivingLicense) -> Self {

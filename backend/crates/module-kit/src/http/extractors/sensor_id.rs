@@ -4,7 +4,7 @@ use axum::{
 };
 use domain::sensor::SensorId;
 
-use crate::service::{Malformed, ServiceError};
+use crate::error::{Malformed, ServiceError};
 
 /// Axum path extractor that parses a `{sensor_id}` URL segment into a
 /// validated [`SensorId`]. Rejects malformed paths with `400 Bad Request`.

@@ -5,7 +5,7 @@ use axum::{
 };
 use axum_extra::extract::QueryRejection;
 
-use crate::http::v1::error::coded_error_response;
+use crate::http::error::coded_error_response;
 
 /// Drop-in replacement for [`axum_extra::extract::Query`] that renders extraction
 /// failures as the API's JSON error body. Axum's own rejection is `text/plain`,
