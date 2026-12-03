@@ -106,7 +106,7 @@ impl PluginIngestService {
     }
 
     async fn context_for(&self, plugin: &Plugin) -> Result<AccessContext, ServiceError> {
-        plugin_access_context(plugin, &self.authorization).await
+        plugin_access_context(plugin, &*self.authorization).await
     }
 
     #[tracing::instrument(level = "debug", skip_all, fields(plugin.id = %plugin.id))]

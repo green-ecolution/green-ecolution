@@ -132,7 +132,7 @@ pub async fn list_trees(
     let result = state.trees.search_view(query, pagination).await?;
 
     let sensor_map = resolve_sensors_by_str_ids(
-        &state.sensors,
+        &*state.sensors,
         result
             .page
             .items
@@ -204,8 +204,8 @@ pub async fn create_tree(
     Json(entity): Json<TreeCreateRequest>,
 ) -> Result<(StatusCode, Json<TreeResponse>), ServiceError> {
     let org = scope::resolve_target_org(
-        &state.users,
-        &state.authorization,
+        &*state.users,
+        &*state.authorization,
         user.caller(),
         entity.organization_id,
     )
@@ -374,7 +374,7 @@ pub async fn get_nearest_trees(
         .await?;
 
     let sensor_map = resolve_sensors_by_str_ids(
-        &state.sensors,
+        &*state.sensors,
         results.iter().filter_map(|t| t.tree.sensor_id.as_deref()),
     )
     .await?;

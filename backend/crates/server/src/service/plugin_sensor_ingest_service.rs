@@ -26,7 +26,7 @@ impl PluginSensorIngestService {
     }
 
     async fn require(&self, plugin: &Plugin, action: Action) -> Result<(), ServiceError> {
-        let ctx = plugin_access_context(plugin, &self.authorization).await?;
+        let ctx = plugin_access_context(plugin, &*self.authorization).await?;
         if ctx.allows_in(
             Permission::new(ResourceKey::SENSOR, action),
             plugin.organization_id(),

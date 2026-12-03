@@ -267,8 +267,8 @@ pub async fn create_plan(
     let module = ModuleKey::new(&entity.module)?;
     let (access, resource) = plan_access(&state, &module)?;
     let org = scope::resolve_target_org(
-        &state.user_service,
-        &state.authorization_service,
+        &*state.user_service,
+        &*state.authorization_service,
         user.caller(),
         entity.organization_id,
     )
@@ -559,8 +559,8 @@ pub async fn preview_plan_route(
     let module = ModuleKey::new(&req.module)?;
     let (access, resource) = plan_access(&state, &module)?;
     let org = scope::resolve_target_org(
-        &state.user_service,
-        &state.authorization_service,
+        &*state.user_service,
+        &*state.authorization_service,
         user.caller(),
         req.organization_id,
     )

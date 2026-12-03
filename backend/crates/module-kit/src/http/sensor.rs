@@ -1,8 +1,10 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 use domain::{
     sensor::{
-        SensorStatus as DomainSensorStatus, SensorType, SensorView,
+        SensorId, SensorStatus as DomainSensorStatus, SensorType, SensorView,
         data::{SensorReadingView, SignalQuality},
         view::{LorawanInfo, SensorModelSummary},
     },
@@ -10,7 +12,26 @@ use domain::{
     target::TargetRef,
 };
 
-use crate::error::ServiceError;
+use crate::{error::ServiceError, ports::SensorPort};
+
+/// Resolves a batch of raw sensor-id strings (e.g. from a module's read model)
+/// into a lookup map keyed by id. Strings that fail [`SensorId`] validation
+/// are skipped silently - the caller already produced them, so an invalid
+/// value indicates dirty data, not a 400-worthy request error.
+pub async fn resolve_sensors_by_str_ids<'a, I>(
+    sensors: &dyn SensorPort,
+    raw_ids: I,
+) -> Result<HashMap<String, SensorView>, ServiceError>
+where
+    I: IntoIterator<Item = &'a str>,
+{
+    let ids: Vec<SensorId> = raw_ids
+        .into_iter()
+        .filter_map(|s| SensorId::new(s).ok())
+        .collect();
+    let sensors = sensors.view_by_ids(&ids).await?;
+    Ok(sensors.into_iter().map(|s| (s.id.clone(), s)).collect())
+}
 
 /// Connectivity status of a LoRaWAN sensor.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]

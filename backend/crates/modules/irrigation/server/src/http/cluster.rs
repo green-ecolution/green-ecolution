@@ -70,7 +70,7 @@ async fn build_cluster_response(
     let trees = state.trees.view_by_ids(&tree_ids).await?;
 
     let sensor_map = resolve_sensors_by_str_ids(
-        &state.sensors,
+        &*state.sensors,
         trees.iter().filter_map(|t| t.sensor_id.as_deref()),
     )
     .await?;
@@ -229,8 +229,8 @@ pub async fn create_cluster(
     Json(entity): Json<TreeClusterCreateRequest>,
 ) -> Result<(StatusCode, Json<TreeClusterResponse>), ServiceError> {
     let org = scope::resolve_target_org(
-        &state.users,
-        &state.authorization,
+        &*state.users,
+        &*state.authorization,
         user.caller(),
         entity.organization_id,
     )

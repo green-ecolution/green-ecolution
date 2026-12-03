@@ -8,8 +8,10 @@ use tokio::net::TcpListener;
 use crate::{
     configuration::{CorsSettings, DatabaseSettings, ModuleSettings, Settings},
     http::{
-        AppOrigins, AppState, FeatureFlags, OidcSwaggerSettings, auth::AuthLayer,
-        extractors::PluginAuthenticator, router,
+        AppOrigins, AppState, FeatureFlags, OidcSwaggerSettings,
+        auth::AuthLayer,
+        extractors::{PluginAuthenticator, StoredPluginKeys},
+        router,
     },
     infra::{
         self,
@@ -224,11 +226,11 @@ impl Application {
             tracing::warn!(error = %e, "could not check the stored sensor abilities");
         }
 
-        let plugin_auth = PluginAuthenticator::new(
+        let plugin_auth = PluginAuthenticator(Arc::new(StoredPluginKeys::new(
             repos.plugin_reader.clone(),
             repos.plugin_writer.clone(),
             settings.plugins.enabled,
-        );
+        )));
         let mut handlers: Vec<Arc<dyn EventHandler>> = Vec::new();
         let mut module_mounts = Vec::new();
         let mut background_tasks = Vec::new();

@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use serde::{Deserialize, Serialize};
 
 use domain::sensor_model::SensorModel;
@@ -7,41 +5,19 @@ use domain::shared::string_value::NonEmptyString;
 use domain::{
     Id,
     organization::Organization,
-    sensor::{LorawanCredentials, SensorDraft, SensorId, SensorType, SensorView},
+    sensor::{LorawanCredentials, SensorDraft, SensorId, SensorType},
     shared::provenance::{Provenance, ProviderId},
 };
 
-use crate::service::{
-    ServiceError,
-    sensor_service::{SensorDataQuality, SensorService},
-};
+use crate::service::{ServiceError, sensor_service::SensorDataQuality};
 
 pub use module_kit::http::sensor::{
     LorawanInfoResponse, SensorAbilityUnitDto, SensorCoordinate, SensorDataResponse,
     SensorModelAbilityResponse, SensorModelSummaryResponse, SensorResponse, SensorTypeResponse,
-    SignalResponse, TargetRefDto,
+    SignalResponse, TargetRefDto, resolve_sensors_by_str_ids,
 };
 
 use super::{DataHealth, SensorStatus, SortOrderParam};
-
-/// Resolves a batch of raw sensor-id strings (e.g. from a module's read model)
-/// into a lookup map keyed by id. Strings that fail [`SensorId`] validation
-/// are skipped silently - the caller already produced them, so an invalid
-/// value indicates dirty data, not a 400-worthy request error.
-pub async fn resolve_sensors_by_str_ids<'a, I>(
-    sensor_service: &SensorService,
-    raw_ids: I,
-) -> Result<HashMap<String, SensorView>, ServiceError>
-where
-    I: IntoIterator<Item = &'a str>,
-{
-    let ids: Vec<SensorId> = raw_ids
-        .into_iter()
-        .filter_map(|s| SensorId::new(s).ok())
-        .collect();
-    let sensors = sensor_service.view_by_ids(&ids).await?;
-    Ok(sensors.into_iter().map(|s| (s.id.clone(), s)).collect())
-}
 
 /// LoRaWAN credentials supplied when registering a new sensor. `app_key` is
 /// write-only and never echoed back in responses.

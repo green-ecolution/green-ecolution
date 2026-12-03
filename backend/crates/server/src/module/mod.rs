@@ -38,6 +38,8 @@ use crate::{
     },
 };
 
+mod ports;
+
 pub type BackgroundTask = Pin<Box<dyn Future<Output = ()> + Send + 'static>>;
 
 pub trait Module: Send + Sync {

@@ -20,6 +20,7 @@ fakes = []
 async-trait = { workspace = true }
 axum = { version = "0.8.9", features = ["json"] }
 axum-extra = { version = "0.12", features = ["query"] }
+chrono = { workspace = true }
 domain = { path = "../domain", features = ["sqlx"] }
 include_dir = "0.7"
 rust_decimal = { version = "1.42", default-features = false }
@@ -32,6 +33,5 @@ utoipa = { version = "6", features = ["axum_extras", "uuid", "chrono"] }
 uuid = { workspace = true }
 
 [dev-dependencies]
-chrono = { workspace = true }
 tokio = { version = "1.52.3", features = ["macros", "rt"] }
 tower = { version = "0.5", features = ["util"] }

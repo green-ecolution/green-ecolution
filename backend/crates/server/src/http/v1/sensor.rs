@@ -297,8 +297,8 @@ pub async fn create_sensor(
     Json(body): Json<CreateSensorRequest>,
 ) -> Result<(StatusCode, Json<SensorResponse>), ServiceError> {
     let org = scope::resolve_target_org(
-        &state.user_service,
-        &state.authorization_service,
+        &*state.user_service,
+        &*state.authorization_service,
         user.caller(),
         body.organization_id,
     )

@@ -134,8 +134,8 @@ pub async fn create_waste_bin(
     Json(req): Json<WasteBinCreateRequest>,
 ) -> Result<(StatusCode, Json<WasteBinResponse>), ServiceError> {
     let org = scope::resolve_target_org(
-        &state.users,
-        &state.authorization,
+        &*state.users,
+        &*state.authorization,
         user.caller(),
         req.organization_id,
     )
