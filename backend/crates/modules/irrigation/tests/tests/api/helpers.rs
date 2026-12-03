@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use domain::sensor::SensorId;
+use domain::sensor::{PlausibilityReason, SensorId};
 use irrigation_server::IrrigationModule;
 use module_kit::{error::ServiceError, module::Module};
 use serde_json::{Value, json};
@@ -184,6 +184,55 @@ pub async fn create_prepared_sensor(app: &TestApp, id: &str) -> String {
     id.to_owned()
 }
 
+pub async fn soil_moisture_ability_id(app: &TestApp, depth_cm: i32) -> Uuid {
+    sqlx::query_scalar!(
+        r#"SELECT sma.id
+           FROM sensor_model_abilities sma
+           JOIN sensor_models m ON m.id = sma.sensor_model_id AND m.name = 'GES-1000'
+           JOIN sensor_abilities sa ON sa.id = sma.sensor_ability_id
+           WHERE sa.ability = 'soil_moisture' AND sma.depth_cm = $1"#,
+        depth_cm,
+    )
+    .fetch_one(&app.db_pool)
+    .await
+    .unwrap()
+}
+
+/// A reading the plausibility rules rejected, stamped with an explicit wall-clock time.
+pub async fn insert_flagged_reading(
+    app: &TestApp,
+    sensor_id: &str,
+    at: &str,
+    depth_cm: i32,
+    value: f64,
+    reason: PlausibilityReason,
+) {
+    let data_id = Uuid::now_v7();
+    let ability_id = soil_moisture_ability_id(app, depth_cm).await;
+    sqlx::query!(
+        r#"INSERT INTO sensor_data (id, sensor_id, data, updated_at)
+           VALUES ($1, $2, '{}'::jsonb, $3::timestamp)"#,
+        data_id,
+        sensor_id,
+        chrono::NaiveDateTime::parse_from_str(at, "%Y-%m-%d %H:%M:%S").unwrap(),
+    )
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+    sqlx::query!(
+        r#"INSERT INTO sensor_data_ability_values
+             (sensor_data_id, sensor_model_ability_id, value, plausible, quality_reason)
+           VALUES ($1, $2, $3::float8::numeric, false, $4)"#,
+        data_id,
+        ability_id,
+        value,
+        reason.to_string(),
+    )
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+}
+
 pub fn cluster_repository(
     app: &TestApp,
 ) -> irrigation_server::infra::pg_cluster::PgTreeClusterRepository {
@@ -191,7 +240,8 @@ pub fn cluster_repository(
         app.db_pool.clone(),
         chrono::Duration::days(1),
         3,
-        &domain::sensor_model::AbilityCatalog::core(),
+        &domain::sensor_model::AbilityCatalog::new(IrrigationModule.sensor_abilities())
+            .expect("core and irrigation abilities are consistent"),
     ));
     irrigation_server::infra::pg_cluster::PgTreeClusterRepository::new(
         app.db_pool.clone(),

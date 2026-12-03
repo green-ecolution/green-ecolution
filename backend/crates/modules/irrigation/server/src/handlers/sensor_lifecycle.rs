@@ -114,12 +114,12 @@ mod tests {
         assert!(matches!(result, Err(EventHandlerError::Failed(_))));
     }
 
+    // The lazy pool spawns its maintenance task, which needs a runtime.
     #[tokio::test]
     async fn handler_does_not_keep_the_sensor_port_alive() {
         let trees = trees();
-        let fake = Arc::new(FakeSensors::default());
-        let weak = Arc::downgrade(&fake);
-        let sensors: Arc<dyn SensorPort> = fake;
+        let sensors: Arc<dyn SensorPort> = Arc::new(FakeSensors::default());
+        let weak: Weak<dyn SensorPort> = Arc::downgrade(&sensors);
         let _handler = SensorLifecycle::new(trees.clone(), trees, &sensors);
         drop(sensors);
 
