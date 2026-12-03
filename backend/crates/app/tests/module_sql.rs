@@ -1,6 +1,6 @@
 //! A module's SQL writes only the tables it owns and reads only those plus the
 //! core tables `module_kit::published` lists. The scan reads the string
-//! literals of every registered module's `domain` and `server` sources, so a
+//! literals of every non-harness crate of a registered module, so a
 //! new module is covered without touching this file.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -29,6 +29,15 @@ enum Token {
 /// on. Comments, char literals and attributes are skipped: SQL only appears in
 /// expressions, attributes carry prose such as OpenAPI descriptions.
 fn string_literals(source: &str) -> Vec<(usize, String)> {
+    tagged_string_literals(source)
+        .into_iter()
+        .map(|(line, text, _)| (line, text))
+        .collect()
+}
+
+/// Like `string_literals`; the flag marks a literal that is the first
+/// argument of `ListSpec::new(`, a `FROM` clause written without the keyword.
+fn tagged_string_literals(source: &str) -> Vec<(usize, String, bool)> {
     let chars: Vec<char> = source.chars().collect();
     let at = |i: usize| chars.get(i).copied();
     let mut literals = Vec::new();
@@ -86,7 +95,7 @@ fn string_literals(source: &str) -> Vec<(usize, String)> {
                 let start = line;
                 let (text, end) = read_literal(&chars, i + 1, None, &mut line);
                 if attribute_depth == 0 {
-                    literals.push((start, text));
+                    literals.push((start, text, follows_list_spec(&chars[..i])));
                 }
                 i = end;
             }
@@ -102,14 +111,14 @@ fn string_literals(source: &str) -> Vec<(usize, String)> {
                     let start = line;
                     let (text, end) = read_literal(&chars, i + hashes + 1, Some(hashes), &mut line);
                     if attribute_depth == 0 {
-                        literals.push((start, text));
+                        literals.push((start, text, false));
                     }
                     i = end;
                 } else if matches!(ident.as_str(), "b" | "c") && at(i) == Some('"') {
                     let start = line;
                     let (text, end) = read_literal(&chars, i + 1, None, &mut line);
                     if attribute_depth == 0 {
-                        literals.push((start, text));
+                        literals.push((start, text, false));
                     }
                     i = end;
                 } else if ident == "b" && at(i) == Some('\'') {
@@ -120,6 +129,11 @@ fn string_literals(source: &str) -> Vec<(usize, String)> {
         }
     }
     literals
+}
+
+fn follows_list_spec(before: &[char]) -> bool {
+    let text: String = before.iter().collect();
+    text.trim_end().ends_with("ListSpec::new(")
 }
 
 /// Reads a literal starting after its opening quote; `raw` carries the number
@@ -201,13 +215,25 @@ fn sql_tokens(sql: &str) -> Vec<Token> {
                 }
                 i += 2;
             }
-            c if c.is_alphabetic() || c == '_' => {
-                let start = i;
-                while at(i).is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '$' | '.')) {
-                    i += 1;
+            c if c.is_alphabetic() || c == '_' || c == '"' => {
+                let mut text = String::new();
+                while let Some(c) = at(i) {
+                    if c == '"' {
+                        i += 1;
+                        while let Some(quoted) = at(i).filter(|&q| q != '"') {
+                            text.push(quoted);
+                            i += 1;
+                        }
+                        i += 1;
+                    } else if c.is_alphanumeric() || matches!(c, '_' | '$' | '.') {
+                        text.push(c);
+                        i += 1;
+                    } else {
+                        break;
+                    }
                 }
                 tokens.push(Token::Word {
-                    text: chars[start..i].iter().collect(),
+                    text,
                     call: at(i) == Some('('),
                 });
             }
@@ -301,13 +327,22 @@ fn table_refs(sql: &str) -> TableRefs {
     let mut refs = TableRefs::default();
     for i in 0..tokens.len() {
         match word(i) {
-            Some("into") if i > 0 && word(i - 1) == Some("insert") => {
+            Some("into") if i > 0 && matches!(word(i - 1), Some("insert" | "merge")) => {
                 if let Some(Token::Word { text, .. }) = tokens.get(i + 1) {
                     refs.writes.extend(table_name(text));
                 }
             }
+            Some("truncate") => {
+                let first = match word(i + 1) {
+                    Some("table") => i + 2,
+                    _ => i + 1,
+                };
+                refs.writes.extend(from_item(first));
+                refs.writes.extend(listed_after(first));
+            }
             Some("update") => {
-                if let Some(table) = name(i + 1).filter(|t| !NOT_UPDATED.contains(&t.as_str())) {
+                if let Some(table) = from_item(i + 1).filter(|t| !NOT_UPDATED.contains(&t.as_str()))
+                {
                     refs.writes.insert(table);
                 }
             }
@@ -433,6 +468,24 @@ struct Reference {
     write: bool,
 }
 
+/// Crate directories below a module directory that ship with the module: those
+/// with a manifest not marked `role = "harness"`, same marker as `crate_boundary`.
+fn non_harness_crates(module_dir: &Path) -> Vec<PathBuf> {
+    let mut crates: Vec<PathBuf> = fs::read_dir(module_dir)
+        .unwrap_or_else(|e| panic!("{}: {e}", module_dir.display()))
+        .map(|entry| entry.expect("directory entry is readable").path())
+        .filter(|dir| {
+            fs::read_to_string(dir.join("Cargo.toml")).is_ok_and(|manifest| {
+                !manifest
+                    .lines()
+                    .any(|line| line.replace(' ', "") == "role=\"harness\"")
+            })
+        })
+        .collect();
+    crates.sort();
+    crates
+}
+
 /// Every table reference in a module's sources, keyed by module. Only names a
 /// migration creates count: anything else is a column, a CTE or prose such as
 /// an OpenAPI description, never a table.
@@ -443,13 +496,8 @@ fn module_references() -> BTreeMap<String, (BTreeSet<&'static str>, Vec<Referenc
     for module in app::modules::registered() {
         let key = module.key().as_str().to_owned();
         let mut files = Vec::new();
-        for layer in ["domain", "server"] {
-            let dir = root
-                .join("crates/modules")
-                .join(&key)
-                .join(layer)
-                .join("src");
-            files_with_extension(&dir, "rs", &mut files);
+        for krate in non_harness_crates(&root.join("crates/modules").join(&key)) {
+            files_with_extension(&krate.join("src"), "rs", &mut files);
         }
         files.sort();
         assert!(!files.is_empty(), "module {key} has no sources");
@@ -462,8 +510,12 @@ fn module_references() -> BTreeMap<String, (BTreeSet<&'static str>, Vec<Referenc
                 .expect("module source lies below the backend root")
                 .to_string_lossy()
                 .replace('\\', "/");
-            for (line, literal) in string_literals(&source) {
-                let refs = table_refs(&literal);
+            for (line, literal, from_clause) in tagged_string_literals(&source) {
+                let refs = if from_clause {
+                    table_refs(&format!("FROM {literal}"))
+                } else {
+                    table_refs(&literal)
+                };
                 for (tables, write) in [(refs.writes, true), (refs.reads, false)] {
                     references.extend(
                         tables
@@ -729,4 +781,69 @@ fn join_using_columns_are_not_tables() {
         refs.reads,
         BTreeSet::from(["bins", "lids", "notes"].map(str::to_owned))
     );
+}
+
+#[test]
+fn list_spec_base_is_a_read_target() {
+    let source = "let page = ListSpec::new(\n    \"organizations o\",\n    \"o.id\")\n    .join(\"INNER JOIN users u ON u.id = o.id\");\nlet other = \"vehicles v\";";
+    let tagged = tagged_string_literals(source);
+    let bases: Vec<&str> = tagged
+        .iter()
+        .filter(|(_, _, from_clause)| *from_clause)
+        .map(|(_, text, _)| text.as_str())
+        .collect();
+    assert_eq!(bases, ["organizations o"]);
+    let refs = table_refs(&format!("FROM {}", bases[0]));
+    assert_eq!(refs.reads, BTreeSet::from(["organizations".to_owned()]));
+}
+
+#[test]
+fn module_list_specs_are_seen() {
+    let root = backend_root();
+    let mut files = Vec::new();
+    files_with_extension(&root.join("crates/modules"), "rs", &mut files);
+    let bases = files
+        .iter()
+        .flat_map(|path| {
+            tagged_string_literals(&fs::read_to_string(path).expect("source is UTF-8"))
+        })
+        .filter(|(_, _, from_clause)| *from_clause)
+        .count();
+    assert!(bases >= 2, "found {bases} ListSpec::new calls in modules");
+}
+
+#[test]
+fn truncate_and_merge_are_writes() {
+    let refs = table_refs("TRUNCATE TABLE ONLY bins, lids RESTART IDENTITY");
+    assert_eq!(
+        refs.writes,
+        BTreeSet::from(["bins", "lids"].map(str::to_owned))
+    );
+    let refs = table_refs("TRUNCATE bins");
+    assert_eq!(refs.writes, BTreeSet::from(["bins".to_owned()]));
+    let refs = table_refs(
+        "MERGE INTO bins b USING lids l ON b.id = l.bin_id WHEN MATCHED THEN UPDATE SET n = l.n",
+    );
+    assert_eq!(refs.writes, BTreeSet::from(["bins".to_owned()]));
+    assert_eq!(refs.reads, BTreeSet::from(["lids".to_owned()]));
+}
+
+#[test]
+fn update_only_writes_the_table() {
+    let refs = table_refs("UPDATE ONLY bins SET n = 1");
+    assert_eq!(refs.writes, BTreeSet::from(["bins".to_owned()]));
+}
+
+#[test]
+fn quoted_identifiers_resolve_to_the_table() {
+    let refs = table_refs(
+        "SELECT 1 FROM \"sensor_data\" d JOIN \"public\".\"lids\" l ON true \
+         WHERE d.id = 1",
+    );
+    assert_eq!(
+        refs.reads,
+        BTreeSet::from(["sensor_data", "lids"].map(str::to_owned))
+    );
+    let refs = table_refs("DELETE FROM \"public\".\"bins\"");
+    assert_eq!(refs.writes, BTreeSet::from(["bins".to_owned()]));
 }

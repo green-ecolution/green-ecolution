@@ -31,7 +31,13 @@ impl Workspace {
     fn load() -> Self {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let output = Command::new(env!("CARGO"))
-            .args(["metadata", "--format-version", "1", "--locked"])
+            .args([
+                "metadata",
+                "--format-version",
+                "1",
+                "--locked",
+                "--all-features",
+            ])
             .arg("--manifest-path")
             .arg(root.join("Cargo.toml"))
             .output()
@@ -253,4 +259,24 @@ fn every_harness_crate_is_marked() {
         })
         .collect();
     assert_none(violations, "unmarked harness crates");
+}
+
+#[test]
+fn no_shipped_crate_depends_on_a_harness_crate() {
+    let workspace = Workspace::load();
+    let violations = workspace
+        .packages
+        .iter()
+        .filter(|(_, package)| !package.harness)
+        .flat_map(|(id, package)| {
+            workspace.edges[id]
+                .iter()
+                .filter(|(_, dev_only)| !dev_only)
+                .filter_map(|(dep, _)| workspace.packages.get(dep))
+                .filter(|dep| dep.harness)
+                .map(|dep| format!("{} depends on harness crate {}", package.name, dep.name))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert_none(violations, "a non-harness crate depends on a harness crate");
 }
