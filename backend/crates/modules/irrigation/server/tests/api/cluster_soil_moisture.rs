@@ -96,7 +96,68 @@ async fn insert_reading(app: &TestApp, sensor_id: &str, at: &str, depth_cm: i32,
     .unwrap();
 }
 
+async fn insert_flagged_reading(
+    app: &TestApp,
+    sensor_id: &str,
+    at: &str,
+    depth_cm: i32,
+    value: f64,
+) {
+    let data_id = Uuid::now_v7();
+    let ability_id = soil_moisture_ability_id(app, depth_cm).await;
+    sqlx::query!(
+        r#"INSERT INTO sensor_data (id, sensor_id, data, updated_at)
+           VALUES ($1, $2, '{}'::jsonb, $3::timestamp)"#,
+        data_id,
+        sensor_id,
+        chrono::NaiveDateTime::parse_from_str(at, "%Y-%m-%d %H:%M:%S").unwrap(),
+    )
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+    sqlx::query!(
+        r#"INSERT INTO sensor_data_ability_values
+             (sensor_data_id, sensor_model_ability_id, value, plausible, quality_reason)
+           VALUES ($1, $2, $3::float8::numeric, false, 'implausible_jump')"#,
+        data_id,
+        ability_id,
+        value,
+    )
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+}
+
 const WINDOW: &str = "from=2026-07-01T00:00:00Z&to=2026-07-10T00:00:00Z";
+
+#[tokio::test]
+async fn cluster_curve_keeps_raw_values_above_the_plausibility_ceiling() {
+    let app = spawn_app().await;
+    let cluster_id = create_cluster(&app, "Uu").await;
+    insert_sensor_tree(&app, cluster_id, "eui-sm-raw-a").await;
+    insert_sensor_tree(&app, cluster_id, "eui-sm-raw-b").await;
+    insert_flagged_reading(&app, "eui-sm-raw-a", "2026-07-02 08:00:00", 40, 75.0).await;
+    insert_reading(&app, "eui-sm-raw-b", "2026-07-02 09:00:00", 40, 25.0).await;
+    insert_flagged_reading(&app, "eui-sm-raw-b", "2026-07-02 10:00:00", 40, 6553.5).await;
+
+    let r = app
+        .get(&format!(
+            "/api/v1/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=day"
+        ))
+        .await;
+    assert_eq!(r.status().as_u16(), 200);
+    let body: serde_json::Value = r.json().await.unwrap();
+
+    let series = body["series"].as_array().unwrap();
+    assert_eq!(series.len(), 1);
+    assert_eq!(series[0]["depth_cm"], 40);
+    let points = series[0]["points"].as_array().unwrap();
+    assert_eq!(points.len(), 1);
+    assert_eq!(points[0]["mean"], 50.0);
+    assert_eq!(points[0]["min"], 25.0);
+    assert_eq!(points[0]["max"], 75.0);
+    assert_eq!(points[0]["sample_count"], 2);
+}
 
 #[tokio::test]
 async fn day_buckets_aggregate_mean_min_max_per_depth() {

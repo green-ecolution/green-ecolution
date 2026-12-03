@@ -184,16 +184,29 @@ pub async fn create_prepared_sensor(app: &TestApp, id: &str) -> String {
     id.to_owned()
 }
 
+pub fn cluster_repository(
+    app: &TestApp,
+) -> irrigation_server::infra::pg_cluster::PgTreeClusterRepository {
+    let readings = Arc::new(server::infra::pg_sensor::PgSensorRepository::new(
+        app.db_pool.clone(),
+        chrono::Duration::days(1),
+        3,
+        &domain::sensor_model::AbilityCatalog::core(),
+    ));
+    irrigation_server::infra::pg_cluster::PgTreeClusterRepository::new(
+        app.db_pool.clone(),
+        readings,
+    )
+}
+
 /// Built like `IrrigationModule::build` builds it, on the server's own bus,
 /// so follow-up events run as they would behind the HTTP surface.
 pub fn irrigation_cluster_service(
     app: &TestApp,
 ) -> Arc<irrigation_server::service::cluster_service::ClusterService> {
-    use irrigation_server::infra::{
-        pg_cluster::PgTreeClusterRepository, pg_tree::PgTreeRepository,
-    };
+    use irrigation_server::infra::pg_tree::PgTreeRepository;
 
-    let clusters = Arc::new(PgTreeClusterRepository::new(app.db_pool.clone()));
+    let clusters = Arc::new(cluster_repository(app));
     let trees = Arc::new(PgTreeRepository::new(app.db_pool.clone()));
     Arc::new(
         irrigation_server::service::cluster_service::ClusterService::new(

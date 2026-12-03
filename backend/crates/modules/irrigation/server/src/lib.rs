@@ -138,7 +138,10 @@ impl Module for IrrigationModule {
             ctx.organizations.clone(),
         ));
         let trees = Arc::new(PgTreeRepository::new(ctx.pool.clone()));
-        let clusters = Arc::new(PgTreeClusterRepository::new(ctx.pool.clone()));
+        let clusters = Arc::new(PgTreeClusterRepository::new(
+            ctx.pool.clone(),
+            ctx.sensor_readings.clone(),
+        ));
 
         let tree_service = Arc::new(TreeService::new(
             trees.clone(),

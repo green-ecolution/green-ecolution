@@ -3,6 +3,7 @@ use chrono::{DateTime, NaiveDateTime, Utc};
 use rust_decimal::Decimal;
 use sqlx::PgPool;
 use std::collections::HashMap;
+use std::ops::RangeInclusive;
 use uuid::Uuid;
 
 use crate::infra::list::{ListSpec, Predicate, SortColumns};
@@ -880,6 +881,21 @@ impl SensorWriter for PgSensorRepository {
     }
 }
 
+/// Expects the points ordered by depth.
+fn group_by_depth(points: impl Iterator<Item = (i32, SeriesPoint)>) -> Vec<DepthSeries> {
+    let mut series: Vec<DepthSeries> = Vec::new();
+    for (depth_cm, point) in points {
+        match series.last_mut() {
+            Some(s) if s.depth_cm == depth_cm => s.points.push(point),
+            _ => series.push(DepthSeries {
+                depth_cm,
+                points: vec![point],
+            }),
+        }
+    }
+    series
+}
+
 #[async_trait]
 impl SensorReadingReader for PgSensorRepository {
     #[tracing::instrument(level = "trace", skip_all)]
@@ -1083,24 +1099,80 @@ impl SensorReadingReader for PgSensorRepository {
         .fetch_all(&self.pool)
         .await?;
 
-        let mut series: Vec<DepthSeries> = Vec::new();
-        for r in rows {
-            let point = SeriesPoint {
-                bucket_start: r.bucket_start.and_utc(),
-                mean: r.mean,
-                min: r.min,
-                max: r.max,
-                sample_count: r.sample_count,
-            };
-            match series.last_mut() {
-                Some(s) if s.depth_cm == r.depth_cm => s.points.push(point),
-                _ => series.push(DepthSeries {
-                    depth_cm: r.depth_cm,
-                    points: vec![point],
-                }),
-            }
+        Ok(group_by_depth(rows.into_iter().map(|r| {
+            (
+                r.depth_cm,
+                SeriesPoint {
+                    bucket_start: r.bucket_start.and_utc(),
+                    mean: r.mean,
+                    min: r.min,
+                    max: r.max,
+                    sample_count: r.sample_count,
+                },
+            )
+        })))
+    }
+
+    #[tracing::instrument(level = "trace", skip_all)]
+    async fn pooled_series(
+        &self,
+        sensors: &[SensorId],
+        ability: &AbilityKey,
+        accept: RangeInclusive<f64>,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+        bucket: SeriesBucket,
+    ) -> Result<Vec<DepthSeries>, RepositoryError> {
+        if sensors.is_empty() {
+            return Ok(Vec::new());
         }
-        Ok(series)
+        let bucket_kind = match bucket {
+            SeriesBucket::Hour => "hour",
+            SeriesBucket::Day => "day",
+        };
+        let sensor_ids: Vec<&str> = sensors.iter().map(SensorId::as_str).collect();
+        let rows = sqlx::query!(
+            r#"SELECT sma.depth_cm AS "depth_cm!",
+                      date_trunc($4, sd.updated_at) AS "bucket_start!",
+                      AVG(dav.value)::float8 AS "mean!",
+                      MIN(dav.value)::float8 AS "min!",
+                      MAX(dav.value)::float8 AS "max!",
+                      COUNT(*) AS "sample_count!"
+               FROM sensor_data sd
+               JOIN sensor_data_ability_values dav ON dav.sensor_data_id = sd.id
+               JOIN sensor_model_abilities sma ON sma.id = dav.sensor_model_ability_id
+               JOIN sensor_abilities sa ON sa.id = sma.sensor_ability_id
+               WHERE sd.sensor_id = ANY($1::text[])
+                 AND sa.ability = $5
+                 AND dav.value >= $6::float8::numeric
+                 AND dav.value <= $7::float8::numeric
+                 AND sd.updated_at >= $2
+                 AND sd.updated_at <= $3
+               GROUP BY sma.depth_cm, date_trunc($4, sd.updated_at)
+               ORDER BY sma.depth_cm, date_trunc($4, sd.updated_at)"#,
+            &sensor_ids as &[&str],
+            from.naive_utc(),
+            to.naive_utc(),
+            bucket_kind,
+            ability.as_str(),
+            *accept.start(),
+            *accept.end(),
+        )
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(group_by_depth(rows.into_iter().map(|r| {
+            (
+                r.depth_cm,
+                SeriesPoint {
+                    bucket_start: r.bucket_start.and_utc(),
+                    mean: r.mean,
+                    min: r.min,
+                    max: r.max,
+                    sample_count: r.sample_count,
+                },
+            )
+        })))
     }
 
     #[tracing::instrument(level = "trace", skip_all)]

@@ -2,7 +2,6 @@ use crate::helpers::IrrigationFixtures;
 use chrono::{Duration, Utc};
 use domain::{Id, organization::Organization};
 use irrigation_domain::cluster::TreeClusterReader;
-use irrigation_server::infra::pg_cluster::PgTreeClusterRepository;
 
 use crate::helpers::{spawn_app, tree_target};
 
@@ -1646,7 +1645,7 @@ async fn just_watered_before_is_scoped_to_one_organization() {
     let a = create_just_watered_cluster(&app, org_a, Utc::now() - Duration::days(3)).await;
     let b = create_just_watered_cluster(&app, org_b, Utc::now() - Duration::days(3)).await;
 
-    let repo = PgTreeClusterRepository::new(app.db_pool.clone());
+    let repo = crate::helpers::cluster_repository(&app);
     let found = repo.just_watered_before(org_a, Utc::now()).await.unwrap();
 
     assert_eq!(found.iter().map(|c| c.id).collect::<Vec<_>>(), vec![a]);
@@ -1693,7 +1692,7 @@ async fn the_sweep_expires_each_organization_on_its_own_ttl() {
 
     assert_eq!(released, 1, "only the one-hour organization may fall due");
 
-    let repo = PgTreeClusterRepository::new(app.db_pool.clone());
+    let repo = crate::helpers::cluster_repository(&app);
     assert_eq!(
         repo.by_id(due).await.unwrap().watering_status(),
         irrigation_domain::watering_status::WateringStatus::Unknown,

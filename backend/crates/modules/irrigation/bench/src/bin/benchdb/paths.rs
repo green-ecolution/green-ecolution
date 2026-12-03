@@ -212,10 +212,15 @@ pub async fn measure_all(
     let wanted = |name: &str| only.is_none_or(|list| list.iter().any(|n| n == name));
 
     let trees = PgTreeRepository::new(pool.clone());
-    let clusters = PgTreeClusterRepository::new(pool.clone());
     let abilities = AbilityCatalog::new(irrigation_domain::sensor::abilities())?;
     let soil_moisture = irrigation_domain::sensor::soil_moisture();
-    let sensors = PgSensorRepository::new(pool.clone(), chrono::Duration::days(1), 3, &abilities);
+    let sensors = Arc::new(PgSensorRepository::new(
+        pool.clone(),
+        chrono::Duration::days(1),
+        3,
+        &abilities,
+    ));
+    let clusters = PgTreeClusterRepository::new(pool.clone(), sensors.clone());
     let evaluation = PgEvaluationRepository::new(pool.clone());
     // `enforced = true`, otherwise context_for short-circuits to unrestricted
     // and measures nothing.
