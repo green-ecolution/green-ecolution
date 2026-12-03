@@ -555,7 +555,7 @@ test:
 [group('check')]
 test-core: build-domain-wasm
     @echo "Rust core tests..."
-    cd {{ backend_dir }} && SQLX_OFFLINE=true cargo test --locked -p domain -p server -p testkit
+    cd {{ backend_dir }} && SQLX_OFFLINE=true cargo test --locked -p domain -p module-kit -p server -p testkit
     @echo "Frontend core tests and build..."
     cd {{ frontend_dir }} && pnpm --filter=!frontend --filter=!@green-ecolution/demo-plugin -r build
     cd {{ frontend_dir }} && GE_MODULES= pnpm --filter frontend run test:run

@@ -29,6 +29,7 @@ jobs:
               - 'backend/crates/modules/*/domain/**'
               - 'backend/crates/domain-wasm/**'
               # The generated client is built from the OpenAPI description these crates produce.
+              - 'backend/crates/module-kit/**'
               - 'backend/crates/server/**'
               - 'backend/crates/modules/*/server/**'
               - 'backend/crates/app/**'
