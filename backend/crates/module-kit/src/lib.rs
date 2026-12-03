@@ -12,6 +12,7 @@ pub mod http;
 pub mod list;
 pub mod module;
 pub mod ports;
+pub mod published;
 pub mod seeds;
 pub mod sensor_parsers;
 pub mod settings_history;

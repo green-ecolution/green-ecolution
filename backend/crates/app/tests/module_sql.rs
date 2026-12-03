@@ -1,0 +1,606 @@
+//! A module's SQL writes only the tables it owns and reads only those plus the
+//! core tables `module_kit::published` lists. The scan reads the string
+//! literals of every registered module's `domain` and `server` sources, so a
+//! new module is covered without touching this file.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use module_kit::published::PUBLISHED_CORE_TABLES;
+
+#[derive(Default)]
+struct TableRefs {
+    writes: BTreeSet<String>,
+    reads: BTreeSet<String>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Token {
+    /// `call` marks a name directly followed by `(`.
+    Word {
+        text: String,
+        call: bool,
+    },
+    Punct(char),
+}
+
+/// Contents of the string literals of a Rust source with the line each starts
+/// on. Comments, char literals and attributes are skipped: SQL only appears in
+/// expressions, attributes carry prose such as OpenAPI descriptions.
+fn string_literals(source: &str) -> Vec<(usize, String)> {
+    let chars: Vec<char> = source.chars().collect();
+    let at = |i: usize| chars.get(i).copied();
+    let mut literals = Vec::new();
+    let mut line = 1;
+    let mut attribute_depth = 0usize;
+    let mut i = 0;
+    while let Some(c) = at(i) {
+        match c {
+            '\n' => {
+                line += 1;
+                i += 1;
+            }
+            '#' if at(i + 1) == Some('[') => {
+                attribute_depth += 1;
+                i += 2;
+            }
+            '#' if at(i + 1) == Some('!') && at(i + 2) == Some('[') => {
+                attribute_depth += 1;
+                i += 3;
+            }
+            '[' if attribute_depth > 0 => {
+                attribute_depth += 1;
+                i += 1;
+            }
+            ']' if attribute_depth > 0 => {
+                attribute_depth -= 1;
+                i += 1;
+            }
+            '/' if at(i + 1) == Some('/') => {
+                while at(i).is_some_and(|c| c != '\n') {
+                    i += 1;
+                }
+            }
+            '/' if at(i + 1) == Some('*') => {
+                let mut depth = 0;
+                while let Some(c) = at(i) {
+                    if c == '/' && at(i + 1) == Some('*') {
+                        depth += 1;
+                        i += 2;
+                    } else if c == '*' && at(i + 1) == Some('/') {
+                        depth -= 1;
+                        i += 2;
+                        if depth == 0 {
+                            break;
+                        }
+                    } else {
+                        if c == '\n' {
+                            line += 1;
+                        }
+                        i += 1;
+                    }
+                }
+            }
+            '"' => {
+                let start = line;
+                let (text, end) = read_literal(&chars, i + 1, None, &mut line);
+                if attribute_depth == 0 {
+                    literals.push((start, text));
+                }
+                i = end;
+            }
+            '\'' => i = skip_char_or_lifetime(&chars, i),
+            c if c.is_alphabetic() || c == '_' => {
+                let start = i;
+                while at(i).is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                    i += 1;
+                }
+                let ident: String = chars[start..i].iter().collect();
+                let hashes = chars[i..].iter().take_while(|&&c| c == '#').count();
+                if matches!(ident.as_str(), "r" | "br" | "cr") && at(i + hashes) == Some('"') {
+                    let start = line;
+                    let (text, end) = read_literal(&chars, i + hashes + 1, Some(hashes), &mut line);
+                    if attribute_depth == 0 {
+                        literals.push((start, text));
+                    }
+                    i = end;
+                } else if matches!(ident.as_str(), "b" | "c") && at(i) == Some('"') {
+                    let start = line;
+                    let (text, end) = read_literal(&chars, i + 1, None, &mut line);
+                    if attribute_depth == 0 {
+                        literals.push((start, text));
+                    }
+                    i = end;
+                } else if ident == "b" && at(i) == Some('\'') {
+                    i = skip_char_or_lifetime(&chars, i);
+                }
+            }
+            _ => i += 1,
+        }
+    }
+    literals
+}
+
+/// Reads a literal starting after its opening quote; `raw` carries the number
+/// of `#` of a raw string. Returns the contents and the index past the end.
+fn read_literal(
+    chars: &[char],
+    mut i: usize,
+    raw: Option<usize>,
+    line: &mut usize,
+) -> (String, usize) {
+    let mut text = String::new();
+    while let Some(&c) = chars.get(i) {
+        match c {
+            '"' if raw.is_none_or(|hashes| {
+                chars[i + 1..]
+                    .iter()
+                    .take(hashes)
+                    .filter(|&&c| c == '#')
+                    .count()
+                    == hashes
+            }) =>
+            {
+                return (text, i + 1 + raw.unwrap_or(0));
+            }
+            '\\' if raw.is_none() => {
+                if chars.get(i + 1) == Some(&'\n') {
+                    *line += 1;
+                }
+                text.push(' ');
+                i += 2;
+            }
+            c => {
+                if c == '\n' {
+                    *line += 1;
+                }
+                text.push(c);
+                i += 1;
+            }
+        }
+    }
+    (text, i)
+}
+
+fn skip_char_or_lifetime(chars: &[char], i: usize) -> usize {
+    match (chars.get(i + 1), chars.get(i + 2)) {
+        (Some('\\'), _) => {
+            let close = chars[i + 3..].iter().position(|&c| c == '\'');
+            close.map_or(chars.len(), |offset| i + 3 + offset + 1)
+        }
+        (Some(_), Some('\'')) => i + 3,
+        _ => i + 1,
+    }
+}
+
+/// Lower-cased names and punctuation of a SQL text; SQL strings and comments
+/// are dropped.
+fn sql_tokens(sql: &str) -> Vec<Token> {
+    let chars: Vec<char> = sql.to_lowercase().chars().collect();
+    let at = |i: usize| chars.get(i).copied();
+    let mut tokens = Vec::new();
+    let mut i = 0;
+    while let Some(c) = at(i) {
+        match c {
+            '\'' => {
+                i += 1;
+                while at(i).is_some_and(|c| c != '\'') {
+                    i += 1;
+                }
+                i += 1;
+            }
+            '-' if at(i + 1) == Some('-') => {
+                while at(i).is_some_and(|c| c != '\n') {
+                    i += 1;
+                }
+            }
+            '/' if at(i + 1) == Some('*') => {
+                while at(i).is_some() && !(at(i) == Some('*') && at(i + 1) == Some('/')) {
+                    i += 1;
+                }
+                i += 2;
+            }
+            c if c.is_alphabetic() || c == '_' => {
+                let start = i;
+                while at(i).is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '$' | '.')) {
+                    i += 1;
+                }
+                tokens.push(Token::Word {
+                    text: chars[start..i].iter().collect(),
+                    call: at(i) == Some('('),
+                });
+            }
+            c if c.is_numeric() || c == '$' => {
+                while at(i).is_some_and(|c| c.is_alphanumeric() || matches!(c, '$' | '.')) {
+                    i += 1;
+                }
+            }
+            c if c.is_whitespace() => i += 1,
+            c => {
+                tokens.push(Token::Punct(c));
+                i += 1;
+            }
+        }
+    }
+    tokens
+}
+
+/// `public.t` names table `t`; any other qualified name is `alias.column`.
+fn table_name(word: &str) -> Option<String> {
+    match word.split_once('.') {
+        None => Some(word.to_owned()),
+        Some(("public", table)) if !table.contains('.') => Some(table.to_owned()),
+        Some(_) => None,
+    }
+}
+
+const NOT_UPDATED: &[&str] = &["set", "of", "nowait", "skip"];
+
+fn table_refs(sql: &str) -> TableRefs {
+    let tokens = sql_tokens(sql);
+    let word = |i: usize| match tokens.get(i) {
+        Some(Token::Word { text, .. }) => Some(text.as_str()),
+        _ => None,
+    };
+    let name = |i: usize| match tokens.get(i) {
+        Some(Token::Word { text, call: false }) => table_name(text),
+        _ => None,
+    };
+
+    let mut ctes = BTreeSet::new();
+    let mut refs = TableRefs::default();
+    for i in 0..tokens.len() {
+        match word(i) {
+            Some("into") if i > 0 && word(i - 1) == Some("insert") => {
+                if let Some(Token::Word { text, .. }) = tokens.get(i + 1) {
+                    refs.writes.extend(table_name(text));
+                }
+            }
+            Some("update") => {
+                if let Some(table) = name(i + 1).filter(|t| !NOT_UPDATED.contains(&t.as_str())) {
+                    refs.writes.insert(table);
+                }
+            }
+            Some("from") | Some("join") => {
+                let target = if word(i + 1) == Some("only") {
+                    i + 2
+                } else {
+                    i + 1
+                };
+                if let Some(table) = name(target).filter(|t| t != "lateral") {
+                    if word(i) == Some("from") && i > 0 && word(i - 1) == Some("delete") {
+                        refs.writes.insert(table.clone());
+                    }
+                    refs.reads.insert(table);
+                }
+            }
+            Some(cte) => {
+                let mut next = i + 1;
+                if word(next) != Some("as") {
+                    continue;
+                }
+                next += 1;
+                if word(next) == Some("not") {
+                    next += 1;
+                }
+                if word(next) == Some("materialized") {
+                    next += 1;
+                }
+                let opens = tokens.get(next) == Some(&Token::Punct('('));
+                let after_with_or_comma = i > 0
+                    && (matches!(word(i - 1), Some("with" | "recursive"))
+                        || tokens[i - 1] == Token::Punct(','));
+                if opens && after_with_or_comma {
+                    ctes.extend(table_name(cte));
+                }
+            }
+            None => {}
+        }
+    }
+    refs.writes.retain(|t| !ctes.contains(t));
+    refs.reads.retain(|t| !ctes.contains(t));
+    refs
+}
+
+/// Tables a migration text creates or renames into place.
+fn tables_created_by(sql: &str) -> BTreeSet<String> {
+    let tokens = sql_tokens(sql);
+    let word = |i: usize| match tokens.get(i) {
+        Some(Token::Word { text, .. }) => Some(text.as_str()),
+        _ => None,
+    };
+    let skip = |i: usize, optional: &[&str]| {
+        if optional
+            .iter()
+            .enumerate()
+            .all(|(n, w)| word(i + n) == Some(w))
+        {
+            i + optional.len()
+        } else {
+            i
+        }
+    };
+    let mut tables = BTreeSet::new();
+    for i in 0..tokens.len() {
+        match (word(i), word(i + 1)) {
+            (Some("create"), _) => {
+                let at = skip(skip(skip(i + 1, &["unlogged"]), &["temporary"]), &["temp"]);
+                if word(at) == Some("table") {
+                    let at = skip(at + 1, &["if", "not", "exists"]);
+                    tables.extend(word(at).and_then(table_name));
+                }
+            }
+            (Some("alter"), Some("table")) => {
+                let at = skip(skip(i + 2, &["if", "exists"]), &["only"]);
+                if word(at + 1) == Some("rename") && word(at + 2) == Some("to") {
+                    tables.extend(word(at + 3).and_then(table_name));
+                }
+            }
+            _ => {}
+        }
+    }
+    tables
+}
+
+fn migration_tables() -> BTreeSet<String> {
+    let root = backend_root();
+    let mut files = Vec::new();
+    files_with_extension(&root.join("migrations"), "sql", &mut files);
+    for module in fs::read_dir(root.join("crates/modules")).expect("crates/modules is readable") {
+        let migrations = module
+            .expect("directory entry is readable")
+            .path()
+            .join("migrations");
+        if migrations.is_dir() {
+            files_with_extension(&migrations, "sql", &mut files);
+        }
+    }
+    files
+        .iter()
+        .flat_map(|path| tables_created_by(&fs::read_to_string(path).expect("migration is UTF-8")))
+        .collect()
+}
+
+fn backend_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn files_with_extension(dir: &Path, extension: &str, files: &mut Vec<PathBuf>) {
+    let entries = fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+    for entry in entries {
+        let path = entry.expect("directory entry is readable").path();
+        if path.is_dir() {
+            files_with_extension(&path, extension, files);
+        } else if path.extension().is_some_and(|ext| ext == extension) {
+            files.push(path);
+        }
+    }
+}
+
+struct Reference {
+    location: String,
+    table: String,
+    write: bool,
+}
+
+/// Every table reference in a module's sources, keyed by module. Only names a
+/// migration creates count: anything else is a column, a CTE or prose such as
+/// an OpenAPI description, never a table.
+fn module_references() -> BTreeMap<String, (BTreeSet<&'static str>, Vec<Reference>)> {
+    let root = backend_root();
+    let known = migration_tables();
+    let mut modules = BTreeMap::new();
+    for module in app::modules::registered() {
+        let key = module.key().as_str().to_owned();
+        let mut files = Vec::new();
+        for layer in ["domain", "server"] {
+            let dir = root
+                .join("crates/modules")
+                .join(&key)
+                .join(layer)
+                .join("src");
+            files_with_extension(&dir, "rs", &mut files);
+        }
+        files.sort();
+        assert!(!files.is_empty(), "module {key} has no sources");
+
+        let mut references = Vec::new();
+        for path in files {
+            let source = fs::read_to_string(&path).expect("source file is UTF-8");
+            let file = path
+                .strip_prefix(&root)
+                .expect("module source lies below the backend root")
+                .to_string_lossy()
+                .replace('\\', "/");
+            for (line, literal) in string_literals(&source) {
+                let refs = table_refs(&literal);
+                for (tables, write) in [(refs.writes, true), (refs.reads, false)] {
+                    references.extend(
+                        tables
+                            .into_iter()
+                            .filter(|table| known.contains(table))
+                            .map(|table| Reference {
+                                location: format!("{file}:{line}"),
+                                table,
+                                write,
+                            }),
+                    );
+                }
+            }
+        }
+        let owned = module.owned_tables().iter().copied().collect();
+        modules.insert(key, (owned, references));
+    }
+    modules
+}
+
+fn published() -> BTreeSet<&'static str> {
+    PUBLISHED_CORE_TABLES
+        .iter()
+        .map(|(table, _)| *table)
+        .collect()
+}
+
+#[test]
+fn modules_write_only_their_own_tables() {
+    let mut violations = Vec::new();
+    for (key, (owned, references)) in module_references() {
+        for r in references {
+            if r.write && !owned.contains(r.table.as_str()) {
+                violations.push(format!("{}: {key} writes {}", r.location, r.table));
+            }
+        }
+    }
+    assert!(
+        violations.is_empty(),
+        "a module writes a table it does not own:\n{}",
+        violations.join("\n")
+    );
+}
+
+#[test]
+fn modules_read_only_own_or_published_tables() {
+    let published = published();
+    let mut violations = Vec::new();
+    for (key, (owned, references)) in module_references() {
+        for r in references {
+            let table = r.table.as_str();
+            if !r.write && !owned.contains(table) && !published.contains(table) {
+                violations.push(format!("{}: {key} reads {table}", r.location));
+            }
+        }
+    }
+    assert!(
+        violations.is_empty(),
+        "a module reads a table it neither owns nor the core publishes:\n{}",
+        violations.join("\n")
+    );
+}
+
+#[test]
+fn no_table_is_owned_twice() {
+    let mut owners: BTreeMap<&str, Vec<String>> = published()
+        .into_iter()
+        .map(|table| (table, vec!["core (published)".to_owned()]))
+        .collect();
+    for module in app::modules::registered() {
+        for table in module.owned_tables() {
+            owners
+                .entry(table)
+                .or_default()
+                .push(module.key().as_str().to_owned());
+        }
+    }
+    let twice: Vec<String> = owners
+        .into_iter()
+        .filter(|(_, owners)| owners.len() > 1)
+        .map(|(table, owners)| format!("{table}: {}", owners.join(", ")))
+        .collect();
+    assert!(
+        twice.is_empty(),
+        "tables with more than one owner:\n{}",
+        twice.join("\n")
+    );
+}
+
+#[test]
+fn every_owned_table_exists_in_a_migration() {
+    let tables = migration_tables();
+    let mut missing: Vec<String> = published()
+        .into_iter()
+        .filter(|table| !tables.contains(*table))
+        .map(|table| format!("core (published): {table}"))
+        .collect();
+    for module in app::modules::registered() {
+        missing.extend(
+            module
+                .owned_tables()
+                .iter()
+                .filter(|table| !tables.contains(**table))
+                .map(|table| format!("{}: {table}", module.key().as_str())),
+        );
+    }
+    assert!(
+        missing.is_empty(),
+        "tables no migration creates:\n{}",
+        missing.join("\n")
+    );
+}
+
+#[test]
+fn do_update_set_is_not_a_write_target() {
+    let refs = table_refs(
+        "INSERT INTO bins (id, n) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET n = EXCLUDED.n",
+    );
+    assert_eq!(refs.writes, BTreeSet::from(["bins".to_owned()]));
+}
+
+#[test]
+fn for_update_is_not_a_write_target() {
+    for sql in [
+        "SELECT id FROM bins WHERE id = $1 FOR UPDATE",
+        "SELECT id FROM bins b WHERE id = $1 FOR UPDATE OF b",
+        "SELECT id FROM bins WHERE id = $1 FOR UPDATE NOWAIT",
+        "SELECT id FROM bins WHERE id = $1 FOR UPDATE SKIP LOCKED",
+    ] {
+        let refs = table_refs(sql);
+        assert!(refs.writes.is_empty(), "{sql}: {:?}", refs.writes);
+        assert_eq!(refs.reads, BTreeSet::from(["bins".to_owned()]), "{sql}");
+    }
+}
+
+#[test]
+fn function_calls_are_not_tables() {
+    let refs = table_refs(
+        "UPDATE bins b SET n = u.n FROM unnest($1::uuid[], $2::int[]) AS u(id, n) \
+         JOIN generate_series(1, 3) g ON true WHERE b.id = u.id",
+    );
+    assert_eq!(refs.writes, BTreeSet::from(["bins".to_owned()]));
+    assert!(refs.reads.is_empty(), "{:?}", refs.reads);
+}
+
+#[test]
+fn cte_names_are_not_tables() {
+    let refs = table_refs(
+        "WITH fresh AS (SELECT id FROM bins), stale AS MATERIALIZED (SELECT id FROM fresh) \
+         DELETE FROM stale_bins WHERE id IN (SELECT id FROM stale)",
+    );
+    assert_eq!(refs.writes, BTreeSet::from(["stale_bins".to_owned()]));
+    assert_eq!(
+        refs.reads,
+        BTreeSet::from(["bins".to_owned(), "stale_bins".to_owned()])
+    );
+}
+
+#[test]
+fn literals_comments_and_qualified_names_are_handled() {
+    let literals = string_literals(
+        "// \"FROM a\"\nlet q = r#\"SELECT \"x\" FROM public.bins\"#;\n/* \"FROM b\" */ let c = '\"';\n\
+         #[doc(alias = \"from c\")]\n#[utoipa::path(responses((description = \"from [d]\")))]\nlet z = \"after\";",
+    );
+    assert_eq!(
+        literals,
+        [
+            (2, "SELECT \"x\" FROM public.bins".to_owned()),
+            (6, "after".to_owned())
+        ]
+    );
+    let refs = table_refs("SELECT EXTRACT(YEAR FROM b.created_at), 'from x' FROM bins b -- FROM y");
+    assert_eq!(refs.reads, BTreeSet::from(["bins".to_owned()]));
+}
+
+#[test]
+fn migrations_create_and_rename_tables() {
+    let tables = tables_created_by(
+        "CREATE TABLE bins (id uuid); CREATE TABLE IF NOT EXISTS public.lids(id uuid);\n\
+         CREATE TEMP TABLE map_bins ON COMMIT DROP AS SELECT 1;\n\
+         ALTER TABLE IF EXISTS ONLY old_bins RENAME TO new_bins;\n\
+         ALTER TABLE bins RENAME COLUMN id TO bin_id; -- CREATE TABLE commented\n\
+         INSERT INTO notes VALUES ('CREATE TABLE quoted');",
+    );
+    assert_eq!(
+        tables,
+        BTreeSet::from(["bins", "lids", "map_bins", "new_bins"].map(str::to_owned))
+    );
+}

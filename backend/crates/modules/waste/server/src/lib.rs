@@ -88,6 +88,10 @@ impl Module for WasteModule {
         MIGRATOR.iter().cloned().collect()
     }
 
+    fn owned_tables(&self) -> &'static [&'static str] {
+        &["waste_bins", "waste_settings"]
+    }
+
     fn seeds(&self) -> Result<Vec<Seed>, SeedSetupError> {
         seeds_from_dir(&SEEDS)
     }

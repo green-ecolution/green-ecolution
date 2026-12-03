@@ -38,6 +38,7 @@ waste-server = { path = "../modules/waste/server" }
 
 [dev-dependencies]
 domain = { path = "../domain", features = ["sqlx"] }
+module-kit = { path = "../module-kit" }
 serde_json = { workspace = true }
 testkit = { path = "../testkit" }
 uuid = { workspace = true }

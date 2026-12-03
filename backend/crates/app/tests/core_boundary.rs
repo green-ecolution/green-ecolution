@@ -1,6 +1,6 @@
-//! The core (`domain`, `server`) and the shared test harness (`testkit`) must
-//! not name a module. The forbidden terms come from the registered modules,
-//! so a new module is covered without touching this file.
+//! The core (`domain`, `module-kit`, `server`) and the shared test harness
+//! (`testkit`) must not name a module. The forbidden terms come from the
+//! registered modules, so a new module is covered without touching this file.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 const SCANNED: &[&str] = &[
     "crates/domain/src",
+    "crates/module-kit/src",
     "crates/server/src",
     "crates/server/tests",
     "crates/testkit/src",

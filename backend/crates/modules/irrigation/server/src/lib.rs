@@ -114,6 +114,16 @@ impl Module for IrrigationModule {
         &resources::ALL
     }
 
+    // The core migrations still create these; only this module queries them.
+    fn owned_tables(&self) -> &'static [&'static str] {
+        &[
+            "trees",
+            "tree_clusters",
+            "irrigation_settings",
+            "plugin_tree_refs",
+        ]
+    }
+
     fn capacity_kinds(&self) -> Vec<CapacityKindSpec> {
         vec![irrigation_domain::capacity_kind_spec()]
     }
