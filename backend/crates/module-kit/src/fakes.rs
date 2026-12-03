@@ -37,7 +37,8 @@ pub struct FakeAuthorizer {
 }
 
 impl FakeAuthorizer {
-    /// Behaves like the demo bypass: everything is allowed, nothing enforced.
+    /// Behaves like the demo bypass: everything is allowed, nothing enforced. It carries
+    /// no organization tree, so unlike the real bypass it accepts any scope.
     pub fn unrestricted() -> Self {
         Self {
             ctx: AccessContext::unrestricted(),
@@ -47,7 +48,6 @@ impl FakeAuthorizer {
 
     /// Every caller gets `ctx`, narrowed to the caller's scope; a scope outside
     /// the context's reachable organizations is refused like the real service does.
-    /// `unrestricted()` carries no organization tree and cannot judge a scope.
     pub fn with(ctx: AccessContext) -> Self {
         Self {
             ctx,
@@ -207,7 +207,12 @@ impl SensorPort for FakeSensors {
             .cloned()
             .collect();
         let total_unfiltered = in_scope.len() as u64;
-        let q = query.q.as_ref().map(|q| q.to_lowercase());
+        let q = query
+            .q
+            .as_deref()
+            .map(str::trim)
+            .filter(|q| !q.is_empty())
+            .map(str::to_lowercase);
         let matching = in_scope
             .into_iter()
             .filter(|v| query.statuses.is_empty() || query.statuses.contains(&v.status))
@@ -285,6 +290,7 @@ impl FakePlans {
 
 #[async_trait]
 impl PlanPort for FakePlans {
+    /// Applies module, scope, filters and pagination but not `sort`: the order is the stored one.
     async fn search_view(
         &self,
         query: OperationPlanSearchQuery,
