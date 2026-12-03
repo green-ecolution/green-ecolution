@@ -237,6 +237,29 @@ fn table_name(word: &str) -> Option<String> {
 
 const NOT_UPDATED: &[&str] = &["set", "of", "nowait", "skip"];
 
+/// Keywords that end a `FROM` or `USING` list; commas past them separate
+/// columns or assignments, not tables.
+const FROM_LIST_END: &[&str] = &[
+    "where",
+    "group",
+    "order",
+    "limit",
+    "offset",
+    "having",
+    "window",
+    "fetch",
+    "for",
+    "union",
+    "intersect",
+    "except",
+    "returning",
+    "set",
+    "values",
+    "select",
+    "conflict",
+    "do",
+];
+
 fn table_refs(sql: &str) -> TableRefs {
     let tokens = sql_tokens(sql);
     let word = |i: usize| match tokens.get(i) {
@@ -246,6 +269,32 @@ fn table_refs(sql: &str) -> TableRefs {
     let name = |i: usize| match tokens.get(i) {
         Some(Token::Word { text, call: false }) => table_name(text),
         _ => None,
+    };
+    let from_item = |i: usize| match word(i) {
+        Some("only" | "lateral") => name(i + 1),
+        _ => name(i),
+    };
+    // Items after a comma at the list's own paren depth, up to the end of
+    // the list; a `(` right after `USING` is a column list and holds none.
+    let listed_after = |start: usize| {
+        let mut items = Vec::new();
+        let mut depth = 0usize;
+        for (k, token) in tokens.iter().enumerate().skip(start) {
+            match token {
+                Token::Punct('(') => depth += 1,
+                Token::Punct(')') if depth == 0 => break,
+                Token::Punct(')') => depth -= 1,
+                Token::Punct(';') if depth == 0 => break,
+                Token::Punct(',') if depth == 0 => items.extend(from_item(k + 1)),
+                Token::Word { text, .. }
+                    if depth == 0 && FROM_LIST_END.contains(&text.as_str()) =>
+                {
+                    break;
+                }
+                _ => {}
+            }
+        }
+        items
     };
 
     let mut ctes = BTreeSet::new();
@@ -262,17 +311,15 @@ fn table_refs(sql: &str) -> TableRefs {
                     refs.writes.insert(table);
                 }
             }
-            Some("from") | Some("join") => {
-                let target = if word(i + 1) == Some("only") {
-                    i + 2
-                } else {
-                    i + 1
-                };
-                if let Some(table) = name(target).filter(|t| t != "lateral") {
-                    if word(i) == Some("from") && i > 0 && word(i - 1) == Some("delete") {
+            Some(keyword @ ("from" | "using" | "join")) => {
+                if let Some(table) = from_item(i + 1) {
+                    if keyword == "from" && i > 0 && word(i - 1) == Some("delete") {
                         refs.writes.insert(table.clone());
                     }
                     refs.reads.insert(table);
+                }
+                if keyword != "join" {
+                    refs.reads.extend(listed_after(i + 1));
                 }
             }
             Some(cte) => {
@@ -303,7 +350,7 @@ fn table_refs(sql: &str) -> TableRefs {
     refs
 }
 
-/// Tables a migration text creates or renames into place.
+/// Tables and views a migration text creates or renames into place.
 fn tables_created_by(sql: &str) -> BTreeSet<String> {
     let tokens = sql_tokens(sql);
     let word = |i: usize| match tokens.get(i) {
@@ -325,8 +372,10 @@ fn tables_created_by(sql: &str) -> BTreeSet<String> {
     for i in 0..tokens.len() {
         match (word(i), word(i + 1)) {
             (Some("create"), _) => {
-                let at = skip(skip(skip(i + 1, &["unlogged"]), &["temporary"]), &["temp"]);
-                if word(at) == Some("table") {
+                let at = skip(i + 1, &["or", "replace"]);
+                let at = skip(skip(skip(at, &["unlogged"]), &["temporary"]), &["temp"]);
+                let at = skip(at, &["materialized"]);
+                if matches!(word(at), Some("table" | "view")) {
                     let at = skip(at + 1, &["if", "not", "exists"]);
                     tables.extend(word(at).and_then(table_name));
                 }
@@ -479,6 +528,24 @@ fn modules_read_only_own_or_published_tables() {
 }
 
 #[test]
+fn every_owned_table_is_referenced() {
+    let mut unused = Vec::new();
+    for (key, (owned, references)) in module_references() {
+        unused.extend(
+            owned
+                .into_iter()
+                .filter(|table| !references.iter().any(|r| r.table == *table))
+                .map(|table| format!("{key}: {table}")),
+        );
+    }
+    assert!(
+        unused.is_empty(),
+        "owned tables the scan never sees (scan broken or owned_tables stale):\n{}",
+        unused.join("\n")
+    );
+}
+
+#[test]
 fn no_table_is_owned_twice() {
     let mut owners: BTreeMap<&str, Vec<String>> = published()
         .into_iter()
@@ -597,10 +664,69 @@ fn migrations_create_and_rename_tables() {
          CREATE TEMP TABLE map_bins ON COMMIT DROP AS SELECT 1;\n\
          ALTER TABLE IF EXISTS ONLY old_bins RENAME TO new_bins;\n\
          ALTER TABLE bins RENAME COLUMN id TO bin_id; -- CREATE TABLE commented\n\
-         INSERT INTO notes VALUES ('CREATE TABLE quoted');",
+         INSERT INTO notes VALUES ('CREATE TABLE quoted');\n\
+         CREATE OR REPLACE VIEW full_bins AS SELECT 1;\n\
+         CREATE MATERIALIZED VIEW IF NOT EXISTS bin_stats AS SELECT 1;",
     );
     assert_eq!(
         tables,
-        BTreeSet::from(["bins", "lids", "map_bins", "new_bins"].map(str::to_owned))
+        BTreeSet::from(
+            [
+                "bins",
+                "lids",
+                "map_bins",
+                "new_bins",
+                "full_bins",
+                "bin_stats"
+            ]
+            .map(str::to_owned)
+        )
+    );
+}
+
+#[test]
+fn comma_joins_are_read_targets() {
+    let refs = table_refs(
+        "SELECT b.id FROM bins b, lids AS l, (SELECT 1, 2) s, public.notes n \
+         WHERE b.id = l.bin_id ORDER BY b.id, l.id",
+    );
+    assert_eq!(
+        refs.reads,
+        BTreeSet::from(["bins", "lids", "notes"].map(str::to_owned))
+    );
+}
+
+#[test]
+fn update_from_lists_every_table() {
+    let refs = table_refs(
+        "UPDATE bins b SET n = l.n, m = 1 FROM lids l, notes o WHERE b.id = l.bin_id \
+         RETURNING b.id, b.n",
+    );
+    assert_eq!(refs.writes, BTreeSet::from(["bins".to_owned()]));
+    assert_eq!(
+        refs.reads,
+        BTreeSet::from(["lids", "notes"].map(str::to_owned))
+    );
+}
+
+#[test]
+fn delete_using_tables_are_read_targets() {
+    let refs = table_refs("DELETE FROM bins b USING lids l, notes o WHERE b.id = l.bin_id");
+    assert_eq!(refs.writes, BTreeSet::from(["bins".to_owned()]));
+    assert_eq!(
+        refs.reads,
+        BTreeSet::from(["bins", "lids", "notes"].map(str::to_owned))
+    );
+}
+
+#[test]
+fn join_using_columns_are_not_tables() {
+    let refs = table_refs(
+        "SELECT b.id, l.n FROM bins b JOIN lids l USING (bin_id, kind) \
+         LEFT JOIN notes n USING (id) WHERE b.id IN (1, 2)",
+    );
+    assert_eq!(
+        refs.reads,
+        BTreeSet::from(["bins", "lids", "notes"].map(str::to_owned))
     );
 }
