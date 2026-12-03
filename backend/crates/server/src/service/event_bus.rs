@@ -2,6 +2,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use domain::event_bus::{EventBus, EventHandler, EventHandlerError};
 use domain::events::DomainEvent;
+pub use module_kit::events::NoopEventBus;
 
 pub struct InMemoryEventBus {
     handlers: Vec<Arc<dyn EventHandler>>,
@@ -65,13 +66,6 @@ impl EventBus for DeferredEventBus {
             }
         }
     }
-}
-
-pub struct NoopEventBus;
-
-#[async_trait::async_trait]
-impl EventBus for NoopEventBus {
-    async fn publish(&self, _event: DomainEvent) {}
 }
 
 #[cfg(test)]

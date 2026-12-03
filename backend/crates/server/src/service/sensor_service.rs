@@ -52,16 +52,7 @@ pub struct SensorDataQuality {
 
 const QUALITY_ISSUE_LIMIT: i64 = 50;
 
-/// Input for [`SensorService::ingest_reading`]. A payload parser builds this
-/// from the raw bytes plus the looked-up model so the service stays agnostic
-/// of any wire format.
-#[derive(Debug)]
-pub struct ReadingIngest {
-    pub sensor_id: SensorId,
-    pub raw_payload: serde_json::Value,
-    /// One value per model ability the uplink carried.
-    pub normalized: Vec<NormalizedValue>,
-}
+pub use module_kit::sensor_parsers::ReadingIngest;
 
 impl SensorService {
     #[allow(clippy::too_many_arguments)]

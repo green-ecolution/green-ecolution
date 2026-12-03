@@ -17,9 +17,12 @@ path = "src/lib.rs"
 fakes = []
 
 [dependencies]
+async-trait = { workspace = true }
 axum = { version = "0.8.9", features = ["json"] }
 axum-extra = { version = "0.12", features = ["query"] }
 domain = { path = "../domain", features = ["sqlx"] }
+include_dir = "0.7"
+rust_decimal = { version = "1.42", default-features = false }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sqlx = { workspace = true, features = ["postgres", "uuid"] }
