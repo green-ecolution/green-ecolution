@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use module_kit::settings_history::{SettingChange, record_setting_change};
 use sqlx::PgPool;
 
 use domain::{
@@ -233,18 +234,16 @@ impl SettingsWriter for PgSettingsRepository {
         .await?;
 
         for change in update.changes(&current) {
-            sqlx::query!(
-                r#"INSERT INTO organization_settings_history
-                       (id, organization_id, setting_key, previous_value, new_value, changed_by)
-                   VALUES ($1, $2, $3, $4, $5, $6)"#,
-                uuid::Uuid::now_v7(),
-                org.value(),
-                change.key.as_str(),
-                change.previous.map(to_json),
-                change.next.map(to_json),
-                actor,
+            record_setting_change(
+                &mut tx,
+                SettingChange {
+                    organization: org,
+                    key: change.key.as_str(),
+                    previous: change.previous.map(to_json),
+                    new: change.next.map(to_json),
+                    actor,
+                },
             )
-            .execute(&mut *tx)
             .await?;
         }
 

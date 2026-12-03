@@ -7,6 +7,7 @@ use domain::{
     Id, RepositoryError,
     organization::{Organization, OrganizationReader},
 };
+use module_kit::settings_history::{SettingChange, record_setting_change};
 use sqlx::PgPool;
 use uuid::Uuid;
 use waste_domain::settings::FullThreshold;
@@ -46,11 +47,8 @@ impl PgWasteSettings {
         let ids: Vec<Uuid> = ancestors.iter().map(|id| id.value()).collect();
 
         let rows = sqlx::query!(
-            r#"SELECT o.id AS organization_id,
-                      w.full_threshold_percent AS "full_threshold_percent?"
-               FROM organizations o
-               LEFT JOIN waste_settings w ON w.organization_id = o.id
-               WHERE o.id = ANY($1)"#,
+            r#"SELECT organization_id, full_threshold_percent
+               FROM waste_settings WHERE organization_id = ANY($1)"#,
             &ids
         )
         .fetch_all(&self.pool)
@@ -138,21 +136,17 @@ impl PgWasteSettings {
             .full_threshold
             .map(|v| serde_json::json!(v.percent()));
         let new = next.full_threshold.map(|v| serde_json::json!(v.percent()));
-        if previous != new {
-            sqlx::query!(
-                r#"INSERT INTO organization_settings_history
-                       (id, organization_id, setting_key, previous_value, new_value, changed_by)
-                   VALUES ($1, $2, $3, $4, $5, $6)"#,
-                Uuid::now_v7(),
-                org.value(),
-                FULL_THRESHOLD_KEY,
+        record_setting_change(
+            &mut tx,
+            SettingChange {
+                organization: org,
+                key: FULL_THRESHOLD_KEY,
                 previous,
                 new,
                 actor,
-            )
-            .execute(&mut *tx)
-            .await?;
-        }
+            },
+        )
+        .await?;
 
         tx.commit().await?;
         Ok(next)

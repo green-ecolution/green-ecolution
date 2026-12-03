@@ -14,3 +14,4 @@ pub mod module;
 pub mod ports;
 pub mod seeds;
 pub mod sensor_parsers;
+pub mod settings_history;
