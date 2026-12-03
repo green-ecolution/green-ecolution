@@ -1,0 +1,20 @@
+[package]
+name = "module-kit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The surface feature modules use from the Green Ecolution core"
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+fakes = []
+
+[dependencies]
+domain = { path = "../domain", features = ["sqlx"] }

@@ -5,6 +5,7 @@ members = [
     "crates/app",
     "crates/domain",
     "crates/domain-wasm",
+    "crates/module-kit",
     "crates/devcli",
     "crates/testkit",
     "crates/modules/*/domain",
