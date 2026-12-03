@@ -170,6 +170,8 @@ pub struct SensorCoordinate {
 }
 
 /// Summary view of the [`SensorModel`] this sensor belongs to.
+// The doc text feeds the OpenAPI description, so the unresolved link stays.
+#[allow(rustdoc::broken_intra_doc_links)]
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct SensorModelSummaryResponse {
     #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000")]
