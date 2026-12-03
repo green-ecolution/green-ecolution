@@ -18,22 +18,22 @@ fakes = []
 
 [dependencies]
 async-trait = { workspace = true }
-axum = { version = "0.8.9", features = ["json"] }
-axum-extra = { version = "0.12", features = ["query"] }
+axum = { workspace = true }
+axum-extra = { workspace = true, features = ["query"] }
 chrono = { workspace = true }
-config = { version = "0.15.23", default-features = false }
+config = { workspace = true }
 domain = { path = "../domain", features = ["sqlx"] }
-include_dir = "0.7"
-rust_decimal = { version = "1.42", default-features = false }
+include_dir = { workspace = true }
+rust_decimal = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sqlx = { workspace = true, features = ["json", "macros", "migrate", "postgres", "uuid"] }
 thiserror = { workspace = true }
-tracing = "0.1"
-utoipa = { version = "6", features = ["axum_extras", "uuid", "chrono"] }
-utoipa-axum = "0.3"
+tracing = { workspace = true }
+utoipa = { workspace = true }
+utoipa-axum = { workspace = true }
 uuid = { workspace = true }
 
 [dev-dependencies]
-tokio = { version = "1.52.3", features = ["macros", "rt"] }
-tower = { version = "0.5", features = ["util"] }
+tokio = { workspace = true, features = ["macros", "rt"] }
+tower = { workspace = true, features = ["util"] }
