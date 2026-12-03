@@ -437,7 +437,7 @@ SQLX_OFFLINE=true cargo test --locked -p app --test api -- <name> --nocapture
 
 `backend/crates/app/tests/crate_boundary.rs` and `module_sql.rs` guard the module boundary
 from the other side, see [Modules](#modules).
-`backend/crates/app/tests/core_boundary.rs` scans `domain`, `server`, `testkit` and the
+`backend/crates/app/tests/core_boundary.rs` scans `domain`, `server`, `testkit`, `module-kit` and the
 core seeds for module names. It derives the forbidden terms from the registered modules,
 so a new module is covered automatically; an exception belongs into its `ALLOWED` list
 with a reason. `just test-core` runs the Rust core crates and the frontend without any
