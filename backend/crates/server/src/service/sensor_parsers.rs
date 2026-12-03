@@ -4,7 +4,7 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
-pub use module_kit::sensor_parsers::{PayloadError, ReadingIngest, SensorPayloadParser, normalize};
+pub(crate) use module_kit::sensor_parsers::SensorPayloadParser;
 
 #[derive(Debug, thiserror::Error)]
 #[error("sensor model {0} has more than one parser")]
@@ -42,6 +42,7 @@ mod tests {
     use super::*;
     use domain::sensor::SensorId;
     use domain::sensor_model::SensorModel;
+    use module_kit::sensor_parsers::{PayloadError, ReadingIngest};
 
     struct Named(&'static str);
     impl SensorPayloadParser for Named {

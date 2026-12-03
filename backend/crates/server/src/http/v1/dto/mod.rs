@@ -4,7 +4,7 @@ pub mod module;
 pub mod organization;
 pub mod plan;
 pub mod plugin;
-pub use module_kit::http::region;
+pub(crate) use module_kit::http::region;
 pub mod role;
 pub mod routing;
 pub mod sensor;
@@ -12,7 +12,7 @@ pub mod settings;
 pub mod user;
 pub mod vehicle;
 
-pub use module_kit::http::{
+pub(crate) use module_kit::http::{
     dto::{ListResponse, SortOrderParam, TransferRequest},
     sensor::{DataHealth, SensorStatus},
 };

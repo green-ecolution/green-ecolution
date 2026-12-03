@@ -4,9 +4,9 @@ use domain::{
     sensor::{SensorId, repository::NormalizedValue},
 };
 use irrigation_domain::cluster::SoilCondition;
+use module_kit::sensor_parsers::ReadingIngest;
 use rust_decimal::Decimal;
 use serde_json::json;
-use server::service::sensor_service::ReadingIngest;
 use testkit::TestApp;
 use uuid::Uuid;
 
@@ -214,7 +214,7 @@ async fn volumetric_status_depends_on_soil_and_age() {
 /// service and the irrigation handler, the way an MQTT uplink does.
 #[tokio::test]
 async fn a_ges_1000_ttn_uplink_sets_the_volumetric_status_through_the_module_parser() {
-    use server::service::sensor_parsers::SensorPayloadParser;
+    use module_kit::sensor_parsers::SensorPayloadParser;
 
     let app = spawn_app().await;
     let model_id = app.ges_1000_model_id().await;

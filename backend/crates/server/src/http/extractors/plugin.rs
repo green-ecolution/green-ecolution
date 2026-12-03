@@ -7,7 +7,7 @@ use domain::{
 };
 use module_kit::ports::PluginKeyVerifier;
 
-pub use module_kit::http::plugin::{PluginAuthenticator, PluginPrincipal};
+pub(crate) use module_kit::http::plugin::{PluginAuthenticator, PluginPrincipal};
 
 use crate::{
     infra::plugin_key,

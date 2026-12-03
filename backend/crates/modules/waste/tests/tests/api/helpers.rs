@@ -3,7 +3,7 @@ use testkit::{TestApp, TestAppBuilder};
 use uuid::Uuid;
 use waste_server::{WasteModule, sensor_parser::DISTANCE_MODEL};
 
-pub fn modules() -> Vec<Box<dyn server::module::Module>> {
+pub fn modules() -> Vec<Box<dyn module_kit::module::Module>> {
     vec![Box::new(WasteModule)]
 }
 

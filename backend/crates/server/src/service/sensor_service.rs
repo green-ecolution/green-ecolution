@@ -52,7 +52,7 @@ pub struct SensorDataQuality {
 
 const QUALITY_ISSUE_LIMIT: i64 = 50;
 
-pub use module_kit::sensor_parsers::ReadingIngest;
+pub(crate) use module_kit::sensor_parsers::ReadingIngest;
 
 impl SensorService {
     #[allow(clippy::too_many_arguments)]

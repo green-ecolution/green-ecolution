@@ -23,6 +23,7 @@ config = "0.15.23"
 domain = { path = "../../../domain", features = ["sqlx"] }
 irrigation-domain = { path = "../domain", features = ["sqlx"] }
 irrigation-server = { path = "../server" }
+module-kit = { path = "../../../module-kit" }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
 rust_decimal = { version = "1.42", default-features = false }
 serde_json = { workspace = true }

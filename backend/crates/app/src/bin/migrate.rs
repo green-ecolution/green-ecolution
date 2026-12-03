@@ -1,5 +1,6 @@
+use module_kit::seeds::Seed;
 use server::configuration::get_configuration;
-use server::seeds::{Seed, merged_seeds, run_seed_downs, run_seeds};
+use server::seeds::{merged_seeds, run_seed_downs, run_seeds};
 use sqlx::migrate::{MigrateError, Migrator};
 use sqlx::postgres::PgConnectOptions;
 use sqlx::{Executor, PgPool};

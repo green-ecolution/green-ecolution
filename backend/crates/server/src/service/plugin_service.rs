@@ -26,7 +26,7 @@ use super::{
     plugin_proxy_policy::ProxyPolicy,
 };
 
-pub use module_kit::access::plugin_access_context;
+pub(crate) use module_kit::access::plugin_access_context;
 
 /// Mints the plaintext key shown once to the operator plus the hash to
 /// persist. A CSPRNG and a digest are adapter concerns, so the service takes

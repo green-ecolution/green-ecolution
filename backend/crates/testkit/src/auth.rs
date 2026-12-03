@@ -2,13 +2,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
+use module_kit::module::Module;
 use rsa::{
     RsaPrivateKey, RsaPublicKey, pkcs1::EncodeRsaPrivateKey, pkcs8::LineEnding, rand_core::OsRng,
     traits::PublicKeyParts,
 };
 use secrecy::SecretString;
 use serde_json::{Value, json};
-use server::{configuration::AuthSettings, module::Module};
+use server::configuration::AuthSettings;
 use uuid::Uuid;
 use wiremock::{
     Mock, MockServer, ResponseTemplate,

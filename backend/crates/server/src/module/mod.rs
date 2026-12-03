@@ -10,12 +10,8 @@ use domain::{
     planning::PlanningProvider,
 };
 
-pub use module_kit::{
-    config::ModuleConfig,
-    module::{
-        BackgroundTask, Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime,
-    },
-    ports::{Authorizer, CommentPort, PlanPort, SensorPort, UserDirectory},
+pub(crate) use module_kit::module::{
+    BackgroundTask, Module, ModuleContext, ModuleRoutes, ModuleRuntime,
 };
 
 use crate::service::module_access::ModuleAccess;
@@ -122,6 +118,7 @@ fn route_shape(path: &str) -> String {
 pub(crate) mod tests {
     use super::*;
     use domain::{authorization::ResourceKey, capacity::CapacityKindSpec};
+    use module_kit::module::ModuleBuildError;
     use utoipa_axum::{router::OpenApiRouter, routes};
 
     #[utoipa::path(get, path = "/organizations")]

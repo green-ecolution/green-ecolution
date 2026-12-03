@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use include_dir::{Dir, include_dir};
-pub use module_kit::seeds::{Seed, SeedSetupError, seeds_from_dir};
+pub(crate) use module_kit::seeds::{Seed, SeedSetupError, seeds_from_dir};
 use sqlx::{Executor, PgPool};
 
 use crate::module::Module;
@@ -73,8 +73,8 @@ pub async fn run_seed_downs(pool: &PgPool, seeds: &[(String, Seed)]) -> Result<u
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::module::{Module, ModuleBuildError, ModuleContext, ModuleRuntime};
     use include_dir::{Dir, DirEntry, File};
+    use module_kit::module::{Module, ModuleBuildError, ModuleContext, ModuleRuntime};
 
     static CORE_DIR: Dir<'static> =
         Dir::new("", &[DirEntry::File(File::new("01_org.sql", b"SELECT 1;"))]);

@@ -238,7 +238,7 @@ async fn ingest_level_reading(
         .expect("Test-Level measures its level at 0 cm");
     app.state
         .sensor_service
-        .ingest_reading(server::service::sensor_service::ReadingIngest {
+        .ingest_reading(module_kit::sensor_parsers::ReadingIngest {
             sensor_id: domain::sensor::SensorId::new(sensor_id).unwrap(),
             raw_payload: json!({ "level_cm": centimeters }),
             normalized: vec![domain::sensor::repository::NormalizedValue {

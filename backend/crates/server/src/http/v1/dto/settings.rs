@@ -9,7 +9,7 @@ use domain::{
 
 use crate::service::ServiceError;
 
-pub use module_kit::http::settings::{SettingField, field, patch};
+pub(crate) use module_kit::http::settings::{SettingField, field, patch};
 
 #[derive(Debug, Serialize, Deserialize, utoipa::ToSchema, Clone, Copy)]
 pub struct MapViewDto {

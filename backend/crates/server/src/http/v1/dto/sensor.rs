@@ -11,10 +11,9 @@ use domain::{
 
 use crate::service::{ServiceError, sensor_service::SensorDataQuality};
 
-pub use module_kit::http::sensor::{
-    LorawanInfoResponse, SensorAbilityUnitDto, SensorCoordinate, SensorDataResponse,
-    SensorModelAbilityResponse, SensorModelSummaryResponse, SensorResponse, SensorTypeResponse,
-    SignalResponse, TargetRefDto, resolve_sensors_by_str_ids,
+pub(crate) use module_kit::http::sensor::{
+    SensorDataResponse, SensorModelAbilityResponse, SensorResponse, SensorTypeResponse,
+    TargetRefDto,
 };
 
 use super::{DataHealth, SensorStatus, SortOrderParam};

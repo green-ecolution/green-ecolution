@@ -1,7 +1,7 @@
 pub mod health;
 pub mod initial_password;
 pub mod keycloak;
-pub use module_kit::list;
+pub(crate) use module_kit::list;
 pub mod mqtt;
 pub mod pg_comment;
 pub mod pg_module_activation;

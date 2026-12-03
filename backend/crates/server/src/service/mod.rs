@@ -24,7 +24,7 @@ pub mod targets;
 pub mod user_service;
 pub mod vehicle_service;
 
-pub use module_kit::error::*;
+pub(crate) use module_kit::error::*;
 
 /// A stand-in module resource: the core's unit tests run without any module crate.
 #[cfg(test)]

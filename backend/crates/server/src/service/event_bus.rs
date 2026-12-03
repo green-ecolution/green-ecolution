@@ -2,7 +2,6 @@ use std::sync::{Arc, OnceLock};
 
 pub use domain::event_bus::{EventBus, EventHandler, EventHandlerError};
 use domain::events::DomainEvent;
-pub use module_kit::events::NoopEventBus;
 
 pub struct InMemoryEventBus {
     handlers: Vec<Arc<dyn EventHandler>>,
@@ -71,6 +70,7 @@ impl EventBus for DeferredEventBus {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use module_kit::events::NoopEventBus;
     use std::sync::Mutex;
 
     struct Recording(Mutex<Vec<String>>);

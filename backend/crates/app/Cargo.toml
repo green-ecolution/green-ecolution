@@ -29,6 +29,7 @@ name = "dump-openapi"
 
 [dependencies]
 irrigation-server = { path = "../modules/irrigation/server" }
+module-kit = { path = "../module-kit" }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
 server = { path = "../server" }
 sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json", "rust_decimal"] }
@@ -38,7 +39,6 @@ waste-server = { path = "../modules/waste/server" }
 
 [dev-dependencies]
 domain = { path = "../domain", features = ["sqlx"] }
-module-kit = { path = "../module-kit" }
 serde_json = { workspace = true }
 testkit = { path = "../testkit" }
 uuid = { workspace = true }

@@ -14,7 +14,7 @@ use domain::{
 
 use crate::service::ServiceError;
 
-pub use module_kit::access::ensure_module_active;
+pub(crate) use module_kit::access::ensure_module_active;
 
 #[derive(Debug, thiserror::Error)]
 #[error("the target registry is already installed")]

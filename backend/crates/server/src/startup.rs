@@ -841,7 +841,7 @@ fn activation_defaults(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::module::{ModuleBuildError, ModuleContext, ModuleRuntime};
+    use module_kit::module::{ModuleBuildError, ModuleContext, ModuleRuntime};
 
     struct Fake {
         key: &'static str,

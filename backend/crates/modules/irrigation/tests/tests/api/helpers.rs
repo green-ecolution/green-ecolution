@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use domain::sensor::SensorId;
 use irrigation_server::IrrigationModule;
+use module_kit::{error::ServiceError, module::Module};
 use serde_json::{Value, json};
-use server::{module::Module, service::ServiceError};
 use testkit::{TestApp, TestAppBuilder, auth::AuthHarness, disabled_auth_settings};
 use uuid::Uuid;
 
@@ -80,7 +80,7 @@ impl IrrigationFixtures for TestApp {
     }
 
     async fn ingest_ecodrizzler(&self, sensor_id: &str, centibar: i32) -> Result<(), ServiceError> {
-        use server::service::sensor_parsers::SensorPayloadParser;
+        use module_kit::sensor_parsers::SensorPayloadParser;
 
         let model_id = self.ecodrizzler_model_id().await;
         let model = self

@@ -80,8 +80,8 @@ pub async fn migrator_until(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::module::{ModuleBuildError, ModuleContext, ModuleRuntime};
     use domain::module::ModuleKey;
+    use module_kit::module::{ModuleBuildError, ModuleContext, ModuleRuntime};
     use std::borrow::Cow;
 
     struct WithMigrations(Vec<Migration>);

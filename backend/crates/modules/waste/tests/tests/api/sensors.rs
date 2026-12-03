@@ -1,5 +1,5 @@
+use module_kit::sensor_parsers::SensorPayloadParser;
 use serde_json::{Value, json};
-use server::service::sensor_parsers::SensorPayloadParser;
 use uuid::Uuid;
 use waste_server::sensor_parser::{DISTANCE_MODEL, DistanceSensorParser};
 
