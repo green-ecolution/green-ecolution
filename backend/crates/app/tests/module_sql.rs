@@ -95,7 +95,7 @@ fn tagged_string_literals(source: &str) -> Vec<(usize, String, bool)> {
                 let start = line;
                 let (text, end) = read_literal(&chars, i + 1, None, &mut line);
                 if attribute_depth == 0 {
-                    literals.push((start, text, follows_list_spec(&chars[..i])));
+                    literals.push((start, text, follows_list_spec(&chars, i)));
                 }
                 i = end;
             }
@@ -131,9 +131,15 @@ fn tagged_string_literals(source: &str) -> Vec<(usize, String, bool)> {
     literals
 }
 
-fn follows_list_spec(before: &[char]) -> bool {
-    let text: String = before.iter().collect();
-    text.trim_end().ends_with("ListSpec::new(")
+fn follows_list_spec(chars: &[char], quote: usize) -> bool {
+    const CALL: [char; 14] = [
+        'L', 'i', 's', 't', 'S', 'p', 'e', 'c', ':', ':', 'n', 'e', 'w', '(',
+    ];
+    let end = chars[..quote]
+        .iter()
+        .rposition(|c| !c.is_whitespace())
+        .map_or(0, |last| last + 1);
+    end >= CALL.len() && chars[end - CALL.len()..end] == CALL
 }
 
 /// Reads a literal starting after its opening quote; `raw` carries the number
@@ -193,6 +199,15 @@ fn skip_char_or_lifetime(chars: &[char], i: usize) -> usize {
 fn sql_tokens(sql: &str) -> Vec<Token> {
     let chars: Vec<char> = sql.to_lowercase().chars().collect();
     let at = |i: usize| chars.get(i).copied();
+    // A quoted identifier is one word; an unbalanced `"` in prose stays punctuation
+    // instead of swallowing the rest of the literal.
+    let quoted_end = |open: usize| {
+        let len = chars[open + 1..]
+            .iter()
+            .take_while(|c| c.is_alphanumeric() || matches!(c, '_' | '$'))
+            .count();
+        (len > 0 && at(open + 1 + len) == Some('"')).then_some(open + 1 + len)
+    };
     let mut tokens = Vec::new();
     let mut i = 0;
     while let Some(c) = at(i) {
@@ -215,16 +230,12 @@ fn sql_tokens(sql: &str) -> Vec<Token> {
                 }
                 i += 2;
             }
-            c if c.is_alphabetic() || c == '_' || c == '"' => {
+            c if c.is_alphabetic() || c == '_' || (c == '"' && quoted_end(i).is_some()) => {
                 let mut text = String::new();
                 while let Some(c) = at(i) {
-                    if c == '"' {
-                        i += 1;
-                        while let Some(quoted) = at(i).filter(|&q| q != '"') {
-                            text.push(quoted);
-                            i += 1;
-                        }
-                        i += 1;
+                    if let Some(close) = quoted_end(i).filter(|_| c == '"') {
+                        text.extend(&chars[i + 1..close]);
+                        i = close + 1;
                     } else if c.is_alphanumeric() || matches!(c, '_' | '$' | '.') {
                         text.push(c);
                         i += 1;
@@ -332,6 +343,23 @@ fn table_refs(sql: &str) -> TableRefs {
                     refs.writes.extend(table_name(text));
                 }
             }
+            Some("copy") => {
+                if let Some(Token::Word { text, .. }) = tokens.get(i + 1) {
+                    let mut next = i + 2;
+                    if tokens.get(next) == Some(&Token::Punct('(')) {
+                        next += tokens[next..]
+                            .iter()
+                            .position(|t| *t == Token::Punct(')'))
+                            .map_or(0, |close| close + 1);
+                    }
+                    match word(next) {
+                        Some("from") => refs.writes.extend(table_name(text)),
+                        Some("to") => refs.reads.extend(table_name(text)),
+                        _ => {}
+                    }
+                }
+            }
+            Some("from") if i > 0 && word(i - 1) == Some("distinct") => {}
             Some("truncate") => {
                 let first = match word(i + 1) {
                     Some("table") => i + 2,
@@ -846,4 +874,66 @@ fn quoted_identifiers_resolve_to_the_table() {
     );
     let refs = table_refs("DELETE FROM \"public\".\"bins\"");
     assert_eq!(refs.writes, BTreeSet::from(["bins".to_owned()]));
+}
+
+#[test]
+fn copy_from_writes_and_copy_to_reads() {
+    let refs = table_refs("COPY bins (id, n) FROM STDIN WITH (FORMAT csv)");
+    assert_eq!(refs.writes, BTreeSet::from(["bins".to_owned()]));
+    assert!(!refs.reads.contains("bins"), "{:?}", refs.reads);
+    let refs = table_refs("COPY public.lids TO STDOUT");
+    assert!(refs.writes.is_empty(), "{:?}", refs.writes);
+    assert_eq!(refs.reads, BTreeSet::from(["lids".to_owned()]));
+    let refs = table_refs("COPY (SELECT id FROM bins) TO STDOUT");
+    assert!(refs.writes.is_empty(), "{:?}", refs.writes);
+    assert_eq!(refs.reads, BTreeSet::from(["bins".to_owned()]));
+}
+
+#[test]
+fn is_distinct_from_is_an_operator() {
+    let refs = table_refs(
+        "SELECT a.n IS DISTINCT FROM b.n, a.m IS NOT DISTINCT FROM lids FROM bins a WHERE true",
+    );
+    assert_eq!(refs.reads, BTreeSet::from(["bins".to_owned()]));
+}
+
+#[test]
+fn unbalanced_quote_in_prose_does_not_hide_later_sql() {
+    let refs = table_refs("it said \"hello and then FROM sensor_data");
+    assert_eq!(refs.reads, BTreeSet::from(["sensor_data".to_owned()]));
+}
+
+#[test]
+fn list_spec_base_lookback_ignores_whitespace_only() {
+    let literals =
+        tagged_string_literals("ListSpec::new(\n  \"a x\", \"b\")\nListSpec::newer(\"c\")");
+    let flags: Vec<bool> = literals.iter().map(|(_, _, flag)| *flag).collect();
+    assert_eq!(flags, [true, false, false]);
+}
+
+#[test]
+fn every_list_spec_base_is_a_literal() {
+    let root = backend_root();
+    let mut files = Vec::new();
+    for module in app::modules::registered() {
+        for krate in non_harness_crates(&root.join("crates/modules").join(module.key().as_str())) {
+            files_with_extension(&krate.join("src"), "rs", &mut files);
+        }
+    }
+    let mut offenders = Vec::new();
+    for path in files {
+        let source = fs::read_to_string(&path).expect("source file is UTF-8");
+        for (at, _) in source.match_indices("ListSpec::new(") {
+            let next = source[at + "ListSpec::new(".len()..].trim_start();
+            if !next.starts_with('"') {
+                let line = source[..at].matches('\n').count() + 1;
+                offenders.push(format!("{}:{line}", path.display()));
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "ListSpec::new needs a string literal base, the scan cannot see anything else:\n{}",
+        offenders.join("\n")
+    );
 }

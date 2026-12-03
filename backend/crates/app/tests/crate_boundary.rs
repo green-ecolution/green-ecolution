@@ -30,18 +30,19 @@ struct Workspace {
 impl Workspace {
     fn load() -> Self {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let output = Command::new(env!("CARGO"))
-            .args([
-                "metadata",
-                "--format-version",
-                "1",
-                "--locked",
-                "--all-features",
-            ])
-            .arg("--manifest-path")
-            .arg(root.join("Cargo.toml"))
-            .output()
-            .expect("cargo metadata runs");
+        let output =
+            Command::new(std::env::var("CARGO").unwrap_or_else(|_| env!("CARGO").to_owned()))
+                .args([
+                    "metadata",
+                    "--format-version",
+                    "1",
+                    "--locked",
+                    "--all-features",
+                ])
+                .arg("--manifest-path")
+                .arg(root.join("Cargo.toml"))
+                .output()
+                .expect("cargo metadata runs");
         assert!(
             output.status.success(),
             "cargo metadata failed:\n{}",
