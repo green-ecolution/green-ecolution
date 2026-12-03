@@ -45,7 +45,9 @@ impl FakeAuthorizer {
         }
     }
 
-    /// Every caller gets `ctx`, narrowed to the caller's scope.
+    /// Every caller gets `ctx`, narrowed to the caller's scope; a scope outside
+    /// the context's reachable organizations is refused like the real service does.
+    /// `unrestricted()` carries no organization tree and cannot judge a scope.
     pub fn with(ctx: AccessContext) -> Self {
         Self {
             ctx,
@@ -57,10 +59,13 @@ impl FakeAuthorizer {
 #[async_trait]
 impl Authorizer for FakeAuthorizer {
     async fn context_for(&self, caller: Caller) -> Result<AccessContext, ServiceError> {
-        Ok(match caller.scope {
-            Some(scope) => self.ctx.clone().with_scope(scope),
-            None => self.ctx.clone(),
-        })
+        match caller.scope {
+            Some(scope) if self.enforced && !self.ctx.admits_scope(scope) => {
+                Err(ServiceError::InvalidOrganizationScope)
+            }
+            Some(scope) => Ok(self.ctx.clone().with_scope(scope)),
+            None => Ok(self.ctx.clone()),
+        }
     }
 
     async fn require(
@@ -112,6 +117,23 @@ impl UserDirectory for FakeUsers {
         user_id: Uuid,
     ) -> Result<Option<Id<Organization>>, ServiceError> {
         Ok(self.organizations.get(&user_id).copied())
+    }
+}
+
+fn paginate<T>(items: Vec<T>, pagination: Pagination) -> Page<T> {
+    let total = items.len() as u64;
+    let items = items
+        .into_iter()
+        .skip(pagination.offset() as usize)
+        .take(pagination.limit() as usize)
+        .collect();
+    Page { items, total }
+}
+
+fn visible_to(visible: &Visibility, organization: Uuid) -> bool {
+    match visible {
+        Visibility::Unrestricted => true,
+        Visibility::Only(orgs) => orgs.contains(&Id::new(organization)),
     }
 }
 
@@ -171,18 +193,46 @@ impl SensorPort for FakeSensors {
             .collect())
     }
 
+    /// Applies scope, filters and pagination but not `sort`: the order is the stored one.
     async fn search_view(
         &self,
-        _query: SensorSearchQuery,
-        _pagination: Pagination,
+        query: SensorSearchQuery,
+        pagination: Pagination,
     ) -> Result<SearchPage<SensorView>, ServiceError> {
-        let total = self.views.len() as u64;
+        let in_scope: Vec<SensorView> = self
+            .views
+            .iter()
+            .filter(|v| visible_to(&query.visible, v.organization_id))
+            .filter(|v| query.provider.is_none() || v.provider == query.provider)
+            .cloned()
+            .collect();
+        let total_unfiltered = in_scope.len() as u64;
+        let q = query.q.as_ref().map(|q| q.to_lowercase());
+        let matching = in_scope
+            .into_iter()
+            .filter(|v| query.statuses.is_empty() || query.statuses.contains(&v.status))
+            .filter(|v| {
+                query.model_ids.is_empty()
+                    || query.model_ids.iter().any(|id| id.value() == v.model.id)
+            })
+            .filter(|v| query.data_health.is_empty() || query.data_health.contains(&v.data_health))
+            .filter(|v| query.attached.is_none_or(|a| a == v.target.is_some()))
+            .filter(|v| {
+                query
+                    .target_module
+                    .as_ref()
+                    .is_none_or(|m| v.target.as_ref().is_some_and(|t| t.module == *m))
+            })
+            .filter(|v| query.ids.is_empty() || query.ids.iter().any(|id| v.id == id.as_str()))
+            .filter(|v| {
+                q.as_ref().is_none_or(|q| {
+                    v.id.to_lowercase().contains(q) || v.model.name.to_lowercase().contains(q)
+                })
+            })
+            .collect();
         Ok(SearchPage {
-            page: Page {
-                items: self.views.clone(),
-                total,
-            },
-            total_unfiltered: total,
+            page: paginate(matching, pagination),
+            total_unfiltered,
         })
     }
 
@@ -217,13 +267,13 @@ impl SensorPort for FakeSensors {
 
 #[derive(Default)]
 pub struct FakePlans {
-    plans: Vec<OperationPlanView>,
+    plans: Mutex<Vec<OperationPlanView>>,
     calls: Mutex<Vec<(ModuleKey, StopRef)>>,
 }
 
 impl FakePlans {
     pub fn with_plans(mut self, plans: Vec<OperationPlanView>) -> Self {
-        self.plans = plans;
+        self.plans = Mutex::new(plans);
         self
     }
 
@@ -237,27 +287,64 @@ impl FakePlans {
 impl PlanPort for FakePlans {
     async fn search_view(
         &self,
-        _query: OperationPlanSearchQuery,
-        _pagination: Pagination,
+        query: OperationPlanSearchQuery,
+        pagination: Pagination,
     ) -> Result<Page<OperationPlanView>, ServiceError> {
-        Ok(Page {
-            items: self.plans.clone(),
-            total: self.plans.len() as u64,
-        })
+        let matching = self
+            .plans
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|p| p.module == query.module)
+            .filter(|p| visible_to(&query.visible, p.organization_id))
+            .filter(|p| {
+                query
+                    .provider
+                    .as_ref()
+                    .is_none_or(|provider| p.provider.as_deref() == Some(provider.as_str()))
+            })
+            .filter(|p| query.statuses.is_empty() || query.statuses.contains(&p.status))
+            .filter(|p| query.assigned_user.is_none_or(|u| p.user_ids.contains(&u)))
+            .filter(|p| {
+                query
+                    .date_from
+                    .is_none_or(|from| p.date.date_naive() >= from)
+            })
+            .filter(|p| query.date_to.is_none_or(|to| p.date.date_naive() < to))
+            .cloned()
+            .collect();
+        Ok(paginate(matching, pagination))
     }
 
+    /// Drops the stop from the stored plans of `module` and returns the entries removed.
     async fn remove_stop(&self, module: &ModuleKey, stop: StopRef) -> Result<u64, ServiceError> {
         self.calls.lock().unwrap().push((module.clone(), stop));
-        Ok(0)
+        let mut removed = 0;
+        for plan in self.plans.lock().unwrap().iter_mut() {
+            if plan.module != *module {
+                continue;
+            }
+            let before = plan.stops.len();
+            plan.stops.retain(|id| *id != stop.value());
+            removed += (before - plan.stops.len()) as u64;
+        }
+        Ok(removed)
     }
 }
 
 #[derive(Default)]
 pub struct FakeComments {
     calls: Mutex<Vec<TargetRef>>,
+    comments: Mutex<Vec<TargetRef>>,
 }
 
 impl FakeComments {
+    /// One stored comment on `target`; call it once per comment.
+    pub fn with_comment_on(self, target: TargetRef) -> Self {
+        self.comments.lock().unwrap().push(target);
+        self
+    }
+
     /// The targets passed to `delete_for_target`, in order.
     pub fn calls(&self) -> Vec<TargetRef> {
         self.calls.lock().unwrap().clone()
@@ -268,7 +355,10 @@ impl FakeComments {
 impl CommentPort for FakeComments {
     async fn delete_for_target(&self, target: &TargetRef) -> Result<u64, ServiceError> {
         self.calls.lock().unwrap().push(target.clone());
-        Ok(0)
+        let mut comments = self.comments.lock().unwrap();
+        let before = comments.len();
+        comments.retain(|t| t != target);
+        Ok((before - comments.len()) as u64)
     }
 }
 
@@ -376,5 +466,56 @@ impl ModuleActivationReader for AlwaysActive {
         &self,
     ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ModuleState>>, RepositoryError> {
         Ok(self.orgs.iter().map(|org| (*org, self.states())).collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_scope_outside_reach_is_refused_when_enforced() {
+        let reachable = Id::<Organization>::new_v7();
+        let ctx = AccessContext {
+            hierarchy: OrgHierarchy::default(),
+            ..AccessContext::unrestricted()
+        };
+        let caller = Caller {
+            user_id: Uuid::now_v7(),
+            scope: Some(reachable),
+        };
+        let fake = FakeAuthorizer::with(ctx);
+        assert!(matches!(
+            fake.context_for(caller).await,
+            Err(ServiceError::InvalidOrganizationScope)
+        ));
+        assert!(
+            FakeAuthorizer::unrestricted()
+                .context_for(caller)
+                .await
+                .is_ok()
+        );
+    }
+
+    #[tokio::test]
+    async fn comments_report_what_they_removed() {
+        let target = TargetRef {
+            module: ModuleKey::new("m").unwrap(),
+            kind: domain::target::TargetKind::new("k").unwrap(),
+            id: Uuid::now_v7(),
+        };
+        let comments = FakeComments::default()
+            .with_comment_on(target.clone())
+            .with_comment_on(target.clone());
+        assert_eq!(comments.delete_for_target(&target).await.unwrap(), 2);
+        assert_eq!(comments.delete_for_target(&target).await.unwrap(), 0);
+        assert_eq!(comments.calls().len(), 2);
+    }
+
+    #[test]
+    fn pagination_slices_and_keeps_the_total() {
+        let page = paginate((1..=5).collect::<Vec<_>>(), Pagination::new(2, 2));
+        assert_eq!(page.items, vec![3, 4]);
+        assert_eq!(page.total, 5);
     }
 }
