@@ -19,9 +19,8 @@ axum = { version = "0.8.9", features = ["json"] }
 chrono = { workspace = true }
 domain = { path = "../../../domain", features = ["sqlx"] }
 include_dir = "0.7"
-module-kit = { path = "../../../module-kit" }
 irrigation-domain = { path = "../domain", features = ["sqlx"] }
-rust_decimal = { version = "1.42", default-features = false }
+module-kit = { path = "../../../module-kit" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json", "rust_decimal"] }

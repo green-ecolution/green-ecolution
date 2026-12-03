@@ -2199,7 +2199,6 @@ dependencies = [
  "include_dir",
  "irrigation-domain",
  "module-kit",
- "rust_decimal",
  "serde",
  "serde_json",
  "sqlx",
@@ -2216,7 +2215,6 @@ name = "irrigation-tests"
 version = "0.9.0"
 dependencies = [
  "chrono",
- "config",
  "domain",
  "irrigation-domain",
  "irrigation-server",
@@ -5729,7 +5727,6 @@ version = "0.9.0"
 dependencies = [
  "async-trait",
  "chrono",
- "config",
  "domain",
  "module-kit",
  "reqwest",

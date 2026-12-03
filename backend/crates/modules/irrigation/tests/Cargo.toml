@@ -19,7 +19,6 @@ path = "tests/api/main.rs"
 
 [dev-dependencies]
 chrono = { workspace = true }
-config = "0.15.23"
 domain = { path = "../../../domain", features = ["sqlx"] }
 irrigation-domain = { path = "../domain", features = ["sqlx"] }
 irrigation-server = { path = "../server" }
