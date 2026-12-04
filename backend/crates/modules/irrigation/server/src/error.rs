@@ -1,7 +1,6 @@
-use domain::{RepositoryError, shared::error::ValidationError};
 use irrigation_domain::{cluster::ClusterError, tree::TreeError};
 
-use module_kit::error::{ModuleErrorKind, ServiceError};
+use module_kit::error::{ErrorClass, ModuleError, ModuleErrorKind, ServiceError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum IrrigationError {
@@ -17,41 +16,27 @@ pub enum IrrigationError {
     ClusterVsTree,
 }
 
-impl From<IrrigationError> for ServiceError {
-    fn from(err: IrrigationError) -> Self {
+impl ModuleError for IrrigationError {
+    fn core(err: ServiceError) -> Self {
+        Self::Core(err)
+    }
+
+    fn classify(self) -> ErrorClass {
         use ModuleErrorKind::{Conflict, Unprocessable};
-        let (kind, code) = match err {
-            IrrigationError::Core(inner) => return inner,
-            IrrigationError::TreeInCluster => (Conflict, "conflict.tree_in_cluster"),
-            IrrigationError::TreeNotYetPlanted => (Unprocessable, "tree.not_yet_planted"),
+        let (kind, code) = match self {
+            Self::Core(inner) => return ErrorClass::Core(inner),
+            Self::TreeInCluster => (Conflict, "conflict.tree_in_cluster"),
+            Self::TreeNotYetPlanted => (Unprocessable, "tree.not_yet_planted"),
             // Not a conflict with stored state: the request links two
             // entities that may not be linked, which is an input problem.
-            IrrigationError::TreesVsCluster => {
-                (Unprocessable, "organization_mismatch.trees_vs_cluster")
-            }
-            IrrigationError::ClusterVsTree => {
-                (Unprocessable, "organization_mismatch.cluster_vs_tree")
-            }
+            Self::TreesVsCluster => (Unprocessable, "organization_mismatch.trees_vs_cluster"),
+            Self::ClusterVsTree => (Unprocessable, "organization_mismatch.cluster_vs_tree"),
         };
-        ServiceError::Module {
-            kind,
-            code,
-            message: err.to_string(),
-        }
+        ErrorClass::Own { kind, code }
     }
 }
 
-impl From<RepositoryError> for IrrigationError {
-    fn from(e: RepositoryError) -> Self {
-        Self::Core(ServiceError::Repository(e))
-    }
-}
-
-impl From<ValidationError> for IrrigationError {
-    fn from(e: ValidationError) -> Self {
-        Self::Core(ServiceError::Validation(e))
-    }
-}
+module_kit::core_error_conversions!(IrrigationError);
 
 /// Only `NotYetPlanted` actually travels this way: the calibration variants
 /// are consumed by the reading handler and never reach a service.
@@ -76,6 +61,7 @@ impl From<ClusterError> for IrrigationError {
 #[cfg(test)]
 mod tests {
     use axum::{http::StatusCode, response::IntoResponse};
+    use domain::{RepositoryError, shared::error::ValidationError};
 
     use super::*;
 

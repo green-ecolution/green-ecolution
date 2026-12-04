@@ -389,6 +389,56 @@ impl AuthError {
     }
 }
 
+/// How a module error reaches the core: an error the core already knows, or
+/// one the module owns with its own status class and stable code.
+pub enum ErrorClass {
+    Core(ServiceError),
+    Own {
+        kind: ModuleErrorKind,
+        code: &'static str,
+    },
+}
+
+/// A module's error enum. The blanket conversion into `ServiceError` keeps the
+/// message from `Display`, so a module only names its own variants.
+pub trait ModuleError: std::fmt::Display + Sized {
+    fn core(err: ServiceError) -> Self;
+    fn classify(self) -> ErrorClass;
+}
+
+impl<E: ModuleError> From<E> for ServiceError {
+    fn from(err: E) -> Self {
+        let message = err.to_string();
+        match err.classify() {
+            ErrorClass::Core(inner) => inner,
+            ErrorClass::Own { kind, code } => ServiceError::Module {
+                kind,
+                code,
+                message,
+            },
+        }
+    }
+}
+
+/// Implements the `From` conversions every module error needs for the core
+/// errors its repositories and value objects raise.
+#[macro_export]
+macro_rules! core_error_conversions {
+    ($t:ty) => {
+        impl From<::domain::RepositoryError> for $t {
+            fn from(e: ::domain::RepositoryError) -> Self {
+                <$t as $crate::error::ModuleError>::core($crate::error::ServiceError::from(e))
+            }
+        }
+
+        impl From<::domain::shared::error::ValidationError> for $t {
+            fn from(e: ::domain::shared::error::ValidationError) -> Self {
+                <$t as $crate::error::ModuleError>::core($crate::error::ServiceError::from(e))
+            }
+        }
+    };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -563,5 +613,69 @@ mod tests {
             2,
             "only DataIntegrity and Internal may collapse, got {internal:?}"
         );
+    }
+
+    #[derive(Debug, thiserror::Error)]
+    enum AlphaError {
+        #[error(transparent)]
+        Core(ServiceError),
+        #[error("alpha is taken")]
+        Taken,
+    }
+
+    impl ModuleError for AlphaError {
+        fn core(err: ServiceError) -> Self {
+            Self::Core(err)
+        }
+
+        fn classify(self) -> ErrorClass {
+            match self {
+                Self::Core(err) => ErrorClass::Core(err),
+                Self::Taken => ErrorClass::Own {
+                    kind: ModuleErrorKind::Conflict,
+                    code: "alpha.taken",
+                },
+            }
+        }
+    }
+
+    crate::core_error_conversions!(AlphaError);
+
+    #[test]
+    fn an_own_variant_becomes_a_module_error_with_its_code() {
+        let err = ServiceError::from(AlphaError::Taken);
+        match err {
+            ServiceError::Module {
+                kind,
+                code,
+                message,
+            } => {
+                assert_eq!(kind, ModuleErrorKind::Conflict);
+                assert_eq!(code, "alpha.taken");
+                assert_eq!(message, AlphaError::Taken.to_string());
+            }
+            other => panic!("expected a module error, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_core_variant_passes_through_unchanged() {
+        let err = ServiceError::from(AlphaError::Core(ServiceError::InvalidInput("x".into())));
+        assert!(matches!(err, ServiceError::InvalidInput(m) if m == "x"));
+    }
+
+    #[test]
+    fn repository_and_validation_errors_reach_the_core_variant() {
+        let repo = ServiceError::from(AlphaError::from(RepositoryError::NotFound));
+        assert!(matches!(
+            repo,
+            ServiceError::Repository(RepositoryError::NotFound)
+        ));
+        let validation = ServiceError::from(AlphaError::from(ValidationError::TooLong {
+            field: "alpha.name",
+            max: 1,
+            got: 2,
+        }));
+        assert!(matches!(validation, ServiceError::Validation(_)));
     }
 }
