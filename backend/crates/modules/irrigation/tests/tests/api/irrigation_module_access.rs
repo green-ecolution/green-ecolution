@@ -2,7 +2,10 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::helpers::spawn_with_auth;
-use testkit::{TestApp, auth::AuthHarness, seed_user_with_permissions, set_module};
+use testkit::{
+    ROOT_ORG_ID, TestApp, auth::AuthHarness, seed_user_in_org, seed_user_with_permissions,
+    set_module,
+};
 
 const PERMISSIONS: &[&str] = &[
     "tree:create",
@@ -200,33 +203,6 @@ async fn writes_are_refused_while_irrigation_is_off() {
     assert_eq!(f.tree_count().await, 2);
 }
 
-async fn member_with(f: &Fixture, harness: &AuthHarness, permissions: &[&str]) -> String {
-    let permissions: Vec<String> = permissions.iter().map(|p| p.to_string()).collect();
-    let role: Uuid = sqlx::query_scalar(
-        "INSERT INTO roles (id, organization_id, name, permissions)
-         VALUES (gen_random_uuid(), $1, 'Member-Rolle', $2) RETURNING id",
-    )
-    .bind(f.tenant)
-    .bind(permissions)
-    .fetch_one(&f.app.db_pool)
-    .await
-    .unwrap();
-    let user = Uuid::new_v4();
-    sqlx::query("INSERT INTO user_profiles (id, organization_id) VALUES ($1, $2)")
-        .bind(user)
-        .bind(f.tenant)
-        .execute(&f.app.db_pool)
-        .await
-        .unwrap();
-    sqlx::query("INSERT INTO role_assignments (user_id, role_id) VALUES ($1, $2)")
-        .bind(user)
-        .bind(role)
-        .execute(&f.app.db_pool)
-        .await
-        .unwrap();
-    harness.sign_token(json!({ "sub": user.to_string() }))
-}
-
 async fn patch_organization(f: &Fixture, path: &str, org: Uuid) -> reqwest::Response {
     reqwest::Client::new()
         .patch(format!("{}{path}", f.app.address))
@@ -240,7 +216,14 @@ async fn patch_organization(f: &Fixture, path: &str, org: Uuid) -> reqwest::Resp
 #[tokio::test]
 async fn a_write_without_read_is_not_found() {
     let (harness, f) = switched_on().await;
-    let token = member_with(&f, &harness, &["tree:update", "tree:delete"]).await;
+    let (_, token) = seed_user_in_org(
+        &harness,
+        &f.app,
+        f.tenant,
+        "Writer",
+        &["tree:update", "tree:delete"],
+    )
+    .await;
 
     let put = f
         .app
@@ -262,7 +245,7 @@ async fn a_write_without_read_is_not_found() {
 #[tokio::test]
 async fn writes_to_a_visible_tree_are_module_disabled() {
     let (_harness, f) = switched_off().await;
-    let own = Uuid::parse_str("01980000-0000-7000-8000-000000000001").unwrap();
+    let own = ROOT_ORG_ID;
 
     assert_module_disabled(
         patch_organization(&f, &format!("/api/v1/trees/{}/organization", f.tree), own).await,
