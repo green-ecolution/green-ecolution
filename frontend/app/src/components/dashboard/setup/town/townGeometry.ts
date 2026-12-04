@@ -1,4 +1,4 @@
-import { CylinderGeometry, ExtrudeGeometry, Matrix4, Shape, type BufferGeometry } from 'three'
+import { BufferGeometry, CylinderGeometry, ExtrudeGeometry, Matrix4, Shape } from 'three'
 import {
   merged,
   painted,
@@ -346,7 +346,8 @@ export function dressedGeometry({ blocks, scenery, pads }: TownDressing): Dresse
       ...pads.map(padGeometry),
       ...parkingBays.slice(0, PAINTED_BAYS).map(bayGeometry),
     ]),
-    shadow: merged(scenery.map(shadowOf)),
+    // Nothing to merge once a claimed lawn has taken every plant.
+    shadow: scenery.length > 0 ? merged(scenery.map(shadowOf)) : new BufferGeometry(),
   }
   dressed.set(key, built)
   return built
