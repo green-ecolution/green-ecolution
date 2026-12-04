@@ -9,7 +9,7 @@ import de from '@/locales/de/dashboard.json'
 import en from '@/locales/en/dashboard.json'
 import { setupSteps } from '../setupSteps'
 import { townModules, townPlaces, townSites } from './townPlaces'
-import { shots, SITES } from './townPlan'
+import { depotAt, depotBuilding, shots, SITES } from './townPlan'
 
 const withTown = (key: string) =>
   probeModule(key, { dashboard: { setupStep: probeSetupStep(key) } })
@@ -34,6 +34,21 @@ const lookup = (catalog: unknown, path: string) =>
     .reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], catalog)
 
 describe('townPlaces', () => {
+  it('stands the station marker on the open plot and on the roof once the hall stands', () => {
+    const open = townPlaces(stepsFor([]), []).station
+    const built = townPlaces(
+      stepsFor([]).map((step) => (step.key === 'station' ? { ...step, done: true } : step)),
+      [],
+    ).station
+
+    expect(open?.anchor[1]).toBeGreaterThan(0)
+    expect(open?.anchor[1]).toBeLessThan(depotBuilding.height / 2)
+    expect(built?.anchor[1]).toBeGreaterThan(depotBuilding.height + depotBuilding.roofHeight)
+    for (const anchor of [open?.anchor, built?.anchor]) {
+      expect([anchor?.[0], anchor?.[2]]).toEqual([depotAt[0], depotAt[1]])
+    }
+  })
+
   it('gives the core steps their places from the core catalog', () => {
     const places = townPlaces(stepsFor([]), [])
 

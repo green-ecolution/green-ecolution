@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  cycleSeconds,
   DEPOT_SECONDS,
   DRIVE_SPEED,
+  firstDepartures,
+  siteDue,
   STOP_SECONDS,
   tourFrame,
   type TourFrame,
@@ -121,6 +124,81 @@ describe('tourFrame', () => {
       expect(again.site).toBe(first.site)
       expect(again.along).toBeCloseTo(first.along)
       expect(again.work).toBeCloseTo(first.work)
+    }
+  })
+})
+
+describe('cycleSeconds', () => {
+  it('adds up the turns that have stops', () => {
+    expect(cycleSeconds(two, LENGTH)).toBeCloseTo(turnSeconds(two[0]) + turnSeconds(two[1]))
+    expect(cycleSeconds([{ module: 'x', stops: [] }, one], LENGTH)).toBeCloseTo(turnSeconds(one))
+  })
+
+  it('is 0 without a turn', () => {
+    expect(cycleSeconds([], LENGTH)).toBe(0)
+  })
+})
+
+describe('firstDepartures', () => {
+  it('names when the vehicle leaves each of its stops in the first round', () => {
+    const departures = firstDepartures(two, LENGTH, 'a')
+    expect(departures).toHaveLength(3)
+    departures.forEach((seconds, index) => {
+      expect(seconds).toBeCloseTo(arrival(one, index) + STOP_SECONDS)
+      expect(tourFrame(two, LENGTH, seconds - 0.01)).toMatchObject({ module: 'a', site: index })
+      expect(tourFrame(two, LENGTH, seconds + 0.01).site).toBeNull()
+    })
+  })
+
+  it('counts the turns before the module', () => {
+    const [seconds] = firstDepartures(two, LENGTH, 'b')
+    expect(seconds).toBeCloseTo(turnSeconds(one) + arrival(two[1], 0) + STOP_SECONDS)
+  })
+
+  it('is empty for a module without a turn', () => {
+    expect(firstDepartures(two, LENGTH, 'c')).toEqual([])
+  })
+})
+
+describe('siteDue', () => {
+  const cycle = cycleSeconds(two, LENGTH)
+  const departures = firstDepartures(two, LENGTH, 'a')
+
+  it('leaves every site due without a vehicle on the tour', () => {
+    expect(siteDue([], [], 3, 50, cycle)).toEqual([1, 1, 1])
+  })
+
+  it('opens a running tour as if it had always run', () => {
+    const due = siteDue([], departures, 3, 0, cycle)
+    expect(due[0]).toBeGreaterThan(due[1])
+    expect(due[1]).toBeGreaterThan(due[2])
+    for (const value of due) {
+      expect(value).toBeGreaterThan(0)
+      expect(value).toBeLessThan(1)
+    }
+  })
+
+  it('counts from the real visit once there is one', () => {
+    expect(siteDue([10], departures, 1, 10 + cycle / 4, cycle)[0]).toBeCloseTo(0.25)
+    expect(siteDue([10], departures, 1, 10 + 2 * cycle, cycle)[0]).toBe(1)
+  })
+
+  it('takes over from the first real visit without a jump', () => {
+    // The vehicle marks a site served on every frame of its stop, as the scene does.
+    const dueAt = (until: number) => {
+      const served: (number | undefined)[] = []
+      for (let time = 0; time <= until; time += STEP) {
+        const frame = tourFrame(two, LENGTH, time)
+        if (frame.module === 'a' && frame.site !== null) served[frame.site] = time
+      }
+      return siteDue(served, departures, 3, until, cycle)
+    }
+    const edges = departures.flatMap((left) => [left - STOP_SECONDS, left])
+    for (let time = 0.3; time < cycle; time += 1.7) {
+      if (edges.some((edge) => Math.abs(edge - time) < 0.1)) continue
+      const first = dueAt(time)
+      const later = dueAt(time + cycle)
+      first.forEach((due, site) => expect(due).toBeCloseTo(later[site], 2))
     }
   })
 })

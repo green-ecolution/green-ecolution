@@ -14,7 +14,7 @@ export interface TownModuleState {
   grown: number
   /** 0 to 1: how far the module's sensor has come in. */
   sensor: number
-  /** Index into `sites` the vehicle works at. */
+  /** Index into `sites` the vehicle works at; it matches because the core deals sites in tour order. */
   site: number | null
   /** 0 to 1 over the stop. */
   work: number
@@ -34,6 +34,10 @@ export interface TownTruckProps extends TownPartProps {
   wheels: RefObject<Group[]>
 }
 
+/**
+ * Frame code must not throw: `useFrame` runs outside every React error boundary, and a throw
+ * there cuts off the rest of every frame, so the whole town freezes and no fallback steps in.
+ */
 export interface TownModuleParts {
   Objects: ComponentType<TownPartProps>
   /** The body on `VehicleBase`; the core places and turns it. */

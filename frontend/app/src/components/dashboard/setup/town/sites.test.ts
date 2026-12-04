@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { vehiclePose } from '@green-ecolution/module-kit/components/town/path'
+import { pathLength, vehiclePose } from '@green-ecolution/module-kit/components/town/path'
 import type { TownSite } from '@green-ecolution/module-kit/components/town/types'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
-import { assignSites, shotFor, siteFraction } from './sites'
+import { cycleSeconds, tourFrame } from './choreography'
+import { assignSites, shotFor, siteFraction, turnsOf } from './sites'
 import { shots, SITES, tourPath } from './townPlan'
 
 const site = (x: number, z: number): TownSite => ({ at: [x, z], stop: { at: [x, z], heading: 0 } })
@@ -71,4 +72,37 @@ describe('shotFor', () => {
   it('shows the town without sites', () => {
     expect(shotFor([], 2.2)).toEqual(shots.town)
   })
+})
+
+describe('turnsOf', () => {
+  const modulesOf = (keys: string[]) =>
+    Object.entries(assignSites(keys, SITES)).map(([key, sites]) => ({ key, sites, done: true }))
+
+  it('sends only the modules whose step is done, and none without a vehicle', () => {
+    const [a, b] = modulesOf(['a', 'b'])
+    expect(turnsOf([a, { ...b, done: false }], true).map(({ module }) => module)).toEqual(['a'])
+    expect(turnsOf([a, b], false)).toEqual([])
+  })
+
+  // A module's parts read `state.site` as an index into their own `sites`.
+  it.each([[['a']], [['a', 'b']]])(
+    'names the site whose stop the vehicle stands at, with modules %j',
+    (keys) => {
+      const modules = modulesOf(keys)
+      const turns = turnsOf(modules, true)
+      const length = pathLength(tourPath)
+      const cycle = cycleSeconds(turns, length)
+      const visits = new Set<string>()
+      for (let time = 0; time < cycle; time += 0.05) {
+        const frame = tourFrame(turns, length, time)
+        if (frame.site === null) continue
+        const own = modules.find(({ key }) => key === frame.module)!.sites
+        const stands = vehiclePose(tourPath, frame.along, WHEELBASE)
+        expect(stands.at[0]).toBeCloseTo(own[frame.site].stop.at[0])
+        expect(stands.at[1]).toBeCloseTo(own[frame.site].stop.at[1])
+        visits.add(`${frame.module}:${frame.site}`)
+      }
+      expect(visits.size).toBe(SITES.length)
+    },
+  )
 })

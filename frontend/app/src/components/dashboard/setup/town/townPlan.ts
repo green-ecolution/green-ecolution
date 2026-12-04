@@ -5,15 +5,16 @@ import {
   type GroundPoint,
   type PathPoint,
 } from '@green-ecolution/module-kit/components/town/path'
+import { ROAD_SURFACE } from '@green-ecolution/module-kit/components/town/measures'
 import type { TownSite } from '@green-ecolution/module-kit/components/town/types'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
-import { HOVER_ZOOM, type Shot } from './camera'
+import { boxCentre, HOVER_ZOOM, screenBox, type Shot, type WorldPoint } from './camera'
 
 // Ground coordinates are [x, z]. The camera looks down from +x and +z, so
 // larger sums of the two are nearer to the viewer.
 export const plate = { half: 42, radius: 4, thickness: 1.2 } as const
 
-export const roadHeight = 0.2
+export const roadHeight = ROAD_SURFACE
 export const roadWidth = 5
 export const centerLine = { width: 0.5, dash: 2.6, gap: 3.2, lift: 0.05 } as const
 /** A pale pavement either side of the carriageway, a step below its surface. */
@@ -186,6 +187,27 @@ export const SITES: readonly TownSite[] = siteSpots.map((at) => ({
   stop: vehiclePose(tourPath, fractionNear(tourPath, at), WHEELBASE),
 }))
 
+const footprintCorners = (x: number, z: number, width: number, depth: number, y: number) =>
+  [-1, 1].flatMap((sx) =>
+    [-1, 1].map((sz): WorldPoint => [x + (sx * width) / 2, y, z + (sz * depth) / 2]),
+  )
+
+/** What the overview has to show: the plate with its edge and every roof on it. */
+export const townBox = screenBox([
+  ...footprintCorners(0, 0, plate.half * 2, plate.half * 2, 0),
+  ...footprintCorners(0, 0, plate.half * 2, plate.half * 2, -plate.thickness),
+  ...blocks.flatMap(({ x, z, width, depth, height, roofHeight }) =>
+    footprintCorners(x, z, width, depth, height + roofHeight),
+  ),
+  ...footprintCorners(
+    depotAt[0],
+    depotAt[1],
+    depotBuilding.width,
+    depotBuilding.depth,
+    depotBuilding.height + depotBuilding.roofHeight,
+  ),
+])
+
 export const shots: {
   town: Shot
   depot: Shot
@@ -193,7 +215,7 @@ export const shots: {
   gateway: Shot
   hall: Shot
 } = {
-  town: { at: [0, 1, 0], zoom: 1 },
+  town: { at: boxCentre(townBox), zoom: 1 },
   depot: { at: [depotAt[0], 2, depotAt[1]], zoom: HOVER_ZOOM },
   vehicles: { at: [0, 1.5, -28], zoom: HOVER_ZOOM },
   gateway: { at: gatewayAt, zoom: HOVER_ZOOM },

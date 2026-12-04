@@ -60,6 +60,12 @@ const corePlaces: Record<CorePlaceKey, TownPlace> = {
   },
 }
 
+// While the station is open only corner marks lie on its plot; the marker stands on the plot.
+const openStation: TownPlace = {
+  ...corePlaces.station,
+  anchor: [depotAt[0], MARKER_LIFT, depotAt[1]],
+}
+
 const townOf = (manifests: readonly ModuleManifest[], module: string): ModuleTown | undefined =>
   manifests.find(({ key }) => key === module)?.dashboard?.setupStep?.town
 
@@ -106,7 +112,8 @@ export function townPlaces(
   const places: Partial<Record<SetupStepKey, TownPlace>> = {}
   for (const step of steps) {
     if (step.module === undefined) {
-      places[step.key] = corePlaces[step.key as CorePlaceKey]
+      places[step.key] =
+        step.key === 'station' && !step.done ? openStation : corePlaces[step.key as CorePlaceKey]
       continue
     }
     const town = townOf(manifests, step.module)

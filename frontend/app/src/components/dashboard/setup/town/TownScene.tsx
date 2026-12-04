@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, type RefObject } from 'react'
 import { DoubleSide, Vector3, type Group, type Mesh, type MeshBasicMaterial } from 'three'
 import { damp } from '@green-ecolution/module-kit/components/town/damp'
+import { easeOut } from '@green-ecolution/module-kit/components/town/growth'
 import { townColors } from '@green-ecolution/module-kit/components/town/palette'
 import { pathLength } from '@green-ecolution/module-kit/components/town/path'
 import { SignalRings } from '@green-ecolution/module-kit/components/town/SignalRings'
@@ -13,18 +14,19 @@ import type {
 import { WHEEL_RADIUS } from '@green-ecolution/module-kit/components/town/VehicleBase'
 import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
 import type { SetupStepKey } from '../setupSteps'
-import { cameraGoal, WORK_ZOOM, type Shot } from './camera'
+import { cameraGoal, overviewZoom, WORK_ZOOM, type Shot } from './camera'
 import {
-  DEPOT_SECONDS,
-  DRIVE_SPEED,
-  STOP_SECONDS,
+  cycleSeconds,
+  firstDepartures,
+  siteDue,
   tourFrame,
   type TourFrame,
   type Turn,
 } from './choreography'
+import { placeMarker } from './markerPlacement'
 import { truckPose } from './parking'
 import { CARD_WIDTH, placeCard } from './placeCard'
-import { shotFor, siteFraction } from './sites'
+import { shotFor, turnsOf, type TourModule } from './sites'
 import {
   groundGeometry,
   hallGeometry,
@@ -33,14 +35,10 @@ import {
   townGeometry,
 } from './townGeometry'
 import type { TownPlace } from './townPlaces'
-import { gatewayAt, parkingBays, plate, roadHeight, shots, tourPath } from './townPlan'
+import { gatewayAt, parkingBays, roadHeight, shots, tourPath, townBox } from './townPlan'
 
-export interface TownSceneModule {
-  key: string
-  sites: readonly TownSite[]
+export interface TownSceneModule extends TourModule {
   parts: TownModuleParts
-  /** The module's own step is done: its objects stand and its vehicle may drive. */
-  done: boolean
 }
 
 export interface TownSceneProps {
@@ -76,6 +74,8 @@ interface World {
   turnStart: number
   /** Seconds of one round of all turns. */
   cycle: number
+  /** Per module, when its vehicle leaves each stop in the first round, in `time`. */
+  departures: Record<string, number[]>
   station: number
   vehicle: number
   sensor: number
@@ -83,14 +83,7 @@ interface World {
 
 const TOUR_LENGTH = pathLength(tourPath)
 const CAMERA_DISTANCE = 600
-const SIDE = plate.half * 2
-// What the plate measures on screen under a camera at [d, d, d], with room
-// for the roofs at the back and a little air at the sides.
-const TOWN_WIDTH = SIDE * Math.SQRT2 + 4
-const TOWN_HEIGHT = (SIDE * 2) / Math.sqrt(6) + 12
 const MAX_STEP = 0.1
-
-const easeOut = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
 
 const newWorld = (): World => ({
   time: 0,
@@ -101,20 +94,11 @@ const newWorld = (): World => ({
   previous: null,
   turnStart: 0,
   cycle: 1,
+  departures: {},
   station: 0,
   vehicle: 0,
   sensor: 0,
 })
-
-function turnsOf(modules: readonly TownSceneModule[], vehicle: boolean): Turn[] {
-  if (!vehicle) return []
-  return modules
-    .filter(({ done }) => done)
-    .map(({ key, sites }) => ({
-      module: key,
-      stops: sites.map(siteFraction).sort((a, b) => a - b),
-    }))
-}
 
 interface ClockProps {
   worldRef: RefObject<World>
@@ -143,15 +127,14 @@ function Clock({ worldRef, turns, station, vehicle, sensor, reduced }: ClockProp
     if (turnsKey !== w.turnsKey) {
       w.turnsKey = turnsKey
       w.tourStart = w.time
+      w.departures = Object.fromEntries(
+        turns.map(({ module }) => [
+          module,
+          firstDepartures(turns, TOUR_LENGTH, module).map((seconds) => w.tourStart + seconds),
+        ]),
+      )
     }
-    const drive = TOUR_LENGTH / DRIVE_SPEED
-    w.cycle = Math.max(
-      1,
-      turns.reduce(
-        (sum, { stops }) => sum + DEPOT_SECONDS + drive + stops.length * STOP_SECONDS,
-        0,
-      ),
-    )
+    w.cycle = Math.max(1, cycleSeconds(turns, TOUR_LENGTH))
     const frame = tourFrame(turns, TOUR_LENGTH, w.time - w.tourStart)
     if (frame.module !== w.frame.module || frame.along < w.frame.along - 0.5) {
       w.previous = w.frame.module
@@ -232,7 +215,7 @@ function Rig({
           }
     current.current = next
 
-    const fit = Math.min(size.width / TOWN_WIDTH, size.height / TOWN_HEIGHT)
+    const fit = overviewZoom(size.width, size.height, townBox)
     look.set(next.at[0], next.at[1], next.at[2])
     camera.position.set(
       look.x + CAMERA_DISTANCE,
@@ -361,11 +344,15 @@ function ModuleClock({ worldRef, module, stateRef, driving, reduced }: ModuleClo
     s.site = mine ? w.frame.site : null
     s.work = s.site === null ? 0 : w.frame.work
     if (s.site !== null) served.current[s.site] = w.time
-    s.due = module.sites.map((_, index) => {
-      const last = served.current[index]
-      if (reduced) return driving ? 0 : 1
-      return last === null || last === undefined ? 1 : Math.min(1, (w.time - last) / w.cycle)
-    })
+    s.due = reduced
+      ? module.sites.map(() => (driving ? 0 : 1))
+      : siteDue(
+          served.current,
+          w.departures[module.key] ?? [],
+          module.sites.length,
+          w.time,
+          w.cycle,
+        )
   })
 
   return null
@@ -499,8 +486,39 @@ interface MarkersProps {
   cardRef: RefObject<HTMLElement | null>
 }
 
+interface CardSize {
+  width: number
+  height: number
+}
+
+/** The card's size, read when it changes rather than in every frame, which would force a layout per frame. */
+function useCardSize(cardRef: RefObject<HTMLElement | null>, carded: SetupStepKey | null) {
+  const invalidate = useThree((state) => state.invalidate)
+  const sizeRef = useRef<CardSize | null>(null)
+
+  useEffect(() => {
+    const card = cardRef.current
+    if (!card) return
+    // An empty card measures 0; the placement then assumes a card of the usual size.
+    const measure = () => {
+      const { offsetWidth: width, offsetHeight: height } = card
+      sizeRef.current = width > 0 && height > 0 ? { width, height } : null
+      invalidate()
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(card)
+    return () => observer.disconnect()
+  }, [cardRef, carded, invalidate])
+
+  return sizeRef
+}
+
 // The markers and the card are html over the canvas; this keeps them on their places.
 function Markers({ places, carded, markersRef, cardRef }: MarkersProps) {
+  const cardSizeRef = useCardSize(cardRef, carded)
+
   useFrame(({ camera, size }) => {
     const screen = (place: TownPlace): readonly [number, number] => {
       projected.set(place.anchor[0], place.anchor[1], place.anchor[2]).project(camera)
@@ -511,18 +529,17 @@ function Markers({ places, carded, markersRef, cardRef }: MarkersProps) {
       const place = places[key]
       if (!place) return
       const [left, top] = screen(place)
-      node.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translate(-50%, -100%)`
-      node.dataset.placed = 'true'
+      placeMarker(node, left, top)
     })
 
     const active = carded && places[carded]
     if (!active || !cardRef.current) return
-    const { offsetWidth, offsetHeight } = cardRef.current
+    const measured = cardSizeRef.current
     const placement = placeCard(
       screen(active),
       size,
-      offsetWidth || CARD_WIDTH,
-      offsetHeight || undefined,
+      measured?.width ?? CARD_WIDTH,
+      measured?.height,
     )
     const style = cardRef.current.style
     style.left = `${placement.left}px`

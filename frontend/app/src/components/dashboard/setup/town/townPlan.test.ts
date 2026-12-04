@@ -4,7 +4,9 @@ import {
   vehiclePose,
   type GroundPoint,
 } from '@green-ecolution/module-kit/components/town/path'
+import { SITE_ROAD_CLEARANCE } from '@green-ecolution/module-kit/components/town/measures'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
+import { OVERVIEW_MARGIN, overviewZoom, screenBox } from './camera'
 import {
   bayPad,
   blocks,
@@ -22,6 +24,7 @@ import {
   shots,
   SITES,
   tourPath,
+  townBox,
   type Road,
 } from './townPlan'
 
@@ -216,6 +219,15 @@ describe('the sites', () => {
   )
 
   it.each(SITES.map((site, index) => [index, site] as const))(
+    'site %i leaves the room the modules count on between it and every carriageway',
+    (_, { at }) => {
+      for (const road of roads) {
+        expect(distanceToRoad(at, road) - roadWidth / 2).toBeGreaterThanOrEqual(SITE_ROAD_CLEARANCE)
+      }
+    },
+  )
+
+  it.each(SITES.map((site, index) => [index, site] as const))(
     'site %i is clear of the buildings, the lawn and the other sites',
     (index, { at }) => {
       const box = siteBox(at)
@@ -357,5 +369,44 @@ describe('the places', () => {
     for (const shot of [shots.depot, shots.vehicles, shots.gateway, shots.hall]) {
       expect(shot.zoom).toBeGreaterThan(1)
     }
+  })
+})
+
+describe('the overview', () => {
+  const plateCorners: Point[] = [-plate.half, plate.half].flatMap((x) =>
+    [-plate.half, plate.half].flatMap((z) => [
+      [x, 0, z] as Point,
+      [x, -plate.thickness, z] as Point,
+    ]),
+  )
+  const roofCorners: Point[] = blocks.flatMap(({ x, z, width, depth, height, roofHeight }) =>
+    [-1, 1].flatMap((sx) =>
+      [-1, 1].map((sz): Point => [x + (sx * width) / 2, height + roofHeight, z + (sz * depth) / 2]),
+    ),
+  )
+
+  it.each([
+    ['tall stage beside the checklist', 700, 1400],
+    ['wide stage of the finale', 1300, 975],
+    ['phone stage', 390, 292],
+  ])('frames the whole plate with a margin on a %s', (_, width, height) => {
+    const zoom = overviewZoom(width, height, townBox)
+    const centre = screenBox([shots.town.at])
+    for (const point of [...plateCorners, ...roofCorners]) {
+      const { left, top } = screenBox([point])
+      expect(Math.abs((left - centre.left) * zoom)).toBeLessThanOrEqual(
+        width / 2 - OVERVIEW_MARGIN + 1e-6,
+      )
+      expect(Math.abs((top - centre.top) * zoom)).toBeLessThanOrEqual(
+        height / 2 - OVERVIEW_MARGIN + 1e-6,
+      )
+    }
+  })
+
+  it('looks at the middle of the plate on screen', () => {
+    const plateBox = screenBox(plateCorners)
+    const centre = screenBox([shots.town.at])
+    expect(centre.left).toBeCloseTo((plateBox.left + plateBox.right) / 2)
+    expect(Math.abs(centre.top - (plateBox.bottom + plateBox.top) / 2)).toBeLessThan(1)
   })
 })
