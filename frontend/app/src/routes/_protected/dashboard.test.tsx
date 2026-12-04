@@ -1,14 +1,27 @@
-import { Suspense, type ReactNode } from 'react'
+import { Suspense, useEffect, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { toast, Toaster } from '@green-ecolution/ui'
 import { server } from '@green-ecolution/module-kit/testing/mocks/server'
-import { probeKey, probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
+import {
+  probeKey,
+  probeModule,
+  probeSetupStep,
+} from '@green-ecolution/module-kit/testing/probeManifest'
 import { probePlanning } from '@green-ecolution/module-kit/testing/planningManifest'
 import type { ModuleManifest, ModuleMap } from '@green-ecolution/module-kit/modules/types'
+import { DEMO_USER_ID } from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
+import {
+  memoryKey,
+  readMemory,
+  resetMemoryCache,
+  writeMemory,
+  type SetupMemory,
+} from '@/components/dashboard/setup/setupMemory'
+import type { SetupTownProps } from '@/components/dashboard/setup/town/SetupTown'
 
 const state = vi.hoisted(() => ({
   manifests: [] as ModuleManifest[],
@@ -17,6 +30,9 @@ const state = vi.hoisted(() => ({
   setupRights: new Set<string>(),
   setupThrows: false,
   townThrows: false,
+  /** The town holds back its ready report, as a scene before its first frame. */
+  townWaits: false,
+  town: undefined as SetupTownProps | undefined,
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -60,9 +76,23 @@ vi.mock('@/lib/auth/usePermissionsIn', () => ({
 }))
 
 vi.mock('@/components/dashboard/setup/town/SetupTown', () => ({
-  default: ({ hovered }: { hovered: string | null }) => {
+  default: function SetupTownStub(props: SetupTownProps) {
     if (state.townThrows) throw new Error('Error creating WebGL context')
-    return <div data-testid="setup-town">{hovered ?? 'none'}</div>
+    state.town = props
+    const { onReady } = props
+    useEffect(() => {
+      if (!state.townWaits) onReady?.()
+    }, [onReady])
+    return (
+      <div
+        data-testid="setup-town"
+        data-focus={props.focus ?? ''}
+        data-finale={String(props.finale ?? false)}
+      >
+        {props.hovered ?? 'none'}
+        {props.message}
+      </div>
+    )
   },
 }))
 
@@ -179,6 +209,8 @@ describe('/dashboard', () => {
     state.setupRights = new Set()
     state.setupThrows = false
     state.townThrows = false
+    state.townWaits = false
+    state.town = undefined
     activate('alpha')
     server.use(
       http.get('*/v1/users/me/plans', () => HttpResponse.json([])),
@@ -206,6 +238,7 @@ describe('/dashboard', () => {
     // Sonner replays still active toasts into the next test's Toaster.
     toast.dismiss()
     localStorage.clear()
+    resetMemoryCache()
     vi.useRealTimers()
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
@@ -376,6 +409,7 @@ describe('/dashboard', () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Einrichtung schließen' }))
 
       expect(await screen.findByRole('heading', { name: 'Lagekarte' })).toBeInTheDocument()
+      expect(sectionHeadings()).toEqual(['Lagekarte'])
       expect(screen.queryByText('Einrichtung läuft')).not.toBeInTheDocument()
     })
 
@@ -508,6 +542,202 @@ describe('/dashboard', () => {
       expect(
         screen.queryByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
       ).not.toBeInTheDocument()
+    })
+  })
+
+  describe('setup messages', () => {
+    const memoryOfOrg = () => memoryKey(DEMO_USER_ID, 'org-1')
+    const remember = (memory: Partial<SetupMemory>) =>
+      writeMemory(memoryOfOrg(), {
+        seen: [],
+        known: ['objects:alpha', 'station', 'vehicle'],
+        dismissed: false,
+        finished: false,
+        ...memory,
+      })
+    const totals = (counts: { thing?: number; station?: number; vehicle?: number }) =>
+      respondWithDashboard(() =>
+        HttpResponse.json({
+          figures: [],
+          attention: [],
+          totals: [
+            { module: 'alpha', kind: 'thing', count: counts.thing ?? 0 },
+            { module: null, kind: 'station', count: counts.station ?? 0 },
+            { module: null, kind: 'vehicle', count: counts.vehicle ?? 0 },
+          ],
+        }),
+      )
+    const town = () => screen.getByTestId('setup-town')
+    const townDone = () =>
+      (state.town?.steps ?? []).filter(({ done }) => done).map(({ key }) => key)
+    const message = () => within(town()).queryByRole('button', { name: 'Weiter' })
+
+    beforeEach(() => {
+      setManifests(probeModule('alpha', { dashboard: { setupStep: probeSetupStep('alpha') } }))
+      state.setupRights = new Set(['thing:create', 'vehicle:create', 'start_point:create'])
+    })
+
+    it('celebrates a step done since the last visit without a reload, once', async () => {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
+      })
+      totals({})
+      const first = renderDashboard(queryClient)
+      await screen.findByRole('heading', { name: 'Richte deinen Betriebshof ein' })
+      expect(message()).not.toBeInTheDocument()
+      first.unmount()
+
+      totals({ vehicle: 1 })
+      const second = renderDashboard(queryClient)
+
+      expect(await within(town()).findByText('Das erste Fahrzeug steht bereit.')).toBeVisible()
+      expect(town()).toHaveAttribute('data-focus', 'vehicle')
+      await userEvent.click(within(town()).getByRole('button', { name: 'Weiter' }))
+      expect(message()).not.toBeInTheDocument()
+      expect(town()).toHaveAttribute('data-focus', '')
+      expect(readMemory(memoryOfOrg())?.seen).toContain('vehicle')
+      second.unmount()
+
+      renderDashboard(queryClient)
+      await screen.findByRole('heading', { name: 'Richte deinen Betriebshof ein' })
+      expect(message()).not.toBeInTheDocument()
+    })
+
+    it('ends a message after its time and stores it as seen', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      remember({})
+      totals({ station: 1 })
+      renderDashboard()
+
+      await within(await screen.findByTestId('setup-town')).findByText(
+        'Die Station steht. Hier starten und enden eure Touren.',
+      )
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+
+      expect(message()).not.toBeInTheDocument()
+      expect(readMemory(memoryOfOrg())?.seen).toEqual(['station'])
+    })
+
+    it('runs two celebrations one after the other in list order', async () => {
+      remember({})
+      totals({ station: 1, vehicle: 1 })
+      renderDashboard()
+
+      const stage = await screen.findByTestId('setup-town')
+      expect(
+        await within(stage).findByText('Die Station steht. Hier starten und enden eure Touren.'),
+      ).toBeVisible()
+      expect(
+        within(stage).getByRole('link', { name: 'Nächster Schritt: Prüfobjekt' }),
+      ).toBeVisible()
+      await userEvent.click(within(stage).getByRole('button', { name: 'Weiter' }))
+
+      expect(await within(stage).findByText('Das erste Fahrzeug steht bereit.')).toBeVisible()
+      expect(stage).toHaveAttribute('data-focus', 'vehicle')
+    })
+
+    it('announces a newly switched on module before celebrating its step', async () => {
+      remember({ seen: ['station'], known: ['station', 'vehicle'] })
+      totals({ thing: 4, station: 1 })
+      renderDashboard()
+
+      const stage = await screen.findByTestId('setup-town')
+      expect(await within(stage).findByText('Neu in deiner Stadt: Probe')).toBeVisible()
+      expect(within(stage).getByText('Die Prüfung zieht in die Stadt.')).toBeVisible()
+      expect(stage).toHaveAttribute('data-focus', 'objects:alpha')
+      expect(townDone()).toEqual(['station'])
+
+      await userEvent.click(within(stage).getByRole('button', { name: 'Weiter' }))
+      expect(await within(stage).findByText('Die Dinge stehen.')).toBeVisible()
+      expect(townDone()).toEqual(['objects:alpha', 'station'])
+      expect(readMemory(memoryOfOrg())?.known).toContain('objects:alpha')
+    })
+
+    it('announces a module that arrives with the last step before its celebration and the finale', async () => {
+      remember({ seen: ['station', 'vehicle'], known: ['station', 'vehicle'] })
+      totals({ thing: 4, station: 1, vehicle: 1 })
+      renderDashboard()
+
+      const stage = await screen.findByTestId('setup-town')
+      expect(await within(stage).findByText('Neu in deiner Stadt: Probe')).toBeVisible()
+      await userEvent.click(within(stage).getByRole('button', { name: 'Weiter' }))
+      expect(await within(stage).findByText('Die Dinge stehen.')).toBeVisible()
+      await userEvent.click(within(stage).getByRole('button', { name: 'Weiter' }))
+
+      expect(await screen.findByRole('heading', { name: 'Deine Stadt läuft' })).toBeVisible()
+    })
+
+    it('holds a celebrated piece back until the town is ready, then raises it', async () => {
+      state.townWaits = true
+      remember({})
+      totals({ station: 1 })
+      renderDashboard()
+
+      await screen.findByTestId('setup-town')
+      await waitFor(() => expect(state.town?.steps).toHaveLength(4))
+      expect(townDone()).toEqual([])
+      expect(message()).not.toBeInTheDocument()
+      expect(within(screen.getByRole('list')).getByText('Erledigt')).toBeInTheDocument()
+
+      act(() => state.town?.onReady?.())
+
+      expect(
+        await within(town()).findByText('Die Station steht. Hier starten und enden eure Touren.'),
+      ).toBeVisible()
+      expect(townDone()).toEqual(['station'])
+      expect(town()).toHaveAttribute('data-focus', 'station')
+    })
+
+    it('shows the finale after the last celebration, once', async () => {
+      remember({ seen: ['objects:alpha', 'station'] })
+      totals({ thing: 2, station: 1, vehicle: 1 })
+      const first = renderDashboard()
+
+      const stage = await screen.findByTestId('setup-town')
+      expect(await within(stage).findByText('Das erste Fahrzeug steht bereit.')).toBeVisible()
+      expect(screen.getByRole('heading', { name: 'Richte deinen Betriebshof ein' })).toBeVisible()
+      await userEvent.click(within(stage).getByRole('button', { name: 'Weiter' }))
+
+      expect(await screen.findByRole('heading', { name: 'Deine Stadt läuft' })).toBeVisible()
+      expect(screen.getByTestId('setup-town')).toHaveAttribute('data-finale', 'true')
+      expect(readMemory(memoryOfOrg())?.finished).toBe(true)
+
+      await userEvent.click(screen.getByRole('button', { name: 'Zur Startseite' }))
+      expect(screen.queryByRole('heading', { name: 'Deine Stadt läuft' })).not.toBeInTheDocument()
+      expect(screen.queryByTestId('setup-town')).not.toBeInTheDocument()
+      first.unmount()
+
+      renderDashboard()
+      expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByTestId('setup-town')).not.toBeInTheDocument())
+      expect(screen.queryByRole('heading', { name: 'Deine Stadt läuft' })).not.toBeInTheDocument()
+    })
+
+    it('ends the finale with the X for good, without an undo', async () => {
+      remember({ seen: ['objects:alpha', 'station'] })
+      totals({ thing: 2, station: 1, vehicle: 1 })
+      renderDashboard()
+      const stage = await screen.findByTestId('setup-town')
+      await userEvent.click(await within(stage).findByRole('button', { name: 'Weiter' }))
+
+      const finale = await screen.findByRole('region', { name: 'Deine Stadt läuft' })
+      await userEvent.click(within(finale).getByRole('button', { name: 'Einrichtung schließen' }))
+
+      expect(screen.queryByRole('heading', { name: 'Deine Stadt läuft' })).not.toBeInTheDocument()
+      expect(screen.queryByText('Einrichtung geschlossen')).not.toBeInTheDocument()
+      expect(readMemory(memoryOfOrg())).toMatchObject({ finished: true, dismissed: false })
+    })
+
+    it('shows a finished tenant without memory no setup at all', async () => {
+      totals({ thing: 2, station: 1, vehicle: 1 })
+      renderDashboard()
+
+      expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+      await waitFor(() => expect(readMemory(memoryOfOrg())).toBeNull())
+      expect(screen.queryByTestId('setup-town')).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Deine Stadt läuft' })).not.toBeInTheDocument()
     })
   })
 

@@ -33,4 +33,10 @@ describe('placeCard', () => {
     expect(placeCard([760, 300], wide).left).toBe(760 - CARD_WIDTH - 12)
     expect(placeCard([380, 300], wide).left).toBe(380 - CARD_WIDTH / 2)
   })
+
+  it('measures the room above against the height of a taller card', () => {
+    const wide = { width: 663, height: 497 }
+    expect(placeCard([300, 240], wide, 300)).toHaveProperty('bottom')
+    expect(placeCard([300, 240], wide, 300, 220)).toEqual({ left: 150, top: 254 })
+  })
 })

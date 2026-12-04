@@ -62,6 +62,16 @@
   }
 }
 
+/* Time left on a setup message on the start page; the card pauses it. */
+@keyframes setup-message-time {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
 /* Unlayered and one class deeper than maplibre-gl.css, which loads later with the map chunk. */
 .maplibregl-map .maplibregl-ctrl-bottom-left,
 .maplibregl-map .maplibregl-ctrl-bottom-right {

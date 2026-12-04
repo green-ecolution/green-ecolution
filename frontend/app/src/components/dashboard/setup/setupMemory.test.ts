@@ -5,6 +5,7 @@ import {
   memoryKey,
   readMemory,
   reconciled,
+  resetMemoryCache,
   setupPhase,
   writeMemory,
   type SetupMemory,
@@ -186,6 +187,7 @@ describe('storage', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     localStorage.clear()
+    resetMemoryCache()
   })
 
   it('reads what it wrote', () => {
@@ -220,5 +222,16 @@ describe('storage', () => {
 
     expect(() => writeMemory('ge.setupTown.u.full', dismissed)).not.toThrow()
     expect(readMemory('ge.setupTown.u.full')).toEqual(dismissed)
+  })
+
+  it('forgets an unsaved memory once the cache is reset', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+    writeMemory('ge.setupTown.u.reset', memory({ dismissed: true }))
+
+    resetMemoryCache()
+
+    expect(readMemory('ge.setupTown.u.reset')).toBeNull()
   })
 })

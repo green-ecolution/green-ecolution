@@ -2,7 +2,13 @@ import { act } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHookWithClient } from '@green-ecolution/module-kit/testing/utils'
 import { DEMO_USER_ID } from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
-import { memoryKey, readMemory, writeMemory, type SetupMemory } from './setupMemory'
+import {
+  memoryKey,
+  readMemory,
+  resetMemoryCache,
+  writeMemory,
+  type SetupMemory,
+} from './setupMemory'
 import type { SetupStep, SetupStepKey } from './setupSteps'
 import { useSetupState } from './useSetupState'
 
@@ -48,7 +54,10 @@ beforeEach(() => {
   state.orgId = 'org-a'
 })
 
-afterEach(() => localStorage.clear())
+afterEach(() => {
+  localStorage.clear()
+  resetMemoryCache()
+})
 
 describe('useSetupState', () => {
   it('waits for the organization and the steps', () => {
@@ -168,5 +177,90 @@ describe('useSetupState', () => {
     act(() => result.current?.markAnnounced('objects:alpha'))
 
     expect(result.current?.announcements).toEqual([])
+  })
+
+  it('keeps a finale reached on the first visit up while its celebration is marked seen', () => {
+    const { result, rerender } = renderHookWithClient(() => useSetupState())
+    expect(result.current?.phase).toBe('setup')
+
+    state.steps = stepsWith('objects:alpha', 'station', 'vehicle')
+    rerender()
+    expect(result.current?.phase).toBe('finale')
+
+    act(() => result.current?.markSeen('objects:alpha'))
+    act(() => result.current?.markSeen('vehicle'))
+    expect(result.current?.phase).toBe('finale')
+  })
+
+  it('keeps a finale reached after the setup reopened for a new module', () => {
+    remember('org-a', {
+      seen: ['station', 'vehicle'],
+      known: ['station', 'vehicle'],
+      finished: true,
+    })
+    state.steps = stepsWith('station', 'vehicle')
+    const { result, rerender } = renderHookWithClient(() => useSetupState())
+    expect(result.current?.phase).toBe('setup')
+
+    state.steps = stepsWith('objects:alpha', 'station', 'vehicle')
+    rerender()
+    expect(result.current?.phase).toBe('finale')
+    expect(readMemory(keyOf('org-a'))?.finished).toBe(true)
+
+    rerender()
+    expect(result.current?.phase).toBe('finale')
+  })
+
+  it('undoes the dismissal in the organization that was closed after the scope changed', () => {
+    const { result, rerender } = renderHookWithClient(() => useSetupState())
+    const closedIn = result.current
+    act(() => closedIn?.dismiss())
+
+    state.orgId = 'org-b'
+    rerender()
+    act(() => closedIn?.undoDismiss())
+
+    expect(readMemory(keyOf('org-a'))?.dismissed).toBe(false)
+    expect(readMemory(keyOf('org-b'))?.dismissed).toBe(false)
+    expect(result.current?.phase).toBe('setup')
+  })
+
+  it('keeps a finale up that follows a reopen during the same visit', () => {
+    remember('org-a', {
+      seen: ['station', 'vehicle'],
+      known: ['station', 'vehicle'],
+      finished: true,
+    })
+    state.steps = stepsWith('station', 'vehicle').filter(({ key }) => key !== 'objects:alpha')
+    const { result, rerender } = renderHookWithClient(() => useSetupState())
+    expect(result.current?.phase).toBe('hidden')
+
+    state.steps = stepsWith('station', 'vehicle')
+    rerender()
+    expect(result.current?.phase).toBe('setup')
+
+    state.steps = stepsWith('objects:alpha', 'station', 'vehicle')
+    rerender()
+    expect(result.current?.phase).toBe('finale')
+    rerender()
+    expect(result.current?.phase).toBe('finale')
+  })
+
+  it('keeps the announcement of a module that arrives with the finale', () => {
+    remember('org-a', { seen: ['station', 'vehicle'], known: ['station', 'vehicle'] })
+    state.steps = stepsWith('objects:alpha', 'station', 'vehicle')
+    const { result } = renderHookWithClient(() => useSetupState())
+
+    expect(result.current?.phase).toBe('finale')
+    expect(result.current?.announcements).toEqual(['objects:alpha'])
+    expect(readMemory(keyOf('org-a'))).toMatchObject({
+      finished: true,
+      known: ['station', 'vehicle'],
+    })
+
+    act(() => result.current?.markAnnounced('objects:alpha'))
+    expect(result.current?.announcements).toEqual([])
+    expect(result.current?.celebrations).toEqual(['objects:alpha'])
+    expect(result.current?.phase).toBe('finale')
   })
 })

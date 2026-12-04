@@ -68,17 +68,32 @@
     "station": {
       "title": "Station anlegen",
       "text": "Hier starten und enden die Touren.",
-      "action": "Station anlegen"
+      "action": "Station anlegen",
+      "done": "Die Station steht. Hier starten und enden eure Touren."
     },
     "vehicle": {
       "title": "Fahrzeug anlegen",
       "text": "Mit Kapazität und Führerscheinklasse.",
-      "action": "Fahrzeug anlegen"
+      "action": "Fahrzeug anlegen",
+      "done": "Das erste Fahrzeug steht bereit."
     },
     "sensor": {
       "title": "Sensor anbinden",
       "text": "Sensoren melden ihre Messwerte direkt an Green Ecolution.",
-      "action": "Sensor einrichten"
+      "action": "Sensor einrichten",
+      "done": "Der erste Sensor funkt."
+    },
+    "message": {
+      "continue": "Weiter",
+      "next": "Nächster Schritt: {title}"
+    },
+    "announce": {
+      "title": "Neu in deiner Stadt: {module}"
+    },
+    "finale": {
+      "title": "Deine Stadt läuft",
+      "text": "Alles ist eingerichtet. Ab jetzt zeigt dir die Startseite jeden Morgen, was ansteht und wo es brennt.",
+      "action": "Zur Startseite"
     },
     "pending": {
       "title": "Einrichtung läuft",

@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
   type RefObject,
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,6 +16,7 @@ import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
 import type { SetupStep, SetupStepKey } from '../setupSteps'
+import { useReducedMotion } from '../useReducedMotion'
 import TownPicture from './TownPicture'
 import { townModules, townPlaces, townSites, type TownPlace } from './townPlaces'
 import { useTownParts } from './useTownParts'
@@ -28,19 +30,14 @@ export interface SetupTownProps {
   onHover: (key: SetupStepKey | null) => void
   /** Step the camera stays on, for a celebration or an announcement. */
   focus?: SetupStepKey | null
+  /** Card about `focus`, shown at its marker in place of the card of the hovered step. */
+  message?: ReactNode
   finale?: boolean
+  /** Once the town shows the steps as handed in; a scene reports after its first frame. */
+  onReady?: () => void
 }
 
 type Places = Partial<Record<SetupStepKey, TownPlace>>
-
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
-
-const subscribeReducedMotion = (onChange: () => void) => {
-  const query = window.matchMedia(REDUCED_MOTION)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-const prefersReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches
 
 const subscribeVisibility = (onChange: () => void) => {
   document.addEventListener('visibilitychange', onChange)
@@ -195,9 +192,10 @@ interface PictureTownProps extends SetupTownProps {
   places: Places
 }
 
-const PictureTown = ({ steps, places, hovered, onHover }: PictureTownProps) => {
+const PictureTown = ({ steps, places, hovered, onHover, message, onReady }: PictureTownProps) => {
   const activeStep = steps.find(({ key }) => key === hovered)
   const activePlace = activeStep && places[activeStep.key]
+  useEffect(() => onReady?.(), [onReady])
   return (
     <div className="flex flex-col gap-4">
       <TownPicture />
@@ -210,7 +208,8 @@ const PictureTown = ({ steps, places, hovered, onHover }: PictureTownProps) => {
         />
       </div>
       <div role="status">
-        {activeStep && activePlace && <TownCard step={activeStep} place={activePlace} />}
+        {message ??
+          (activeStep && activePlace && <TownCard step={activeStep} place={activePlace} />)}
       </div>
     </div>
   )
@@ -226,13 +225,15 @@ const SceneTown = ({
   hovered,
   onHover,
   focus = null,
+  message,
   finale = false,
+  onReady,
   manifests,
   onContextLost,
 }: SceneTownProps) => {
   const { t } = useTranslation('dashboard')
   const parts = useTownParts(manifests)
-  const reduced = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion)
+  const reduced = useReducedMotion()
   const visible = useSyncExternalStore(subscribeVisibility, documentVisible)
   const stageRef = useRef<HTMLDivElement>(null)
   const onScreen = useOnScreen(stageRef)
@@ -255,6 +256,8 @@ const SceneTown = ({
 
   const activeStep = steps.find(({ key }) => key === hovered)
   const activePlace = activeStep && places[activeStep.key]
+  // A message whose step has no place cannot follow a marker; it stays below the stage.
+  const floating = !message || (focus !== null && places[focus] !== undefined)
   // Below `sm` the card follows the stage in the flow: a phone stage is too low to hold it.
   return (
     <div className="relative lg:h-full lg:min-h-[560px]">
@@ -290,6 +293,7 @@ const SceneTown = ({
             pointerInside={pointerInside}
             markersRef={markers}
             cardRef={card}
+            onReady={onReady}
             onContextLost={onContextLost}
           />
         </Suspense>
@@ -310,9 +314,14 @@ const SceneTown = ({
       <div
         ref={card}
         role="status"
-        className="pointer-events-none mt-3 empty:mt-0 sm:absolute sm:mt-0 sm:w-[260px] sm:max-w-[calc(100%-24px)]"
+        className={cn(
+          'mt-3 empty:mt-0',
+          floating && 'sm:absolute sm:mt-0 sm:max-w-[calc(100%-24px)]',
+          message ? 'sm:w-[300px]' : 'pointer-events-none sm:w-[260px]',
+        )}
       >
-        {activeStep && activePlace && <TownCard step={activeStep} place={activePlace} />}
+        {message ??
+          (activeStep && activePlace && <TownCard step={activeStep} place={activePlace} />)}
       </div>
     </div>
   )

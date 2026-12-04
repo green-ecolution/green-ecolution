@@ -68,17 +68,32 @@
     "station": {
       "title": "Add a station",
       "text": "Tours start and end here.",
-      "action": "Add a station"
+      "action": "Add a station",
+      "done": "The station is up. Your tours start and end here."
     },
     "vehicle": {
       "title": "Add a vehicle",
       "text": "With capacity and driving licence class.",
-      "action": "Add a vehicle"
+      "action": "Add a vehicle",
+      "done": "The first vehicle is ready."
     },
     "sensor": {
       "title": "Connect a sensor",
       "text": "Sensors report their readings straight to Green Ecolution.",
-      "action": "Set up a sensor"
+      "action": "Set up a sensor",
+      "done": "The first sensor is transmitting."
+    },
+    "message": {
+      "continue": "Continue",
+      "next": "Next step: {title}"
+    },
+    "announce": {
+      "title": "New in your town: {module}"
+    },
+    "finale": {
+      "title": "Your town is running",
+      "text": "Everything is set up. From now on the start page shows you each morning what is due and where it is urgent.",
+      "action": "Go to the start page"
     },
     "pending": {
       "title": "Setup in progress",

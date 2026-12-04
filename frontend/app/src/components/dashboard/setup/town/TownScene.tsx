@@ -23,7 +23,7 @@ import {
   type Turn,
 } from './choreography'
 import { truckPose } from './parking'
-import { placeCard } from './placeCard'
+import { CARD_WIDTH, placeCard } from './placeCard'
 import { shotFor, siteFraction } from './sites'
 import {
   groundGeometry,
@@ -59,6 +59,8 @@ export interface TownSceneProps {
   pointerInside: RefObject<boolean>
   markersRef: RefObject<Map<SetupStepKey, HTMLElement>>
   cardRef: RefObject<HTMLElement | null>
+  /** Called once, after the first frame has drawn the steps as handed in. */
+  onReady?: () => void
   onContextLost: () => void
 }
 
@@ -491,13 +493,14 @@ const projected = new Vector3()
 
 interface MarkersProps {
   places: Partial<Record<SetupStepKey, TownPlace>>
-  hovered: SetupStepKey | null
+  /** The step whose card shows: a message's step, else the hovered one. */
+  carded: SetupStepKey | null
   markersRef: RefObject<Map<SetupStepKey, HTMLElement>>
   cardRef: RefObject<HTMLElement | null>
 }
 
 // The markers and the card are html over the canvas; this keeps them on their places.
-function Markers({ places, hovered, markersRef, cardRef }: MarkersProps) {
+function Markers({ places, carded, markersRef, cardRef }: MarkersProps) {
   useFrame(({ camera, size }) => {
     const screen = (place: TownPlace): readonly [number, number] => {
       projected.set(place.anchor[0], place.anchor[1], place.anchor[2]).project(camera)
@@ -512,15 +515,31 @@ function Markers({ places, hovered, markersRef, cardRef }: MarkersProps) {
       node.dataset.placed = 'true'
     })
 
-    const active = hovered && places[hovered]
+    const active = carded && places[carded]
     if (!active || !cardRef.current) return
-    const placement = placeCard(screen(active), size)
+    const { offsetWidth, offsetHeight } = cardRef.current
+    const placement = placeCard(
+      screen(active),
+      size,
+      offsetWidth || CARD_WIDTH,
+      offsetHeight || undefined,
+    )
     const style = cardRef.current.style
     style.left = `${placement.left}px`
     style.top = 'top' in placement ? `${placement.top}px` : ''
     style.bottom = 'bottom' in placement ? `${placement.bottom}px` : ''
   })
 
+  return null
+}
+
+function FirstFrame({ onFrame }: { onFrame: () => void }) {
+  const reported = useRef(false)
+  useFrame(() => {
+    if (reported.current) return
+    reported.current = true
+    onFrame()
+  })
   return null
 }
 
@@ -555,6 +574,7 @@ function TownScene({
   pointerInside,
   markersRef,
   cardRef,
+  onReady,
   onContextLost,
 }: TownSceneProps) {
   const worldRef = useRef<World>(newWorld())
@@ -611,7 +631,13 @@ function TownScene({
             reduced={reduced}
           />
         ))}
-        <Markers places={places} hovered={hovered} markersRef={markersRef} cardRef={cardRef} />
+        <Markers
+          places={places}
+          carded={focus ?? hovered}
+          markersRef={markersRef}
+          cardRef={cardRef}
+        />
+        {onReady && <FirstFrame onFrame={onReady} />}
       </Canvas>
     </div>
   )

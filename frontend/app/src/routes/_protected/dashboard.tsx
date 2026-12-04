@@ -8,8 +8,12 @@ import DashboardHeader from '@/components/dashboard/DashboardHeader'
 import FigureRow from '@/components/dashboard/FigureRow'
 import MyAssignments from '@/components/dashboard/MyAssignments'
 import SetupChecklist from '@/components/dashboard/setup/SetupChecklist'
+import SetupFinale from '@/components/dashboard/setup/SetupFinale'
+import { useSetupMessages } from '@/components/dashboard/setup/messageQueue'
+import { SetupMessageCard } from '@/components/dashboard/setup/SetupMessages'
 import SetupPending from '@/components/dashboard/setup/SetupPending'
 import { checklistVisible, setupPending } from '@/components/dashboard/setup/setupSteps'
+import type { SetupTownProps } from '@/components/dashboard/setup/town/SetupTown'
 import TownPicture from '@/components/dashboard/setup/town/TownPicture'
 import { useSetupState, type SetupState } from '@/components/dashboard/setup/useSetupState'
 import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
@@ -101,15 +105,7 @@ function DashboardBody({ setup }: { setup: SetupState | undefined }) {
   const sections: Record<SectionKey, ReactNode> = {
     setup: setup && (
       <SectionBoundary fallback={null}>
-        <SetupChecklist steps={setup.steps} onClose={closeSetup}>
-          {({ steps, activeStep, onActiveStepChange }) => (
-            <SectionBoundary fallback={<TownPicture />}>
-              <Suspense fallback={<TownPicture />}>
-                <SetupTown steps={steps} hovered={activeStep} onHover={onActiveStepChange} />
-              </Suspense>
-            </SectionBoundary>
-          )}
-        </SetupChecklist>
+        <SetupSection setup={setup} onClose={closeSetup} />
       </SectionBoundary>
     ),
     figures: <FigureRow />,
@@ -133,5 +129,55 @@ function DashboardBody({ setup }: { setup: SetupState | undefined }) {
         <div className="min-w-0 lg:col-span-5">{order.includes('map') && sections.map}</div>
       </div>
     </div>
+  )
+}
+
+/** The checklist with its town and messages, and once all is done and celebrated the finale. */
+function SetupSection({ setup, onClose }: { setup: SetupState; onClose: () => void }) {
+  const { current, pending, townSteps, onTownReady, end } = useSetupMessages(setup)
+  const town = (
+    props: Pick<SetupTownProps, 'steps' | 'hovered' | 'onHover' | 'finale'>,
+  ): ReactNode => (
+    <SectionBoundary fallback={<TownPicture />}>
+      <Suspense fallback={<TownPicture />}>
+        <SetupTown
+          {...props}
+          focus={current?.step.key ?? null}
+          message={
+            current && (
+              <SetupMessageCard
+                key={`${current.kind}:${current.step.key}`}
+                message={current}
+                steps={setup.steps}
+                onContinue={end}
+              />
+            )
+          }
+          onReady={onTownReady}
+        />
+      </Suspense>
+    </SectionBoundary>
+  )
+
+  if (setup.phase === 'finale' && !pending) {
+    return (
+      <SetupFinale onClose={onClose}>
+        {({ activeStep, onActiveStepChange }) =>
+          town({
+            steps: setup.steps,
+            hovered: activeStep,
+            onHover: onActiveStepChange,
+            finale: true,
+          })
+        }
+      </SetupFinale>
+    )
+  }
+  return (
+    <SetupChecklist steps={setup.steps} onClose={onClose}>
+      {({ activeStep, onActiveStepChange }) =>
+        town({ steps: townSteps, hovered: activeStep, onHover: onActiveStepChange })
+      }
+    </SetupChecklist>
   )
 }

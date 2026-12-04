@@ -5,7 +5,7 @@ const MARGIN = 12
 /** The marker button stands 44 px tall on its anchor. */
 const ABOVE_MARKER = 44 + 8
 const BELOW_MARKER = 14
-/** Room a card of a few lines needs above its marker. */
+/** Room a card of a few lines needs above its marker, while its height is unknown. */
 const CARD_ROOM = 160
 
 export type CardPlacement = { left: number } & ({ top: number } | { bottom: number })
@@ -19,11 +19,12 @@ export function placeCard(
   [x, y]: ScreenPoint,
   stage: { width: number; height: number },
   cardWidth = CARD_WIDTH,
+  cardHeight = CARD_ROOM,
 ): CardPlacement {
   const left = Math.max(MARGIN, Math.min(stage.width - cardWidth - MARGIN, x - cardWidth / 2))
   const roomAbove = y - ABOVE_MARKER
   const roomBelow = stage.height - y - BELOW_MARKER
-  return roomAbove >= CARD_ROOM || roomAbove >= roomBelow
+  return roomAbove >= cardHeight || roomAbove >= roomBelow
     ? { left, bottom: stage.height - roomAbove }
     : { left, top: y + BELOW_MARKER }
 }

@@ -92,6 +92,21 @@ const StepRow = ({ step, number, active, onActiveChange }: StepRowProps) => {
   )
 }
 
+export const SetupCloseButton = ({ onClick }: { onClick: () => void }) => {
+  const { t } = useTranslation('dashboard')
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={onClick}
+      aria-label={t('setup.close')}
+      className="-mr-2 -mt-2 size-11 shrink-0 rounded-full text-dark-600 hover:bg-dark-50 hover:text-dark lg:-mr-3 lg:-mt-3 [&_svg]:size-5"
+    >
+      <X aria-hidden />
+    </Button>
+  )
+}
+
 /** The mandatory steps count towards the progress; the recommended ones are listed but never block it. */
 const SetupChecklist = ({ steps, onClose, children }: SetupChecklistProps) => {
   const { t } = useTranslation('dashboard')
@@ -108,15 +123,19 @@ const SetupChecklist = ({ steps, onClose, children }: SetupChecklistProps) => {
   return (
     <section
       aria-labelledby="dashboard-setup"
-      className="relative grid gap-7 rounded-2xl border border-dark-50 bg-white p-5 shadow-cards lg:grid-cols-12 lg:p-7"
+      className="grid gap-x-7 gap-y-6 rounded-2xl border border-dark-50 bg-white p-5 shadow-cards lg:grid-cols-12 lg:p-7"
     >
-      <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
-        <div className="flex flex-col gap-2 pr-10 lg:pr-0">
+      {/* Its own row, so the X never reaches into the town beside the list. */}
+      <div className="flex items-start gap-3 lg:col-span-12">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h2 id="dashboard-setup" className="font-lato text-2xl font-bold text-dark">
             {t('setup.title')}
           </h2>
-          <p className="text-dark-600">{t('setup.intro')}</p>
+          <p className="m-0 max-w-3xl text-dark-600">{t('setup.intro')}</p>
         </div>
+        <SetupCloseButton onClick={onClose} />
+      </div>
+      <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
         <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold">
             {t('setup.progress', { done, total: mandatory.length })}
@@ -152,15 +171,6 @@ const SetupChecklist = ({ steps, onClose, children }: SetupChecklistProps) => {
         </ol>
       </div>
       {slot && <div className="min-w-0 lg:col-span-7">{slot}</div>}
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={onClose}
-        aria-label={t('setup.close')}
-        className="absolute right-1.5 top-1.5 z-10 size-11 rounded-full bg-white/90 text-dark-600 hover:bg-dark-50 hover:text-dark [&_svg]:size-5"
-      >
-        <X aria-hidden />
-      </Button>
     </section>
   )
 }

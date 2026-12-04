@@ -69,6 +69,12 @@ export function writeMemory(key: string, memory: SetupMemory): void {
   listeners.forEach((listener) => listener())
 }
 
+/** Drops what the module holds between reads, so one test's memory cannot leak into the next. */
+export function resetMemoryCache(): void {
+  unsaved.clear()
+  parsed.clear()
+}
+
 export function subscribeMemory(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)

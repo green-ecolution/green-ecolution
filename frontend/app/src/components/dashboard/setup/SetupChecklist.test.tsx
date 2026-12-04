@@ -155,4 +155,19 @@ describe('SetupChecklist', () => {
     await userEvent.click(within(section).getByRole('button', { name: 'Einrichtung schließen' }))
     expect(onClose).toHaveBeenCalledOnce()
   })
+
+  it('puts the X right after the title block, before the steps and the slot', () => {
+    render(
+      <SetupChecklist steps={stepsFor(() => true)} onClose={close}>
+        <p data-testid="slot">Stadt</p>
+      </SetupChecklist>,
+    )
+
+    const closeButton = screen.getByRole('button', { name: 'Einrichtung schließen' })
+    const intro = screen.getByText(/Jeder Schritt baut ein Stück deiner Stadt/)
+    const following = Node.DOCUMENT_POSITION_FOLLOWING
+    expect(intro.compareDocumentPosition(closeButton)).toBe(following)
+    expect(closeButton.compareDocumentPosition(screen.getByRole('progressbar'))).toBe(following)
+    expect(closeButton.compareDocumentPosition(screen.getByTestId('slot'))).toBe(following)
+  })
 })

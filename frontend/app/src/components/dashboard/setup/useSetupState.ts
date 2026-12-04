@@ -37,8 +37,13 @@ export interface SetupState {
 /** One mount's view of one organization's memory. */
 interface Visit {
   key: string | undefined
-  /** The memory as it was when this visit began. */
-  asRead: SetupMemory | null
+  /**
+   * The first memory this visit worked out: the stored one reconciled with the steps,
+   * or the one a first visit creates. Unset while there is none.
+   */
+  baseline?: SetupMemory
+  /** The finale showed during this visit; it stays until closed or the person leaves. */
+  finale?: boolean
   /** The finale was closed by hand during this visit. */
   closed: boolean
 }
@@ -51,9 +56,9 @@ const firstMemory = (steps: readonly SetupStep[]): SetupMemory => ({
 })
 
 /**
- * The phase is judged against `seen` and `finished` as they were when the visit
- * began, so marking steps seen or storing the finale does not end it, while
- * fresh totals arriving after the cached ones still can.
+ * The phase is judged against `seen` and `finished` of the visit's baseline, so
+ * marking steps seen or storing the finale does not end it, while fresh totals
+ * arriving after the cached ones still can.
  */
 function phaseOfVisit(
   memory: SetupMemory | null,
@@ -61,12 +66,12 @@ function phaseOfVisit(
   steps: readonly SetupStep[],
 ): SetupPhase {
   if (memory === null) return setupPhase(null, steps)
-  const finishedBefore = visit.closed || (visit.asRead?.finished ?? false)
+  const baseline = visit.baseline ?? memory
   return setupPhase(
     {
       ...memory,
-      seen: visit.asRead?.seen ?? memory.seen,
-      finished: memory.finished && finishedBefore,
+      seen: baseline.seen,
+      finished: memory.finished && (visit.closed || baseline.finished),
     },
     steps,
   )
@@ -82,20 +87,25 @@ export function useSetupState(): SetupState | undefined {
   const key = userId && orgId ? memoryKey(userId, orgId) : undefined
 
   const stored = useSyncExternalStore(subscribeMemory, () => (key ? readMemory(key) : null))
-  const [visit, setVisit] = useState<Visit>({ key, asRead: stored, closed: false })
-  const current: Visit = visit.key === key ? visit : { key, asRead: stored, closed: false }
-  if (current !== visit) setVisit(current)
+  const [visit, setVisit] = useState<Visit>({ key, closed: false })
+  let current: Visit = visit.key === key ? visit : { key, closed: false }
 
   let memory: SetupMemory | null = null
   let phase: SetupPhase = 'hidden'
   if (steps) {
     memory = stored ? reconciled(stored, steps) : null
     if (memory === null && setupPhase(null, steps) === 'setup') memory = firstMemory(steps)
-    phase = phaseOfVisit(memory, current, steps)
+    if (memory && !current.baseline) current = { ...current, baseline: memory }
+    phase = current.finale && !current.closed ? 'finale' : phaseOfVisit(memory, current, steps)
+    if (phase === 'finale' && !current.finale) current = { ...current, finale: true }
     if (phase === 'finale' && memory && !memory.finished) {
-      memory = { ...memory, finished: true, known: mandatoryKeys(steps) }
+      // A module still to be announced stays outside `known` until its announcement ran.
+      const unannounced = announcements(memory, steps)
+      const known = mandatoryKeys(steps).filter((key) => !unannounced.includes(key))
+      memory = { ...memory, finished: true, known }
     }
   }
+  if (current !== visit) setVisit(current)
 
   useEffect(() => {
     if (key && memory && memory !== stored) writeMemory(key, memory)

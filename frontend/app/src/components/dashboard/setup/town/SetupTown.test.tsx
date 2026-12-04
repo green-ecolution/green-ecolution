@@ -309,4 +309,91 @@ describe('SetupTown', () => {
     await screen.findByTestId('scene')
     expect(scene.props).toMatchObject({ reduced: false, running: false })
   })
+
+  describe('with a message', () => {
+    const message = <p>Die Station steht.</p>
+
+    it('shows the message in place of the card of a hovered step and keeps the camera on its step', async () => {
+      withWebGl()
+      await renderTown(
+        <SetupTown
+          steps={stepsFor(active.manifests)}
+          hovered="vehicle"
+          onHover={vi.fn()}
+          focus="station"
+          message={message}
+        />,
+      )
+
+      await screen.findByTestId('scene')
+      const status = screen.getByRole('status')
+      expect(status).toHaveTextContent('Die Station steht.')
+      expect(status).not.toHaveTextContent('Stellplatz')
+      expect(status).toHaveClass('sm:absolute')
+      expect(scene.props?.focus).toBe('station')
+    })
+
+    it('lets the message flow below the stage when its step has no place', async () => {
+      withWebGl()
+      active.manifests = [withoutTown('alpha')]
+      await renderTown(
+        <SetupTown
+          steps={stepsFor(active.manifests)}
+          hovered={null}
+          onHover={vi.fn()}
+          focus="objects:alpha"
+          message={message}
+        />,
+      )
+
+      await screen.findByTestId('scene')
+      expect(screen.getByRole('status')).not.toHaveClass('sm:absolute')
+    })
+
+    it('shows the message below the still picture', async () => {
+      await renderTown(
+        <SetupTown
+          steps={stepsFor(active.manifests)}
+          hovered="vehicle"
+          onHover={vi.fn()}
+          focus="station"
+          message={message}
+        />,
+      )
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Die Station steht.')
+    })
+  })
+
+  it('reports itself ready once the still picture stands', async () => {
+    const onReady = vi.fn()
+    await renderTown(
+      <SetupTown
+        steps={stepsFor(active.manifests)}
+        hovered={null}
+        onHover={vi.fn()}
+        onReady={onReady}
+      />,
+    )
+
+    expect(onReady).toHaveBeenCalled()
+  })
+
+  it('leaves the ready report to the scene, which gives it after its first frame', async () => {
+    withWebGl()
+    const onReady = vi.fn()
+    await renderTown(
+      <SetupTown
+        steps={stepsFor(active.manifests)}
+        hovered={null}
+        onHover={vi.fn()}
+        onReady={onReady}
+      />,
+    )
+
+    await screen.findByTestId('scene')
+    expect(onReady).not.toHaveBeenCalled()
+    act(() => scene.props?.onReady?.())
+    expect(onReady).toHaveBeenCalled()
+  })
 })
