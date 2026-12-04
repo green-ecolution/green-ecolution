@@ -774,6 +774,14 @@ counts as `kind`/`count` pairs; `GET /api/v1/info/statistics` adds the module ke
 lists them under `modules` next to the core counts. The labels come from the frontend,
 not from the backend.
 
+`DashboardProvider` (in `domain/src/module/dashboard.rs`) is how a module contributes to the
+start page: figures (a count with a severity), attention items (a target with a severity,
+a weight and a reason code) and object totals for the setup checklist, all limited to the
+organizations the caller may see. The core merges and ranks them for `GET /api/v1/dashboard`,
+leaves out a module the caller may not read and logs a failing provider instead of failing
+the request. The module's frontend manifest labels them through its `dashboard` field,
+keyed by figure kind and reason code.
+
 A module's own domain events travel the core event bus wrapped in
 `DomainEvent::Module(ModuleEvent)`; its handlers recover them with `downcast_ref`
 (irrigation wraps this in `IrrigationEvent::into_domain` / `from_domain`). Errors with a
@@ -852,7 +860,7 @@ A module package consists of:
 - `src/manifest.tsx`: the `ModuleManifest` (type in `@green-ecolution/module-kit/modules/types`)
   as the default export, with `key` (equal to the directory name), `order` (where the module
   sorts among the others), navigation, route permissions, resources, role templates,
-  statistics, map, planning, capacity kinds, sensor target and settings slots, and the
+  statistics, dashboard slots, map, planning, capacity kinds, sensor target and settings slots, and the
   module's i18n namespaces. `capacities` gives each capacity kind the module declares in
   the backend its icon, wording (unit, vehicle field, station action, plan texts) and a
   range check for one amount; vehicle form, vehicle card and station dialog show the kinds
