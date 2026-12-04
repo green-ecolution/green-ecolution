@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, type ComponentType, type RefObject } from 'react'
 import { DoubleSide, Vector3, type Group, type Mesh, type MeshBasicMaterial } from 'three'
 import { damp } from '@green-ecolution/module-kit/components/town/damp'
 import { easeOut } from '@green-ecolution/module-kit/components/town/growth'
@@ -7,9 +7,12 @@ import { townColors } from '@green-ecolution/module-kit/components/town/palette'
 import { pathLength } from '@green-ecolution/module-kit/components/town/path'
 import { SignalRings } from '@green-ecolution/module-kit/components/town/SignalRings'
 import type {
+  TownLine,
   TownModuleParts,
   TownModuleState,
+  TownPlot,
   TownSite,
+  TownTruckProps,
 } from '@green-ecolution/module-kit/components/town/types'
 import { WHEEL_RADIUS } from '@green-ecolution/module-kit/components/town/VehicleBase'
 import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
@@ -38,6 +41,8 @@ import type { TownPlace } from './townPlaces'
 import { gatewayAt, parkingBays, roadHeight, shots, tourPath, townBox } from './townPlan'
 
 export interface TownSceneModule extends TourModule {
+  plot: TownPlot | null
+  line: TownLine | null
   parts: TownModuleParts
 }
 
@@ -330,6 +335,7 @@ function ModuleClock({ worldRef, module, stateRef, driving, reduced }: ModuleClo
       : damp(s.grown, Number(module.done), 1.5, Math.min(delta, MAX_STEP))
     s.sensor = w.sensor
     s.site = mine ? w.frame.site : null
+    s.along = null
     s.work = s.site === null ? 0 : w.frame.work
     if (s.site !== null) served.current[s.site] = w.time
     s.due = reduced
@@ -388,15 +394,15 @@ function SiteMarks({
 interface TruckProps {
   worldRef: RefObject<World>
   module: TownSceneModule
+  Body: ComponentType<TownTruckProps>
   bay: (typeof parkingBays)[number]
   state: RefObject<TownModuleState>
   reduced: boolean
 }
 
-function Truck({ worldRef, module, bay, state, reduced }: TruckProps) {
+function Truck({ worldRef, module, Body, bay, state, reduced }: TruckProps) {
   const body = useRef<Group>(null)
   const wheels = useRef<Group[]>([])
-  const { Truck: Body } = module.parts
 
   useFrame(() => {
     const w = worldRef.current
@@ -419,7 +425,14 @@ function Truck({ worldRef, module, bay, state, reduced }: TruckProps) {
 
   return (
     <group ref={body} visible={false}>
-      <Body sites={module.sites} state={state} wheels={wheels} isStatic={reduced} />
+      <Body
+        sites={module.sites}
+        plot={module.plot}
+        line={module.line}
+        state={state}
+        wheels={wheels}
+        isStatic={reduced}
+      />
     </group>
   )
 }
@@ -437,12 +450,14 @@ function ModuleActors({ worldRef, module, index, driving, reduced }: ModuleActor
     grown: 0,
     sensor: 0,
     site: null,
+    along: null,
     work: 0,
     due: module.sites.map(() => 1),
     time: 0,
   })
-  const { Objects, Work } = module.parts
+  const { Objects, Truck: Body, Work } = module.parts
   const bay = parkingBays[index % parkingBays.length]
+  const ground = { sites: module.sites, plot: module.plot, line: module.line }
 
   return (
     <>
@@ -456,9 +471,18 @@ function ModuleActors({ worldRef, module, index, driving, reduced }: ModuleActor
       <SiteMarks sites={module.sites} state={state} />
       {/* A module's own parts failing must not take the town down with them. */}
       <SectionBoundary fallback={null}>
-        <Objects sites={module.sites} state={state} isStatic={reduced} />
-        <Work sites={module.sites} state={state} isStatic={reduced} />
-        <Truck worldRef={worldRef} module={module} bay={bay} state={state} reduced={reduced} />
+        <Objects {...ground} state={state} isStatic={reduced} />
+        {Work && <Work {...ground} state={state} isStatic={reduced} />}
+        {Body && (
+          <Truck
+            worldRef={worldRef}
+            module={module}
+            Body={Body}
+            bay={bay}
+            state={state}
+            reduced={reduced}
+          />
+        )}
       </SectionBoundary>
     </>
   )

@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
+import type { ModuleManifest, ModuleTown } from '@green-ecolution/module-kit/modules/types'
 import {
   probeKey,
   probeModule,
   probeSetupStep,
+  probeTownOf,
 } from '@green-ecolution/module-kit/testing/probeManifest'
 import de from '@/locales/de/dashboard.json'
 import en from '@/locales/en/dashboard.json'
 import { setupSteps } from '../setupSteps'
-import { townModules, townPlaces, townSites } from './townPlaces'
-import { depotAt, depotBuilding, shots, SITES } from './townPlan'
+import { dealGround } from './sites'
+import { townGrounds, townModules, townPlaces } from './townPlaces'
+import { depotAt, depotBuilding, PLOTS, POSTS, shots, tourPath } from './townPlan'
 
-const withTown = (key: string) =>
-  probeModule(key, { dashboard: { setupStep: probeSetupStep(key) } })
+const withTown = (key: string, town?: ModuleTown) =>
+  probeModule(key, {
+    dashboard: { setupStep: { ...probeSetupStep(key), ...(town && { town }) } },
+  })
 
 const withoutTown = (key: string) => {
   const { town: _town, ...step } = probeSetupStep(key)
@@ -87,26 +91,50 @@ describe('townPlaces', () => {
 
     expect(townPlaces(steps, manifests)['objects:alpha']).toBeUndefined()
     expect(townModules(steps, manifests).map(({ key }) => key)).toEqual(['beta'])
-    expect(townSites(steps, manifests)).toEqual({ beta: SITES })
+    expect(Object.keys(townGrounds(steps, manifests))).toEqual(['beta'])
   })
 
   it('puts two modules on sites of their own and shares the sites between them', () => {
     const manifests = [withTown('alpha'), withTown('beta')]
     const steps = stepsFor(manifests)
-    const sites = townSites(steps, manifests)
+    const grounds = townGrounds(steps, manifests)
+    const sites = { alpha: grounds.alpha.sites, beta: grounds.beta.sites }
     const places = townPlaces(steps, manifests)
     const ground = (anchor: readonly number[] | undefined) => [anchor?.[0], anchor?.[2]]
 
-    expect(sites.alpha.length + sites.beta.length).toBe(SITES.length)
+    expect(sites.alpha.length + sites.beta.length).toBe(8)
     expect(Math.abs(sites.alpha.length - sites.beta.length)).toBeLessThanOrEqual(1)
     expect(sites.alpha.map(({ at }) => at)).toContainEqual(ground(places['objects:alpha']?.anchor))
     expect(sites.beta.map(({ at }) => at)).toContainEqual(ground(places['objects:beta']?.anchor))
     expect(places['objects:alpha']?.shot).not.toEqual(places['objects:beta']?.shot)
   })
 
-  it('gives a single module every site', () => {
+  it('deals a single module the sites of one module', () => {
     const manifests = [withTown('alpha')]
 
-    expect(townSites(stepsFor(manifests), manifests)).toEqual({ alpha: SITES })
+    expect(townGrounds(stepsFor(manifests), manifests)).toEqual(
+      dealGround([{ key: 'alpha', place: 'kerb' }]),
+    )
+  })
+
+  it('deals every module the ground of the kind its manifest asks for, kerb without one', () => {
+    const manifests = [
+      withTown('alpha'),
+      withTown('beta', probeTownOf('plot')),
+      withTown('gamma', probeTownOf('line', { vehicle: false })),
+      withTown('delta', probeTownOf('kerb')),
+    ]
+    const grounds = townGrounds(stepsFor(manifests), manifests)
+
+    expect(grounds).toEqual(
+      dealGround([
+        { key: 'alpha', place: 'kerb' },
+        { key: 'beta', place: 'plot' },
+        { key: 'gamma', place: 'line' },
+        { key: 'delta', place: 'kerb' },
+      ]),
+    )
+    expect(grounds.beta.plot).toBe(PLOTS[0])
+    expect(grounds.gamma.line).toEqual({ path: tourPath, posts: POSTS })
   })
 })

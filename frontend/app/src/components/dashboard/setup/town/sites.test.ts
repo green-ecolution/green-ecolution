@@ -1,39 +1,105 @@
 import { describe, expect, it } from 'vitest'
 import { pathLength, vehiclePose } from '@green-ecolution/module-kit/components/town/path'
-import type { TownSite } from '@green-ecolution/module-kit/components/town/types'
+import type { TownPlaceKind, TownSite } from '@green-ecolution/module-kit/components/town/types'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
 import { cycleSeconds, tourFrame } from './choreography'
-import { assignSites, shotFor, siteFraction, turnsOf } from './sites'
-import { shots, SITES, tourPath } from './townPlan'
+import { dealGround, shotFor, siteFraction, SITES_PER_MODULE, turnsOf } from './sites'
+import { PLOTS, POSTS, shots, SITES, tourPath } from './townPlan'
 
-const site = (x: number, z: number): TownSite => ({ at: [x, z], stop: { at: [x, z], heading: 0 } })
-const four = [site(0, 0), site(1, 0), site(2, 0), site(3, 0)]
+const site = (x: number, z: number): TownSite => ({
+  at: [x, z],
+  gutter: [x, z],
+  stop: { at: [x, z], heading: 0 },
+})
 
-describe('assignSites', () => {
-  it('deals the sites round robin in module order', () => {
-    expect(assignSites(['a', 'b'], four)).toEqual({
-      a: [four[0], four[2]],
-      b: [four[1], four[3]],
-    })
+const of = (place: TownPlaceKind, ...keys: string[]) => keys.map((key) => ({ key, place }))
+const keysOf = (count: number, prefix = 'm') =>
+  Array.from({ length: count }, (_, index) => `${prefix}${index}`)
+const indexesOf = (sites: readonly TownSite[]) => sites.map((each) => SITES.indexOf(each))
+
+describe('dealGround', () => {
+  it('deals two kerb modules the eight sites of the town as it was, taking turns', () => {
+    const { a, b } = dealGround(of('kerb', 'a', 'b'))
+    expect(indexesOf(a.sites)).toEqual([0, 4, 8, 12])
+    expect(indexesOf(b.sites)).toEqual([2, 6, 10, 14])
   })
 
-  it('gives a single module every site', () => {
-    expect(assignSites(['a'], four)).toEqual({ a: four })
+  it('gives a single kerb module four sites spread over the town', () => {
+    expect(indexesOf(dealGround(of('kerb', 'a')).a.sites)).toEqual([0, 4, 8, 12])
   })
 
-  it('leaves the modules beyond the number of sites with none', () => {
-    const assigned = assignSites(['a', 'b', 'c'], four.slice(0, 2))
-    expect(assigned).toEqual({ a: [four[0]], b: [four[1]], c: [] })
+  it('gives five kerb modules three sites each, spread over the town', () => {
+    const ground = dealGround(of('kerb', ...keysOf(5)))
+    const dealt = keysOf(5).map((key) => indexesOf(ground[key].sites))
+    for (const indexes of dealt) expect(indexes).toHaveLength(3)
+    expect(dealt.flat().sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 15 }, (_, j) => Math.floor((j * SITES.length) / 15)),
+    )
   })
 
-  it('gives every module a list even without sites', () => {
-    expect(assignSites(['a', 'b'], [])).toEqual({ a: [], b: [] })
+  it('gives sixteen kerb modules one site each', () => {
+    const ground = dealGround(of('kerb', ...keysOf(16)))
+    keysOf(16).forEach((key, index) => expect(ground[key].sites).toEqual([SITES[index]]))
   })
 
-  it('spreads two modules over the town', () => {
-    const { a, b } = assignSites(['a', 'b'], SITES)
-    expect(a.length + b.length).toBe(SITES.length)
-    expect(Math.abs(a.length - b.length)).toBeLessThanOrEqual(1)
+  it('leaves a seventeenth kerb module without a site', () => {
+    const ground = dealGround(of('kerb', ...keysOf(17)))
+    expect(ground.m16.sites).toEqual([])
+    keysOf(16).forEach((key) => expect(ground[key].sites).toHaveLength(1))
+  })
+
+  it.each(Array.from({ length: 17 }, (_, index) => index + 1))(
+    'deals each of %i kerb modules its sites in tour order, at most four, none twice',
+    (count) => {
+      const ground = dealGround(of('kerb', ...keysOf(count)))
+      const all = keysOf(count).flatMap((key) => {
+        const indexes = indexesOf(ground[key].sites)
+        expect(indexes.length).toBeLessThanOrEqual(SITES_PER_MODULE)
+        expect(indexes).toEqual([...indexes].sort((a, b) => a - b))
+        return indexes
+      })
+      expect(new Set(all).size).toBe(all.length)
+      expect(all).not.toContain(-1)
+    },
+  )
+
+  it('gives a kerb module neither a plot nor a line', () => {
+    expect(dealGround(of('kerb', 'a')).a).toMatchObject({ plot: null, line: null })
+  })
+
+  it('deals the plots in order and none to a fifth plot module', () => {
+    const ground = dealGround(of('plot', ...keysOf(5)))
+    expect(keysOf(5).map((key) => ground[key].plot)).toEqual([...PLOTS, null])
+    for (const key of keysOf(5)) expect(ground[key]).toMatchObject({ sites: [], line: null })
+  })
+
+  it('lets two line modules share the posts and drive the same road', () => {
+    const { a, b } = dealGround(of('line', 'a', 'b'))
+    expect(a.line?.posts).toEqual(POSTS.filter((_, index) => index % 2 === 0))
+    expect(b.line?.posts).toEqual(POSTS.filter((_, index) => index % 2 === 1))
+    expect(a.line?.path).toBe(tourPath)
+    expect(b.line?.path).toBe(tourPath)
+    for (const each of [a, b]) expect(each).toMatchObject({ sites: [], plot: null })
+  })
+
+  it('keeps the rule of every kind in a mixed list', () => {
+    const ground = dealGround([
+      { key: 'a', place: 'kerb' },
+      { key: 'p', place: 'plot' },
+      { key: 'l', place: 'line' },
+      { key: 'b', place: 'kerb' },
+      { key: 'q', place: 'plot' },
+    ])
+    const kerbs = dealGround(of('kerb', 'a', 'b'))
+    expect(ground.a).toEqual(kerbs.a)
+    expect(ground.b).toEqual(kerbs.b)
+    expect(ground.p).toEqual({ sites: [], plot: PLOTS[0], line: null })
+    expect(ground.q).toEqual({ sites: [], plot: PLOTS[1], line: null })
+    expect(ground.l).toEqual({ sites: [], plot: null, line: { path: tourPath, posts: POSTS } })
+  })
+
+  it('deals nothing without modules', () => {
+    expect(dealGround([])).toEqual({})
   })
 })
 
@@ -76,7 +142,11 @@ describe('shotFor', () => {
 
 describe('turnsOf', () => {
   const modulesOf = (keys: string[]) =>
-    Object.entries(assignSites(keys, SITES)).map(([key, sites]) => ({ key, sites, done: true }))
+    Object.entries(dealGround(of('kerb', ...keys))).map(([key, { sites }]) => ({
+      key,
+      sites,
+      done: true,
+    }))
 
   it('sends only the modules whose step is done, and none without a vehicle', () => {
     const [a, b] = modulesOf(['a', 'b'])
@@ -102,7 +172,7 @@ describe('turnsOf', () => {
         expect(stands.at[1]).toBeCloseTo(own[frame.site].stop.at[1])
         visits.add(`${frame.module}:${frame.site}`)
       }
-      expect(visits.size).toBe(SITES.length)
+      expect(visits.size).toBe(modules.reduce((sum, { sites }) => sum + sites.length, 0))
     },
   )
 })

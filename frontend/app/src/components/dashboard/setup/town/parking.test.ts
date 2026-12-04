@@ -63,9 +63,11 @@ describe('truckPose', () => {
   })
 
   it('goes between bay and gate along the road, clear of every other bay', () => {
-    // A bay holds a vehicle 3.4 wide from the kerb to its rear.
+    // A bay holds a vehicle 3.4 wide from the kerb to its rear, on its side of the road.
     const inBay = ([x, z]: readonly [number, number], bay: PathPoint) =>
-      x > 3.4 - 1.7 && Math.abs(z - bay.at[1]) < 3.4
+      Math.sign(x) === Math.sign(bay.at[0]) &&
+      Math.abs(x) > 3.4 - 1.7 &&
+      Math.abs(z - bay.at[1]) < 3.4
     parkingBays.forEach((bay, index) => {
       const others = parkingBays.filter((_, other) => other !== index)
       for (let sinceTurn = 0; sinceTurn <= DEPOT_SECONDS; sinceTurn += 0.05) {

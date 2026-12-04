@@ -15,7 +15,7 @@ import type { PermissionRequirement, Resource } from '../lib/auth/permissions'
 import type { AreaGroup } from '../lib/auth/permissionAreas'
 import type { ParseKeys } from 'i18next'
 import type { AllNamespaces, Language } from '../lib/i18n/languages'
-import type { TownModuleParts } from '../components/town/types'
+import type { TownModuleParts, TownPlaceKind } from '../components/town/types'
 
 export type I18nKey = ParseKeys<AllNamespaces>
 
@@ -337,6 +337,8 @@ export interface ModuleTown {
   announceKey: I18nKey
   /** Success message once the step is done. */
   doneKey: I18nKey
+  /** The kind of place the module's objects need; `kerb` without one. */
+  place?: TownPlaceKind
   /** Kept behind a dynamic import so three stays out of the start bundle. */
   load: () => Promise<TownModuleParts>
 }

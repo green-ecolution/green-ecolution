@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   fractionNear,
+  pointAlong,
   vehiclePose,
   type GroundPoint,
+  type PathPoint,
 } from '@green-ecolution/module-kit/components/town/path'
 import { SITE_ROAD_CLEARANCE } from '@green-ecolution/module-kit/components/town/measures'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
@@ -18,6 +20,9 @@ import {
   lawn,
   parkingBays,
   plate,
+  PLOTS,
+  POST_SPACING,
+  POSTS,
   roads,
   roadWidth,
   scenery,
@@ -192,6 +197,38 @@ describe('the sites', () => {
     expect(SITES.length).toBeGreaterThanOrEqual(8)
   })
 
+  it('are sixteen, with the eight spots of the town as it was at the even places', () => {
+    expect(SITES).toHaveLength(16)
+    expect(SITES.filter((_, index) => index % 2 === 0).map(({ at }) => at)).toEqual([
+      [10, 5],
+      [25, 9],
+      [25, 16],
+      [11, 29],
+      [0, 29],
+      [-11, 29],
+      [-15, 12],
+      [-10, 5],
+    ])
+  })
+
+  it.each(SITES.map((site, index) => [index, site] as const))(
+    'site %i has its gutter on the carriageway at the kerb, between its stop and itself',
+    (_, { at, gutter, stop }) => {
+      const nearest = (point: GroundPoint) =>
+        Math.min(...roads.map((road) => distanceToRoad(point, road)))
+      const length = Math.hypot(at[0] - stop.at[0], at[1] - stop.at[1])
+      const toGutter = Math.hypot(gutter[0] - stop.at[0], gutter[1] - stop.at[1])
+      const fromGutter = Math.hypot(at[0] - gutter[0], at[1] - gutter[1])
+      expect(toGutter + fromGutter).toBeCloseTo(length)
+      expect(nearest(gutter)).toBeLessThanOrEqual(roadWidth / 2)
+      const beyond: GroundPoint = [
+        gutter[0] + (at[0] - gutter[0]) / fromGutter,
+        gutter[1] + (at[1] - gutter[1]) / fromGutter,
+      ]
+      expect(nearest(beyond)).toBeGreaterThan(roadWidth / 2)
+    },
+  )
+
   it('come in the order the tour passes them', () => {
     const fractions = SITES.map((site) => fractionNear(tourPath, site.at))
     expect(fractions).toEqual([...fractions].sort((a, b) => a - b))
@@ -307,10 +344,38 @@ describe('the buildings and the lawn', () => {
   })
 })
 
+const roadBoxOf = ({ from, to }: Road, reach: number): Box => ({
+  min: [Math.min(from[0], to[0]) - reach, 0, Math.min(from[1], to[1]) - reach],
+  max: [Math.max(from[0], to[0]) + reach, 1, Math.max(from[1], to[1]) + reach],
+})
+
 describe('the parking bays', () => {
-  const bayBoxes = parkingBays.map(({ at: [x, z] }) =>
-    footprint(x + bayPad.offset, z, bayPad.length, bayPad.width, 1),
-  )
+  // The pad lies behind the bay point, as long as the vehicle along its heading.
+  const padBox = ({ at: [x, z], heading }: PathPoint) => {
+    const across = Math.abs(Math.sin(heading)) > 0.5
+    return footprint(
+      x - Math.sin(heading) * bayPad.offset,
+      z - Math.cos(heading) * bayPad.offset,
+      across ? bayPad.length : bayPad.width,
+      across ? bayPad.width : bayPad.length,
+      1,
+    )
+  }
+  const bayBoxes = parkingBays.map(padBox)
+
+  it('are six, the first three where they always were', () => {
+    expect(parkingBays).toHaveLength(6)
+    expect(parkingBays.slice(0, 3)).toEqual(
+      [-28.5, -33.5, -38.5].map((z) => ({ at: [8.6, z], heading: -Math.PI / 2 })),
+    )
+  })
+
+  it('face the depot road', () => {
+    for (const { at, heading } of parkingBays) {
+      expect(Math.abs(Math.sin(heading))).toBeCloseTo(1)
+      expect(Math.sin(heading) * at[0]).toBeLessThan(0)
+    }
+  })
 
   it('lie on the plate, clear of each other, the buildings, the lawn and the roads', () => {
     bayBoxes.forEach((box, index) => {
@@ -320,15 +385,7 @@ describe('the parking bays', () => {
       bayBoxes.forEach((other, otherIndex) => {
         if (otherIndex !== index) expect(overlaps(box, other)).toBe(false)
       })
-      for (const road of roads) {
-        const [fromX, fromZ] = road.from
-        const [toX, toZ] = road.to
-        const roadBox: Box = {
-          min: [Math.min(fromX, toX) - roadReach, 0, Math.min(fromZ, toZ) - roadReach],
-          max: [Math.max(fromX, toX) + roadReach, 1, Math.max(fromZ, toZ) + roadReach],
-        }
-        expect(overlaps(box, roadBox)).toBe(false)
-      }
+      for (const road of roads) expect(overlaps(box, roadBoxOf(road, roadReach))).toBe(false)
     })
   })
 
@@ -340,6 +397,121 @@ describe('the parking bays', () => {
       expect(visible([x, TRUCK.height / 2, z])).toBe(true)
     }
   })
+})
+
+const plotBoxes = PLOTS.map(({ at: [x, z], width, depth }) => footprint(x, z, width, depth, 1))
+
+describe('the plots', () => {
+  it('are the lawn in the ring first, then three blocks', () => {
+    expect(PLOTS).toHaveLength(4)
+    expect(PLOTS[0]).toMatchObject({ at: [lawn.x, lawn.z], width: lawn.width, depth: lawn.depth })
+    for (const { at, width, depth } of PLOTS.slice(1)) {
+      expect(blocks).toContainEqual(expect.objectContaining({ x: at[0], z: at[1], width, depth }))
+    }
+  })
+
+  it('stay on the plate, clear of the roads and of each other', () => {
+    plotBoxes.forEach((box, index) => {
+      expect(onPlate(box)).toBe(true)
+      for (const road of roads) expect(overlaps(box, roadBoxOf(road, roadReach))).toBe(false)
+      plotBoxes.forEach((other, otherIndex) => {
+        if (otherIndex !== index) expect(overlaps(box, other)).toBe(false)
+      })
+    })
+  })
+
+  // What stands on a plot today gives way to the module that takes it.
+  it.each(PLOTS.map((plot, index) => [index, plot] as const))(
+    'plot %i shows from the camera',
+    (index, { at: [x, z], width, depth }) => {
+      const others = occluders.filter((box) => !overlaps(box, plotBoxes[index]))
+      const inset = 0.5
+      const points: Point[] = [
+        [x, 0.2, z],
+        [x, 3, z],
+        ...[-1, 1].flatMap((sx) =>
+          [-1, 1].map((sz): Point => [
+            x + sx * (width / 2 - inset),
+            0.2,
+            z + sz * (depth / 2 - inset),
+          ]),
+        ),
+      ]
+      for (const point of points) expect(others.every((box) => !hits(point, box))).toBe(true)
+    },
+  )
+
+  it.each(PLOTS.map((plot, index) => [index, plot] as const))(
+    'plot %i has its stop on the tour, level with it, in sight',
+    (_, { at, width, depth, stop }) => {
+      const pose = vehiclePose(tourPath, fractionNear(tourPath, stop.at), WHEELBASE)
+      expect(pose.at[0]).toBeCloseTo(stop.at[0])
+      expect(pose.at[1]).toBeCloseTo(stop.at[1])
+      expect(pose.heading).toBeCloseTo(stop.heading)
+      expect(distanceToPath(stop.at)).toBeLessThan(0.3)
+      const alongX = Math.abs(Math.sin(stop.heading)) > 0.9
+      const [axis, extent] = alongX ? [0, width] : [1, depth]
+      expect(Math.abs(stop.at[axis] - at[axis])).toBeLessThanOrEqual(extent / 2)
+      const [x, z] = stop.at
+      expect(visible([x, 1.5, z])).toBe(true)
+      expect(visible([x, TRUCK.height, z])).toBe(true)
+    },
+  )
+})
+
+// Room a post needs: thin, and as high as a site's object.
+const POST_HALF = 0.3
+const postBox = ([x, z]: GroundPoint) => footprint(x, z, POST_HALF * 2, POST_HALF * 2, 1)
+
+describe('the posts', () => {
+  it('are there', () => {
+    expect(POSTS.length).toBeGreaterThanOrEqual(8)
+  })
+
+  it('come in the order the tour passes them', () => {
+    const fractions = POSTS.map((post) => fractionNear(tourPath, post))
+    expect(fractions).toEqual([...fractions].sort((a, b) => a - b))
+  })
+
+  it('stand evenly spaced, none crowding another', () => {
+    POSTS.forEach((post, index) => {
+      const distances = POSTS.filter((_, other) => other !== index).map((other) =>
+        Math.hypot(other[0] - post[0], other[1] - post[1]),
+      )
+      expect(distances.some((distance) => Math.abs(distance - POST_SPACING) < 1e-9)).toBe(true)
+      expect(Math.min(...distances)).toBeGreaterThanOrEqual(POST_SPACING / 2)
+    })
+  })
+
+  it.each(POSTS.map((post, index) => [index, post] as const))(
+    'post %i stands along the tour on the side away from the camera',
+    (_, post) => {
+      const nearest = pointAlong(tourPath, fractionNear(tourPath, post)).at
+      expect(distanceToPath(post)).toBeLessThan(6)
+      expect(post[0] - nearest[0] + (post[1] - nearest[1])).toBeLessThan(0)
+    },
+  )
+
+  it.each(POSTS.map((post, index) => [index, post] as const))(
+    'post %i is off the roads, the buildings and the plots, and clear of every site',
+    (_, post) => {
+      const box = postBox(post)
+      expect(onPlate(box)).toBe(true)
+      for (const road of roads) expect(overlaps(box, roadBoxOf(road, roadReach))).toBe(false)
+      for (const other of [...blockBoxes, depotBox, ...plotBoxes])
+        expect(overlaps(box, other)).toBe(false)
+      for (const { at } of SITES) {
+        expect(Math.hypot(at[0] - post[0], at[1] - post[1])).toBeGreaterThanOrEqual(2)
+      }
+    },
+  )
+
+  it.each(POSTS.map((post, index) => [index, post] as const))(
+    'post %i shows from the camera',
+    (_, [x, z]) => {
+      for (const y of [0.2, OBJECT_HEIGHT / 2, OBJECT_HEIGHT]) expect(visible([x, y, z])).toBe(true)
+    },
+  )
 })
 
 describe('the places', () => {

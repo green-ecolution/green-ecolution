@@ -2,7 +2,7 @@ import type { TownSite } from '@green-ecolution/module-kit/components/town/types
 import type { I18nKey, ModuleManifest, ModuleTown } from '@green-ecolution/module-kit/modules/types'
 import type { SetupStep, SetupStepKey } from '../setupSteps'
 import { HOVER_ZOOM, type Shot } from './camera'
-import { assignSites, shotFor } from './sites'
+import { dealGround, shotFor, type TownGround } from './sites'
 import {
   blocks,
   depotAt,
@@ -11,7 +11,6 @@ import {
   hallAt,
   parkingBays,
   shots,
-  SITES,
   tourPath,
 } from './townPlan'
 
@@ -80,14 +79,13 @@ export function townModules(
   })
 }
 
-/** The sites per module key, dealt round robin over the modules with a place in the town. */
-export function townSites(
+/** The ground per module key, dealt over the modules with a place in the town. */
+export function townGrounds(
   steps: readonly SetupStep[],
   manifests: readonly ModuleManifest[],
-): Record<string, TownSite[]> {
-  return assignSites(
-    townModules(steps, manifests).map(({ key }) => key),
-    SITES,
+): Record<string, TownGround> {
+  return dealGround(
+    townModules(steps, manifests).map(({ key, town }) => ({ key, place: town.place ?? 'kerb' })),
   )
 }
 
@@ -108,7 +106,7 @@ export function townPlaces(
   steps: readonly SetupStep[],
   manifests: readonly ModuleManifest[],
 ): Partial<Record<SetupStepKey, TownPlace>> {
-  const sites = townSites(steps, manifests)
+  const grounds = townGrounds(steps, manifests)
   const places: Partial<Record<SetupStepKey, TownPlace>> = {}
   for (const step of steps) {
     if (step.module === undefined) {
@@ -117,7 +115,7 @@ export function townPlaces(
       continue
     }
     const town = townOf(manifests, step.module)
-    const own = sites[step.module] ?? []
+    const own = grounds[step.module]?.sites ?? []
     if (!town || own.length === 0) continue
     places[step.key] = {
       placeKey: town.placeKey,

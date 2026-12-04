@@ -129,9 +129,13 @@ describe('wateringOf', () => {
 })
 
 // A site beside a road running along +x, the vehicle facing down the road.
-const roadside: TownSite = { at: [10, 5], stop: { at: [10, 0], heading: Math.PI / 2 } }
+const roadside: TownSite = {
+  at: [10, 5],
+  gutter: [10, 2.1],
+  stop: { at: [10, 0], heading: Math.PI / 2 },
+}
 // The same, with the vehicle driving the other way.
-const backwards: TownSite = { at: [10, 5], stop: { at: [10, 0], heading: -Math.PI / 2 } }
+const backwards: TownSite = { ...roadside, stop: { at: [10, 0], heading: -Math.PI / 2 } }
 
 describe('jetArcFor', () => {
   it.each([roadside, backwards])('lands in the pit of the site', (site) => {

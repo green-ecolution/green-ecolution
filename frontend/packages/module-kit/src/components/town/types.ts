@@ -2,10 +2,32 @@ import type { ComponentType, RefObject } from 'react'
 import type { Group } from 'three'
 import type { GroundPoint, PathPoint } from './path'
 
+/** The kind of place a module asks for in the town. */
+export type TownPlaceKind = 'kerb' | 'plot' | 'line'
+
 export interface TownSite {
   at: GroundPoint
+  /** On the carriageway at the kerb, beside `at`. */
+  gutter: GroundPoint
   /** Where the vehicle stands while it serves the site. */
   stop: PathPoint
+}
+
+export interface TownPlot {
+  /** The middle of the plot. */
+  at: GroundPoint
+  /** Along x. */
+  width: number
+  /** Along z. */
+  depth: number
+  /** Where the vehicle stands, on the road along the plot. */
+  stop: PathPoint
+}
+
+export interface TownLine {
+  /** The road the tour follows. */
+  path: readonly GroundPoint[]
+  posts: readonly GroundPoint[]
 }
 
 /** Written by the core's choreography every frame; a module reads it in `useFrame`. */
@@ -18,14 +40,19 @@ export interface TownModuleState {
   site: number | null
   /** 0 to 1 over the stop. */
   work: number
+  /** 0 to 1 along `line.path` while the module's vehicle is out, else null. */
+  along: number | null
   /** Per site, 0 right after it was served, rising to 1 until the next visit. */
   due: number[]
   /** Seconds; stands still under reduced motion. */
   time: number
 }
 
+/** A module gets the ground of the kind it asked for; the other kinds stay empty. */
 export interface TownPartProps {
   sites: readonly TownSite[]
+  plot: TownPlot | null
+  line: TownLine | null
   state: RefObject<TownModuleState>
   isStatic: boolean
 }
@@ -40,8 +67,8 @@ export interface TownTruckProps extends TownPartProps {
  */
 export interface TownModuleParts {
   Objects: ComponentType<TownPartProps>
-  /** The body on `VehicleBase`; the core places and turns it. */
-  Truck: ComponentType<TownTruckProps>
+  /** The body on `VehicleBase`; the core places and turns it. A module without one has no vehicle. */
+  Truck?: ComponentType<TownTruckProps>
   /** Drawn in world space. */
-  Work: ComponentType<TownPartProps>
+  Work?: ComponentType<TownPartProps>
 }

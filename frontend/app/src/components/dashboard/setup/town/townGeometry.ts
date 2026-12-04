@@ -20,6 +20,7 @@ import {
   lawn,
   lawnHeight,
   bayPad,
+  PAINTED_BAYS,
   parkingBays,
   plate,
   roadHeight,
@@ -307,7 +308,7 @@ export const townGeometry = merged([
     townColors.lawn,
   ),
   ...scenery.flatMap(sceneryGeometry),
-  ...parkingBays.map(bayGeometry),
+  ...parkingBays.slice(0, PAINTED_BAYS).map(bayGeometry),
 ])
 
 export const shadowGeometry = merged(

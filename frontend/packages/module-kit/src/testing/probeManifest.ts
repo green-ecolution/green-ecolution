@@ -1,7 +1,7 @@
 import type { i18n as I18n } from 'i18next'
 import { validateCapacityAmount, type ValidationIssue } from '@green-ecolution/domain-wasm'
 import type { Action, Permission, Resource } from '../lib/auth/permissions'
-import type { TownModuleParts } from '../components/town/types'
+import type { TownModuleParts, TownPlaceKind } from '../components/town/types'
 import type {
   I18nKey,
   ModuleCapacityKind,
@@ -177,12 +177,20 @@ const probeTownParts: TownModuleParts = {
   Work: () => null,
 }
 
+const probeObjectsOnly: TownModuleParts = { Objects: () => null }
+
 export const probeTown: ModuleTown = {
   placeKey: probeKey('town.place'),
   placeTextKey: probeKey('town.placeText'),
   announceKey: probeKey('town.announce'),
   doneKey: probeKey('town.done'),
   load: () => Promise.resolve(probeTownParts),
+}
+
+/** A town contribution asking for `place`; without a vehicle it brings neither `Truck` nor `Work`. */
+export function probeTownOf(place: TownPlaceKind, { vehicle = true } = {}): ModuleTown {
+  const parts = vehicle ? probeTownParts : probeObjectsOnly
+  return { ...probeTown, place, load: () => Promise.resolve(parts) }
 }
 
 /** A setup step for the module `key` whose objects are counted as `thing` and that has a place in the town. */

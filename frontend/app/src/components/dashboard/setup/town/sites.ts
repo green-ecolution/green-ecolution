@@ -1,20 +1,64 @@
 import { fractionNear } from '@green-ecolution/module-kit/components/town/path'
-import type { TownSite } from '@green-ecolution/module-kit/components/town/types'
+import type {
+  TownLine,
+  TownPlaceKind,
+  TownPlot,
+  TownSite,
+} from '@green-ecolution/module-kit/components/town/types'
 import type { Shot } from './camera'
 import type { Turn } from './choreography'
-import { shots, tourPath } from './townPlan'
+import { PLOTS, POSTS, shots, SITES, tourPath } from './townPlan'
 
-/** Round robin in module order, so the modules share the town between them. */
-export function assignSites(
-  modules: readonly string[],
-  sites: readonly TownSite[],
-): Record<string, TownSite[]> {
-  const assigned: Record<string, TownSite[]> = Object.fromEntries(
-    modules.map((module) => [module, []]),
-  )
-  if (modules.length === 0) return assigned
-  sites.forEach((site, index) => assigned[modules[index % modules.length]].push(site))
-  return assigned
+/** What a module is given in the town: ground of the kind it asked for, the rest empty. */
+export interface TownGround {
+  sites: readonly TownSite[]
+  plot: TownPlot | null
+  line: TownLine | null
+}
+
+export const SITES_PER_MODULE = 4
+
+/**
+ * Kerb modules get up to `SITES_PER_MODULE` sites each, fewer the more they are but one while
+ * sites last; the used sites spread evenly over the town and go round robin in tour order, so
+ * a module's sites stay in tour order. Plot modules get a plot each while plots last; line
+ * modules share the posts round robin and all drive the tour.
+ */
+export function dealGround(
+  modules: readonly { key: string; place: TownPlaceKind }[],
+): Record<string, TownGround> {
+  const ofKind = (place: TownPlaceKind) =>
+    modules.filter((module) => module.place === place).map(({ key }) => key)
+  const kerbs = ofKind('kerb')
+  const plots = ofKind('plot')
+  const lines = ofKind('line')
+
+  const sites = new Map<string, TownSite[]>(kerbs.map((key) => [key, []]))
+  if (kerbs.length > 0) {
+    const perModule = Math.max(
+      1,
+      Math.min(SITES_PER_MODULE, Math.floor(SITES.length / kerbs.length)),
+    )
+    const used = Math.min(SITES.length, kerbs.length * perModule)
+    for (let j = 0; j < used; j++) {
+      sites.get(kerbs[j % kerbs.length])?.push(SITES[Math.floor((j * SITES.length) / used)])
+    }
+  }
+
+  const ground = (key: string, place: TownPlaceKind): TownGround => {
+    switch (place) {
+      case 'kerb':
+        return { sites: sites.get(key) ?? [], plot: null, line: null }
+      case 'plot':
+        return { sites: [], plot: PLOTS[plots.indexOf(key)] ?? null, line: null }
+      case 'line': {
+        const index = lines.indexOf(key)
+        const posts = POSTS.filter((_, post) => post % lines.length === index)
+        return { sites: [], plot: null, line: { path: tourPath, posts } }
+      }
+    }
+  }
+  return Object.fromEntries(modules.map(({ key, place }) => [key, ground(key, place)]))
 }
 
 /** Where along `tourPath` the vehicle stands for the site: the place its stop was taken from. */
@@ -31,7 +75,7 @@ export interface TourModule {
 
 /**
  * The turns on the tour once a vehicle exists. The stops keep the order of `sites`, which
- * `SITES` and `assignSites` give in tour order, so a frame's site indexes the module's sites.
+ * `dealGround` gives in tour order, so a frame's site indexes the module's sites.
  */
 export function turnsOf(modules: readonly TourModule[], vehicle: boolean): Turn[] {
   if (!vehicle) return []

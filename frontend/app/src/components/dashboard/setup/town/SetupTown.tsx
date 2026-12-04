@@ -20,7 +20,7 @@ import type { SetupStep, SetupStepKey } from '../setupSteps'
 import { useDocumentVisible, useOnScreen } from '../useOnScreen'
 import { useReducedMotion } from '../useReducedMotion'
 import TownPicture from './TownPicture'
-import { townModules, townPlaces, townSites, type TownPlace } from './townPlaces'
+import { townGrounds, townModules, townPlaces, type TownPlace } from './townPlaces'
 import { useTownParts } from './useTownParts'
 
 const TownScene = lazy(() => import('./TownScene'))
@@ -235,11 +235,11 @@ const SceneTown = ({
   const usable = manifests.filter(({ key, dashboard }) => !dashboard?.setupStep?.town || parts[key])
   // Markers stand where the scene shows their piece, so their places follow the scene's steps.
   const places = townPlaces(sceneSteps, usable)
-  const sites = townSites(sceneSteps, usable)
+  const grounds = townGrounds(sceneSteps, usable)
   const doneOf = (key: SetupStepKey) => sceneSteps.find((step) => step.key === key)?.done ?? false
   const modules = townModules(sceneSteps, usable).map(({ key }) => ({
     key,
-    sites: sites[key],
+    ...grounds[key],
     parts: parts[key],
     done: sceneSteps.some((step) => step.module === key && step.done),
   }))

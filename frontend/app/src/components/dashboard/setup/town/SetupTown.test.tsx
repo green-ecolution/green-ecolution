@@ -11,7 +11,7 @@ import { SetupPointerContext } from '../setupPointer'
 import { setupSteps, type SetupStep, type SetupStepKey } from '../setupSteps'
 import { placeMarker } from './markerPlacement'
 import type { TownSceneProps } from './TownScene'
-import { SITES } from './townPlan'
+import { dealGround } from './sites'
 
 const scene = vi.hoisted(() => ({
   props: undefined as TownSceneProps | undefined,
@@ -144,7 +144,11 @@ describe('SetupTown', () => {
     expect(markers.map((button) => button.dataset.step)).toEqual(steps.map(({ key }) => key))
     expect([...(scene.props?.markersRef.current.keys() ?? [])]).toEqual(steps.map(({ key }) => key))
     expect(scene.props?.modules).toEqual([
-      expect.objectContaining({ key: 'alpha', done: false, sites: SITES }),
+      expect.objectContaining({
+        key: 'alpha',
+        done: false,
+        ...dealGround([{ key: 'alpha', place: 'kerb' }]).alpha,
+      }),
     ])
     expect(scene.props?.station).toBe(true)
     expect(scene.props?.vehicle).toBe(false)
