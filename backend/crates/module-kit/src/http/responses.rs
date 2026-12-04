@@ -14,14 +14,14 @@ use utoipa::{
 use crate::http::error::ErrorBody;
 
 const INVALID_QUERY: &str = "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)";
-const INVALID_SCOPE: &str =
-    "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)";
+const INVALID_SCOPE: &str = "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)";
+const INVALID_SCOPE_OR_BODY: &str = "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`), malformed path parameter (code `request.malformed_path_parameter`) or request body with invalid syntax (code `request.malformed_body`)";
 const UNAUTHORIZED: &str = "Unauthorized";
-const GUARD: &str =
-    "The module is released in no organization the caller reaches (code `module.disabled`)";
-const INVALID_INPUT: &str = "Invalid input (code `request.validation_failed`)";
-const MALFORMED_BODY: &str = "Malformed request body";
+const GUARD: &str = "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)";
+const INVALID_INPUT: &str = "Invalid input (code `request.validation_failed`), malformed `X-Organization-Scope` header (code `organization_scope.invalid`), or malformed path parameter (code `request.malformed_path_parameter`)";
+const MALFORMED_BODY: &str = "Request body of the wrong shape (code `request.malformed_body`)";
 const NOT_FOUND: &str = "Not found, or not visible to the caller";
+const CREATE_UNPROCESSABLE: &str = "Request body of the wrong shape (code `request.malformed_body`), or no organization to create in (code `organization.missing`)";
 const INTERNAL: &str = "Internal server error";
 
 fn error(description: &str) -> RefOr<Response> {
@@ -83,9 +83,9 @@ impl IntoResponses for CreateResponses {
             ("401", UNAUTHORIZED),
             (
                 "403",
-                "Missing the create right, or the module is off in the organization (code `module.disabled`)",
+                "Missing the create right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
             ),
-            ("422", MALFORMED_BODY),
+            ("422", CREATE_UNPROCESSABLE),
             ("500", INTERNAL),
         ])
     }
@@ -100,7 +100,7 @@ impl IntoResponses for UpdateResponses {
             ("401", UNAUTHORIZED),
             (
                 "403",
-                "Missing the update right, or the module is off in the organization (code `module.disabled`)",
+                "Missing the update right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
             ),
             ("404", NOT_FOUND),
             ("422", MALFORMED_BODY),
@@ -118,7 +118,7 @@ impl IntoResponses for DeleteResponses {
             ("401", UNAUTHORIZED),
             (
                 "403",
-                "Missing the delete right, or the module is off in the organization (code `module.disabled`)",
+                "Missing the delete right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
             ),
             ("404", NOT_FOUND),
             ("500", INTERNAL),
@@ -131,11 +131,11 @@ pub struct TransferResponses;
 impl IntoResponses for TransferResponses {
     fn responses() -> BTreeMap<String, RefOr<Response>> {
         set(&[
-            ("400", INVALID_SCOPE),
+            ("400", INVALID_SCOPE_OR_BODY),
             ("401", UNAUTHORIZED),
             (
                 "403",
-                "Missing the update right in the source or the target organization, or the module is off there (code `module.disabled`)",
+                "Missing the update right in the source or the target organization, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off there (code `module.disabled`)",
             ),
             ("404", "Object or organization not found"),
             ("422", MALFORMED_BODY),
@@ -232,6 +232,9 @@ mod tests {
     fn the_set_replaces_an_earlier_tuple() {
         let responses = responses_of("/others/{id}");
 
-        assert_eq!(responses["422"]["description"], "Malformed request body");
+        assert_eq!(
+            responses["422"]["description"],
+            "Request body of the wrong shape (code `request.malformed_body`)"
+        );
     }
 }

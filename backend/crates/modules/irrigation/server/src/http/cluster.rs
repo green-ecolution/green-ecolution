@@ -385,7 +385,7 @@ pub async fn cluster_statistics(
     responses(
         (status = 200, description = "Aggregated soil-moisture series", body = SoilMoistureSeriesResponse),
         ReadResponses,
-        (status = 400, description = "Invalid query parameter", body = ErrorBody),
+        (status = 400, description = "Invalid query parameter or `X-Organization-Scope` header (codes `request.validation_failed`, `organization_scope.invalid`)", body = ErrorBody),
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(cluster.id = %id))]
