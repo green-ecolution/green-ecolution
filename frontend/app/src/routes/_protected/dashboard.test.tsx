@@ -4,6 +4,15 @@ import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { server } from '@/test/mocks/server'
+import { probeKey, probeModule } from '@/test/probeManifest'
+import { probePlanning } from '@/test/planningManifest'
+import type { ModuleManifest, ModuleMap } from '@/modules/types'
+
+const state = vi.hoisted(() => ({
+  manifests: [] as ModuleManifest[],
+  permissions: new Set<string>(),
+  mapThrows: false,
+}))
 
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (options: { component: unknown }) => options,
@@ -14,41 +23,56 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-vi.mock('@/modules/registry', async () => {
-  const { probeKey, probeModule } = await import('@/test/probeManifest')
-  const dashboard = {
-    figures: {
-      thing_bad: {
-        labelKey: probeKey('statistics.thing.label'),
-        icon: () => null,
-        link: { to: '/things' },
-      },
-    },
-    attention: {
-      thing_dry: {
-        icon: () => null,
-        kindLabelKey: probeKey('target.label'),
-        reasonKey: probeKey('detail.title'),
-        link: (id: string) => ({ to: `/things/${id}` }),
-      },
-    },
-  }
-  return {
-    moduleManifests: [probeModule('alpha', { dashboard }), probeModule('beta', { dashboard })],
-  }
-})
+vi.mock('@/modules/registry', () => ({ moduleManifests: state.manifests }))
 
 vi.mock('@/lib/auth/useCurrentUser', () => ({
   useCurrentUser: () => ({ firstName: 'Jana', lastName: 'Meier' }),
 }))
 
-// Neither `sensor:read` nor a right of the inactive module `beta`.
 vi.mock('@/lib/auth/usePermissions', () => ({
-  usePermissions: () => new Set(['thing:read']),
+  usePermissions: () => state.permissions,
+}))
+
+// MapLibre needs WebGL; the stub throws the way it does in a browser without it.
+vi.mock('@/components/map-gl/MapPreview', () => ({
+  default: ({ children, ariaLabel }: { children?: ReactNode; ariaLabel?: string }) => {
+    if (state.mapThrows) throw new Error('WebGL not supported')
+    return (
+      <div role="img" aria-label={ariaLabel}>
+        {children}
+      </div>
+    )
+  },
 }))
 
 const { Route } = await import('./dashboard')
 const Dashboard = (Route as unknown as { component: () => React.JSX.Element }).component
+
+const dashboard = {
+  figures: {
+    thing_bad: {
+      labelKey: probeKey('statistics.thing.label'),
+      icon: () => null,
+      link: { to: '/things' },
+    },
+  },
+  attention: {
+    thing_dry: {
+      icon: () => null,
+      kindLabelKey: probeKey('target.label'),
+      reasonKey: probeKey('detail.title'),
+      link: (id: string) => ({ to: `/things/${id}` }),
+    },
+  },
+}
+
+const withMap = (manifest: ModuleManifest, PreviewLayer: () => ReactNode): ModuleManifest => ({
+  ...manifest,
+  map: { permissions: [], PreviewLayer } as unknown as ModuleMap,
+})
+
+const setManifests = (...manifests: ModuleManifest[]) =>
+  state.manifests.splice(0, state.manifests.length, ...manifests)
 
 const attentionRow = (module: string, label: string, id: string) => ({
   label,
@@ -61,12 +85,55 @@ const attentionRow = (module: string, label: string, id: string) => ({
   weight: 0.8,
 })
 
-const respondWith = (dashboard: () => Response) =>
+const sensorOffline = {
+  figure: { module: null, kind: 'sensor_offline', count: 2, severity: 'warning' },
+  row: {
+    label: 'Sensor 3',
+    module: null,
+    organization_id: 'org-1',
+    reason_code: 'sensor_offline',
+    reason_values: { hours: 5 },
+    sensor_id: 'eui-3',
+    severity: 'warning',
+    target: null,
+    weight: 0.2,
+  },
+}
+
+const respondWithDashboard = (body: () => Response) => server.use(http.get('*/v1/dashboard', body))
+
+const activePlan = {
+  id: 'plan-1',
+  module: 'alpha',
+  status: 'active',
+  date: '2026-12-04',
+  description: 'Kurpark und Friedhof',
+  stops: ['stop-1'],
+  total_demand: 0,
+  distance: 0,
+  transporter: { number_plate: 'SE-GE 12' },
+  user_ids: [],
+  cancellation_note: '',
+  transporter_capacity_used: true,
+  created_at: '2026-12-01T08:00:00Z',
+  updated_at: '2026-12-01T08:00:00Z',
+}
+
+const respondWithPlans = (body: () => Response) => server.use(http.get('*/v1/plans', body))
+
+const plansOf = (plans: unknown[]) => () =>
+  HttpResponse.json({
+    data: plans,
+    pagination: { current_page: 1, total_pages: 1, total_records: plans.length },
+  })
+
+const activate = (...keys: string[]) =>
   server.use(
-    http.get('*/v1/dashboard', dashboard),
-    http.get('*/v1/users/me/plans', () => HttpResponse.json([])),
-    http.get('*/v1/users/me/organizations', () =>
-      HttpResponse.json([{ id: 'org-1', name: 'Betriebshof', parent_id: null }]),
+    http.get('*/v1/modules', () =>
+      HttpResponse.json({
+        modules: ['alpha', 'beta', 'gamma'],
+        organizations: [{ organization_id: 'org-1', active: keys }],
+      }),
     ),
   )
 
@@ -85,7 +152,18 @@ describe('/dashboard', () => {
   beforeEach(() => {
     // The generated client asks the auth session for a token; the demo session needs no OIDC settings.
     vi.stubEnv('VITE_AUTH_BYPASS', 'true')
-    respondWith(() =>
+    setManifests(probeModule('alpha', { dashboard }), probeModule('beta', { dashboard }))
+    state.permissions = new Set(['thing:read'])
+    state.mapThrows = false
+    activate('alpha')
+    server.use(
+      http.get('*/v1/users/me/plans', () => HttpResponse.json([])),
+      http.get('*/v1/users/me/organizations', () =>
+        HttpResponse.json([{ id: 'org-1', name: 'Betriebshof', parent_id: null }]),
+      ),
+      http.get('*/v1/users/me/map-view', () => HttpResponse.json({ center: [54.79, 9.43] })),
+    )
+    respondWithDashboard(() =>
       HttpResponse.json({
         figures: [
           { module: 'alpha', kind: 'thing_bad', count: 4, severity: 'critical' },
@@ -103,20 +181,38 @@ describe('/dashboard', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllEnvs()
+    vi.restoreAllMocks()
   })
 
-  it('shows no sensor figure and nothing of a module the user cannot use', async () => {
+  it('shows what the endpoint sends for active modules and nothing of an inactive one', async () => {
     renderDashboard()
 
     expect(await screen.findByText('Ding A')).toBeInTheDocument()
-    expect(screen.getByText('Dinge gesamt')).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /Dinge gesamt/ })).toHaveLength(1)
-    expect(screen.queryByText('Sensoren offline')).not.toBeInTheDocument()
     expect(screen.queryByText('Gruppe Nord')).not.toBeInTheDocument()
+    // The endpoint leaves the sensor parts out for a caller without `sensor:read`.
+    expect(screen.queryByText('Sensoren offline')).not.toBeInTheDocument()
+  })
+
+  it('shows the core sensor figure and row when the endpoint sends them', async () => {
+    respondWithDashboard(() =>
+      HttpResponse.json({
+        figures: [sensorOffline.figure],
+        attention: [sensorOffline.row],
+        totals: [],
+      }),
+    )
+    renderDashboard()
+
+    expect(
+      await screen.findByRole('link', { name: 'Sensoren offline: 2, Liste öffnen' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Seit 5 Stunden ohne Messwert')).toBeInTheDocument()
+    expect(screen.getByText('Sensor 3').closest('a')).toHaveAttribute('href', '/sensors/$sensorId')
   })
 
   it('keeps the page when the dashboard endpoint fails', async () => {
-    respondWith(() => HttpResponse.json({ error: 'kaputt' }, { status: 500 }))
+    respondWithDashboard(() => HttpResponse.json({ error: 'kaputt' }, { status: 500 }))
     renderDashboard()
 
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
@@ -134,5 +230,93 @@ describe('/dashboard', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: greeting })).toBeInTheDocument()
     expect(screen.getByText('Freitag, 4. Dezember')).toBeInTheDocument()
+  })
+
+  describe('with a planning module', () => {
+    beforeEach(() => {
+      setManifests(probeModule('alpha', { dashboard, planning: probePlanning() }))
+      respondWithPlans(plansOf([activePlan]))
+    })
+
+    it('shows the plans of today as a figure and a list, without create right no action', async () => {
+      state.permissions = new Set(['thing:read', 'probe_plan:read'])
+      renderDashboard()
+
+      expect(
+        await screen.findByRole('link', {
+          name: 'Einsatzpläne heute: 1, 1 aktiv, 0 geplant, Liste öffnen',
+        }),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Heute' })).toBeInTheDocument()
+      expect(await screen.findByText('Kurpark und Friedhof')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Plan anlegen' })).not.toBeInTheDocument()
+    })
+
+    it('offers "Plan anlegen" with the create right', async () => {
+      state.permissions = new Set(['thing:read', 'probe_plan:read', 'probe_plan:create'])
+      renderDashboard()
+
+      expect(await screen.findByRole('link', { name: 'Plan anlegen' })).toHaveAttribute(
+        'href',
+        '/plans/new',
+      )
+    })
+
+    it('leaves the plans out without the read right', async () => {
+      renderDashboard()
+
+      expect(await screen.findByText('Ding A')).toBeInTheDocument()
+      expect(screen.queryByText('Einsatzpläne heute')).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Heute' })).not.toBeInTheDocument()
+    })
+
+    it('never counts zero plans when the plan list fails', async () => {
+      state.permissions = new Set(['thing:read', 'probe_plan:read'])
+      respondWithPlans(() => HttpResponse.json({ error: 'kaputt' }, { status: 500 }))
+      renderDashboard()
+
+      expect(
+        await screen.findByText(/Die Einsatzpläne von heute konnten nicht geladen werden/),
+      ).toBeInTheDocument()
+      expect(screen.getByText('Dinge gesamt')).toBeInTheDocument()
+      expect(screen.queryByText('Einsatzpläne heute')).not.toBeInTheDocument()
+      expect(screen.queryByText('Für heute ist kein Einsatz geplant.')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('situation map', () => {
+    const ThrowingLayer = () => {
+      throw new Error('layer broke')
+    }
+    const WorkingLayer = () => <div data-testid="working-layer" />
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      activate('alpha', 'gamma')
+      setManifests(
+        withMap(probeModule('alpha', { dashboard }), ThrowingLayer),
+        withMap(probeModule('gamma'), WorkingLayer),
+      )
+    })
+
+    it('keeps the map and the other layers when one layer throws', async () => {
+      renderDashboard()
+
+      expect(await screen.findByTestId('working-layer')).toBeInTheDocument()
+      expect(screen.getByRole('img', { name: 'Lagekarte deines Gebiets' })).toBeInTheDocument()
+      expect(screen.getByText('Ding A')).toBeInTheDocument()
+    })
+
+    it('keeps the page when the map itself fails', async () => {
+      state.mapThrows = true
+      renderDashboard()
+
+      expect(await screen.findByRole('heading', { name: 'Lagekarte' })).toBeInTheDocument()
+      expect(await screen.findByText('Ding A')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Große Karte öffnen' })).toBeInTheDocument()
+      expect(
+        screen.queryByRole('img', { name: 'Lagekarte deines Gebiets' }),
+      ).not.toBeInTheDocument()
+    })
   })
 })

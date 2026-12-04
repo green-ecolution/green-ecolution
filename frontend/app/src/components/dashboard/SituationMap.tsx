@@ -9,6 +9,7 @@ import { usePermissions } from '@/lib/auth/usePermissions'
 import { DEFAULT_OPEN_ZOOM, MAP_DEFAULT_CENTER } from '@/lib/mapConfig'
 import type { ModuleMap } from '@/modules/types'
 import { useActiveModules } from '@/modules/useActiveModules'
+import { SectionBoundary } from './SectionBoundary'
 
 interface PreviewLayer {
   key: string
@@ -33,9 +34,11 @@ const MapCanvas = ({ layers }: { layers: PreviewLayer[] }) => {
       className="h-full"
     >
       {layers.map(({ key, Layer }) => (
-        <Suspense key={key} fallback={null}>
-          <Layer />
-        </Suspense>
+        <SectionBoundary key={key} fallback={null}>
+          <Suspense fallback={null}>
+            <Layer />
+          </Suspense>
+        </SectionBoundary>
       ))}
     </MapPreview>
   )
@@ -67,7 +70,9 @@ const SituationMap = () => {
         </Link>
       </div>
       <div className="relative h-56 lg:h-[35rem]">
-        <MapCanvas layers={layers} />
+        <SectionBoundary fallback={mapPlaceholder}>
+          <MapCanvas layers={layers} />
+        </SectionBoundary>
         {/* Over the map rather than around it: the map's attribution links must not nest in a link. */}
         <Link
           to="/map"

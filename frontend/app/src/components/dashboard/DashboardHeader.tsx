@@ -21,12 +21,12 @@ const DashboardHeader = () => {
   }).format(now)
 
   return (
-    <header className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2">
       <p className="text-sm text-dark-600">{date}</p>
       <h1 className="font-lato text-3xl font-bold leading-tight tracking-tight text-dark lg:text-5xl">
         {firstName ? t('greeting.withName', { greeting, name: firstName }) : greeting}
       </h1>
-    </header>
+    </div>
   )
 }
 

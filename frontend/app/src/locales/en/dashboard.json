@@ -8,6 +8,7 @@
   "figures": {
     "title": "At a glance",
     "openList": "{label}: {count}, open list",
+    "openListDescribed": "{label}: {count}, {description}, open list",
     "sensorOffline": "Sensors offline",
     "plansToday": "Operation plans today",
     "plansTodayDescription": "{active} active, {planned} planned"
@@ -27,6 +28,7 @@
     "title": "Today",
     "create": "Create plan",
     "empty": "No operation is planned for today.",
+    "loadFailed": "Today's operation plans could not be loaded. Reload the page to try again.",
     "untitled": "Operation plan without description",
     "assigned": "Assigned: {names}"
   },

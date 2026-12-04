@@ -17,6 +17,8 @@ export interface TodayPlans {
   modules: PlanningManifest[]
   plans: TodayPlan[]
   isPending: boolean
+  /** Some module's plans failed to load; `plans` then lacks them and must not count as all of today. */
+  isError: boolean
 }
 
 /** Today's plans of every readable planning module; the figure and the list share these queries. */
@@ -37,5 +39,6 @@ export function useTodayPlans(): TodayPlans {
       (data?.data ?? []).map((plan) => ({ plan, manifest: modules[index] })),
     ),
     isPending: results.some(({ isPending }) => isPending),
+    isError: results.some(({ isError }) => isError),
   }
 }

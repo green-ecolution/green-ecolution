@@ -8,6 +8,7 @@
   "figures": {
     "title": "Auf einen Blick",
     "openList": "{label}: {count}, Liste öffnen",
+    "openListDescribed": "{label}: {count}, {description}, Liste öffnen",
     "sensorOffline": "Sensoren offline",
     "plansToday": "Einsatzpläne heute",
     "plansTodayDescription": "{active} aktiv, {planned} geplant"
@@ -27,6 +28,7 @@
     "title": "Heute",
     "create": "Plan anlegen",
     "empty": "Für heute ist kein Einsatz geplant.",
+    "loadFailed": "Die Einsatzpläne von heute konnten nicht geladen werden. Lade die Seite neu, um es noch einmal zu versuchen.",
     "untitled": "Einsatzplan ohne Beschreibung",
     "assigned": "Eingeteilt: {names}"
   },

@@ -78,7 +78,7 @@ const TodayPlans = () => {
   const { t } = useTranslation('dashboard')
   const { manifests } = useActiveModules()
   const permissions = usePermissions()
-  const { modules, plans, isPending } = useTodayPlans()
+  const { modules, plans, isPending, isError } = useTodayPlans()
   const canReadUsers = useHasPermission(['user:read'])
   const { data: users } = useQuery({
     ...userQueries.list({ page: 1, perPage: 100 }),
@@ -110,14 +110,21 @@ const TodayPlans = () => {
           aria-hidden
           className="h-16 animate-pulse rounded-xl bg-dark-50 motion-reduce:animate-none"
         />
-      ) : sorted.length === 0 ? (
-        <p className="text-sm text-dark-600">{t('today.empty')}</p>
       ) : (
-        <ul role="list" className="flex flex-col gap-2">
-          {sorted.map(({ plan, manifest }) => (
-            <PlanRow key={plan.id} plan={plan} manifest={manifest} users={users?.data ?? []} />
-          ))}
-        </ul>
+        <>
+          {sorted.length > 0 && (
+            <ul role="list" className="flex flex-col gap-2">
+              {sorted.map(({ plan, manifest }) => (
+                <PlanRow key={plan.id} plan={plan} manifest={manifest} users={users?.data ?? []} />
+              ))}
+            </ul>
+          )}
+          {isError ? (
+            <p className="text-sm text-dark-600">{t('today.loadFailed')}</p>
+          ) : (
+            sorted.length === 0 && <p className="text-sm text-dark-600">{t('today.empty')}</p>
+          )}
+        </>
       )}
     </section>
   )

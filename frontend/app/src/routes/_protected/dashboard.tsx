@@ -11,6 +11,8 @@ import TodayPlans from '@/components/dashboard/TodayPlans'
 import { sectionOrder, type SectionKey } from '@/components/dashboard/sectionOrder'
 import { useNow } from '@/components/dashboard/useNow'
 import { prefetch } from '@green-ecolution/module-kit/lib/router'
+import { planningManifests } from '@green-ecolution/module-kit/modules/planning'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 
 export const Route = createFileRoute('/_protected/dashboard')({
   component: Dashboard,
@@ -24,7 +26,10 @@ const GRID_SECTIONS: ReadonlySet<SectionKey> = new Set(['attention', 'today', 'm
 
 function Dashboard() {
   const today = useNow()
-  const { data: ownPlans = [] } = useQuery(planQueries.mine(today))
+  const { manifests } = useActiveModules()
+  const { data: allOwnPlans = [] } = useQuery(planQueries.mine(today))
+  const planning = new Set(planningManifests(manifests).map(({ key }) => key))
+  const ownPlans = allOwnPlans.filter(({ module }) => planning.has(module))
   // The setup checklist decides itself when a tenant counts as empty.
   const order = sectionOrder({ hasOwnPlans: ownPlans.length > 0, isEmptyTenant: false })
 

@@ -29,7 +29,11 @@ const Figure = ({ label, count, severity, description, link }: FigureProps) => {
     <li>
       <Link
         {...link}
-        aria-label={t('figures.openList', { label, count })}
+        aria-label={
+          description
+            ? t('figures.openListDescribed', { label, count, description })
+            : t('figures.openList', { label, count })
+        }
         className="block h-full rounded-xl transition-shadow duration-base ease-out hover:shadow-cards focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none"
       >
         <StatusCard
@@ -47,8 +51,8 @@ const Figure = ({ label, count, severity, description, link }: FigureProps) => {
 
 const PlansTodayFigure = () => {
   const { t } = useTranslation('dashboard')
-  const { modules, plans, isPending } = useTodayPlans()
-  if (modules.length === 0 || isPending) return null
+  const { modules, plans, isPending, isError } = useTodayPlans()
+  if (modules.length === 0 || isPending || isError) return null
 
   const active = plans.filter(({ plan }) => plan.status === PlanStatus.Active).length
   const planned = plans.filter(({ plan }) => plan.status === PlanStatus.Planned).length
