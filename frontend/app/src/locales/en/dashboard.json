@@ -44,5 +44,44 @@
     "open": "Open map",
     "openLarge": "Open the large map",
     "previewLabel": "Situation map of your area"
+  },
+  "setup": {
+    "title": "Set up your depot",
+    "intro": "Every step builds a piece of your town. After that, the start page shows you each morning what is due and where it is urgent.",
+    "progress": "{done} of {total} steps done",
+    "progressLabel": "Setup progress",
+    "done": "Done",
+    "open": "Open",
+    "recommended": "Recommended",
+    "noRight": "Your depot administration can take care of this.",
+    "modules": {
+      "title": "Switch on a task area",
+      "text": "Switch on the task areas you use.",
+      "action": "Switch on"
+    },
+    "objects": {
+      "title": "Add objects",
+      "text": "Add the objects of your task areas or import them.",
+      "action": "Add objects"
+    },
+    "station": {
+      "title": "Add a station",
+      "text": "Tours start and end here.",
+      "action": "Add a station"
+    },
+    "vehicle": {
+      "title": "Add a vehicle",
+      "text": "With capacity and driving licence class.",
+      "action": "Add a vehicle"
+    },
+    "sensor": {
+      "title": "Connect a sensor",
+      "text": "Sensors report their readings straight to Green Ecolution.",
+      "action": "Set up a sensor"
+    },
+    "pending": {
+      "title": "Setup in progress",
+      "text": "Your organization is being set up. As soon as the first data is in, this page shows you what is due."
+    }
   }
 }

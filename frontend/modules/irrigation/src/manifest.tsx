@@ -98,6 +98,7 @@ export const irrigationManifest: ModuleManifest = {
       actionKey: 'irrigation:dashboard.setup.action',
       link: { to: '/map/tree/new' },
       totalKind: 'tree',
+      permission: 'tree:create',
     },
   },
   statistics: {

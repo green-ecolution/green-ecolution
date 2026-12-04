@@ -320,6 +320,8 @@ export interface ModuleDashboard {
     actionKey: I18nKey
     link: DashboardLink
     totalKind: string
+    /** Right needed to create the module's objects; the step shows without link where it is missing. */
+    permission: string
   }
 }
 

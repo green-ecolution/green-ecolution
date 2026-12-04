@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   manifests: [] as ModuleManifest[],
   permissions: new Set<string>(),
   mapThrows: false,
+  setupRights: new Set<string>(),
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -43,6 +44,10 @@ vi.mock('@/components/map-gl/MapPreview', () => ({
       </div>
     )
   },
+}))
+
+vi.mock('@/lib/auth/usePermissionsIn', () => ({
+  usePermissionsIn: () => state.setupRights,
 }))
 
 const { Route } = await import('./dashboard')
@@ -155,6 +160,7 @@ describe('/dashboard', () => {
     setManifests(probeModule('alpha', { dashboard }), probeModule('beta', { dashboard }))
     state.permissions = new Set(['thing:read'])
     state.mapThrows = false
+    state.setupRights = new Set()
     activate('alpha')
     server.use(
       http.get('*/v1/users/me/plans', () => HttpResponse.json([])),
@@ -230,6 +236,53 @@ describe('/dashboard', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: greeting })).toBeInTheDocument()
     expect(screen.getByText('Freitag, 4. Dezember')).toBeInTheDocument()
+  })
+
+  describe('setup checklist', () => {
+    const emptyTenant = () =>
+      respondWithDashboard(() =>
+        HttpResponse.json({
+          figures: [],
+          attention: [],
+          totals: [{ module: null, kind: 'vehicle', count: 0 }],
+        }),
+      )
+
+    beforeEach(emptyTenant)
+
+    it('shows first for a new tenant when the caller may set up', async () => {
+      state.setupRights = new Set(['vehicle:create', 'start_point:create'])
+      renderDashboard()
+
+      const checklist = await screen.findByRole('heading', {
+        name: 'Richte deinen Betriebshof ein',
+      })
+      const greeting = screen.getByRole('heading', { level: 1 })
+      expect(greeting.compareDocumentPosition(checklist)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      expect(screen.getByText('1 von 4 Schritten erledigt')).toBeInTheDocument()
+      expect(screen.queryByText('Einrichtung läuft')).not.toBeInTheDocument()
+    })
+
+    it('tells a caller without any create right that the setup is running', async () => {
+      renderDashboard()
+
+      expect(await screen.findByRole('heading', { name: 'Einrichtung läuft' })).toBeInTheDocument()
+      expect(
+        screen.queryByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
+      ).not.toBeInTheDocument()
+    })
+
+    it('shows neither once the endpoint fails', async () => {
+      respondWithDashboard(() => HttpResponse.json({ error: 'kaputt' }, { status: 500 }))
+      state.setupRights = new Set(['vehicle:create'])
+      renderDashboard()
+
+      expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+      expect(screen.queryByText('Einrichtung läuft')).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
+      ).not.toBeInTheDocument()
+    })
   })
 
   describe('with a planning module', () => {

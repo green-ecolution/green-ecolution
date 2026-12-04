@@ -66,6 +66,7 @@ export const wasteManifest: ModuleManifest = {
       actionKey: 'waste:dashboard.setup.action',
       link: { to: '/waste-bins/new' },
       totalKind: 'bin',
+      permission: 'waste_bin:create',
     },
   },
   map: wasteMap,

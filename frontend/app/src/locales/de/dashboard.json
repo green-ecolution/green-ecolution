@@ -44,5 +44,44 @@
     "open": "Karte öffnen",
     "openLarge": "Große Karte öffnen",
     "previewLabel": "Lagekarte deines Gebiets"
+  },
+  "setup": {
+    "title": "Richte deinen Betriebshof ein",
+    "intro": "Jeder Schritt baut ein Stück deiner Stadt. Danach zeigt dir die Startseite jeden Morgen, was ansteht und wo es brennt.",
+    "progress": "{done} von {total} Schritten erledigt",
+    "progressLabel": "Fortschritt der Einrichtung",
+    "done": "Erledigt",
+    "open": "Offen",
+    "recommended": "Empfohlen",
+    "noRight": "Das kann die Verwaltung deines Betriebshofs erledigen.",
+    "modules": {
+      "title": "Aufgabenbereich einschalten",
+      "text": "Schalte die Aufgabenbereiche ein, die ihr nutzt.",
+      "action": "Einschalten"
+    },
+    "objects": {
+      "title": "Objekte anlegen",
+      "text": "Lege die Objekte deiner Aufgabenbereiche an oder importiere sie.",
+      "action": "Objekte anlegen"
+    },
+    "station": {
+      "title": "Station anlegen",
+      "text": "Hier starten und enden die Touren.",
+      "action": "Station anlegen"
+    },
+    "vehicle": {
+      "title": "Fahrzeug anlegen",
+      "text": "Mit Kapazität und Führerscheinklasse.",
+      "action": "Fahrzeug anlegen"
+    },
+    "sensor": {
+      "title": "Sensor anbinden",
+      "text": "Sensoren melden ihre Messwerte direkt an Green Ecolution.",
+      "action": "Sensor einrichten"
+    },
+    "pending": {
+      "title": "Einrichtung läuft",
+      "text": "Dein Betrieb wird gerade eingerichtet. Sobald erste Daten da sind, zeigt dir diese Seite, was ansteht."
+    }
   }
 }

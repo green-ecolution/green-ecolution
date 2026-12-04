@@ -6,6 +6,11 @@ import AttentionSection from '@/components/dashboard/AttentionList'
 import DashboardHeader from '@/components/dashboard/DashboardHeader'
 import FigureRow from '@/components/dashboard/FigureRow'
 import MyAssignments from '@/components/dashboard/MyAssignments'
+import SetupChecklist from '@/components/dashboard/setup/SetupChecklist'
+import SetupPending from '@/components/dashboard/setup/SetupPending'
+import { checklistVisible, setupPending } from '@/components/dashboard/setup/setupSteps'
+import { useSetupSteps } from '@/components/dashboard/setup/useSetupSteps'
+import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
 import SituationMap from '@/components/dashboard/SituationMap'
 import TodayPlans from '@/components/dashboard/TodayPlans'
 import { sectionOrder, type SectionKey } from '@/components/dashboard/sectionOrder'
@@ -30,11 +35,22 @@ function Dashboard() {
   const { data: allOwnPlans = [] } = useQuery(planQueries.mine(today))
   const planning = new Set(planningManifests(manifests).map(({ key }) => key))
   const ownPlans = allOwnPlans.filter(({ module }) => planning.has(module))
-  // The setup checklist decides itself when a tenant counts as empty.
-  const order = sectionOrder({ hasOwnPlans: ownPlans.length > 0, isEmptyTenant: false })
+  const setup = useSetupSteps()
+  const dashboard = useQuery(dashboardQuery()).data
+  const isEmptyTenant = setup !== undefined && checklistVisible(setup)
+  const hasContent =
+    ownPlans.length > 0 ||
+    (dashboard?.attention.length ?? 0) > 0 ||
+    (dashboard?.figures.some(({ count }) => count > 0) ?? false)
+  const setupRunning = setup !== undefined && !isEmptyTenant && setupPending(setup) && !hasContent
+  const order = sectionOrder({ hasOwnPlans: ownPlans.length > 0, isEmptyTenant })
 
   const sections: Record<SectionKey, ReactNode> = {
-    setup: null,
+    setup: setup && (
+      <SectionBoundary fallback={null}>
+        <SetupChecklist steps={setup} />
+      </SectionBoundary>
+    ),
     figures: <FigureRow />,
     mine: <MyAssignments plans={ownPlans} />,
     attention: <AttentionSection />,
@@ -49,6 +65,7 @@ function Dashboard() {
   return (
     <div className="container mt-6 flex flex-col gap-8 pb-12">
       <DashboardHeader />
+      {setupRunning && <SetupPending />}
       {render(fullWidth)}
       <div className="grid items-start gap-8 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-8 lg:col-span-7">{render(left)}</div>

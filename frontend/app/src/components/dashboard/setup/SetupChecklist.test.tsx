@@ -1,0 +1,97 @@
+import type { ReactNode } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { probeModule } from '@/test/probeManifest'
+import { setupSteps } from './setupSteps'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    children,
+    to,
+    params = {},
+    ...rest
+  }: {
+    children?: ReactNode
+    to: string
+    params?: Record<string, string>
+  }) => (
+    <a href={to.replace(/\$(\w+)/g, (_, name: string) => params[name] ?? '')} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+
+const { default: SetupChecklist } = await import('./SetupChecklist')
+
+const stepsFor = (can: (permission: string) => boolean, totals = new Map<string, number>()) =>
+  setupSteps({
+    orgId: 'org-1',
+    activeModules: 1,
+    totals,
+    manifests: [probeModule('alpha')],
+    can,
+  })
+
+describe('SetupChecklist', () => {
+  it('shows one of four steps for a fresh tenant with action links', () => {
+    render(<SetupChecklist steps={stepsFor(() => true)} />)
+
+    expect(
+      screen.getByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('1 von 4 Schritten erledigt')).toBeInTheDocument()
+    expect(
+      screen.getByRole('progressbar', { name: 'Fortschritt der Einrichtung' }),
+    ).toHaveAttribute('aria-valuenow', '1')
+    expect(screen.getByRole('link', { name: 'Station anlegen' })).toHaveAttribute(
+      'href',
+      '/settings/organization/org-1/stations',
+    )
+    expect(screen.getByRole('link', { name: 'Fahrzeug anlegen' })).toHaveAttribute(
+      'href',
+      '/vehicles/new',
+    )
+    expect(screen.getByText('Empfohlen')).toBeInTheDocument()
+  })
+
+  it('shows a step without right without link and with a hint', () => {
+    render(<SetupChecklist steps={stepsFor((permission) => permission !== 'vehicle:create')} />)
+
+    expect(screen.queryByRole('link', { name: 'Fahrzeug anlegen' })).not.toBeInTheDocument()
+    const row = screen.getByText('Fahrzeug anlegen').closest('li')!
+    expect(
+      within(row).getByText('Das kann die Verwaltung deines Betriebshofs erledigen.'),
+    ).toBeInTheDocument()
+  })
+
+  it('offers no action for a finished step', () => {
+    render(<SetupChecklist steps={stepsFor(() => true, new Map([['station', 1]]))} />)
+
+    expect(screen.queryByRole('link', { name: 'Station anlegen' })).not.toBeInTheDocument()
+    expect(screen.getByText('2 von 4 Schritten erledigt')).toBeInTheDocument()
+  })
+
+  it('renders the slot and reports the hovered step to it', async () => {
+    render(
+      <SetupChecklist steps={stepsFor(() => true)}>
+        {({ activeStep, onActiveStepChange }) => (
+          <div>
+            <p data-testid="active">{activeStep ?? 'none'}</p>
+            <button type="button" onClick={() => onActiveStepChange('sensor')}>
+              Sensor markieren
+            </button>
+          </div>
+        )}
+      </SetupChecklist>,
+    )
+
+    expect(screen.getByTestId('active')).toHaveTextContent('none')
+    const title = screen.getAllByText('Station anlegen')[0]
+    await userEvent.hover(title)
+    expect(screen.getByTestId('active')).toHaveTextContent('station')
+    await userEvent.unhover(title)
+    await userEvent.click(screen.getByRole('button', { name: 'Sensor markieren' }))
+    expect(screen.getByTestId('active')).toHaveTextContent('sensor')
+  })
+})
