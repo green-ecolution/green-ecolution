@@ -40,6 +40,8 @@ export interface Town {
   /** The area under a point given in normalized device coordinates. */
   pick(x: number, y: number): SetupStepKey | null
   dispose(): void
+  /** Hands the WebGL context back to the browser; the canvas cannot draw again afterwards. */
+  loseContext(): void
 }
 
 export const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3)
@@ -371,6 +373,10 @@ export function createTown(canvas: HTMLCanvasElement, pixelRatio: number): Town 
       geometries.forEach((geometry) => geometry.dispose())
       materials.forEach((material) => material.dispose())
       renderer.dispose()
+    },
+
+    loseContext() {
+      renderer.forceContextLoss()
     },
   }
 }

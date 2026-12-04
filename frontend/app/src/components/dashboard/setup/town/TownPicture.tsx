@@ -1,11 +1,12 @@
 import scene from '@/assets/illustrations/szene-giesswagen.png'
+import { townColors } from './palette'
 
 /**
  * The still scene for browsers without WebGL and while the scene chunk loads.
  * Decorative: the step buttons carry the information.
  */
 const TownPicture = () => (
-  <div className="overflow-hidden rounded-2xl bg-[#EDEFE6]">
+  <div className="overflow-hidden rounded-2xl" style={{ background: townColors.stage }}>
     <img
       src={scene}
       alt=""

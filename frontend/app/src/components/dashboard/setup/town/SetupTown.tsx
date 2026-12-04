@@ -6,6 +6,7 @@ import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
 import type { SetupStep, SetupStepKey } from '../setupSteps'
 import { createTown, type ScreenPoint, type Town, type TownFrame } from './buildTown'
 import { townColors } from './palette'
+import { placeCard } from './placeCard'
 import { townAreaKeys, townAreas } from './townAreas'
 import TownPicture from './TownPicture'
 
@@ -23,8 +24,6 @@ interface Layout {
 }
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
-const CARD_WIDTH = 260
-const CARD_HEIGHT = 140
 
 const subscribeReducedMotion = (onChange: () => void) => {
   const query = window.matchMedia(REDUCED_MOTION)
@@ -121,11 +120,6 @@ const TownCard = ({ step }: { step: SetupStep }) => {
   )
 }
 
-const cardPosition = ([x, y]: ScreenPoint, width: number) => ({
-  left: Math.max(12, Math.min(width - CARD_WIDTH - 12, x - CARD_WIDTH / 2)),
-  top: y - 44 > CARD_HEIGHT + 10 ? y - 44 - CARD_HEIGHT : y + 14,
-})
-
 type Engage = (key: SetupStepKey, active: boolean) => void
 
 /** Leaving a marker or area clears the shared step only if the town set it, not a checklist row. */
@@ -178,6 +172,7 @@ const SceneTown = ({ steps, hovered, onHover }: SetupTownProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const townRef = useRef<Town | null>(null)
   const pickedRef = useRef<SetupStepKey | null>(null)
+  const clockRef = useRef(0)
 
   const done = Object.fromEntries(
     townAreaKeys.map((key) => [key, steps.some((step) => step.key === key && step.done)]),
@@ -201,7 +196,8 @@ const SceneTown = ({ steps, hovered, onHover }: SetupTownProps) => {
       const points = town.resize(width, height)
       if (!points) return
       setLayout({ points, width, height })
-      town.advance(0, 0, frameRef.current)
+      // The loop's own clock, so a resize does not reset the rings mid-pulse.
+      town.advance(0, clockRef.current, frameRef.current)
       town.render()
     })
     observer.observe(stage)
@@ -209,6 +205,8 @@ const SceneTown = ({ steps, hovered, onHover }: SetupTownProps) => {
       observer.disconnect()
       townRef.current = null
       town.dispose()
+      // StrictMode remounts on the same, still attached canvas; a lost context could not be reused there.
+      if (!canvas.isConnected) town.loseContext()
     }
   }, [])
 
@@ -220,7 +218,8 @@ const SceneTown = ({ steps, hovered, onHover }: SetupTownProps) => {
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
-      town.advance(dt, now / 1000, { ...frameRef.current, still: false })
+      clockRef.current = now / 1000
+      town.advance(dt, clockRef.current, { ...frameRef.current, still: false })
       town.render()
       frame = requestAnimationFrame(tick)
     }
@@ -260,29 +259,32 @@ const SceneTown = ({ steps, hovered, onHover }: SetupTownProps) => {
   }
 
   const activeStep = steps.find(({ key }) => key === hovered)
-  const card = activeStep && layout && cardPosition(layout.points[activeStep.key], layout.width)
+  const card = activeStep && layout && placeCard(layout.points[activeStep.key], layout)
+  // Below `sm` the card follows the stage in the flow: a phone stage is too low to hold it.
   return (
-    <div
-      ref={stageRef}
-      onPointerMove={onPointerMove}
-      onPointerLeave={() => pickArea(null)}
-      className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl lg:aspect-auto lg:h-full lg:min-h-[560px]"
-      style={{ background: townColors.stage }}
-    >
-      <canvas ref={canvasRef} aria-hidden className="absolute inset-0 block size-full" />
-      {layout && (
-        <TownMarkers steps={steps} hovered={hovered} engage={engage} points={layout.points} />
-      )}
+    <div className="relative lg:h-full lg:min-h-[560px]">
+      <div
+        ref={stageRef}
+        onPointerMove={onPointerMove}
+        onPointerLeave={() => pickArea(null)}
+        className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl lg:aspect-auto lg:h-full lg:min-h-[560px]"
+        style={{ background: townColors.stage }}
+      >
+        <canvas ref={canvasRef} aria-hidden className="absolute inset-0 block size-full" />
+        {layout && (
+          <TownMarkers steps={steps} hovered={hovered} engage={engage} points={layout.points} />
+        )}
+        <p className="pointer-events-none absolute bottom-3 left-4 m-0 hidden text-xs text-dark-600 sm:block">
+          {t('setup.town.hint')}
+        </p>
+      </div>
       <div
         role="status"
-        className="pointer-events-none absolute"
-        style={card ? { ...card, width: `min(${CARD_WIDTH}px, calc(100% - 24px))` } : undefined}
+        className="pointer-events-none mt-3 empty:mt-0 sm:absolute sm:mt-0 sm:w-[260px] sm:max-w-[calc(100%-24px)]"
+        style={card ?? undefined}
       >
         {card && activeStep && <TownCard step={activeStep} />}
       </div>
-      <p className="pointer-events-none absolute bottom-3 left-4 m-0 hidden text-xs text-dark-600 sm:block">
-        {t('setup.town.hint')}
-      </p>
     </div>
   )
 }

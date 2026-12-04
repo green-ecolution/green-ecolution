@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { StrictMode, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setupSteps, type SetupStepKey } from '../setupSteps'
 import type { Town } from './buildTown'
@@ -11,6 +11,8 @@ const fakeTown = vi.hoisted(() => ({
   advance: vi.fn(),
   render: vi.fn(),
   dispose: vi.fn(),
+  loseContext: vi.fn(),
+  observer: undefined as { callback: ResizeObserverCallback } | undefined,
 }))
 
 vi.mock('./buildTown', () => ({
@@ -29,6 +31,7 @@ vi.mock('./buildTown', () => ({
       render: fakeTown.render,
       pick: () => null,
       dispose: fakeTown.dispose,
+      loseContext: fakeTown.loseContext,
     }
   },
 }))
@@ -62,6 +65,7 @@ class ReportingResizeObserver {
   disconnect = vi.fn()
   constructor(callback: ResizeObserverCallback) {
     this.callback = callback
+    fakeTown.observer = this
   }
   observe() {
     this.callback([], this)
@@ -97,6 +101,8 @@ describe('SetupTown', () => {
     fakeTown.advance.mockClear()
     fakeTown.render.mockClear()
     fakeTown.dispose.mockClear()
+    fakeTown.loseContext.mockClear()
+    fakeTown.observer = undefined
     reducedMotion(false)
   })
 
@@ -201,6 +207,45 @@ describe('SetupTown', () => {
     unmount()
 
     expect(fakeTown.dispose).toHaveBeenCalledTimes(1)
+    expect(fakeTown.loseContext).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the context for the StrictMode remount on the same canvas', () => {
+    withWebGl()
+    render(
+      <StrictMode>
+        <SetupTown steps={steps} hovered={null} onHover={vi.fn()} />
+      </StrictMode>,
+    )
+
+    expect(fakeTown.created).toBe(2)
+    expect(fakeTown.dispose).toHaveBeenCalledTimes(1)
+    expect(fakeTown.loseContext).not.toHaveBeenCalled()
+  })
+
+  it('redraws a resize at the time of the loop, so the rings keep their phase', () => {
+    withWebGl()
+    const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
+    render(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
+    const tick = frame.mock.calls[0][0]
+
+    act(() => tick(5000))
+    act(() => fakeTown.observer?.callback([], {} as ResizeObserver))
+
+    expect(fakeTown.advance).toHaveBeenLastCalledWith(
+      0,
+      5,
+      expect.objectContaining({ still: false }),
+    )
+  })
+
+  it('keeps the card outside the clipped stage, so a low phone stage cannot cut it off', () => {
+    withWebGl()
+    render(<SetupTown steps={steps} hovered="station" onHover={vi.fn()} />)
+
+    const card = screen.getByRole('status')
+    expect(card).toHaveTextContent('Betriebshof')
+    expect(card.closest('.overflow-hidden')).toBeNull()
   })
 
   it('falls back to the image and keeps the buttons when the scene cannot start', () => {
