@@ -7,6 +7,7 @@ import { Toaster } from '@green-ecolution/ui'
 import { PlanStatus } from '@green-ecolution/backend-client'
 import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
 import type { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
+import { utcCalendarDay } from '@green-ecolution/module-kit/lib/calendarDay'
 import { probeManifest } from '@green-ecolution/module-kit/testing/planningManifest'
 
 vi.mock('@green-ecolution/module-kit/api/backendApi', () => ({
@@ -142,7 +143,7 @@ describe('usePlanForm', () => {
       expect(createMock).toHaveBeenCalledWith({
         planCreateRequest: {
           module: 'alpha',
-          date: futureDate.toISOString(),
+          date: utcCalendarDay(futureDate).toISOString(),
           transporterId: 'transporter-uuid-1',
           trailerId: 'trailer-uuid-2',
           userIds: ['550e8400-e29b-41d4-a716-446655440000'],

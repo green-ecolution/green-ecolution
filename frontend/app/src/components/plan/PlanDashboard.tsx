@@ -13,6 +13,7 @@ import {
 } from '@green-ecolution/ui'
 import { usePlanStatusDetails, showPlanStatusButton } from '@/hooks/details/useDetailsForPlanStatus'
 import { format } from 'date-fns'
+import { planDay } from '@green-ecolution/module-kit/lib/calendarDay'
 import { File, MoveRight, Route } from 'lucide-react'
 import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -41,7 +42,7 @@ const PlanDashboard = ({ plan: plan }: PlanDashboardProps) => {
   const canEdit = usePlanPermission(planning, 'update')
 
   const date = plan?.date
-    ? format(new Date(plan?.date), 'dd.MM.yyyy', { locale: dateLocale })
+    ? format(planDay(plan.date), 'dd.MM.yyyy', { locale: dateLocale })
     : t('common:state.noData')
 
   const { mutate: downloadGpx } = useDownloadGpx(plan.gpxUrl)

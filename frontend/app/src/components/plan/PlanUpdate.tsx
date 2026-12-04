@@ -3,6 +3,7 @@ import FormPageHeader from '@green-ecolution/module-kit/components/general/FormP
 import { useInitFormQuery } from '@green-ecolution/module-kit/hooks/form/useInitForm'
 import { userQueries, vehicleQueries, planQueries } from '@green-ecolution/module-kit/api/queries'
 import { format } from 'date-fns'
+import { planDay } from '@green-ecolution/module-kit/lib/calendarDay'
 import FormForPlan from '../general/form/FormForPlan'
 import GeneralLink from '@green-ecolution/module-kit/components/general/links/GeneralLink'
 import { showPlanStatusButton } from '@/hooks/details/useDetailsForPlanStatus'
@@ -34,7 +35,7 @@ const PlanUpdate = ({ planId }: PlanUpdateProps) => {
     planQueries.detail(planId),
     (data) =>
       draft.data ?? {
-        date: new Date(data.date),
+        date: planDay(data.date),
         description: data.description,
         transporterId: data.transporter.id,
         trailerId: data.trailer?.id,
@@ -60,7 +61,7 @@ const PlanUpdate = ({ planId }: PlanUpdateProps) => {
   })
 
   const date = loadedData?.date
-    ? format(new Date(loadedData?.date), 'dd.MM.yyyy', { locale: dateLocale })
+    ? format(planDay(loadedData.date), 'dd.MM.yyyy', { locale: dateLocale })
     : t('common:state.noData')
 
   const { data: users } = useSuspenseQuery(userQueries.list({ page: 1, perPage: 100 }))

@@ -4,6 +4,7 @@ import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import { dateFnsLocale } from '@green-ecolution/module-kit/lib/i18n/format'
 import { createFileRoute } from '@tanstack/react-router'
 import { format } from 'date-fns'
+import { planDay } from '@green-ecolution/module-kit/lib/calendarDay'
 
 /** Shared by the detail and _formular layout routes; spread it — the router mutates route options on update. */
 export const planEntityRoute = entityRoute({
@@ -14,7 +15,7 @@ export const planEntityRoute = entityRoute({
     titleKey: 'plan:detail.entityTitle',
     params: {
       value: plan.date
-        ? format(new Date(plan.date), 'dd.MM.yyyy', {
+        ? format(planDay(plan.date), 'dd.MM.yyyy', {
             locale: dateFnsLocale(getI18n().language),
           })
         : plan.id,

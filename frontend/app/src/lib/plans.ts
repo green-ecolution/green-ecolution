@@ -4,13 +4,14 @@ import type {
   PlanUpdateRequest,
 } from '@green-ecolution/backend-client'
 import type { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
+import { utcCalendarDay } from '@green-ecolution/module-kit/lib/calendarDay'
 
 const trailerOf = (trailerId: string | undefined) =>
   trailerId && trailerId !== '-1' ? trailerId : undefined
 
 export const toPlanCreateRequest = (form: PlanForm): PlanCreateRequest => ({
   module: form.module,
-  date: form.date.toISOString(),
+  date: utcCalendarDay(form.date).toISOString(),
   description: form.description,
   transporterId: form.transporterId,
   trailerId: trailerOf(form.trailerId),
@@ -21,7 +22,7 @@ export const toPlanCreateRequest = (form: PlanForm): PlanCreateRequest => ({
 })
 
 export const toPlanFormUpdateRequest = (form: PlanForm): PlanUpdateRequest => ({
-  date: form.date.toISOString(),
+  date: utcCalendarDay(form.date).toISOString(),
   description: form.description,
   status: form.status,
   transporterId: form.transporterId,

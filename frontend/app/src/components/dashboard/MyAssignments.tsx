@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { isToday, isTomorrow, parseISO } from 'date-fns'
+import { isToday, isTomorrow } from 'date-fns'
 import { ChevronRight, Truck } from 'lucide-react'
 import { Badge, Button } from '@green-ecolution/ui'
 import type { PlanInListResponse } from '@green-ecolution/backend-client'
 import { usePlanStatusDetails } from '@/hooks/details/useDetailsForPlanStatus'
+import { planDay } from '@green-ecolution/module-kit/lib/calendarDay'
 import { intlLocale } from '@/lib/i18n/format'
 import { formatAmount } from '@/lib/utils'
 import { capacityKindOf } from '@/modules/capacities'
@@ -116,7 +117,7 @@ const MyAssignments = ({ plans }: { plans: readonly PlanInListResponse[] }) => {
   const planning = planningManifests(manifests)
   const own = plans.flatMap((plan): OwnPlan[] => {
     const manifest = planning.find(({ key }) => key === plan.module)
-    return manifest ? [{ plan, manifest, day: parseISO(plan.date.slice(0, 10)) }] : []
+    return manifest ? [{ plan, manifest, day: planDay(plan.date) }] : []
   })
   if (own.length === 0) return null
 

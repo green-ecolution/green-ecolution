@@ -54,6 +54,7 @@ import {
 } from './backendApi'
 import type { PlanInListResponse, TargetRefDto } from '@green-ecolution/backend-client'
 import { addDays } from 'date-fns'
+import { utcCalendarDay } from '../lib/calendarDay'
 import { DONE_STATUSES } from '../lib/planBoard'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -173,14 +174,6 @@ export const sensorQueries = {
 }
 
 export const OWN_PLANS_DAYS_AHEAD = 7
-
-/**
- * The client serialises a `Date` as its UTC date (`toISOString`), so a local
- * midnight east of UTC would send the day before. Pinned to UTC midnight, a
- * local calendar day goes out as that day.
- */
-const utcCalendarDay = (day: Date): Date =>
-  new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()))
 
 const isoDay = (date: Date): string => date.toISOString().slice(0, 10)
 
