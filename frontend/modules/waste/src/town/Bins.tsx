@@ -10,7 +10,15 @@ import type {
   TownPartProps,
   TownSite,
 } from '@green-ecolution/module-kit/components/town/types'
-import { bin, binColors, pinHeight, SENSOR_HEIGHT, sensorOffset, siteGrowth } from './bins'
+import {
+  bin,
+  BIN_SCALE,
+  binColors,
+  pinHeight,
+  SENSOR_HEIGHT,
+  sensorOffset,
+  siteGrowth,
+} from './bins'
 import { HEAP_TOP } from './heap'
 
 const easeOut = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
@@ -73,7 +81,7 @@ function FillSensor({ site, count, state, isStatic }: SensorProps) {
     if (!body.current) return
     const size = easeOut(fitted())
     body.current.visible = size > 0.01
-    body.current.scale.setScalar(Math.max(0.001, size))
+    body.current.scale.setScalar(Math.max(0.001, size) * BIN_SCALE)
   })
 
   return (

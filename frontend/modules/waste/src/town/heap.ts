@@ -1,4 +1,4 @@
-import { bin } from './bins'
+import { bin, BIN_SCALE } from './bins'
 
 export interface Rubbish {
   at: readonly [number, number, number]
@@ -13,16 +13,24 @@ const rubbishColors = {
   white: '#E8E3D2',
 } as const
 
-// Relative to the foot of the bin: a heap on the lid and a little on the pavement.
-export const rubbish: readonly Rubbish[] = [
-  { at: [0, bin.height + 0.5, 0], radius: 0.85, color: rubbishColors.paper },
-  { at: [0.45, bin.height + 1, -0.25], radius: 0.6, color: rubbishColors.grey },
-  { at: [-0.4, bin.height + 0.9, 0.35], radius: 0.55, color: rubbishColors.card },
-  { at: [0.15, bin.height + 1.35, 0.1], radius: 0.45, color: rubbishColors.white },
+// The landing page's heap at its bin's size, relative to the foot of the bin:
+// on the lid and a little on the pavement.
+const landingBinHeight = bin.height / BIN_SCALE
+const landingRubbish: readonly Rubbish[] = [
+  { at: [0, landingBinHeight + 0.5, 0], radius: 0.85, color: rubbishColors.paper },
+  { at: [0.45, landingBinHeight + 1, -0.25], radius: 0.6, color: rubbishColors.grey },
+  { at: [-0.4, landingBinHeight + 0.9, 0.35], radius: 0.55, color: rubbishColors.card },
+  { at: [0.15, landingBinHeight + 1.35, 0.1], radius: 0.45, color: rubbishColors.white },
   { at: [1.1, 0.3, 0.55], radius: 0.36, color: rubbishColors.card },
   { at: [-0.4, 0.25, 1.2], radius: 0.3, color: rubbishColors.grey },
   { at: [0.7, 0.22, 1.1], radius: 0.25, color: rubbishColors.paper },
 ]
+
+export const rubbish: readonly Rubbish[] = landingRubbish.map(({ at, radius, color }) => ({
+  at: [at[0] * BIN_SCALE, at[1] * BIN_SCALE, at[2] * BIN_SCALE],
+  radius: radius * BIN_SCALE,
+  color,
+}))
 
 export const HEAP_TOP = Math.max(...rubbish.map(({ at, radius }) => at[1] + radius))
 
