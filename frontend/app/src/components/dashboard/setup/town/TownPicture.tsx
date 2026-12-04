@@ -1,5 +1,5 @@
 import scene from '@/assets/illustrations/szene-giesswagen.png'
-import { townColors } from './palette'
+import { townColors } from '@green-ecolution/module-kit/components/town/palette'
 
 /**
  * The still scene for browsers without WebGL and while the scene chunk loads.

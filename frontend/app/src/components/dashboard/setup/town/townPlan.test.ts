@@ -6,6 +6,7 @@ import {
 } from '@green-ecolution/module-kit/components/town/path'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
 import {
+  bayPad,
   blocks,
   depotAt,
   depotBuilding,
@@ -13,6 +14,7 @@ import {
   hallAt,
   kerb,
   lawn,
+  parkingBays,
   plate,
   roads,
   roadWidth,
@@ -289,6 +291,41 @@ describe('the buildings and the lawn', () => {
     for (const { at, crownRadius } of scenery) {
       expect(Math.abs(at[0] - lawn.x) + crownRadius).toBeLessThanOrEqual(lawn.width / 2)
       expect(Math.abs(at[1] - lawn.z) + crownRadius).toBeLessThanOrEqual(lawn.depth / 2)
+    }
+  })
+})
+
+describe('the parking bays', () => {
+  const bayBoxes = parkingBays.map(({ at: [x, z] }) =>
+    footprint(x + bayPad.offset, z, bayPad.length, bayPad.width, 1),
+  )
+
+  it('lie on the plate, clear of each other, the buildings, the lawn and the roads', () => {
+    bayBoxes.forEach((box, index) => {
+      expect(onPlate(box)).toBe(true)
+      for (const thing of [...blockBoxes, depotBox, lawnBox])
+        expect(overlaps(box, thing)).toBe(false)
+      bayBoxes.forEach((other, otherIndex) => {
+        if (otherIndex !== index) expect(overlaps(box, other)).toBe(false)
+      })
+      for (const road of roads) {
+        const [fromX, fromZ] = road.from
+        const [toX, toZ] = road.to
+        const roadBox: Box = {
+          min: [Math.min(fromX, toX) - roadReach, 0, Math.min(fromZ, toZ) - roadReach],
+          max: [Math.max(fromX, toX) + roadReach, 1, Math.max(fromZ, toZ) + roadReach],
+        }
+        expect(overlaps(box, roadBox)).toBe(false)
+      }
+    })
+  })
+
+  it('show the vehicle parked in each of them', () => {
+    for (const {
+      at: [x, z],
+    } of parkingBays) {
+      expect(visible([x, TRUCK.height, z])).toBe(true)
+      expect(visible([x, TRUCK.height / 2, z])).toBe(true)
     }
   })
 })

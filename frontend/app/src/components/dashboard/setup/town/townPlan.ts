@@ -3,6 +3,7 @@ import {
   roundedPath,
   vehiclePose,
   type GroundPoint,
+  type PathPoint,
 } from '@green-ecolution/module-kit/components/town/path'
 import type { TownSite } from '@green-ecolution/module-kit/components/town/types'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
@@ -105,7 +106,8 @@ const block = (
 })
 
 const townHall = block(-12, -11, 8, 7, 2, 'gable', 2, '+x')
-const gatewayRoof = block(20, -18, 13, 10, 3, 'flat', 3, '+z')
+// Off the line from the camera to the depot bays, so its marker never stands on them.
+const gatewayRoof = block(34, -10, 11, 9, 2, 'flat', 2, '+z')
 
 // Placed so that no block stands between the camera and a site or the
 // vehicle at its stop.
@@ -113,10 +115,10 @@ export const blocks: readonly CityBlock[] = [
   block(-26, -30, 12, 10, 2, 'gable', 0, '+z'),
   block(-28, -14, 9, 9, 3, 'flat', 1, '+x'),
   townHall,
-  gatewayRoof,
+  block(20, -18, 13, 10, 3, 'flat', 3, '+z'),
   block(33, -27, 10, 12, 2, 'gable', 0, '+z'),
   block(19, -34, 10, 8, 2, 'gable', 1, '+z'),
-  block(34, -10, 11, 9, 2, 'flat', 2, '+z'),
+  gatewayRoof,
   block(-32, 12, 10, 9, 2, 'gable', 3, '+x'),
   block(37, 12, 8, 9, 2, 'flat', 0, '+z'),
   block(-31, 34, 11, 9, 2, 'flat', 2, '+z'),
@@ -167,6 +169,17 @@ const siteSpots: readonly GroundPoint[] = [
   [-15, 12],
   [-10, 5],
 ]
+
+// Where the vehicles wait for their turn: a row of bays across the depot road
+// from the hall, nose to the road. A vehicle goes between its bay and the gate
+// along the road, so it never crosses another bay.
+/** The painted pad of a bay, set back from the bay point so the vehicle's nose stays off the kerb. */
+export const bayPad = { offset: 0.2, length: 10.2, width: 4.4 } as const
+
+export const parkingBays: readonly PathPoint[] = [-28.5, -33.5, -38.5].map((z) => ({
+  at: [8.6, z],
+  heading: -Math.PI / 2,
+}))
 
 export const SITES: readonly TownSite[] = siteSpots.map((at) => ({
   at,

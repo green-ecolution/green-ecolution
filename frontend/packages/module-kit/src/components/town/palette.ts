@@ -1,4 +1,6 @@
 export const townColors = {
+  /** Behind the plate, and behind the still picture that stands in for the scene. */
+  stage: '#EDEFE6',
   road: '#4C7741',
   roadLine: '#DCE3C9',
   kerb: '#E4E7DA',

@@ -1,50 +1,53 @@
-import { StrictMode, useState } from 'react'
+import { Suspense, useState, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { setupSteps, type SetupStepKey } from '../setupSteps'
-import type { Town } from './buildTown'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
+import {
+  probeModule,
+  probeSetupStep,
+  probeTown,
+} from '@green-ecolution/module-kit/testing/probeManifest'
+import { setupSteps, type SetupStep, type SetupStepKey } from '../setupSteps'
+import type { TownSceneProps } from './TownScene'
+import { SITES } from './townPlan'
 
-const fakeTown = vi.hoisted(() => ({
-  created: 0,
+const scene = vi.hoisted(() => ({
+  props: undefined as TownSceneProps | undefined,
   fail: false,
-  advance: vi.fn(),
-  render: vi.fn(),
-  dispose: vi.fn(),
-  loseContext: vi.fn(),
-  observer: undefined as { callback: ResizeObserverCallback } | undefined,
 }))
 
-vi.mock('./buildTown', () => ({
-  createTown: (): Town => {
-    if (fakeTown.fail) throw new Error('Error creating WebGL context')
-    fakeTown.created++
-    return {
-      resize: () => ({
-        modules: [100, 80],
-        objects: [300, 90],
-        station: [90, 260],
-        vehicle: [180, 330],
-        sensor: [280, 240],
-      }),
-      advance: fakeTown.advance,
-      render: fakeTown.render,
-      pick: () => null,
-      dispose: fakeTown.dispose,
-      loseContext: fakeTown.loseContext,
-    }
+vi.mock('./TownScene', () => ({
+  default: (props: TownSceneProps) => {
+    if (scene.fail) throw new Error('Error creating WebGL context')
+    scene.props = props
+    return <canvas data-testid="scene" />
   },
+}))
+
+const active = vi.hoisted(() => ({ manifests: [] as ModuleManifest[] }))
+
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
+  useActiveModules: () => ({ manifests: active.manifests, isActive: () => true }),
 }))
 
 const { default: SetupTown } = await import('./SetupTown')
 
-const steps = setupSteps({
-  orgId: 'org-1',
-  activeModules: 0,
-  totals: [{ module: null, kind: 'station', count: 2 }],
-  manifests: [],
-  can: () => true,
-})
+const withTown = (key: string, town = probeTown) =>
+  probeModule(key, { dashboard: { setupStep: { ...probeSetupStep(key), town } } })
+
+const withoutTown = (key: string) => {
+  const { town: _town, ...step } = probeSetupStep(key)
+  return probeModule(key, { dashboard: { setupStep: step } })
+}
+
+const stepsFor = (manifests: ModuleManifest[]) =>
+  setupSteps({
+    orgId: 'org-1',
+    activeModules: manifests.length,
+    totals: [{ module: null, kind: 'station', count: 2 }],
+    manifests,
+    can: () => true,
+  })
 
 const reducedMotion = (reduce: boolean) =>
   vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
@@ -58,27 +61,23 @@ const reducedMotion = (reduce: boolean) =>
     dispatchEvent: vi.fn(),
   }))
 
-// A browser's observer reports the first size right after observe(); the jsdom stub never does.
-class ReportingResizeObserver {
-  callback: ResizeObserverCallback
-  unobserve = vi.fn()
-  disconnect = vi.fn()
-  constructor(callback: ResizeObserverCallback) {
-    this.callback = callback
-    fakeTown.observer = this
-  }
-  observe() {
-    this.callback([], this)
-  }
-}
+const withWebGl = () => vi.stubGlobal('WebGLRenderingContext', class {})
 
-const withWebGl = () => {
-  vi.stubGlobal('WebGLRenderingContext', class {})
-  vi.stubGlobal('ResizeObserver', ReportingResizeObserver)
-}
+// The parts load through `use`; outside an async act React 19 never retries the suspended render.
+// The parts load through `use`; React retries that suspended render only inside an async act.
+const renderTown = (ui: ReactNode) =>
+  act(() => Promise.resolve(render(<Suspense fallback="loading">{ui}</Suspense>)))
 
-function SharedHover({ onHover }: { onHover?: (key: SetupStepKey | null) => void }) {
-  const [hovered, setHovered] = useState<SetupStepKey | null>(null)
+function SharedHover({
+  steps,
+  initial = null,
+  onHover,
+}: {
+  steps: readonly SetupStep[]
+  initial?: SetupStepKey | null
+  onHover?: (key: SetupStepKey | null) => void
+}) {
+  const [hovered, setHovered] = useState<SetupStepKey | null>(initial)
   return (
     <>
       <span data-testid="hovered">{hovered ?? 'none'}</span>
@@ -94,15 +93,13 @@ function SharedHover({ onHover }: { onHover?: (key: SetupStepKey | null) => void
   )
 }
 
+const marker = (name: RegExp) => screen.findByRole('button', { name })
+
 describe('SetupTown', () => {
   beforeEach(() => {
-    fakeTown.created = 0
-    fakeTown.fail = false
-    fakeTown.advance.mockClear()
-    fakeTown.render.mockClear()
-    fakeTown.dispose.mockClear()
-    fakeTown.loseContext.mockClear()
-    fakeTown.observer = undefined
+    scene.props = undefined
+    scene.fail = false
+    active.manifests = [withTown('alpha')]
     reducedMotion(false)
   })
 
@@ -111,151 +108,205 @@ describe('SetupTown', () => {
     vi.restoreAllMocks()
   })
 
-  it('falls back to the scene image and the step buttons without WebGL', () => {
+  it('shows the still picture and a button per place without WebGL', async () => {
     expect(globalThis.WebGLRenderingContext).toBeUndefined()
-    const { container } = render(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
+    const steps = stepsFor(active.manifests)
+    const { container } = await renderTown(
+      <SetupTown steps={steps} hovered={null} onHover={vi.fn()} />,
+    )
 
-    const image = container.querySelector('img')
-    expect(image).toHaveAttribute('alt', '')
-    expect(image?.getAttribute('src')).toContain('szene-giesswagen')
-    expect(container.querySelector('canvas')).toBeNull()
-    expect(fakeTown.created).toBe(0)
-
-    expect(
-      screen.getByRole('button', { name: 'Rathaus: Aufgabenbereich einschalten, offen' }),
-    ).toBeInTheDocument()
+    expect(await marker(/^Prüfplatz: Prüfobjekt, offen$/)).toBeInTheDocument()
+    expect(container.querySelector('img')).toHaveAttribute('alt', '')
+    expect(screen.queryByTestId('scene')).toBeNull()
     expect(
       screen.getByRole('button', { name: 'Betriebshof: Station anlegen, erledigt' }),
-    ).toBeInTheDocument()
+    ).toBeVisible()
     expect(
       screen.getByRole('button', { name: 'Stellplatz: Fahrzeug anlegen, offen' }),
-    ).toBeInTheDocument()
+    ).toBeVisible()
     expect(screen.getAllByRole('button')).toHaveLength(steps.length)
   })
 
-  it('shares hover and focus of a marker with the checklist and clears only when both are gone', async () => {
-    const user = userEvent.setup()
-    const onHover = vi.fn()
-    render(<SharedHover onHover={onHover} />)
-    const vehicle = screen.getByRole('button', { name: /^Stellplatz/ })
+  it('puts a marker for every place over the scene and hands the scene its modules', async () => {
+    withWebGl()
+    const steps = stepsFor(active.manifests)
+    await renderTown(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
+
+    expect(await screen.findByTestId('scene')).toBeInTheDocument()
+    const markers = screen.getAllByRole('button')
+    expect(markers.map((button) => button.dataset.step)).toEqual(steps.map(({ key }) => key))
+    expect([...(scene.props?.markersRef.current.keys() ?? [])]).toEqual(steps.map(({ key }) => key))
+    expect(scene.props?.modules).toEqual([
+      expect.objectContaining({ key: 'alpha', done: false, sites: SITES }),
+    ])
+    expect(scene.props?.station).toBe(true)
+    expect(scene.props?.vehicle).toBe(false)
+  })
+
+  it('gives a module without a place in the town no marker and no part in the scene', async () => {
+    withWebGl()
+    active.manifests = [withoutTown('alpha')]
+    const steps = stepsFor(active.manifests)
+    await renderTown(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
+
+    await screen.findByTestId('scene')
+    expect(screen.queryByRole('button', { name: /^Prüfplatz/ })).toBeNull()
+    expect(screen.getAllByRole('button')).toHaveLength(steps.length - 1)
+    expect(scene.props?.modules).toEqual([])
+  })
+
+  it('shares a marker with the checklist and names place and state in a card outside the stage', async () => {
+    withWebGl()
+    await renderTown(<SharedHover steps={stepsFor(active.manifests)} />)
+    const vehicle = await marker(/^Stellplatz/)
 
     fireEvent.pointerEnter(vehicle)
+
     expect(screen.getByTestId('hovered')).toHaveTextContent('vehicle')
-    expect(screen.getByRole('status')).toHaveTextContent('Stellplatz')
-    expect(screen.getByRole('status')).toHaveTextContent('Offen')
-
-    await user.click(vehicle)
-    fireEvent.pointerLeave(vehicle)
-    expect(screen.getByTestId('hovered')).toHaveTextContent('vehicle')
-
-    await user.tab()
-    expect(screen.getByTestId('hovered')).toHaveTextContent('sensor')
-    await user.tab()
-    expect(screen.getByTestId('hovered')).toHaveTextContent('none')
-    expect(onHover).toHaveBeenLastCalledWith(null)
-  })
-
-  it('does not clear a step the checklist activated when the pointer leaves another marker', () => {
-    const onHover = vi.fn()
-    render(<SetupTown steps={steps} hovered="station" onHover={onHover} />)
-
-    const modules = screen.getByRole('button', { name: /^Rathaus/ })
-    fireEvent.pointerEnter(modules)
-    fireEvent.pointerLeave(modules)
-
-    expect(onHover).toHaveBeenCalledWith('modules')
-    expect(onHover).not.toHaveBeenCalledWith(null)
-  })
-
-  it('places projected markers on the scene when WebGL is there', () => {
-    withWebGl()
-    const { container } = render(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
-
-    expect(container.querySelector('canvas')).not.toBeNull()
-    expect(container.querySelector('img')).toBeNull()
-    const marker = screen.getByRole('button', { name: /^Rathaus/ })
-    expect(marker.style.left).toBe('100px')
-    expect(marker.style.top).toBe('80px')
-  })
-
-  it('draws one still frame and requests no animation frame under reduced motion', () => {
-    withWebGl()
-    reducedMotion(true)
-    const frame = vi.spyOn(window, 'requestAnimationFrame')
-
-    render(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
-
-    expect(fakeTown.render).toHaveBeenCalled()
-    expect(fakeTown.advance).toHaveBeenCalledWith(0, 0, expect.objectContaining({ still: true }))
-    expect(frame).not.toHaveBeenCalled()
-  })
-
-  it('animates with frames when motion is allowed', () => {
-    withWebGl()
-    const frame = vi.spyOn(window, 'requestAnimationFrame')
-
-    render(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
-
-    expect(frame).toHaveBeenCalled()
-  })
-
-  it('disposes the scene on unmount', () => {
-    withWebGl()
-    const { unmount } = render(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
-    expect(fakeTown.created).toBe(1)
-
-    unmount()
-
-    expect(fakeTown.dispose).toHaveBeenCalledTimes(1)
-    expect(fakeTown.loseContext).toHaveBeenCalledTimes(1)
-  })
-
-  it('keeps the context for the StrictMode remount on the same canvas', () => {
-    withWebGl()
-    render(
-      <StrictMode>
-        <SetupTown steps={steps} hovered={null} onHover={vi.fn()} />
-      </StrictMode>,
-    )
-
-    expect(fakeTown.created).toBe(2)
-    expect(fakeTown.dispose).toHaveBeenCalledTimes(1)
-    expect(fakeTown.loseContext).not.toHaveBeenCalled()
-  })
-
-  it('redraws a resize at the time of the loop, so the rings keep their phase', () => {
-    withWebGl()
-    const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
-    render(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
-    const tick = frame.mock.calls[0][0]
-
-    act(() => tick(5000))
-    act(() => fakeTown.observer?.callback([], {} as ResizeObserver))
-
-    expect(fakeTown.advance).toHaveBeenLastCalledWith(
-      0,
-      5,
-      expect.objectContaining({ still: false }),
-    )
-  })
-
-  it('keeps the card outside the clipped stage, so a low phone stage cannot cut it off', () => {
-    withWebGl()
-    render(<SetupTown steps={steps} hovered="station" onHover={vi.fn()} />)
-
+    expect(scene.props?.hovered).toBe('vehicle')
     const card = screen.getByRole('status')
-    expect(card).toHaveTextContent('Betriebshof')
+    expect(card).toHaveTextContent('Stellplatz')
+    expect(card).toHaveTextContent('Offen')
     expect(card.closest('.overflow-hidden')).toBeNull()
   })
 
-  it('falls back to the image and keeps the buttons when the scene cannot start', () => {
+  it('keeps a scene marker active while the camera moves it away, until the pointer leaves the stage', async () => {
     withWebGl()
-    fakeTown.fail = true
+    await renderTown(<SharedHover steps={stepsFor(active.manifests)} />)
+    const vehicle = await marker(/^Stellplatz/)
+    const stage = vehicle.parentElement!
+
+    fireEvent.pointerEnter(vehicle)
+    fireEvent.pointerOut(vehicle, { relatedTarget: stage })
+    expect(screen.getByTestId('hovered')).toHaveTextContent('vehicle')
+
+    fireEvent.pointerLeave(stage)
+    expect(screen.getByTestId('hovered')).toHaveTextContent('none')
+  })
+
+  it('leaves a step the checklist activated alone when the pointer passes the town', async () => {
+    withWebGl()
+    const onHover = vi.fn()
+    await renderTown(
+      <SetupTown steps={stepsFor(active.manifests)} hovered="station" onHover={onHover} />,
+    )
+    const vehicle = await marker(/^Stellplatz/)
+
+    fireEvent.pointerEnter(vehicle)
+    fireEvent.pointerLeave(vehicle.parentElement!)
+
+    expect(onHover).toHaveBeenCalledWith('vehicle')
+    expect(onHover).not.toHaveBeenCalledWith(null)
+  })
+
+  it('clears a picture marker when pointer and focus have left it', async () => {
+    const onHover = vi.fn()
+    await renderTown(<SharedHover steps={stepsFor(active.manifests)} onHover={onHover} />)
+    const vehicle = await marker(/^Stellplatz/)
+
+    fireEvent.pointerEnter(vehicle)
+    fireEvent.focus(vehicle)
+    fireEvent.pointerLeave(vehicle)
+    expect(screen.getByTestId('hovered')).toHaveTextContent('vehicle')
+
+    fireEvent.blur(vehicle)
+    expect(screen.getByTestId('hovered')).toHaveTextContent('none')
+  })
+
+  it('falls back to the picture when the scene fails on mount', async () => {
+    withWebGl()
+    scene.fail = true
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const steps = stepsFor(active.manifests)
+    const { container } = await renderTown(
+      <SetupTown steps={steps} hovered={null} onHover={vi.fn()} />,
+    )
 
-    const { container } = render(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
-
-    expect(container.querySelector('img')).toHaveAttribute('alt', '')
+    await waitFor(() => expect(container.querySelector('img')).toHaveAttribute('alt', ''))
     expect(screen.getAllByRole('button')).toHaveLength(steps.length)
+  })
+
+  it('falls back to the picture when the scene fails later', async () => {
+    withWebGl()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const steps = stepsFor(active.manifests)
+    const { container, rerender } = await renderTown(
+      <SetupTown steps={steps} hovered={null} onHover={vi.fn()} />,
+    )
+    await screen.findByTestId('scene')
+
+    scene.fail = true
+    rerender(
+      <Suspense fallback="loading">
+        <SetupTown steps={steps} hovered="station" onHover={vi.fn()} />
+      </Suspense>,
+    )
+
+    await waitFor(() => expect(container.querySelector('img')).not.toBeNull())
+    expect(screen.queryByTestId('scene')).toBeNull()
+  })
+
+  it('falls back to the picture when the scene loses its context', async () => {
+    withWebGl()
+    const { container } = await renderTown(
+      <SetupTown steps={stepsFor(active.manifests)} hovered={null} onHover={vi.fn()} />,
+    )
+    await screen.findByTestId('scene')
+
+    act(() => scene.props?.onContextLost())
+
+    expect(container.querySelector('img')).not.toBeNull()
+    expect(screen.queryByTestId('scene')).toBeNull()
+  })
+
+  it('leaves out a module whose parts fail to load and keeps the others', async () => {
+    withWebGl()
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const broken = { ...probeTown, load: () => Promise.reject(new Error('chunk gone')) }
+    active.manifests = [withTown('alpha', broken), withTown('beta')]
+    const steps = stepsFor(active.manifests)
+    await renderTown(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
+
+    await screen.findByTestId('scene')
+    expect(screen.getAllByRole('button').map((button) => button.dataset.step)).toEqual(
+      steps.map(({ key }) => key).filter((key) => key !== 'objects:alpha'),
+    )
+    expect(scene.props?.modules.map(({ key }) => key)).toEqual(['beta'])
+    expect(error).toHaveBeenCalledWith(
+      'Town parts of module alpha failed to load:',
+      expect.any(Error),
+    )
+  })
+
+  it('lets the scene run while motion is allowed', async () => {
+    withWebGl()
+    await renderTown(
+      <SetupTown steps={stepsFor(active.manifests)} hovered={null} onHover={vi.fn()} />,
+    )
+
+    await screen.findByTestId('scene')
+    expect(scene.props).toMatchObject({ reduced: false, running: true })
+  })
+
+  it('holds the scene still under reduced motion', async () => {
+    withWebGl()
+    reducedMotion(true)
+    await renderTown(
+      <SetupTown steps={stepsFor(active.manifests)} hovered={null} onHover={vi.fn()} />,
+    )
+
+    await screen.findByTestId('scene')
+    expect(scene.props).toMatchObject({ reduced: true, running: false })
+  })
+
+  it('holds the scene still while the page is hidden', async () => {
+    withWebGl()
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    await renderTown(
+      <SetupTown steps={stepsFor(active.manifests)} hovered={null} onHover={vi.fn()} />,
+    )
+
+    await screen.findByTestId('scene')
+    expect(scene.props).toMatchObject({ reduced: false, running: false })
   })
 })

@@ -13,7 +13,12 @@ describe('placeCard', () => {
     expect(placeCard([200, 133], phone)).toEqual({ left: 31, bottom: 146 })
   })
 
-  it('always picks the side with more room', () => {
+  it('prefers the room above, where the card hides nothing of the place', () => {
+    const wide = { width: 760, height: 560 }
+    expect(placeCard([380, 250], wide)).toEqual({ left: 250, bottom: 362 })
+  })
+
+  it('picks the side with more room where the card does not fit above', () => {
     for (const y of [20, 95, 115, 128, 133, 200]) {
       const placement = placeCard([150, y], phone)
       const roomAbove = y - 52

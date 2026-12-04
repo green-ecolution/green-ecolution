@@ -93,10 +93,6 @@
         "place": "Rathaus",
         "text": "Hier schaltest du die Aufgabenbereiche ein. Erst dann tauchen ihre Objekte in der Stadt auf."
       },
-      "objects": {
-        "place": "Stadtpark",
-        "text": "Hier wächst dein Bestand. Lege die Objekte deiner Aufgabenbereiche an oder importiere sie, dann füllt sich der Park."
-      },
       "station": {
         "place": "Betriebshof",
         "text": "Am Betriebshof beginnen und enden die Touren. An der Station füllen die Fahrzeuge wieder auf."

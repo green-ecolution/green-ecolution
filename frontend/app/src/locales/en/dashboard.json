@@ -93,10 +93,6 @@
         "place": "Town hall",
         "text": "This is where you switch on the task areas. Only then do their objects show up in the town."
       },
-      "objects": {
-        "place": "City park",
-        "text": "This is where your inventory grows. Add the objects of your task areas or import them, and the park fills up."
-      },
       "station": {
         "place": "Depot",
         "text": "Tours start and end at the depot. Vehicles refill at the station."
