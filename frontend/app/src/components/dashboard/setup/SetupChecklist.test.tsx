@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { probeModule } from '@/test/probeManifest'
 import { setupSteps } from './setupSteps'
@@ -72,6 +72,35 @@ describe('SetupChecklist', () => {
     expect(screen.getByText('2 von 4 Schritten erledigt')).toBeInTheDocument()
   })
 
+  it('lets the keyboard activate a finished step that has no link', async () => {
+    render(
+      <SetupChecklist steps={stepsFor(() => true, new Map([['station', 1]]))}>
+        {({ activeStep }) => <p data-testid="active">{activeStep ?? 'none'}</p>}
+      </SetupChecklist>,
+    )
+
+    const done = screen.getAllByRole('button', { name: 'Station anlegen' })[0]
+    await userEvent.tab()
+    while (document.activeElement !== done) await userEvent.tab()
+    expect(screen.getByTestId('active')).toHaveTextContent('station')
+    await userEvent.tab()
+    expect(screen.getByTestId('active')).not.toHaveTextContent('station')
+  })
+
+  it('keeps a hovered row active when its focus leaves', async () => {
+    render(
+      <SetupChecklist steps={stepsFor(() => true)}>
+        {({ activeStep }) => <p data-testid="active">{activeStep ?? 'none'}</p>}
+      </SetupChecklist>,
+    )
+
+    const title = screen.getByRole('button', { name: 'Fahrzeug anlegen' })
+    await userEvent.hover(title)
+    fireEvent.focus(title)
+    fireEvent.blur(title)
+    expect(screen.getByTestId('active')).toHaveTextContent('vehicle')
+  })
+
   it('renders the slot and reports the hovered step to it', async () => {
     render(
       <SetupChecklist steps={stepsFor(() => true)}>
@@ -87,7 +116,7 @@ describe('SetupChecklist', () => {
     )
 
     expect(screen.getByTestId('active')).toHaveTextContent('none')
-    const title = screen.getAllByText('Station anlegen')[0]
+    const title = screen.getByRole('button', { name: 'Station anlegen' })
     await userEvent.hover(title)
     expect(screen.getByTestId('active')).toHaveTextContent('station')
     await userEvent.unhover(title)

@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   permissions: new Set<string>(),
   mapThrows: false,
   setupRights: new Set<string>(),
+  setupThrows: false,
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -47,7 +48,10 @@ vi.mock('@/components/map-gl/MapPreview', () => ({
 }))
 
 vi.mock('@/lib/auth/usePermissionsIn', () => ({
-  usePermissionsIn: () => state.setupRights,
+  usePermissionsIn: () => {
+    if (state.setupThrows) throw new Error('permissions broke')
+    return state.setupRights
+  },
 }))
 
 const { Route } = await import('./dashboard')
@@ -161,6 +165,7 @@ describe('/dashboard', () => {
     state.permissions = new Set(['thing:read'])
     state.mapThrows = false
     state.setupRights = new Set()
+    state.setupThrows = false
     activate('alpha')
     server.use(
       http.get('*/v1/users/me/plans', () => HttpResponse.json([])),
@@ -267,6 +272,18 @@ describe('/dashboard', () => {
       renderDashboard()
 
       expect(await screen.findByRole('heading', { name: 'Einrichtung läuft' })).toBeInTheDocument()
+      expect(
+        screen.queryByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
+      ).not.toBeInTheDocument()
+    })
+
+    it('keeps the page without a checklist when the step source throws', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      state.setupThrows = true
+      renderDashboard()
+
+      expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+      expect(screen.queryByText('Einrichtung läuft')).not.toBeInTheDocument()
       expect(
         screen.queryByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
       ).not.toBeInTheDocument()

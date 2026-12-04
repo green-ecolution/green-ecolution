@@ -29,10 +29,22 @@ interface StepRowProps {
 const StepRow = ({ step, number, active, onActiveChange }: StepRowProps) => {
   const { t, i18n } = useTranslation('dashboard')
   const open = !step.done
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  // Hover and focus both keep the row active; it clears only when neither is left.
+  const engage = (nextHovered: boolean, nextFocused: boolean) => {
+    setHovered(nextHovered)
+    setFocused(nextFocused)
+    onActiveChange(nextHovered || nextFocused)
+  }
+  const focusProps = {
+    onFocus: () => engage(hovered, true),
+    onBlur: () => engage(hovered, false),
+  }
   return (
     <li
-      onPointerEnter={() => onActiveChange(true)}
-      onPointerLeave={() => onActiveChange(false)}
+      onPointerEnter={() => engage(true, focused)}
+      onPointerLeave={() => engage(false, focused)}
       className={cn(
         '-mx-2.5 flex items-start gap-3.5 rounded-xl border-t border-dark-100 px-2.5 py-3 transition-colors duration-quick ease-out first:border-t-0 motion-reduce:transition-none',
         active && 'bg-green-dark-50',
@@ -51,9 +63,17 @@ const StepRow = ({ step, number, active, onActiveChange }: StepRowProps) => {
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={cn('font-semibold', step.done ? 'text-dark-600' : 'text-dark')}>
+          <button
+            type="button"
+            onClick={() => onActiveChange(true)}
+            {...focusProps}
+            className={cn(
+              'min-h-11 rounded-md text-left font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+              step.done ? 'text-dark-600' : 'text-dark',
+            )}
+          >
             {i18n.t(step.titleKey)}
-          </span>
+          </button>
           {step.optional && <Badge variant="outline-dark">{t('setup.recommended')}</Badge>}
         </div>
         <span className="text-sm text-dark-600">
@@ -62,11 +82,7 @@ const StepRow = ({ step, number, active, onActiveChange }: StepRowProps) => {
       </div>
       {open && step.link && step.actionKey && (
         <Button asChild variant="outline" className="min-h-11 shrink-0 self-center px-3">
-          <Link
-            {...routerLink(step.link)}
-            onFocus={() => onActiveChange(true)}
-            onBlur={() => onActiveChange(false)}
-          >
+          <Link {...routerLink(step.link)} {...focusProps}>
             {i18n.t(step.actionKey)}
           </Link>
         </Button>
@@ -125,7 +141,11 @@ const SetupChecklist = ({ steps, children }: SetupChecklistProps) => {
               step={step}
               number={index + 1}
               active={activeStep === step.key}
-              onActiveChange={(active) => setActiveStep(active ? step.key : null)}
+              onActiveChange={(active) =>
+                setActiveStep((current) =>
+                  active ? step.key : current === step.key ? null : current,
+                )
+              }
             />
           ))}
         </ol>

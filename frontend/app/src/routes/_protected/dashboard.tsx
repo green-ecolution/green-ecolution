@@ -8,7 +8,11 @@ import FigureRow from '@/components/dashboard/FigureRow'
 import MyAssignments from '@/components/dashboard/MyAssignments'
 import SetupChecklist from '@/components/dashboard/setup/SetupChecklist'
 import SetupPending from '@/components/dashboard/setup/SetupPending'
-import { checklistVisible, setupPending } from '@/components/dashboard/setup/setupSteps'
+import {
+  checklistVisible,
+  setupPending,
+  type SetupStep,
+} from '@/components/dashboard/setup/setupSteps'
 import { useSetupSteps } from '@/components/dashboard/setup/useSetupSteps'
 import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
 import SituationMap from '@/components/dashboard/SituationMap'
@@ -29,13 +33,25 @@ export const Route = createFileRoute('/_protected/dashboard')({
 
 const GRID_SECTIONS: ReadonlySet<SectionKey> = new Set(['attention', 'today', 'map'])
 
+/** A failing step source must not blank the page: it falls back to the order without a checklist. */
 function Dashboard() {
+  return (
+    <SectionBoundary fallback={<DashboardBody setup={undefined} />}>
+      <SetupSource>{(setup) => <DashboardBody setup={setup} />}</SetupSource>
+    </SectionBoundary>
+  )
+}
+
+function SetupSource({ children }: { children: (setup: SetupStep[] | undefined) => ReactNode }) {
+  return children(useSetupSteps())
+}
+
+function DashboardBody({ setup }: { setup: SetupStep[] | undefined }) {
   const today = useNow()
   const { manifests } = useActiveModules()
   const { data: allOwnPlans = [] } = useQuery(planQueries.mine(today))
   const planning = new Set(planningManifests(manifests).map(({ key }) => key))
   const ownPlans = allOwnPlans.filter(({ module }) => planning.has(module))
-  const setup = useSetupSteps()
   const dashboard = useQuery(dashboardQuery()).data
   const isEmptyTenant = setup !== undefined && checklistVisible(setup)
   const hasContent =
