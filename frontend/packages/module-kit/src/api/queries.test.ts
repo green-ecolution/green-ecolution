@@ -158,6 +158,20 @@ describe('Query Functions', () => {
       })
     })
 
+    describe('planQueries.listForDate', () => {
+      it('requests the local calendar day, not the UTC day of the instant', async () => {
+        const justAfterMidnight = new Date(2026, 11, 4, 0, 30)
+        const options = planQueries.listForDate('alpha', justAfterMidnight)
+        await options.queryFn!({} as never)
+
+        expect(options.queryKey).toEqual(['plans', 'date', 'alpha', '2026-12-04', null])
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        expect(planApi.listPlans).toHaveBeenCalledWith(
+          expect.objectContaining({ date: new Date(Date.UTC(2026, 11, 4)) }),
+        )
+      })
+    })
+
     describe('planQueries.detail', () => {
       it('returns correct query options for fetching single watering plan', () => {
         const options = planQueries.detail('55')

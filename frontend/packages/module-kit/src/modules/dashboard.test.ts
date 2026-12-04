@@ -138,6 +138,17 @@ describe('figureSlotFor', () => {
     )
   })
 
+  it('a prototype key has no slot', () => {
+    expect(figureSlotFor([withDashboard('a')], figure('a', 'constructor'))).toBeUndefined()
+    expect(figureSlotFor([], figure(null, 'constructor'))).toBeUndefined()
+    expect(attentionSlotFor([], attention(null, 'constructor'))).toBeUndefined()
+  })
+
+  it('a module without a dashboard has no slot', () => {
+    expect(figureSlotFor([withoutMap('a')], figure('a', 'dry'))).toBeUndefined()
+    expect(attentionSlotFor([withoutMap('a')], attention('a', 'dry'))).toBeUndefined()
+  })
+
   it('an unknown kind has no slot', () => {
     expect(figureSlotFor([withDashboard('a')], figure('a', 'nope'))).toBeUndefined()
     expect(figureSlotFor([], figure(null, 'nope'))).toBeUndefined()

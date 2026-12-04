@@ -201,11 +201,14 @@ export const planQueries = {
       enabled: isValidUuid(id),
     }),
 
-  listForDate: (module: string, date: Date, statuses?: PlanStatus[]) =>
-    queryOptions<ListResponsePlanInListResponse>({
+  /** `day` is a local calendar day; the client sends the UTC date, so it is pinned to UTC midnight of that day. */
+  listForDate: (module: string, day: Date, statuses?: PlanStatus[]) => {
+    const date = new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()))
+    return queryOptions<ListResponsePlanInListResponse>({
       queryKey: ['plans', 'date', module, date.toISOString().slice(0, 10), statuses ?? null],
       queryFn: () => planApi.listPlans({ module, date, status: statuses, page: 1, perPage: 100 }),
-    }),
+    })
+  },
 
   boardColumn: (module: string, statuses: PlanStatus[]) =>
     queryOptions<ListResponsePlanInListResponse>({
