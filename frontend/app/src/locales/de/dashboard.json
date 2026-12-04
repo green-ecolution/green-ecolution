@@ -57,6 +57,9 @@
     "open": "Offen",
     "recommended": "Empfohlen",
     "noRight": "Das kann die Verwaltung deines Betriebshofs erledigen.",
+    "close": "Einrichtung schließen",
+    "closed": "Einrichtung geschlossen",
+    "undo": "Rückgängig",
     "modules": {
       "title": "Aufgabenbereich einschalten",
       "text": "Die Verwaltung der Instanz gibt die Aufgabenbereiche frei, danach schaltest du die ein, die ihr nutzt.",

@@ -23,6 +23,8 @@ import { useSetupSteps } from './useSetupSteps'
 export interface SetupState {
   steps: SetupStep[]
   phase: SetupPhase
+  /** The person closed the setup; nothing about it shows until a new step opens. */
+  dismissed: boolean
   celebrations: SetupStepKey[]
   announcements: SetupStepKey[]
   markSeen(key: SetupStepKey): void
@@ -101,15 +103,19 @@ export function useSetupState(): SetupState | undefined {
 
   if (!steps || !key) return undefined
 
+  // Reads the stored memory again: a caller such as a toast action may hold the functions of an older render.
   const update = (change: (memory: SetupMemory) => SetupMemory) => {
-    if (!memory) return
-    const next = change(memory)
-    if (next !== memory) writeMemory(key, next)
+    const latest = readMemory(key)
+    const base = latest ? reconciled(latest, steps) : memory
+    if (!base) return
+    const next = change(base)
+    if (next !== base) writeMemory(key, next)
   }
 
   return {
     steps,
     phase,
+    dismissed: memory?.dismissed ?? false,
     celebrations: celebrations(memory, steps),
     announcements: announcements(memory, steps),
     markSeen: (stepKey) =>

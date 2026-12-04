@@ -1,6 +1,7 @@
 import { Fragment, lazy, Suspense, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { dashboardQuery, planQueries } from '@green-ecolution/module-kit/api/queries'
 import AttentionSection from '@/components/dashboard/AttentionList'
 import DashboardHeader from '@/components/dashboard/DashboardHeader'
@@ -8,18 +9,16 @@ import FigureRow from '@/components/dashboard/FigureRow'
 import MyAssignments from '@/components/dashboard/MyAssignments'
 import SetupChecklist from '@/components/dashboard/setup/SetupChecklist'
 import SetupPending from '@/components/dashboard/setup/SetupPending'
-import {
-  checklistVisible,
-  setupPending,
-  type SetupStep,
-} from '@/components/dashboard/setup/setupSteps'
+import { checklistVisible, setupPending } from '@/components/dashboard/setup/setupSteps'
 import TownPicture from '@/components/dashboard/setup/town/TownPicture'
-import { useSetupSteps } from '@/components/dashboard/setup/useSetupSteps'
+import { useSetupState, type SetupState } from '@/components/dashboard/setup/useSetupState'
 import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
 import SituationMap from '@/components/dashboard/SituationMap'
 import TodayPlans from '@/components/dashboard/TodayPlans'
 import { sectionOrder, type SectionKey } from '@/components/dashboard/sectionOrder'
 import { useNow } from '@/components/dashboard/useNow'
+import { useTodayPlans } from '@/components/dashboard/useTodayPlans'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import { satisfies } from '@green-ecolution/module-kit/lib/auth/permissions'
 import { usePermissions } from '@green-ecolution/module-kit/lib/auth/usePermissions'
 import { prefetch } from '@green-ecolution/module-kit/lib/router'
@@ -38,7 +37,7 @@ const SetupTown = lazy(() => import('@/components/dashboard/setup/town/SetupTown
 
 const GRID_SECTIONS: ReadonlySet<SectionKey> = new Set(['attention', 'today', 'map'])
 
-/** A failing step source must not blank the page: it falls back to the order without a checklist. */
+/** A failing setup source must not blank the page: it falls back to the order without a checklist. */
 function Dashboard() {
   return (
     <SectionBoundary fallback={<DashboardBody setup={undefined} />}>
@@ -47,11 +46,14 @@ function Dashboard() {
   )
 }
 
-function SetupSource({ children }: { children: (setup: SetupStep[] | undefined) => ReactNode }) {
-  return children(useSetupSteps())
+function SetupSource({ children }: { children: (setup: SetupState | undefined) => ReactNode }) {
+  return children(useSetupState())
 }
 
-function DashboardBody({ setup }: { setup: SetupStep[] | undefined }) {
+/** `setup` undefined means no setup: still loading, no organization, or its source failed. */
+function DashboardBody({ setup }: { setup: SetupState | undefined }) {
+  const { t } = useTranslation('dashboard')
+  const showToast = createToast()
   const today = useNow()
   const { manifests } = useActiveModules()
   const { data: allOwnPlans = [] } = useQuery(planQueries.mine(today))
@@ -63,18 +65,43 @@ function DashboardBody({ setup }: { setup: SetupStep[] | undefined }) {
     satisfies(permissions, [`${planResource}:update`]),
   )
   const dashboard = useQuery(dashboardQuery()).data
-  const isEmptyTenant = setup !== undefined && checklistVisible(setup)
-  const hasContent =
-    ownPlans.length > 0 ||
-    (dashboard?.attention.length ?? 0) > 0 ||
-    (dashboard?.figures.some(({ count }) => count > 0) ?? false)
-  const setupRunning = setup !== undefined && !isEmptyTenant && setupPending(setup) && !hasContent
-  const order = sectionOrder({ hasOwnPlans: ownPlans.length > 0, canPlan, isEmptyTenant })
+  const { plans: todayPlans } = useTodayPlans()
+  const setupPhase = setup?.phase ?? 'hidden'
+  const hasFigures = dashboard?.figures.some(({ count }) => count > 0) ?? false
+  const hasAttention = (dashboard?.attention.length ?? 0) > 0
+  const hasContent = ownPlans.length > 0 || hasAttention || hasFigures
+  const setupRunning =
+    setup !== undefined &&
+    setupPhase === 'hidden' &&
+    !setup.dismissed &&
+    !checklistVisible(setup.steps) &&
+    setupPending(setup.steps) &&
+    !hasContent
+  const filled = new Set<SectionKey>()
+  if (hasFigures) filled.add('figures')
+  if (hasAttention) filled.add('attention')
+  if (ownPlans.length > 0) filled.add('mine')
+  if (todayPlans.length > 0) filled.add('today')
+  if (setup?.steps.some(({ module, done }) => module !== undefined && done)) filled.add('map')
+  const order = sectionOrder({ hasOwnPlans: ownPlans.length > 0, canPlan, setupPhase, filled })
+
+  const closeSetup = () => {
+    if (!setup) return
+    // Closing the finale is final; only closing the running setup offers an undo.
+    if (setupPhase === 'finale') {
+      setup.finish()
+      return
+    }
+    setup.dismiss()
+    showToast(t('setup.closed'), 'success', {
+      action: { label: t('setup.undo'), onClick: () => setup.undoDismiss() },
+    })
+  }
 
   const sections: Record<SectionKey, ReactNode> = {
     setup: setup && (
       <SectionBoundary fallback={null}>
-        <SetupChecklist steps={setup}>
+        <SetupChecklist steps={setup.steps} onClose={closeSetup}>
           {({ steps, activeStep, onActiveStepChange }) => (
             <SectionBoundary fallback={<TownPicture />}>
               <Suspense fallback={<TownPicture />}>

@@ -57,6 +57,9 @@
     "open": "Open",
     "recommended": "Recommended",
     "noRight": "Your depot administration can take care of this.",
+    "close": "Close setup",
+    "closed": "Setup closed",
+    "undo": "Undo",
     "modules": {
       "title": "Switch on a task area",
       "text": "The instance administration releases the task areas first, then you switch on the ones you use.",

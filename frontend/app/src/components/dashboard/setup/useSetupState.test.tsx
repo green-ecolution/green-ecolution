@@ -108,6 +108,20 @@ describe('useSetupState', () => {
     expect(result.current?.phase).toBe('setup')
   })
 
+  it('reports the dismissal and undoes it through the state read before it', () => {
+    const { result } = renderHookWithClient(() => useSetupState())
+    const beforeClosing = result.current
+    expect(beforeClosing?.dismissed).toBe(false)
+
+    act(() => beforeClosing?.dismiss())
+    expect(result.current?.dismissed).toBe(true)
+
+    // A toast action keeps the functions of the render that showed it.
+    act(() => beforeClosing?.undoDismiss())
+    expect(result.current?.dismissed).toBe(false)
+    expect(result.current?.phase).toBe('setup')
+  })
+
   it('keeps the finale up for the visit and hides the setup on the next one', () => {
     remember('org-a', { seen: ['objects:alpha', 'station'] })
     state.steps = stepsWith('objects:alpha', 'station', 'vehicle')

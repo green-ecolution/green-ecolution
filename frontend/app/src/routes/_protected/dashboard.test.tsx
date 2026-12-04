@@ -1,8 +1,10 @@
 import { Suspense, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { toast, Toaster } from '@green-ecolution/ui'
 import { server } from '@green-ecolution/module-kit/testing/mocks/server'
 import { probeKey, probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
 import { probePlanning } from '@green-ecolution/module-kit/testing/planningManifest'
@@ -163,6 +165,7 @@ const renderDashboard = (
       <Suspense fallback={null}>
         <Dashboard />
       </Suspense>
+      <Toaster />
     </QueryClientProvider>,
   )
 
@@ -200,6 +203,9 @@ describe('/dashboard', () => {
   })
 
   afterEach(() => {
+    // Sonner replays still active toasts into the next test's Toaster.
+    toast.dismiss()
+    localStorage.clear()
     vi.useRealTimers()
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
@@ -275,6 +281,101 @@ describe('/dashboard', () => {
       const greeting = screen.getByRole('heading', { level: 1 })
       expect(greeting.compareDocumentPosition(checklist)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
       expect(screen.getByText('0 von 2 Schritten erledigt')).toBeInTheDocument()
+      expect(screen.queryByText('Einrichtung läuft')).not.toBeInTheDocument()
+    })
+
+    const sectionHeadings = () =>
+      screen.getAllByRole('heading', { level: 2 }).map(({ textContent }) => textContent)
+    const withSituationMap = () =>
+      setManifests(withMap(probeModule('alpha', { dashboard }), () => null))
+
+    it('shows an empty tenant only the greeting and the setup', async () => {
+      withSituationMap()
+      state.setupRights = new Set(['vehicle:create'])
+      renderDashboard()
+
+      await screen.findByRole('heading', { name: 'Richte deinen Betriebshof ein' })
+      expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+      expect(sectionHeadings()).toEqual(['Richte deinen Betriebshof ein'])
+    })
+
+    it('keeps the attention list below the setup', async () => {
+      state.setupRights = new Set(['vehicle:create'])
+      respondWithDashboard(() =>
+        HttpResponse.json({
+          figures: [],
+          attention: [attentionRow('alpha', 'Ding A', 'a-1')],
+          totals: [{ module: null, kind: 'vehicle', count: 0 }],
+        }),
+      )
+      renderDashboard()
+
+      const setup = await screen.findByRole('heading', { name: 'Richte deinen Betriebshof ein' })
+      const attention = await screen.findByRole('heading', { name: 'Braucht Aufmerksamkeit' })
+      expect(setup.compareDocumentPosition(attention)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      expect(sectionHeadings()).toEqual(['Richte deinen Betriebshof ein', 'Braucht Aufmerksamkeit'])
+    })
+
+    it('shows the situation map below the setup once a module step is done', async () => {
+      setManifests(
+        withMap(
+          probeModule('alpha', {
+            dashboard: {
+              ...dashboard,
+              setupStep: {
+                titleKey: probeKey('target.label'),
+                textKey: probeKey('detail.title'),
+                actionKey: probeKey('detail.title'),
+                link: { to: '/things/new' },
+                totalKind: 'thing',
+                permission: 'thing:create',
+              },
+            },
+          }),
+          () => null,
+        ),
+      )
+      state.setupRights = new Set(['vehicle:create'])
+      respondWithDashboard(() =>
+        HttpResponse.json({
+          figures: [],
+          attention: [],
+          totals: [
+            { module: 'alpha', kind: 'thing', count: 3 },
+            { module: null, kind: 'vehicle', count: 0 },
+          ],
+        }),
+      )
+      renderDashboard()
+
+      await screen.findByRole('heading', { name: 'Richte deinen Betriebshof ein' })
+      expect(sectionHeadings()).toEqual(['Richte deinen Betriebshof ein', 'Lagekarte'])
+    })
+
+    it('closes the setup with the X and brings it back with "Rückgängig"', async () => {
+      state.setupRights = new Set(['vehicle:create'])
+      renderDashboard()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Einrichtung schließen' }))
+      expect(
+        screen.queryByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
+      ).not.toBeInTheDocument()
+      expect(await screen.findByText('Einrichtung geschlossen')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Rückgängig' }))
+      expect(
+        await screen.findByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
+      ).toBeInTheDocument()
+    })
+
+    it('shows the sections and no pending note once the setup is closed', async () => {
+      withSituationMap()
+      state.setupRights = new Set(['vehicle:create'])
+      renderDashboard()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Einrichtung schließen' }))
+
+      expect(await screen.findByRole('heading', { name: 'Lagekarte' })).toBeInTheDocument()
       expect(screen.queryByText('Einrichtung läuft')).not.toBeInTheDocument()
     })
 

@@ -49,9 +49,11 @@ const stepsFor = (can: (permission: string) => boolean, totals: DashboardTotalRe
     can,
   })
 
+const close = () => undefined
+
 describe('SetupChecklist', () => {
   it('shows no step done for a fresh tenant with action links', () => {
-    render(<SetupChecklist steps={stepsFor(() => true)} />)
+    render(<SetupChecklist steps={stepsFor(() => true)} onClose={close} />)
 
     expect(
       screen.getByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
@@ -72,7 +74,12 @@ describe('SetupChecklist', () => {
   })
 
   it('shows a step without right without link and with a hint', () => {
-    render(<SetupChecklist steps={stepsFor((permission) => permission !== 'vehicle:create')} />)
+    render(
+      <SetupChecklist
+        steps={stepsFor((permission) => permission !== 'vehicle:create')}
+        onClose={close}
+      />,
+    )
 
     expect(screen.queryByRole('link', { name: 'Fahrzeug anlegen' })).not.toBeInTheDocument()
     const row = screen.getByText('Fahrzeug anlegen').closest('li')!
@@ -82,7 +89,7 @@ describe('SetupChecklist', () => {
   })
 
   it('offers no action for a finished step', () => {
-    render(<SetupChecklist steps={stepsFor(() => true, stationDone)} />)
+    render(<SetupChecklist steps={stepsFor(() => true, stationDone)} onClose={close} />)
 
     expect(screen.queryByRole('link', { name: 'Station anlegen' })).not.toBeInTheDocument()
     expect(screen.getByText('1 von 3 Schritten erledigt')).toBeInTheDocument()
@@ -90,7 +97,7 @@ describe('SetupChecklist', () => {
 
   it('lets the keyboard activate a finished step that has no link', async () => {
     render(
-      <SetupChecklist steps={stepsFor(() => true, stationDone)}>
+      <SetupChecklist steps={stepsFor(() => true, stationDone)} onClose={close}>
         {({ activeStep }) => <p data-testid="active">{activeStep ?? 'none'}</p>}
       </SetupChecklist>,
     )
@@ -105,7 +112,7 @@ describe('SetupChecklist', () => {
 
   it('keeps a hovered row active when its focus leaves', async () => {
     render(
-      <SetupChecklist steps={stepsFor(() => true)}>
+      <SetupChecklist steps={stepsFor(() => true)} onClose={close}>
         {({ activeStep }) => <p data-testid="active">{activeStep ?? 'none'}</p>}
       </SetupChecklist>,
     )
@@ -119,7 +126,7 @@ describe('SetupChecklist', () => {
 
   it('renders the slot and reports the hovered step to it', async () => {
     render(
-      <SetupChecklist steps={stepsFor(() => true)}>
+      <SetupChecklist steps={stepsFor(() => true)} onClose={close}>
         {({ activeStep, onActiveStepChange }) => (
           <div>
             <p data-testid="active">{activeStep ?? 'none'}</p>
@@ -138,5 +145,14 @@ describe('SetupChecklist', () => {
     await userEvent.unhover(title)
     await userEvent.click(screen.getByRole('button', { name: 'Sensor markieren' }))
     expect(screen.getByTestId('active')).toHaveTextContent('sensor')
+  })
+
+  it('closes through the button in the card', async () => {
+    const onClose = vi.fn()
+    render(<SetupChecklist steps={stepsFor(() => true)} onClose={onClose} />)
+
+    const section = screen.getByRole('region', { name: 'Richte deinen Betriebshof ein' })
+    await userEvent.click(within(section).getByRole('button', { name: 'Einrichtung schließen' }))
+    expect(onClose).toHaveBeenCalledOnce()
   })
 })

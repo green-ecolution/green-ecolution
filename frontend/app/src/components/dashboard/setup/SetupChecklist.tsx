@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { Check } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { Badge, Button, cn } from '@green-ecolution/ui'
 import { routerLink } from '../routerLink'
 import { mandatorySteps, type SetupStep, type SetupStepKey } from './setupSteps'
@@ -15,6 +15,7 @@ export interface SetupChecklistSlot {
 
 interface SetupChecklistProps {
   steps: readonly SetupStep[]
+  onClose: () => void
   /** Rendered right of the list from `lg` up, below it on smaller screens. */
   children?: ReactNode | ((slot: SetupChecklistSlot) => ReactNode)
 }
@@ -92,7 +93,7 @@ const StepRow = ({ step, number, active, onActiveChange }: StepRowProps) => {
 }
 
 /** The mandatory steps count towards the progress; the recommended ones are listed but never block it. */
-const SetupChecklist = ({ steps, children }: SetupChecklistProps) => {
+const SetupChecklist = ({ steps, onClose, children }: SetupChecklistProps) => {
   const { t } = useTranslation('dashboard')
   const [activeStep, setActiveStep] = useState<SetupStepKey | null>(null)
   const mandatory = mandatorySteps(steps)
@@ -107,10 +108,10 @@ const SetupChecklist = ({ steps, children }: SetupChecklistProps) => {
   return (
     <section
       aria-labelledby="dashboard-setup"
-      className="grid gap-7 rounded-2xl border border-dark-50 bg-white p-5 shadow-cards lg:grid-cols-12 lg:p-7"
+      className="relative grid gap-7 rounded-2xl border border-dark-50 bg-white p-5 shadow-cards lg:grid-cols-12 lg:p-7"
     >
       <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 pr-10 lg:pr-0">
           <h2 id="dashboard-setup" className="font-lato text-2xl font-bold text-dark">
             {t('setup.title')}
           </h2>
@@ -151,6 +152,15 @@ const SetupChecklist = ({ steps, children }: SetupChecklistProps) => {
         </ol>
       </div>
       {slot && <div className="min-w-0 lg:col-span-7">{slot}</div>}
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={onClose}
+        aria-label={t('setup.close')}
+        className="absolute right-1.5 top-1.5 z-10 size-11 rounded-full bg-white/90 text-dark-600 hover:bg-dark-50 hover:text-dark [&_svg]:size-5"
+      >
+        <X aria-hidden />
+      </Button>
     </section>
   )
 }
