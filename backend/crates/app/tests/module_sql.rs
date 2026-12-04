@@ -6,8 +6,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use module_kit::published::PUBLISHED_CORE_TABLES;
+
+mod support;
 
 #[derive(Default)]
 struct TableRefs {
@@ -413,6 +416,41 @@ fn table_refs(sql: &str) -> TableRefs {
     refs
 }
 
+/// First words of a literal that holds SQL or a fragment of it; prose such as a
+/// log message ending in "update" starts otherwise.
+const SQL_STARTERS: &[&str] = &[
+    "select", "insert", "update", "delete", "with", "merge", "truncate", "copy", "from", "join",
+    "inner", "left", "right", "full", "cross",
+];
+
+const TABLE_POSITIONS: &[&str] = &[
+    "from", "join", "into", "update", "using", "truncate", "table",
+];
+
+/// Whether a SQL literal names a table the scan cannot read: a `format!`
+/// placeholder in a table position, or a table keyword ending the literal so
+/// the name is appended at runtime.
+fn hides_a_table(sql: &str) -> bool {
+    let tokens = sql_tokens(sql);
+    let word = |i: usize| match tokens.get(i) {
+        Some(Token::Word { text, .. }) => Some(text.as_str()),
+        _ => None,
+    };
+    if !word(0).is_some_and(|first| SQL_STARTERS.contains(&first)) {
+        return false;
+    }
+    let unreadable = |i: usize| matches!(tokens.get(i), None | Some(Token::Punct('{')));
+    (0..tokens.len()).any(|i| match word(i) {
+        Some("from") if i > 0 && word(i - 1) == Some("distinct") => false,
+        Some("update") if i > 0 && matches!(word(i - 1), Some("for" | "do")) => false,
+        Some(keyword) if TABLE_POSITIONS.contains(&keyword) => match word(i + 1) {
+            Some("only" | "lateral" | "table") => unreadable(i + 2),
+            _ => unreadable(i + 1),
+        },
+        _ => false,
+    })
+}
+
 /// Tables and views a migration text creates or renames into place.
 fn tables_created_by(sql: &str) -> BTreeSet<String> {
     let tokens = sql_tokens(sql);
@@ -456,7 +494,7 @@ fn tables_created_by(sql: &str) -> BTreeSet<String> {
 }
 
 fn migration_tables() -> BTreeSet<String> {
-    let root = backend_root();
+    let root = support::backend_root();
     let mut files = Vec::new();
     files_with_extension(&root.join("migrations"), "sql", &mut files);
     for module in fs::read_dir(root.join("crates/modules")).expect("crates/modules is readable") {
@@ -472,10 +510,6 @@ fn migration_tables() -> BTreeSet<String> {
         .iter()
         .flat_map(|path| tables_created_by(&fs::read_to_string(path).expect("migration is UTF-8")))
         .collect()
-}
-
-fn backend_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 fn files_with_extension(dir: &Path, extension: &str, files: &mut Vec<PathBuf>) {
@@ -496,38 +530,65 @@ struct Reference {
     write: bool,
 }
 
-/// Crate directories below a module directory that ship with the module: those
-/// with a manifest not marked `role = "harness"`, same marker as `crate_boundary`.
+/// Directories of the workspace crates `crate_boundary` treats as harness crates.
+fn harness_crate_dirs() -> &'static BTreeSet<PathBuf> {
+    static DIRS: OnceLock<BTreeSet<PathBuf>> = OnceLock::new();
+    DIRS.get_or_init(|| {
+        support::cargo_metadata(&["--no-deps"])["packages"]
+            .as_array()
+            .expect("metadata lists the packages")
+            .iter()
+            .filter(|package| support::is_harness(package))
+            .map(|package| {
+                Path::new(
+                    package["manifest_path"]
+                        .as_str()
+                        .expect("package has a manifest path"),
+                )
+                .parent()
+                .expect("a manifest lies in its crate directory")
+                .to_path_buf()
+            })
+            .collect()
+    })
+}
+
+/// Crate directories below a module directory that ship with the module.
 fn non_harness_crates(module_dir: &Path) -> Vec<PathBuf> {
+    let harness = harness_crate_dirs();
     let mut crates: Vec<PathBuf> = fs::read_dir(module_dir)
         .unwrap_or_else(|e| panic!("{}: {e}", module_dir.display()))
         .map(|entry| entry.expect("directory entry is readable").path())
+        .filter(|dir| dir.join("Cargo.toml").is_file())
         .filter(|dir| {
-            fs::read_to_string(dir.join("Cargo.toml")).is_ok_and(|manifest| {
-                !manifest
-                    .lines()
-                    .any(|line| line.replace(' ', "") == "role=\"harness\"")
-            })
+            let dir = fs::canonicalize(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+            !harness.contains(&dir)
         })
         .collect();
     crates.sort();
     crates
 }
 
+/// Sources of the crates that ship with module `key`.
+fn module_source_files(key: &str) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    for krate in non_harness_crates(&support::backend_root().join("crates/modules").join(key)) {
+        files_with_extension(&krate.join("src"), "rs", &mut files);
+    }
+    files.sort();
+    files
+}
+
 /// Every table reference in a module's sources, keyed by module. Only names a
 /// migration creates count: anything else is a column, a CTE or prose such as
 /// an OpenAPI description, never a table.
 fn module_references() -> BTreeMap<String, (BTreeSet<&'static str>, Vec<Reference>)> {
-    let root = backend_root();
+    let root = support::backend_root();
     let known = migration_tables();
     let mut modules = BTreeMap::new();
     for module in app::modules::registered() {
         let key = module.key().as_str().to_owned();
-        let mut files = Vec::new();
-        for krate in non_harness_crates(&root.join("crates/modules").join(&key)) {
-            files_with_extension(&krate.join("src"), "rs", &mut files);
-        }
-        files.sort();
+        let files = module_source_files(&key);
         assert!(!files.is_empty(), "module {key} has no sources");
 
         let mut references = Vec::new();
@@ -827,7 +888,7 @@ fn list_spec_base_is_a_read_target() {
 
 #[test]
 fn module_list_specs_are_seen() {
-    let root = backend_root();
+    let root = support::backend_root();
     let mut files = Vec::new();
     files_with_extension(&root.join("crates/modules"), "rs", &mut files);
     let bases = files
@@ -928,13 +989,10 @@ fn list_spec_base_from_a_const_is_flagged() {
 
 #[test]
 fn every_list_spec_base_is_a_literal() {
-    let root = backend_root();
-    let mut files = Vec::new();
-    for module in app::modules::registered() {
-        for krate in non_harness_crates(&root.join("crates/modules").join(module.key().as_str())) {
-            files_with_extension(&krate.join("src"), "rs", &mut files);
-        }
-    }
+    let files = app::modules::registered()
+        .iter()
+        .flat_map(|module| module_source_files(module.key().as_str()))
+        .collect::<Vec<_>>();
     let mut offenders = Vec::new();
     for path in files {
         let source = fs::read_to_string(&path).expect("source file is UTF-8");
@@ -945,6 +1003,58 @@ fn every_list_spec_base_is_a_literal() {
     assert!(
         offenders.is_empty(),
         "ListSpec::new needs a string literal base, the scan cannot see anything else:\n{}",
+        offenders.join("\n")
+    );
+}
+
+#[test]
+fn interpolated_table_names_are_flagged() {
+    for sql in [
+        "DELETE FROM {T} WHERE id = $1",
+        "SELECT id FROM bins b JOIN {} l ON true",
+        "INSERT INTO {table} (id) VALUES ($1)",
+        "UPDATE ONLY {T} SET n = 1",
+        "TRUNCATE TABLE {T}",
+        "SELECT id FROM ",
+        "LEFT JOIN ",
+    ] {
+        assert!(hides_a_table(sql), "{sql}");
+    }
+    for sql in [
+        "SELECT id FROM bins WHERE n = {n}",
+        "INSERT INTO bins (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET n = EXCLUDED.n",
+        "SELECT a.n IS DISTINCT FROM {x} FROM bins a",
+        "SELECT n FROM bins WHERE id = $1 FOR UPDATE",
+        "skipping emptied update",
+        "failed to read from {path}",
+    ] {
+        assert!(!hides_a_table(sql), "{sql}");
+    }
+}
+
+#[test]
+fn no_module_interpolates_a_table_name() {
+    let root = support::backend_root();
+    let mut offenders = Vec::new();
+    for module in app::modules::registered() {
+        for path in module_source_files(module.key().as_str()) {
+            let source = fs::read_to_string(&path).expect("source file is UTF-8");
+            for (line, literal, from_clause) in tagged_string_literals(&source) {
+                let sql = if from_clause {
+                    format!("FROM {literal}")
+                } else {
+                    literal
+                };
+                if hides_a_table(&sql) {
+                    let file = path.strip_prefix(&root).unwrap_or(&path);
+                    offenders.push(format!("{}:{line}", file.display()));
+                }
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "a module builds a table name at runtime, the scan cannot see which table:\n{}",
         offenders.join("\n")
     );
 }

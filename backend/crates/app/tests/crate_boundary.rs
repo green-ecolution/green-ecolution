@@ -6,9 +6,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::process::Command;
 
 use serde_json::Value;
+
+mod support;
 
 const CORE_RUNTIME: &[&str] = &["server", "app", "testkit"];
 const CORE: &[&str] = &["domain", "module-kit", "server", "testkit"];
@@ -29,27 +30,7 @@ struct Workspace {
 
 impl Workspace {
     fn load() -> Self {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let output =
-            Command::new(std::env::var("CARGO").unwrap_or_else(|_| env!("CARGO").to_owned()))
-                .args([
-                    "metadata",
-                    "--format-version",
-                    "1",
-                    "--locked",
-                    "--all-features",
-                ])
-                .arg("--manifest-path")
-                .arg(root.join("Cargo.toml"))
-                .output()
-                .expect("cargo metadata runs");
-        assert!(
-            output.status.success(),
-            "cargo metadata failed:\n{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        let metadata: Value =
-            serde_json::from_slice(&output.stdout).expect("cargo metadata prints JSON");
+        let metadata = support::cargo_metadata(&["--all-features"]);
 
         let workspace_root = Path::new(
             metadata["workspace_root"]
@@ -104,7 +85,7 @@ impl Workspace {
                             .expect("package has a name")
                             .to_owned(),
                         module,
-                        harness: package["metadata"]["geco"]["role"] == "harness",
+                        harness: support::is_harness(package),
                         declared,
                     },
                 )

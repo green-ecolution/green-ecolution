@@ -752,8 +752,11 @@ A module declares in `Module::owned_tables()` the tables it owns and alone write
 these it may read only the core tables listed in `module_kit::published::PUBLISHED_CORE_TABLES`
 (sensor attachments, regions, vehicles and the operation plan tables) and never writes
 one; anything else goes through a port. `backend/crates/app/tests/module_sql.rs` scans the
-SQL in every registered module's sources and fails on a violation, so a new core table a
-module needs has to be published there with a reason, or reached through a port.
+SQL in every registered module's sources (harness crates excepted) and fails on a violation,
+so a new core table a module needs has to be published there with a reason, or reached
+through a port. Table names must appear literally in the SQL: the scan fails on a
+`format!` placeholder or a name appended at runtime after `FROM`, `JOIN`, `INTO`,
+`UPDATE`, `USING` or `TRUNCATE`.
 
 A module's migrations live in `backend/crates/modules/<name>/migrations` and are merged
 with the core's into one history and one `_sqlx_migrations` table. To take a module out
