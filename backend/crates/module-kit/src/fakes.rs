@@ -312,9 +312,26 @@ pub enum TargetCall {
 #[derive(Default)]
 pub struct FakeTargets {
     calls: Mutex<Vec<TargetCall>>,
+    fail: bool,
 }
 
 impl FakeTargets {
+    /// Records every call, then answers it with an internal error.
+    pub fn failing() -> Self {
+        Self {
+            fail: true,
+            ..Self::default()
+        }
+    }
+
+    fn answer(&self) -> Result<(), ServiceError> {
+        if self.fail {
+            Err(RepositoryError::Internal("core cleanup failed".into()).into())
+        } else {
+            Ok(())
+        }
+    }
+
     /// The lifecycle calls in order.
     pub fn calls(&self) -> Vec<TargetCall> {
         self.calls.lock().unwrap().clone()
@@ -328,7 +345,7 @@ impl TargetLifecycle for FakeTargets {
             .lock()
             .unwrap()
             .push(TargetCall::Deleted(target.clone()));
-        Ok(())
+        self.answer()
     }
 
     async fn transferred(
@@ -340,7 +357,7 @@ impl TargetLifecycle for FakeTargets {
             .lock()
             .unwrap()
             .push(TargetCall::Transferred(target.clone(), org));
-        Ok(())
+        self.answer()
     }
 }
 

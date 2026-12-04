@@ -205,8 +205,8 @@ impl ClusterService {
             .remove_stop(&crate::key(), StopRef::new(id.value()))
             .await?;
         self.writer.delete(id).await?;
-        self.targets.deleted(&cluster_target(id)).await?;
         self.event_bus.publish_all(events).await;
+        self.targets.deleted(&cluster_target(id)).await?;
         Ok(())
     }
 

@@ -208,7 +208,6 @@ impl TreeService {
         let tree = self.reader.by_id(id).await?;
         let cluster_id = tree.cluster_id();
         self.writer.delete(id).await?;
-        self.targets.deleted(&tree_target(id)).await?;
         self.event_bus
             .publish(
                 IrrigationEvent::TreeDeleted {
@@ -218,6 +217,7 @@ impl TreeService {
                 .into_domain(),
             )
             .await;
+        self.targets.deleted(&tree_target(id)).await?;
         Ok(())
     }
 
@@ -267,6 +267,10 @@ impl TreeService {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Mutex;
+
+    use async_trait::async_trait;
+    use domain::{event_bus::EventBus, events::DomainEvent};
     use module_kit::{
         events::NoopEventBus,
         fakes::{FakeTargets, TargetCall},
@@ -301,6 +305,38 @@ mod tests {
             targets.calls(),
             vec![TargetCall::Deleted(tree_target(tree.id))]
         );
+    }
+
+    #[derive(Default)]
+    struct RecordingBus(Mutex<Vec<DomainEvent>>);
+
+    #[async_trait]
+    impl EventBus for RecordingBus {
+        async fn publish(&self, event: DomainEvent) {
+            self.0.lock().unwrap().push(event);
+        }
+    }
+
+    #[tokio::test]
+    async fn delete_publishes_the_event_even_when_the_core_cleanup_fails() {
+        let tree = tree(Id::new_v7(), None);
+        let targets = Arc::new(FakeTargets::failing());
+        let memory = Arc::new(Memory::new(targets.clone()));
+        memory.trees.lock().unwrap().push(tree.clone());
+        let bus = Arc::new(RecordingBus::default());
+        let service = TreeService::new(
+            memory.clone(),
+            memory.clone(),
+            memory.clone(),
+            targets.clone(),
+            bus.clone(),
+        );
+
+        let result = service.delete(tree.id).await;
+
+        assert!(result.is_err());
+        assert_eq!(bus.0.lock().unwrap().len(), 1);
+        assert_eq!(targets.calls().len(), 1);
     }
 
     #[tokio::test]
