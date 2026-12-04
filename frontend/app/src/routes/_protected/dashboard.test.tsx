@@ -715,6 +715,48 @@ describe('/dashboard', () => {
       expect(screen.queryByRole('heading', { name: 'Deine Stadt läuft' })).not.toBeInTheDocument()
     })
 
+    it('brings the last celebration and the finale back after leaving during it', async () => {
+      remember({ seen: ['objects:alpha', 'station'] })
+      totals({ thing: 2, station: 1, vehicle: 1 })
+      const first = renderDashboard()
+      expect(
+        await within(await screen.findByTestId('setup-town')).findByText(
+          'Das erste Fahrzeug steht bereit.',
+        ),
+      ).toBeVisible()
+      expect(readMemory(memoryOfOrg())?.finished).toBe(false)
+      first.unmount()
+
+      const second = renderDashboard()
+      const stage = await screen.findByTestId('setup-town')
+      expect(await within(stage).findByText('Das erste Fahrzeug steht bereit.')).toBeVisible()
+      await userEvent.click(within(stage).getByRole('button', { name: 'Weiter' }))
+      expect(await screen.findByRole('heading', { name: 'Deine Stadt läuft' })).toBeVisible()
+      expect(readMemory(memoryOfOrg())?.finished).toBe(true)
+      second.unmount()
+
+      renderDashboard()
+      expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByTestId('setup-town')).not.toBeInTheDocument())
+      expect(screen.queryByRole('heading', { name: 'Deine Stadt läuft' })).not.toBeInTheDocument()
+    })
+
+    it('still celebrates and reaches the finale when the town fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      state.townThrows = true
+      remember({ seen: ['objects:alpha', 'station'] })
+      totals({ thing: 2, station: 1, vehicle: 1 })
+      const { container } = renderDashboard()
+
+      expect(await screen.findByText('Das erste Fahrzeug steht bereit.')).toBeVisible()
+      expect(container.querySelector('img[src*="szene-giesswagen"]')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Weiter' }))
+
+      expect(await screen.findByRole('heading', { name: 'Deine Stadt läuft' })).toBeVisible()
+      expect(readMemory(memoryOfOrg())?.seen).toContain('vehicle')
+      expect(readMemory(memoryOfOrg())?.finished).toBe(true)
+    })
+
     it('ends the finale with the X for good, without an undo', async () => {
       remember({ seen: ['objects:alpha', 'station'] })
       totals({ thing: 2, station: 1, vehicle: 1 })

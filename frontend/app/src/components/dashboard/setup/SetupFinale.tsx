@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@green-ecolution/ui'
 import { SetupCloseButton, type SetupChecklistSlot } from './SetupChecklist'
@@ -6,14 +6,21 @@ import type { SetupStepKey } from './setupSteps'
 
 interface SetupFinaleProps {
   onClose: () => void
+  onShown: () => void
   /** The town over the full width of the card. */
   children: (slot: Omit<SetupChecklistSlot, 'steps'>) => ReactNode
 }
 
 /** Shown once, when the last mandatory step is done; both buttons end it for good. */
-const SetupFinale = ({ onClose, children }: SetupFinaleProps) => {
+const SetupFinale = ({ onClose, onShown, children }: SetupFinaleProps) => {
   const { t } = useTranslation('dashboard')
   const [activeStep, setActiveStep] = useState<SetupStepKey | null>(null)
+  const reported = useRef(false)
+  useEffect(() => {
+    if (reported.current) return
+    reported.current = true
+    onShown()
+  }, [onShown])
 
   return (
     <section

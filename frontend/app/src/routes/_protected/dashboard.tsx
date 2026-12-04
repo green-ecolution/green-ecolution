@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -132,27 +132,37 @@ function DashboardBody({ setup }: { setup: SetupState | undefined }) {
   )
 }
 
+/** The still scene once the town itself failed; the messages run there instead of waiting for it. */
+function FailedTown({ message, onReady }: { message: ReactNode; onReady: () => void }) {
+  useEffect(() => onReady(), [onReady])
+  return (
+    <div className="flex flex-col gap-4">
+      <TownPicture />
+      <div role="status">{message}</div>
+    </div>
+  )
+}
+
 /** The checklist with its town and messages, and once all is done and celebrated the finale. */
 function SetupSection({ setup, onClose }: { setup: SetupState; onClose: () => void }) {
   const { current, pending, townSteps, onTownReady, end } = useSetupMessages(setup)
+  const message = current && (
+    <SetupMessageCard
+      key={`${current.kind}:${current.step.key}`}
+      message={current}
+      steps={setup.steps}
+      onContinue={end}
+    />
+  )
   const town = (
     props: Pick<SetupTownProps, 'steps' | 'hovered' | 'onHover' | 'finale'>,
   ): ReactNode => (
-    <SectionBoundary fallback={<TownPicture />}>
+    <SectionBoundary fallback={<FailedTown message={message} onReady={onTownReady} />}>
       <Suspense fallback={<TownPicture />}>
         <SetupTown
           {...props}
           focus={current?.step.key ?? null}
-          message={
-            current && (
-              <SetupMessageCard
-                key={`${current.kind}:${current.step.key}`}
-                message={current}
-                steps={setup.steps}
-                onContinue={end}
-              />
-            )
-          }
+          message={message}
           onReady={onTownReady}
         />
       </Suspense>
@@ -161,7 +171,7 @@ function SetupSection({ setup, onClose }: { setup: SetupState; onClose: () => vo
 
   if (setup.phase === 'finale' && !pending) {
     return (
-      <SetupFinale onClose={onClose}>
+      <SetupFinale onClose={onClose} onShown={() => setup.markFinaleShown()}>
         {({ activeStep, onActiveStepChange }) =>
           town({
             steps: setup.steps,

@@ -137,13 +137,28 @@ describe('useSetupState', () => {
     const first = renderHookWithClient(() => useSetupState())
 
     expect(first.result.current?.phase).toBe('finale')
-    expect(readMemory(keyOf('org-a'))?.finished).toBe(true)
     act(() => first.result.current?.markSeen('vehicle'))
+    act(() => first.result.current?.markFinaleShown())
+    expect(readMemory(keyOf('org-a'))?.finished).toBe(true)
     expect(first.result.current?.phase).toBe('finale')
     first.unmount()
 
     const second = renderHookWithClient(() => useSetupState())
     expect(second.result.current?.phase).toBe('hidden')
+  })
+
+  it('stores nothing finished before the finale shows, so leaving early brings it back', () => {
+    remember('org-a', { seen: ['objects:alpha', 'station'] })
+    state.steps = stepsWith('objects:alpha', 'station', 'vehicle')
+    const first = renderHookWithClient(() => useSetupState())
+
+    expect(first.result.current?.phase).toBe('finale')
+    expect(readMemory(keyOf('org-a'))?.finished).toBe(false)
+    first.unmount()
+
+    const second = renderHookWithClient(() => useSetupState())
+    expect(second.result.current?.phase).toBe('finale')
+    expect(second.result.current?.celebrations).toEqual(['vehicle'])
   })
 
   it('ends the finale when it is closed', () => {
@@ -205,8 +220,10 @@ describe('useSetupState', () => {
     state.steps = stepsWith('objects:alpha', 'station', 'vehicle')
     rerender()
     expect(result.current?.phase).toBe('finale')
-    expect(readMemory(keyOf('org-a'))?.finished).toBe(true)
+    expect(readMemory(keyOf('org-a'))?.finished).toBe(false)
 
+    act(() => result.current?.markFinaleShown())
+    expect(readMemory(keyOf('org-a'))?.finished).toBe(true)
     rerender()
     expect(result.current?.phase).toBe('finale')
   })
@@ -254,13 +271,21 @@ describe('useSetupState', () => {
     expect(result.current?.phase).toBe('finale')
     expect(result.current?.announcements).toEqual(['objects:alpha'])
     expect(readMemory(keyOf('org-a'))).toMatchObject({
-      finished: true,
+      finished: false,
       known: ['station', 'vehicle'],
     })
 
     act(() => result.current?.markAnnounced('objects:alpha'))
     expect(result.current?.announcements).toEqual([])
     expect(result.current?.celebrations).toEqual(['objects:alpha'])
+    expect(result.current?.phase).toBe('finale')
+
+    act(() => result.current?.markSeen('objects:alpha'))
+    act(() => result.current?.markFinaleShown())
+    expect(readMemory(keyOf('org-a'))).toMatchObject({
+      finished: true,
+      known: ['objects:alpha', 'station', 'vehicle'],
+    })
     expect(result.current?.phase).toBe('finale')
   })
 })

@@ -3,9 +3,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import SetupFinale from './SetupFinale'
 
 describe('SetupFinale', () => {
-  const renderFinale = (onClose = vi.fn()) =>
+  const renderFinale = (onClose = vi.fn(), onShown = vi.fn()) =>
     render(
-      <SetupFinale onClose={onClose}>
+      <SetupFinale onClose={onClose} onShown={onShown}>
         {({ activeStep, onActiveStepChange }) => (
           <button type="button" data-testid="town" onClick={() => onActiveStepChange('station')}>
             {activeStep ?? 'none'}
@@ -24,6 +24,15 @@ describe('SetupFinale', () => {
       ),
     ).toBeInTheDocument()
     expect(within(region).getByTestId('town')).toHaveTextContent('none')
+  })
+
+  it('reports once that it is shown', () => {
+    const onShown = vi.fn()
+    renderFinale(vi.fn(), onShown)
+
+    fireEvent.click(screen.getByTestId('town'))
+
+    expect(onShown).toHaveBeenCalledTimes(1)
   })
 
   it('lends the town a shared active step', () => {

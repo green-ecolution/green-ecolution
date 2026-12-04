@@ -31,6 +31,8 @@ export interface SetupState {
   markAnnounced(key: SetupStepKey): void
   dismiss(): void
   undoDismiss(): void
+  /** Stores the finale as shown, so a reload while it shows ends it. */
+  markFinaleShown(): void
   finish(): void
 }
 
@@ -98,12 +100,6 @@ export function useSetupState(): SetupState | undefined {
     if (memory && !current.baseline) current = { ...current, baseline: memory }
     phase = current.finale && !current.closed ? 'finale' : phaseOfVisit(memory, current, steps)
     if (phase === 'finale' && !current.finale) current = { ...current, finale: true }
-    if (phase === 'finale' && memory && !memory.finished) {
-      // A module still to be announced stays outside `known` until its announcement ran.
-      const unannounced = announcements(memory, steps)
-      const known = mandatoryKeys(steps).filter((key) => !unannounced.includes(key))
-      memory = { ...memory, finished: true, known }
-    }
   }
   if (current !== visit) setVisit(current)
 
@@ -134,6 +130,8 @@ export function useSetupState(): SetupState | undefined {
       update((m) => (m.known.includes(stepKey) ? m : { ...m, known: [...m.known, stepKey] })),
     dismiss: () => update((m) => ({ ...m, dismissed: true, known: mandatoryKeys(steps) })),
     undoDismiss: () => update((m) => (m.dismissed ? { ...m, dismissed: false } : m)),
+    markFinaleShown: () =>
+      update((m) => (m.finished ? m : { ...m, finished: true, known: mandatoryKeys(steps) })),
     finish: () => {
       update((m) => ({ ...m, finished: true, known: mandatoryKeys(steps) }))
       setVisit({ ...current, closed: true })
