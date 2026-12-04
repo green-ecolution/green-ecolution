@@ -108,9 +108,9 @@ async fn reconcile_keeps_every_role_as_migrated() {
 
 #[tokio::test]
 async fn declarations_equal_the_migrated_templates() {
-    let (app, _) = spawn_migrated("").await;
-    let templates: BTreeMap<String, RoleRow> = snapshot(&app.db_pool)
-        .await
+    // Pre-reconcile rows: after start the stored permissions would already follow the declarations.
+    let (_app, before) = spawn_migrated("").await;
+    let templates: BTreeMap<String, RoleRow> = before
         .into_iter()
         .filter(|r| r.organization.is_none())
         .filter_map(|r| Some((r.template_key.clone()?, r)))

@@ -632,8 +632,8 @@ fn published() -> BTreeSet<&'static str> {
         .collect()
 }
 
-/// Module migrations delivering role templates before GECO-37. Declarations
-/// replaced them; the file leaves with the migration re-cut.
+/// Module migration applied before role templates were declared. Declarations
+/// replaced it; the file leaves with the migration re-cut.
 const ROLE_WRITING_MIGRATIONS: [&str; 1] = ["20261028100300_add_waste_role_templates.sql"];
 
 #[test]

@@ -27,9 +27,10 @@ pub trait OrganizationReader: Send + Sync {
 
 #[async_trait]
 pub trait OrganizationWriter: Send + Sync {
-    /// Persists the organization and org-owned copies of the given template
-    /// roles in one transaction — a new org must never be observable without
-    /// its default roles.
+    /// Persists the organization and org-owned copies of the stored template
+    /// rows with the given ids in one transaction (permissions this build does
+    /// not register are kept) — a new org must never be observable without its
+    /// default roles.
     async fn save_new(
         &self,
         draft: OrganizationDraft,

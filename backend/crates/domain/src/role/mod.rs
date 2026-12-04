@@ -2,8 +2,9 @@
 //!
 //! A role grants its permissions for the owning organization plus its whole
 //! subtree — never upwards. `organization_id = NULL` marks a template: it is
-//! delivered by migration, immutable through the API and not assignable;
-//! creating an organization instantiates org-owned copies of every template.
+//! declared by the core and the modules and reconciled at start, immutable
+//! through the API and not assignable; creating an organization instantiates
+//! org-owned copies of every declared template.
 
 pub mod error;
 pub mod repository;
