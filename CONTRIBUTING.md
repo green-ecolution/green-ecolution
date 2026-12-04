@@ -664,9 +664,9 @@ Protected module routes sit behind a release guard that answers `module.disabled
 when the module is released in no organization the caller reaches. Whether the module is
 switched on is checked per organization by the handlers through `ObjectAccess`
 (built on `ModuleAccess`), which answers `module.disabled` as well; the rule is
-described below. Integration tests create tenants with every module released in its default state
-through a test-only database trigger; `set_module(..)` sets another state and
-`TestApp::without_release_fixture()` removes the trigger.
+described below. Integration tests create tenants with every module released in its
+default state through a test-only database trigger; `set_module(..)` sets another state
+and `TestApp::without_release_fixture()` removes the trigger.
 
 A module is a pair of crates under `backend/crates/modules/<name>/`: `<name>-domain`
 for its aggregates and value objects (same portability rules as `domain`) and
@@ -722,7 +722,8 @@ Three helpers remove boilerplate. `module_kit::module::openapi_of(routes, tags)`
 `ModuleConfig::parse::<T>()` reads the module's config section (what
 `ctx.module_config::<T>()` calls), and `module_kit::config::testing::check_contract`
 (with `section` for env-style overrides) tests that the section rejects a misspelled
-field, ignores `default_enabled` and matches `base.yaml`.
+field, ignores `default_enabled` and matches `base.yaml`. Both live behind module-kit's
+`fakes` feature, which a module enables in its dev-dependencies.
 `module_kit::planning::resolve_in_order` implements the loop of
 `PlanningProvider::resolve_stops`: it resolves the stops in the order given and reports
 an unknown stop or one outside the plan's organization subtree.
