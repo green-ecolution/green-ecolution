@@ -82,6 +82,32 @@
     "pending": {
       "title": "Setup in progress",
       "text": "Your organization is being set up. As soon as the first data is in, this page shows you what is due."
+    },
+    "town": {
+      "hint": "Pick an area of the town to see what happens there.",
+      "marker": "{place}: {title}, {state}",
+      "stateDone": "done",
+      "stateOpen": "open",
+      "modules": {
+        "place": "Town hall",
+        "text": "This is where you switch on the task areas. Only then do their objects show up in the town."
+      },
+      "objects": {
+        "place": "City park",
+        "text": "This is where your inventory grows. Add the objects of your task areas or import them, and the park fills up."
+      },
+      "station": {
+        "place": "Depot",
+        "text": "Tours start and end at the depot. Vehicles refill at the station."
+      },
+      "vehicle": {
+        "place": "Parking bay",
+        "text": "Your vehicles with capacity and driving licence class. Green Ecolution plans tours that fit each vehicle."
+      },
+      "sensor": {
+        "place": "Measuring point",
+        "text": "Sensors measure on site and radio their readings through the gateway. That way you see where something needs doing."
+      }
     }
   }
 }

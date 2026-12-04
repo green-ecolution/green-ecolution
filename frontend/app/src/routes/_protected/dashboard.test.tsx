@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   mapThrows: false,
   setupRights: new Set<string>(),
   setupThrows: false,
+  townThrows: false,
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -51,6 +52,13 @@ vi.mock('@/lib/auth/usePermissionsIn', () => ({
   usePermissionsIn: () => {
     if (state.setupThrows) throw new Error('permissions broke')
     return state.setupRights
+  },
+}))
+
+vi.mock('@/components/dashboard/setup/town/SetupTown', () => ({
+  default: ({ hovered }: { hovered: string | null }) => {
+    if (state.townThrows) throw new Error('Error creating WebGL context')
+    return <div data-testid="setup-town">{hovered ?? 'none'}</div>
   },
 }))
 
@@ -166,6 +174,7 @@ describe('/dashboard', () => {
     state.mapThrows = false
     state.setupRights = new Set()
     state.setupThrows = false
+    state.townThrows = false
     activate('alpha')
     server.use(
       http.get('*/v1/users/me/plans', () => HttpResponse.json([])),
@@ -266,6 +275,26 @@ describe('/dashboard', () => {
       expect(greeting.compareDocumentPosition(checklist)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
       expect(screen.getByText('1 von 4 Schritten erledigt')).toBeInTheDocument()
       expect(screen.queryByText('Einrichtung läuft')).not.toBeInTheDocument()
+    })
+
+    it('shows the setup town next to the checklist', async () => {
+      state.setupRights = new Set(['vehicle:create'])
+      renderDashboard()
+
+      expect(await screen.findByTestId('setup-town')).toHaveTextContent('none')
+    })
+
+    it('keeps the checklist and shows the scene image when the town fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      state.townThrows = true
+      state.setupRights = new Set(['vehicle:create'])
+      const { container } = renderDashboard()
+
+      expect(
+        await screen.findByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
+      ).toBeInTheDocument()
+      expect(container.querySelector('img[src*="szene-giesswagen"]')).toHaveAttribute('alt', '')
+      expect(screen.queryByTestId('setup-town')).not.toBeInTheDocument()
     })
 
     it('tells a caller without any create right that the setup is running', async () => {

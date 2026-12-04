@@ -82,6 +82,32 @@
     "pending": {
       "title": "Einrichtung läuft",
       "text": "Dein Betrieb wird gerade eingerichtet. Sobald erste Daten da sind, zeigt dir diese Seite, was ansteht."
+    },
+    "town": {
+      "hint": "Wähle einen Bereich der Stadt, um zu sehen, was dort passiert.",
+      "marker": "{place}: {title}, {state}",
+      "stateDone": "erledigt",
+      "stateOpen": "offen",
+      "modules": {
+        "place": "Rathaus",
+        "text": "Hier schaltest du die Aufgabenbereiche ein. Erst dann tauchen ihre Objekte in der Stadt auf."
+      },
+      "objects": {
+        "place": "Stadtpark",
+        "text": "Hier wächst dein Bestand. Lege die Objekte deiner Aufgabenbereiche an oder importiere sie, dann füllt sich der Park."
+      },
+      "station": {
+        "place": "Betriebshof",
+        "text": "Am Betriebshof beginnen und enden die Touren. An der Station füllen die Fahrzeuge wieder auf."
+      },
+      "vehicle": {
+        "place": "Stellplatz",
+        "text": "Deine Fahrzeuge mit Kapazität und Führerscheinklasse. Daraus plant Green Ecolution Touren, die zum Fahrzeug passen."
+      },
+      "sensor": {
+        "place": "Messstelle",
+        "text": "Sensoren messen vor Ort und funken ihre Werte über das Gateway. So siehst du, wo etwas zu tun ist."
+      }
     }
   }
 }

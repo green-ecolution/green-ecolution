@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { dashboardQuery, planQueries } from '@green-ecolution/module-kit/api/queries'
@@ -13,6 +13,7 @@ import {
   setupPending,
   type SetupStep,
 } from '@/components/dashboard/setup/setupSteps'
+import TownPicture from '@/components/dashboard/setup/town/TownPicture'
 import { useSetupSteps } from '@/components/dashboard/setup/useSetupSteps'
 import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
 import SituationMap from '@/components/dashboard/SituationMap'
@@ -30,6 +31,8 @@ export const Route = createFileRoute('/_protected/dashboard')({
     prefetch(queryClient, planQueries.mine(new Date()), 'planQueries.mine')
   },
 })
+
+const SetupTown = lazy(() => import('@/components/dashboard/setup/town/SetupTown'))
 
 const GRID_SECTIONS: ReadonlySet<SectionKey> = new Set(['attention', 'today', 'map'])
 
@@ -64,7 +67,15 @@ function DashboardBody({ setup }: { setup: SetupStep[] | undefined }) {
   const sections: Record<SectionKey, ReactNode> = {
     setup: setup && (
       <SectionBoundary fallback={null}>
-        <SetupChecklist steps={setup} />
+        <SetupChecklist steps={setup}>
+          {({ steps, activeStep, onActiveStepChange }) => (
+            <SectionBoundary fallback={<TownPicture />}>
+              <Suspense fallback={<TownPicture />}>
+                <SetupTown steps={steps} hovered={activeStep} onHover={onActiveStepChange} />
+              </Suspense>
+            </SectionBoundary>
+          )}
+        </SetupChecklist>
       </SectionBoundary>
     ),
     figures: <FigureRow />,
