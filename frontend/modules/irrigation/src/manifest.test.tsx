@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import type { I18nKey } from '@green-ecolution/module-kit/modules/types'
 import { interactiveLayerIdsFor, mapSearchSchemaFor } from '@green-ecolution/module-kit/modules/map'
 import { irrigationManifest } from './manifest'
+
+// Node loads fiber's CommonJS build here, whose `require("three")` prints a deprecation warning.
+vi.mock('@react-three/fiber', () => ({ useFrame: () => undefined }))
 
 describe('irrigation map', () => {
   it('keeps existing irrigation links with ?cluster= valid', () => {
@@ -45,6 +48,10 @@ describe('irrigation dashboard contribution', () => {
     dashboard.setupStep!.titleKey,
     dashboard.setupStep!.textKey,
     dashboard.setupStep!.actionKey,
+    dashboard.setupStep!.town!.placeKey,
+    dashboard.setupStep!.town!.placeTextKey,
+    dashboard.setupStep!.town!.announceKey,
+    dashboard.setupStep!.town!.doneKey,
   ].filter((key): key is I18nKey => !!key)
 
   it('contributes the figures and the attention reason the backend sends', () => {
@@ -78,6 +85,13 @@ describe('irrigation dashboard contribution', () => {
     const states = slot.stateKey as Record<'critical' | 'warning', I18nKey>
     expect(t(states.critical)).toBe('Sehr trocken')
     expect(t(states.warning)).toBe('Leicht trocken')
+  })
+
+  it('brings its trees, the watering truck and the watering to the setup town', async () => {
+    const parts = await dashboard.setupStep!.town!.load()
+    expect(parts.Objects).toBeTypeOf('function')
+    expect(parts.Truck).toBeTypeOf('function')
+    expect(parts.Work).toBeTypeOf('function')
   })
 
   it('draws a lazy preview layer on the map', () => {

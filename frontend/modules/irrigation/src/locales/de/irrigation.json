@@ -19,7 +19,13 @@
     "setup": {
       "title": "Bäume anlegen oder importieren",
       "text": "Lege deine Bäume an oder importiere sie, damit Bewässerungsgruppen und Einsätze geplant werden können.",
-      "action": "Baum anlegen"
+      "action": "Baum anlegen",
+      "town": {
+        "place": "Straßenbäume",
+        "placeText": "Hier stehen deine Bäume. Der Gießwagen fährt sie an und wässert sie.",
+        "announce": "Lege Bäume an, dann wachsen sie hier in der Stadt und der Gießwagen fährt sie an.",
+        "done": "Die ersten Bäume stehen."
+      }
     }
   },
   "statistics": {

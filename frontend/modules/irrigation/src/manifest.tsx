@@ -90,6 +90,13 @@ export const irrigationManifest: ModuleManifest = {
       link: { to: '/map/tree/new' },
       totalKind: 'tree',
       permission: 'tree:create',
+      town: {
+        placeKey: 'irrigation:dashboard.setup.town.place',
+        placeTextKey: 'irrigation:dashboard.setup.town.placeText',
+        announceKey: 'irrigation:dashboard.setup.town.announce',
+        doneKey: 'irrigation:dashboard.setup.town.done',
+        load: () => import('./town').then((m) => m.default),
+      },
     },
   },
   statistics: {
