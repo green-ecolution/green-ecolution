@@ -24,4 +24,5 @@ export const wasteMap: ModuleMap = {
   prefetch,
   Overview: lazy(loadOverview),
   Overlay: lazy(loadOverlay),
+  PreviewLayer: lazy(() => import('./components/map/WastePreviewLayer')),
 }

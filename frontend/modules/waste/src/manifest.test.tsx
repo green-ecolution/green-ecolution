@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
+import type { I18nKey } from '@green-ecolution/module-kit/modules/types'
 import { wasteManifest } from './manifest'
 
 describe('waste capacity kind', () => {
@@ -40,5 +41,65 @@ describe('waste navigation', () => {
   it('leaves the section of the map link to the core default', () => {
     expect(wasteManifest.map).toBeDefined()
     expect(wasteManifest.map?.navSection).toBeUndefined()
+  })
+})
+
+const lookup = (catalog: object, key: I18nKey): unknown =>
+  key
+    .replace(':', '.')
+    .split('.')
+    .reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], catalog)
+
+const deCatalog = (await import('./locales/de')).default
+const enCatalog = (await import('./locales/en')).default
+
+describe('waste dashboard contribution', () => {
+  const dashboard = wasteManifest.dashboard!
+  const slotKeys = [
+    ...Object.values(dashboard.figures ?? {}).map((slot) => slot.labelKey),
+    ...Object.values(dashboard.attention ?? {}).flatMap((slot) => [
+      slot.titleKey,
+      slot.kindLabelKey,
+      slot.reasonKey,
+      slot.stateKey as I18nKey,
+    ]),
+    dashboard.setupStep!.titleKey,
+    dashboard.setupStep!.textKey,
+    dashboard.setupStep!.actionKey,
+  ].filter((key): key is I18nKey => !!key)
+
+  it('contributes the figure and the attention reason the backend sends', () => {
+    expect(Object.keys(dashboard.figures ?? {})).toEqual(['bin_full'])
+    expect(Object.keys(dashboard.attention ?? {})).toEqual(['bin_full'])
+    expect(dashboard.setupStep?.totalKind).toBe('bin')
+  })
+
+  it.each(slotKeys)('has a German and an English text for %s', (key) => {
+    expect(lookup(deCatalog, key)).toEqual(expect.any(String))
+    expect(lookup(enCatalog, key)).toEqual(expect.any(String))
+  })
+
+  it('links to the full bins and to the bin', () => {
+    expect(dashboard.figures?.bin_full.link).toEqual({
+      to: '/waste-bins',
+      search: { page: 1, fillState: 'full' },
+    })
+    expect(dashboard.attention?.bin_full.link('b-1')).toEqual({
+      to: '/waste-bins/$wasteBinId',
+      params: { wasteBinId: 'b-1' },
+    })
+    expect(dashboard.setupStep?.link).toEqual({ to: '/waste-bins/new' })
+  })
+
+  it('words the attention row after the bin', () => {
+    const t = getI18n().t
+    const slot = dashboard.attention!.bin_full
+    expect(t(slot.titleKey!, { label: 'B-0042' })).toBe('Behälter B-0042')
+    expect(t(slot.reasonKey, { percent: 92 })).toBe('92 % voll')
+    expect(t(slot.stateKey as I18nKey)).toBe('Voll')
+  })
+
+  it('draws a lazy preview layer on the map', () => {
+    expect(wasteManifest.map?.PreviewLayer).toMatchObject({ $$typeof: Symbol.for('react.lazy') })
   })
 })

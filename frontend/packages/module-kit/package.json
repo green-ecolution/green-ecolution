@@ -13,7 +13,6 @@
     "./api/queries": "./src/api/queries.ts",
     "./api/sensorErrors": "./src/api/sensorErrors.ts",
     "./components/comments/CommentsSection": "./src/components/comments/CommentsSection.tsx",
-    "./components/dashboard/DashboardStatTile": "./src/components/dashboard/DashboardStatTile.tsx",
     "./components/general/DeleteConfirmDialog": "./src/components/general/DeleteConfirmDialog.tsx",
     "./components/general/EntityDetailHeader": "./src/components/general/EntityDetailHeader.tsx",
     "./components/general/EntityList": "./src/components/general/EntityList.tsx",

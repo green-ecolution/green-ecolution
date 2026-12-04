@@ -21,7 +21,6 @@ const prefetch: NonNullable<ModulePlanning['prefetch']> = (queryClient) => {
 
 export const irrigationPlanning: ModulePlanning = {
   planResource: 'watering_plan',
-  cardDescriptionKey: 'irrigation:dashboard.plansCardDescription',
   plansLabelKey: 'irrigation:planning.plansLabel',
   texts: {
     listDescription: 'irrigation:planning.texts.listDescription',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
-import { cardDescriptionKeys, coreCardsShown } from '@green-ecolution/module-kit/modules/dashboard'
+import type { I18nKey } from '@green-ecolution/module-kit/modules/types'
 import { interactiveLayerIdsFor, mapSearchSchemaFor } from '@green-ecolution/module-kit/modules/map'
 import { irrigationManifest } from './manifest'
 
@@ -24,16 +24,70 @@ describe('irrigation map', () => {
   })
 })
 
-describe('irrigation dashboard cards', () => {
-  it('takes the irrigation wording while irrigation is active', () => {
-    expect(cardDescriptionKeys([irrigationManifest])).toEqual({
-      map: 'irrigation:dashboard.mapCardDescription',
-      plans: 'irrigation:dashboard.plansCardDescription',
+const lookup = (catalog: object, key: I18nKey): unknown =>
+  key
+    .replace(':', '.')
+    .split('.')
+    .reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], catalog)
+
+const deCatalog = (await import('./locales/de')).default
+const enCatalog = (await import('./locales/en')).default
+
+describe('irrigation dashboard contribution', () => {
+  const dashboard = irrigationManifest.dashboard!
+  const slotKeys = [
+    ...Object.values(dashboard.figures ?? {}).map((slot) => slot.labelKey),
+    ...Object.values(dashboard.attention ?? {}).flatMap((slot) => [
+      slot.kindLabelKey,
+      slot.reasonKey,
+      ...(typeof slot.stateKey === 'object' ? Object.values(slot.stateKey) : [slot.stateKey]),
+    ]),
+    dashboard.setupStep!.titleKey,
+    dashboard.setupStep!.textKey,
+    dashboard.setupStep!.actionKey,
+  ].filter((key): key is I18nKey => !!key)
+
+  it('contributes the figures and the attention reason the backend sends', () => {
+    expect(Object.keys(dashboard.figures ?? {})).toEqual(['cluster_bad', 'cluster_moderate'])
+    expect(Object.keys(dashboard.attention ?? {})).toEqual(['cluster_dry'])
+    expect(dashboard.setupStep?.totalKind).toBe('tree')
+  })
+
+  it.each(slotKeys)('has a German and an English text for %s', (key) => {
+    expect(lookup(deCatalog, key)).toEqual(expect.any(String))
+    expect(lookup(enCatalog, key)).toEqual(expect.any(String))
+  })
+
+  it('links to filtered lists and to the group', () => {
+    expect(dashboard.figures?.cluster_bad.link).toEqual({
+      to: '/treecluster',
+      search: { page: 1, wateringStatuses: ['bad'] },
+    })
+    expect(dashboard.figures?.cluster_moderate.link.search).toEqual({
+      page: 1,
+      wateringStatuses: ['moderate'],
+    })
+    expect(dashboard.attention?.cluster_dry.link('c-1')).toEqual({
+      to: '/treecluster/$treeclusterId',
+      params: { treeclusterId: 'c-1' },
     })
   })
 
-  it('shows both the map and the plan card while irrigation is active', () => {
-    expect(coreCardsShown([irrigationManifest])).toEqual({ map: true, plans: true })
+  it('words the attention row with the groups own state', () => {
+    const t = getI18n().t
+    const slot = dashboard.attention!.cluster_dry
+    expect(t(slot.reasonKey, { affected: 3, total: 12 })).toBe('3 von 12 Bäumen')
+    expect(slot.titleKey).toBeUndefined()
+    expect(slot.stateKey).toBeTypeOf('object')
+    const states = slot.stateKey as Record<'critical' | 'warning', I18nKey>
+    expect(t(states.critical)).toBe('Sehr trocken')
+    expect(t(states.warning)).toBe('Leicht trocken')
+  })
+
+  it('draws a lazy preview layer on the map', () => {
+    expect(irrigationManifest.map?.PreviewLayer).toMatchObject({
+      $$typeof: Symbol.for('react.lazy'),
+    })
   })
 })
 

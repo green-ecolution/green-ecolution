@@ -344,5 +344,21 @@
     "transporterUnused": "Bleibt leer, nur der Anhänger lädt",
     "transporterUsedFormLabel": "Laderaum des Fahrzeugs mitnutzen",
     "transporterUsedHint": "Abwählen, wenn nur der Anhänger geladen wird. Die Route rechnet dann allein mit dessen Fassungsvermögen."
+  },
+  "dashboard": {
+    "figures": {
+      "binFull": "Behälter voll"
+    },
+    "attention": {
+      "title": "Behälter {label}",
+      "kind": "Abfallbehälter",
+      "binFull": "{percent} % voll",
+      "state": "Voll"
+    },
+    "setup": {
+      "title": "Abfallbehälter anlegen",
+      "text": "Erfasse deine Behälter, damit ihr Füllstand und Leerungstouren hier erscheinen.",
+      "action": "Behälter erfassen"
+    }
   }
 }

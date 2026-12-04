@@ -27,7 +27,6 @@ const prefetch: NonNullable<ModuleMap['prefetch']> = (queryClient) => {
 
 export const irrigationMap: ModuleMap = {
   permissions: ['tree:read', 'tree_cluster:read'],
-  cardDescriptionKey: 'irrigation:dashboard.mapCardDescription',
   navSection: 'greenspaces',
   searchSchema: irrigationMapSearchSchema,
   interactiveLayerIds: INTERACTIVE_LAYERS,
@@ -35,4 +34,5 @@ export const irrigationMap: ModuleMap = {
   Overview: lazy(loadOverview),
   Toolbar: lazy(loadToolbar),
   Overlay: lazy(loadOverlay),
+  PreviewLayer: lazy(() => import('./components/map/ClusterPreviewLayer')),
 }

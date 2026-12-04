@@ -4,6 +4,7 @@ import type { z } from 'zod'
 import type { ValidationIssue } from '@green-ecolution/domain-wasm'
 import type {
   PlanInListResponse,
+  SeverityResponse,
   PlanResponse,
   SensorResponse,
   StopOutcomeDto,
@@ -54,8 +55,6 @@ export interface ModuleStatistic {
 
 export interface ModuleMap {
   permissions: PermissionRequirement
-  /** Replaces the core description of the dashboard's map card while no other active module draws on the map. */
-  cardDescriptionKey?: I18nKey
   /** Sidebar section of the map link; the first active module with a map decides. Defaults to `assets`. */
   navSection?: NavSectionKey
   searchSchema: z.ZodObject
@@ -108,8 +107,6 @@ export interface ModulePlanTexts {
 
 export interface ModulePlanning {
   planResource: Resource
-  /** Replaces the core description of the dashboard's plans card while the module is active. */
-  cardDescriptionKey?: I18nKey
   /** Names every plan on the system info page while it is the only active planning module. */
   plansLabelKey?: I18nKey
   texts?: ModulePlanTexts
@@ -303,7 +300,11 @@ export interface DashboardFigureSlot {
 
 export interface AttentionSlot {
   icon: ComponentType<{ className?: string }>
+  /** Replaces the row's label as the title; receives `{label}`. */
+  titleKey?: I18nKey
   kindLabelKey: I18nKey
+  /** The module's own state word, one key or one per severity; the neutral severity word shows without it. */
+  stateKey?: I18nKey | Readonly<Record<SeverityResponse, I18nKey>>
   /** Interpolates the row's `reasonValues`. */
   reasonKey: I18nKey
   link: (targetId: string) => DashboardLink
@@ -337,8 +338,6 @@ export interface ModuleManifest {
   resources?: readonly ModuleResource[]
   /** Names and icons of the role templates the module ships; the stored name shows without one. */
   roleTemplates?: readonly ModuleRoleTemplate[]
-  /** Figures for the dashboard's overview; each renders one `<li>` or nothing. */
-  dashboardTiles?: readonly ComponentType[]
   /** What the module contributes to the start page: figure and attention slots, and its setup step. */
   dashboard?: ModuleDashboard
   statistics?: Readonly<Record<string, ModuleStatistic>>

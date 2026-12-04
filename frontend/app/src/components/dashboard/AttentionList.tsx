@@ -8,7 +8,7 @@ import { dashboardQuery, userQueries } from '@/api/queries'
 import { isAncestorOrSelf } from '@/lib/auth/scope/effectiveRoles'
 import { useOrganizationScope } from '@/lib/auth/scope/organizationScopeStore'
 import { attentionSlotFor, attentionTargetId } from '@/modules/dashboard'
-import type { ModuleManifest } from '@/modules/types'
+import type { AttentionSlot, I18nKey, ModuleManifest } from '@/modules/types'
 import { useActiveModules } from '@/modules/useActiveModules'
 import { routerLink } from './routerLink'
 
@@ -18,6 +18,15 @@ const severityStyle: Record<
 > = {
   critical: { dot: 'bg-red', badge: 'outline-red', word: 'severity.critical' },
   warning: { dot: 'bg-yellow', badge: 'outline-yellow', word: 'severity.warning' },
+}
+
+const stateWord = (
+  translate: (key: I18nKey) => string,
+  stateKey: AttentionSlot['stateKey'],
+  severity: SeverityResponse,
+): string | undefined => {
+  const key = typeof stateKey === 'object' ? stateKey[severity] : stateKey
+  return key ? translate(key) : undefined
 }
 
 interface AttentionListProps {
@@ -60,7 +69,9 @@ export const AttentionList = ({ rows, manifests, organizationName }: AttentionLi
                   <slot.icon className="size-5" />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate font-semibold text-dark">{row.label}</span>
+                  <span className="truncate font-semibold text-dark">
+                    {slot.titleKey ? i18n.t(slot.titleKey, { label: row.label }) : row.label}
+                  </span>
                   <span className="truncate text-sm text-dark-600">{where}</span>
                 </span>
                 <span className="order-last basis-full pl-8.5 text-sm text-dark-700 md:order-none md:basis-auto md:pl-0 md:text-right">
@@ -68,7 +79,7 @@ export const AttentionList = ({ rows, manifests, organizationName }: AttentionLi
                 </span>
                 <Badge variant={style.badge} className="shrink-0 gap-1.5">
                   <span aria-hidden="true" className={cn('size-2 rounded-full', style.dot)} />
-                  {t(style.word)}
+                  {stateWord((key) => i18n.t(key), slot.stateKey, row.severity) ?? t(style.word)}
                 </Badge>
                 <ChevronRight
                   aria-hidden

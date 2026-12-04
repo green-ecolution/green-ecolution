@@ -1,5 +1,6 @@
 import { lazy } from 'react'
 import { Droplets, FolderClosed, PieChart, Route, TreeDeciduous, Trees } from 'lucide-react'
+import { WateringStatus } from '@green-ecolution/backend-client'
 import Tree from '@green-ecolution/module-kit/components/icons/Tree'
 import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 import { irrigationSettingsSection } from './components/settings/settingsSection'
@@ -60,7 +61,45 @@ export const irrigationManifest: ModuleManifest = {
     { key: 'tree_care', nameKey: 'irrigation:roles.tree_care', icon: TreeDeciduous },
     { key: 'route_planning', nameKey: 'irrigation:roles.route_planning', icon: Route },
   ],
-  dashboardTiles: [lazy(() => import('./components/dashboard/ClustersTile'))],
+  dashboard: {
+    figures: {
+      cluster_bad: {
+        labelKey: 'irrigation:dashboard.figures.clusterBad',
+        icon: Droplets,
+        link: { to: '/treecluster', search: { page: 1, wateringStatuses: [WateringStatus.Bad] } },
+      },
+      cluster_moderate: {
+        labelKey: 'irrigation:dashboard.figures.clusterModerate',
+        icon: Droplets,
+        link: {
+          to: '/treecluster',
+          search: { page: 1, wateringStatuses: [WateringStatus.Moderate] },
+        },
+      },
+    },
+    attention: {
+      cluster_dry: {
+        icon: FolderClosed,
+        kindLabelKey: 'irrigation:dashboard.attention.kind',
+        reasonKey: 'irrigation:dashboard.attention.clusterDry',
+        stateKey: {
+          critical: 'irrigation:dashboard.attention.stateCritical',
+          warning: 'irrigation:dashboard.attention.stateWarning',
+        },
+        link: (clusterId) => ({
+          to: '/treecluster/$treeclusterId',
+          params: { treeclusterId: clusterId },
+        }),
+      },
+    },
+    setupStep: {
+      titleKey: 'irrigation:dashboard.setup.title',
+      textKey: 'irrigation:dashboard.setup.text',
+      actionKey: 'irrigation:dashboard.setup.action',
+      link: { to: '/map/tree/new' },
+      totalKind: 'tree',
+    },
+  },
   statistics: {
     tree: {
       icon: TreeDeciduous,

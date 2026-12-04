@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import type { DashboardAttentionResponse } from '@green-ecolution/backend-client'
 import { probeKey, probeModule } from '@/test/probeManifest'
-import type { ModuleManifest } from '@/modules/types'
+import type { AttentionSlot, ModuleManifest } from '@/modules/types'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -24,17 +24,15 @@ vi.mock('@tanstack/react-router', () => ({
 
 const { AttentionList } = await import('./AttentionList')
 
+const alphaSlot: AttentionSlot = {
+  icon: () => null,
+  kindLabelKey: probeKey('target.label'),
+  reasonKey: probeKey('detail.title'),
+  link: (id) => ({ to: '/things/$thingId', params: { thingId: id } }),
+}
+
 const alpha: ModuleManifest = probeModule('alpha', {
-  dashboard: {
-    attention: {
-      thing_dry: {
-        icon: () => null,
-        kindLabelKey: probeKey('target.label'),
-        reasonKey: probeKey('detail.title'),
-        link: (id) => ({ to: '/things/$thingId', params: { thingId: id } }),
-      },
-    },
-  },
+  dashboard: { attention: { thing_dry: alphaSlot } },
 })
 
 const thingRow = (label: string, id: string): DashboardAttentionResponse => ({
@@ -82,6 +80,46 @@ describe('AttentionList', () => {
     const warning = within(links[2]).getByText('Warnung')
     expect(warning.firstElementChild).toHaveClass('bg-yellow')
     expect(within(links[2]).getByText('Seit 5 Stunden ohne Messwert')).toBeInTheDocument()
+  })
+
+  it('shows the module state word in place of the neutral one', () => {
+    const withState = (stateKey: AttentionSlot['stateKey']): ModuleManifest =>
+      probeModule('alpha', {
+        dashboard: { attention: { thing_dry: { ...alphaSlot, stateKey } } },
+      })
+    const { rerender } = render(
+      <AttentionList
+        rows={[thingRow('Ding A', 'a-1')]}
+        manifests={[withState(probeKey('attention.state'))]}
+      />,
+    )
+    expect(screen.getByText('Zu trocken')).toBeInTheDocument()
+    expect(screen.queryByText('Kritisch')).not.toBeInTheDocument()
+
+    const bySeverity = withState({
+      critical: probeKey('attention.stateCritical'),
+      warning: probeKey('attention.stateWarning'),
+    })
+    rerender(
+      <AttentionList
+        rows={[thingRow('Ding A', 'a-1'), { ...thingRow('Ding B', 'b-1'), severity: 'warning' }]}
+        manifests={[bySeverity]}
+      />,
+    )
+    expect(screen.getByText('Sehr trocken')).toBeInTheDocument()
+    expect(screen.getByText('Leicht trocken')).toBeInTheDocument()
+    expect(screen.queryByText('Warnung')).not.toBeInTheDocument()
+  })
+
+  it('words the title from the slot when it names one', () => {
+    const titled = probeModule('alpha', {
+      dashboard: {
+        attention: { thing_dry: { ...alphaSlot, titleKey: probeKey('attention.title') } },
+      },
+    })
+    render(<AttentionList rows={[thingRow('B-12', 'a-1')]} manifests={[titled]} />)
+    expect(screen.getByText('Ding B-12')).toBeInTheDocument()
+    expect(screen.queryByText('B-12')).not.toBeInTheDocument()
   })
 
   it('drops a row whose module offers no slot', () => {

@@ -7,12 +7,21 @@
     "evaluations": "Auswertung"
   },
   "dashboard": {
-    "clusters": {
-      "label": "Gruppen sehr trocken",
-      "description": "{moderate} leicht trocken · {total} Gruppen gesamt"
+    "figures": {
+      "clusterBad": "Gruppen sehr trocken",
+      "clusterModerate": "Gruppen leicht trocken"
     },
-    "mapCardDescription": "Alle Bäume und Bewässerungsgruppen auf der Karte.",
-    "plansCardDescription": "Bewässerungsfahrten planen und verfolgen."
+    "attention": {
+      "kind": "Bewässerungsgruppe",
+      "clusterDry": "{affected} von {total} Bäumen",
+      "stateCritical": "Sehr trocken",
+      "stateWarning": "Leicht trocken"
+    },
+    "setup": {
+      "title": "Bäume anlegen oder importieren",
+      "text": "Lege deine Bäume an oder importiere sie, damit Bewässerungsgruppen und Einsätze geplant werden können.",
+      "action": "Baum anlegen"
+    }
   },
   "statistics": {
     "tree": {

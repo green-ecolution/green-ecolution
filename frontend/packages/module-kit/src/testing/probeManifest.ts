@@ -64,6 +64,12 @@ export const probeCatalog = {
   },
   roleTemplate: 'Prüfplanung',
   detail: { title: 'Ding: {number}' },
+  attention: {
+    title: 'Ding {label}',
+    state: 'Zu trocken',
+    stateCritical: 'Sehr trocken',
+    stateWarning: 'Leicht trocken',
+  },
   nav: { things: 'Dinge', groups: 'Dinggruppen', report: 'Bericht', boxes: 'Kisten' },
   resource: {
     thing: resourceTexts('Dinge', 'Ding', 'Dinge & Orte'),
