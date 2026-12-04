@@ -9,7 +9,7 @@ use std::{
 use axum::{extract::State, http::StatusCode};
 use domain::{
     Id, RepositoryError,
-    authorization::{Action, Permission, ResourceKey},
+    authorization::ResourceKey,
     capacity::{CapacityKind, CapacityKindSpec},
     event_bus::{EventHandler, EventHandlerError},
     events::DomainEvent,
@@ -21,7 +21,7 @@ use domain::{
     target::{TargetCatalog, TargetError, TargetKindSpec, TargetPurpose, TargetRef},
 };
 use module_kit::{
-    access::ModuleAccess,
+    access::ObjectAccess,
     error::ServiceError,
     http::{
         auth::AuthUserExtractor,
@@ -101,7 +101,8 @@ impl TestModule {
 
 struct TestState {
     pool: PgPool,
-    access: ModuleAccess,
+    key: ModuleKey,
+    things: ObjectAccess,
     plans: Arc<dyn PlanPort>,
 }
 
@@ -125,19 +126,15 @@ struct Thing {
 pub const THING: ResourceKey = ResourceKey::declare("test_module_thing");
 pub const PLAN: ResourceKey = ResourceKey::declare("test_module_plan");
 
-fn permission() -> Permission {
-    Permission::new(ResourceKey::ORGANIZATION, Action::Read)
-}
-
 #[utoipa::path(post, path = "/test-module/things", request_body = CreateThing, responses((status = 201, body = Thing)))]
 async fn create_thing(
     State(state): State<Arc<TestState>>,
     user: AuthUserExtractor,
     Json(req): Json<CreateThing>,
 ) -> Result<(StatusCode, Json<Thing>), ServiceError> {
-    state
-        .access
-        .require_write(user.caller(), permission(), Id::new(req.organization_id))
+    let org = state
+        .things
+        .create(user.caller(), Some(req.organization_id))
         .await?;
     let id = Uuid::now_v7();
     sqlx::query(
@@ -145,7 +142,7 @@ async fn create_thing(
          VALUES ($1, $2, COALESCE($3, 'thing'), $4, $5)",
     )
     .bind(id)
-    .bind(req.organization_id)
+    .bind(org.value())
     .bind(req.label)
     .bind(req.latitude)
     .bind(req.longitude)
@@ -156,7 +153,7 @@ async fn create_thing(
         StatusCode::CREATED,
         Json(Thing {
             id,
-            organization_id: req.organization_id,
+            organization_id: org.value(),
         }),
     ))
 }
@@ -166,10 +163,7 @@ async fn list_things(
     State(state): State<Arc<TestState>>,
     user: AuthUserExtractor,
 ) -> Result<Json<Vec<Thing>>, ServiceError> {
-    let visible = state
-        .access
-        .visible_orgs(user.caller(), permission())
-        .await?;
+    let visible = state.things.list(user.caller()).await?;
     let orgs = visible.into_raw_ids().unwrap_or_default();
     let rows: Vec<(Uuid, Uuid)> = sqlx::query_as(
         "SELECT id, organization_id FROM test_module_things WHERE organization_id = ANY($1)",
@@ -201,14 +195,7 @@ async fn delete_thing(
             .await
             .map_err(|e| ServiceError::from(RepositoryError::from(e)))?
             .ok_or(ServiceError::Repository(RepositoryError::NotFound))?;
-    state
-        .access
-        .require_write(
-            user.caller(),
-            Permission::new(PLAN, Action::Delete),
-            Id::new(org),
-        )
-        .await?;
+    state.things.delete(user.caller(), Id::new(org)).await?;
     sqlx::query("DELETE FROM test_module_things WHERE id = $1")
         .bind(id)
         .execute(&state.pool)
@@ -216,7 +203,7 @@ async fn delete_thing(
         .map_err(|e| ServiceError::from(RepositoryError::from(e)))?;
     state
         .plans
-        .remove_stop(state.access.key(), StopRef::new(id))
+        .remove_stop(&state.key, StopRef::new(id))
         .await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -491,7 +478,8 @@ impl Module for TestModule {
         let _ = self.probe.settings.set(ctx.own_settings.clone());
         let state = Arc::new(TestState {
             pool: ctx.pool.clone(),
-            access: ctx.access.clone(),
+            key: ctx.access.key().clone(),
+            things: ctx.object_access(THING),
             plans: ctx.plans.clone(),
         });
         let mut runtime = ModuleRuntime::new(ModuleRoutes {

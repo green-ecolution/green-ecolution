@@ -20,7 +20,7 @@ use sqlx::PgPool;
 use utoipa_axum::router::OpenApiRouter;
 
 use crate::{
-    access::ModuleAccess,
+    access::{ModuleAccess, ObjectAccess},
     config::ModuleConfig,
     http::plugin::PluginAuthenticator,
     ports::{Authorizer, CommentPort, PlanPort, SensorPort, UserDirectory},
@@ -99,6 +99,10 @@ pub struct ModuleContext {
 }
 
 impl ModuleContext {
+    pub fn object_access(&self, resource: ResourceKey) -> ObjectAccess {
+        ObjectAccess::new(self.access.clone(), self.users.clone(), resource)
+    }
+
     /// The module's own `modules.<key>` section, minus `default_enabled`.
     pub fn module_config<T: serde::de::DeserializeOwned>(&self) -> Result<T, ModuleBuildError> {
         self.config.deserialize().map_err(|e| ModuleBuildError {

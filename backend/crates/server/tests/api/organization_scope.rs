@@ -221,7 +221,7 @@ async fn module_list_respects_scope() {
     let orgs = seed_scope_orgs(&app).await;
     insert_thing(&app, orgs.firma_a, "SC-A").await;
     insert_thing(&app, orgs.firma_b, "SC-B").await;
-    let token = seed_user(&harness, &app, orgs.tbz, &["organization:read"]).await;
+    let token = seed_user(&harness, &app, orgs.tbz, &["test_module_thing:read"]).await;
 
     let resp = request(
         reqwest::Client::new().get(format!("{}/api/v1/test-module/things", app.address)),

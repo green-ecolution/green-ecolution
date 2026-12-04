@@ -475,6 +475,84 @@ impl ModuleActivationReader for AlwaysActive {
     }
 }
 
+/// Released and switched on per organization, unlike [`AlwaysActive`], so a test
+/// can tell an organization with the module off from one without it.
+pub struct ActiveOnly {
+    key: ModuleKey,
+    released: BTreeSet<Id<Organization>>,
+    enabled: BTreeSet<Id<Organization>>,
+}
+
+impl ActiveOnly {
+    pub fn new(
+        key: ModuleKey,
+        released: impl IntoIterator<Item = Id<Organization>>,
+        active: impl IntoIterator<Item = Id<Organization>>,
+    ) -> Self {
+        Self {
+            key,
+            released: released.into_iter().collect(),
+            enabled: active.into_iter().collect(),
+        }
+    }
+
+    fn state(&self, org: Id<Organization>) -> ModuleState {
+        ModuleState {
+            released: self.released.contains(&org),
+            enabled: self.enabled.contains(&org),
+        }
+    }
+
+    fn orgs_of(
+        &self,
+        key: &ModuleKey,
+        pick: impl Fn(ModuleState) -> bool,
+    ) -> BTreeSet<Id<Organization>> {
+        if *key != self.key {
+            return BTreeSet::new();
+        }
+        self.released
+            .union(&self.enabled)
+            .copied()
+            .filter(|org| pick(self.state(*org)))
+            .collect()
+    }
+}
+
+#[async_trait]
+impl ModuleActivationReader for ActiveOnly {
+    async fn resolve(
+        &self,
+        org: Id<Organization>,
+    ) -> Result<BTreeMap<ModuleKey, ModuleState>, RepositoryError> {
+        Ok(BTreeMap::from([(self.key.clone(), self.state(org))]))
+    }
+
+    async fn active_orgs(
+        &self,
+        key: &ModuleKey,
+    ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
+        Ok(self.orgs_of(key, ModuleState::active))
+    }
+
+    async fn released_orgs(
+        &self,
+        key: &ModuleKey,
+    ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
+        Ok(self.orgs_of(key, |state| state.released))
+    }
+
+    async fn tenants(
+        &self,
+    ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ModuleState>>, RepositoryError> {
+        Ok(self
+            .released
+            .union(&self.enabled)
+            .map(|org| (*org, BTreeMap::from([(self.key.clone(), self.state(*org))])))
+            .collect())
+    }
+}
+
 /// Answers the declared defaults, except where `with` set a value for one organization.
 pub struct FixedSettings {
     declaration: crate::settings::SettingsDeclaration,
