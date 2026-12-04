@@ -177,6 +177,7 @@ const siteSpots: readonly GroundPoint[] = [
 /** The painted pad of a bay, set back from the bay point so the vehicle's nose stays off the kerb. */
 export const bayPad = { offset: 0.2, length: 10.2, width: 4.4 } as const
 
+// Three bays; a fourth module and every further one shares a bay with an earlier one.
 export const parkingBays: readonly PathPoint[] = [-28.5, -33.5, -38.5].map((z) => ({
   at: [8.6, z],
   heading: -Math.PI / 2,

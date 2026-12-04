@@ -879,6 +879,11 @@ A module package consists of:
   once the step is done) and `load`, a dynamic import that returns `TownModuleParts` with
   the three components `Objects` (the module's objects at its places), `Truck` (the body on the
   kit's `VehicleBase`; the app places and turns the vehicle) and `Work` (what happens at a stop).
+  All three are required, the vehicle included, because every module with a town takes its turn
+  on the tour. Two rules from `components/town/types.ts` apply to them: frame code (`useFrame`)
+  must not throw, since it runs outside every error boundary and a throw freezes the whole town,
+  and `state.site` is an index into the `sites` the part receives. The depot has room for three
+  vehicles side by side; a fourth module and every further one shares a bay with an earlier one.
   The parts are built from the kit's blocks under
   `@green-ecolution/module-kit/components/town/` (`geometry`, `palette`, `VehicleBase`, `Pin`,
   `SignalRings`, `damp`, `growth`, `measures`, `path`, `pinSize` and the types) and stay behind
