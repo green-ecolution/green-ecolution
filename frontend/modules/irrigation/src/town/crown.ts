@@ -13,8 +13,17 @@ const freshLit = new Color(crownTones.freshLit)
 const dry = new Color(crownTones.dry)
 const dryLit = new Color(crownTones.dryLit)
 
+// A watered crown stays fresh for the first half of the wait, so a running town reads as alive.
+const FRESH_UNTIL = 0.5
+
+/** How dry a crown looks: 0 until half the wait, then rising smoothly to 1 when the site is due. */
+export function crownDryness(due: number): number {
+  const t = Math.min(1, Math.max(0, (due - FRESH_UNTIL) / (1 - FRESH_UNTIL)))
+  return t * t * (3 - 2 * t)
+}
+
 /** Fresh at 0, right after the stop; dry at 1, when the site is due again. */
 export function crownColor(due: number, lit = false, target = new Color()): Color {
-  const share = Math.min(1, Math.max(0, due))
+  const share = crownDryness(due)
   return lit ? target.lerpColors(freshLit, dryLit, share) : target.lerpColors(fresh, dry, share)
 }

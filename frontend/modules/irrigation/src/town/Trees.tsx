@@ -10,7 +10,7 @@ import type {
   TownPartProps,
   TownSite,
 } from '@green-ecolution/module-kit/components/town/types'
-import { crownColor } from './crown'
+import { crownColor, crownDryness } from './crown'
 import {
   canopyCentreHeight,
   lobes,
@@ -53,7 +53,7 @@ function StreetTreeAt({ site, index, count, state, isStatic }: SiteProps) {
     // Under way the crown greens with the water; it never turns drier while it is watered.
     dryness.current =
       !isStatic && served === index ? Math.min(dryness.current, 1 - wateringOf(work)) : owed
-    const health = 1 - dryness.current
+    const health = 1 - crownDryness(dryness.current)
 
     if (pit.current) {
       const laid = easeOut(growth / PIT_SHARE)
@@ -106,7 +106,7 @@ function StreetTreeAt({ site, index, count, state, isStatic }: SiteProps) {
         <group ref={crown} position={[0, height - PIT_TOP, 0]}>
           {lobes.map((lobe, lobeIndex) => (
             <mesh
-              key={lobe.radius}
+              key={lobe.at.join()}
               geometry={unitLobe}
               position={[
                 lobe.at[0] * radius * shape.mirror,
