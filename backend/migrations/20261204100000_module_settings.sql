@@ -39,3 +39,5 @@ WHERE setting_key = 'water_demand';
 UPDATE organization_settings_history
 SET module_key = 'irrigation', setting_key = 'just_watered_ttl_secs'
 WHERE setting_key = 'just_watered_ttl';
+
+DROP TABLE irrigation_settings;

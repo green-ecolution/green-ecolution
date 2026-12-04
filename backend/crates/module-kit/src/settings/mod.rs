@@ -95,6 +95,16 @@ pub struct DeclaredField {
     normalize: Normalize,
 }
 
+impl std::fmt::Debug for DeclaredField {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DeclaredField")
+            .field("key", &self.key)
+            .field("unit", &self.unit)
+            .field("default", &self.default)
+            .finish_non_exhaustive()
+    }
+}
+
 impl DeclaredField {
     /// Checks a raw value against the field and re-encodes it, so `80` and
     /// `80.0` compare equal for a number field.
@@ -103,7 +113,7 @@ impl DeclaredField {
     }
 }
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct SettingsDeclaration {
     fields: Vec<DeclaredField>,
 }

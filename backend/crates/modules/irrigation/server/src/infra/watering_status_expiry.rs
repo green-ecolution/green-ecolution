@@ -5,7 +5,9 @@ use chrono::{DateTime, Utc};
 use domain::organization::OrganizationReader;
 use tokio::time::{MissedTickBehavior, interval};
 
-use crate::{service::cluster_service::ClusterService, settings::IrrigationSettingsResolver};
+use module_kit::settings::ModuleSettingsReader;
+
+use crate::{service::cluster_service::ClusterService, settings::JUST_WATERED_TTL};
 
 /// One pass over every organization, releasing the `JustWatered` status that
 /// has outlived that organization's own TTL. Returns how many clusters were
@@ -18,7 +20,7 @@ use crate::{service::cluster_service::ClusterService, settings::IrrigationSettin
 pub async fn sweep_once(
     cluster_service: &ClusterService,
     org_reader: &dyn OrganizationReader,
-    settings: &dyn IrrigationSettingsResolver,
+    settings: &dyn ModuleSettingsReader,
     now: DateTime<Utc>,
 ) -> usize {
     let orgs = match org_reader.all().await {
@@ -31,8 +33,12 @@ pub async fn sweep_once(
 
     let mut released = 0;
     for org in &orgs {
-        let ttl = match settings.effective_for(org.id).await {
-            Ok(settings) => chrono::Duration::seconds(settings.just_watered_ttl.seconds()),
+        let ttl = match settings
+            .resolve(org.id)
+            .await
+            .and_then(|resolved| resolved.get(&JUST_WATERED_TTL))
+        {
+            Ok(ttl) => chrono::Duration::seconds(ttl.seconds()),
             Err(error) => {
                 tracing::warn!(%error, organization.id = %org.id, "skipping organization in just-watered sweep");
                 continue;
@@ -55,7 +61,7 @@ pub async fn sweep_once(
 pub async fn run(
     cluster_service: Arc<ClusterService>,
     org_reader: Arc<dyn OrganizationReader>,
-    settings: Arc<dyn IrrigationSettingsResolver>,
+    settings: Arc<dyn ModuleSettingsReader>,
     sweep_interval: Duration,
 ) {
     let mut ticker = interval(sweep_interval.max(Duration::from_secs(1)));

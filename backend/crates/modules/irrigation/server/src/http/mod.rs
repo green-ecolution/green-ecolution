@@ -46,7 +46,6 @@ pub fn protected_routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
         .merge(evaluation::routes())
         .merge(sensor::routes())
         .merge(tree::routes())
-        .merge(super::settings::http::routes())
 }
 
 pub fn tags() -> Vec<Tag> {

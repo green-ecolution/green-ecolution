@@ -37,10 +37,9 @@ pub async fn spawn_app_with_plugins() -> TestApp {
 
 pub async fn set_just_watered_ttl(app: &TestApp, org: Uuid, secs: i64) {
     sqlx::query!(
-        r#"INSERT INTO irrigation_settings (organization_id, just_watered_ttl_secs)
-           VALUES ($1, $2)
-           ON CONFLICT (organization_id)
-           DO UPDATE SET just_watered_ttl_secs = EXCLUDED.just_watered_ttl_secs"#,
+        r#"INSERT INTO module_settings (organization_id, module_key, key, value)
+           VALUES ($1, 'irrigation', 'just_watered_ttl_secs', to_jsonb($2::bigint))
+           ON CONFLICT (organization_id, module_key, key) DO UPDATE SET value = EXCLUDED.value"#,
         org,
         secs,
     )
