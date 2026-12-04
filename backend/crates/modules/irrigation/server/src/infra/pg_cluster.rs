@@ -444,6 +444,8 @@ impl TreeClusterReader for PgTreeClusterRepository {
         to: DateTime<Utc>,
         bucket: SeriesBucket,
     ) -> Result<Vec<DepthSeries>, RepositoryError> {
+        // Membership is read before the readings, not with them: a tree moved
+        // in between is counted by the old cluster for this one chart.
         let trees = sqlx::query_scalar!(
             r#"SELECT id FROM trees WHERE tree_cluster_id = $1"#,
             id.value(),
