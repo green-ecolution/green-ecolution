@@ -103,7 +103,9 @@ export function celebrations(
   steps: readonly SetupStep[],
 ): SetupStepKey[] {
   if (memory === null) return []
-  return steps.filter((step) => isDone(step) && !memory.seen.includes(step.key)).map(({ key }) => key)
+  return steps
+    .filter((step) => isDone(step) && !memory.seen.includes(step.key))
+    .map(({ key }) => key)
 }
 
 export function announcements(

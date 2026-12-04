@@ -71,9 +71,9 @@ describe('celebrations', () => {
     const steps = stepsWith('objects:alpha', 'station', 'sensor')
 
     expect(celebrations(memory({ seen: ['station'] }), steps)).toEqual(['objects:alpha', 'sensor'])
-    expect(
-      celebrations(memory({ seen: ['station', 'objects:alpha', 'sensor'] }), steps),
-    ).toEqual([])
+    expect(celebrations(memory({ seen: ['station', 'objects:alpha', 'sensor'] }), steps)).toEqual(
+      [],
+    )
   })
 
   it('does not celebrate a step whose state is unknown', () => {
