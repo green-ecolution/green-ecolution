@@ -133,38 +133,39 @@ oft noch keiner, dann wendest du dich an sie. Ist ein Aufgabenbereich eingeschal
 Schritt weg und zählt auch nicht mehr mit.
 
 Fehlt dir für einen Schritt das Recht, steht an ihm der Hinweis, dass die Verwaltung deines
-Betriebshofs ihn erledigen kann, und er hat keinen Knopf. Kannst du keinen der offenen
-Schritte selbst ausführen und hast du die Einrichtung nie gesehen, zeigt die Startseite
-stattdessen den Hinweis **Einrichtung läuft**. Sobald erste Daten da sind, verschwindet er und
-die Startseite zeigt wie gewohnt, was ansteht. Einen Schritt, dessen Stand du nicht sehen
-darfst, etwa die Fahrzeuge ohne Leserecht für Fahrzeuge, zählt die Startseite dabei weder als
-offen noch als erledigt. Auf einem eingerichteten Betriebshof erscheint der Hinweis deshalb
-auch dann nicht, wenn dir solche Leserechte fehlen. Hast du die Einrichtung schon einmal
-gesehen, verfolgst du sie weiter, auch wenn du die offenen Schritte nicht selbst erledigen
-darfst.
+Betriebshofs ihn erledigen kann, und er hat keinen Knopf. Kannst du keinen der offenen Schritte
+selbst ausführen und hast du die Einrichtung nie gesehen, zeigt die Startseite stattdessen den
+Hinweis **Einrichtung läuft**. Sobald erste Daten da sind, verschwindet er und die Startseite
+zeigt wie gewohnt, was ansteht. Einen Schritt, dessen Stand du nicht sehen darfst, etwa die
+Fahrzeuge ohne Leserecht für Fahrzeuge, zählt die Startseite dabei weder als offen noch als
+erledigt. Auf einem eingerichteten Betriebshof erscheint der Hinweis deshalb auch dann nicht,
+wenn dir solche Leserechte fehlen. Hast du die Einrichtung schon einmal gesehen oder die
+Startseite des Betriebshofs besucht, als er schon fertig eingerichtet war, verfolgst du sie
+weiter, auch wenn du die offenen Schritte nicht selbst erledigen darfst.
 
 ### Die Stadt
 
-Neben der Liste steht eine kleine Stadt in isometrischer Ansicht. Jeder Schritt hat dort
-seinen Ort: das Rathaus für die Aufgabenbereiche, der Betriebshof für die Station, der
-Stellplatz für die Fahrzeuge und die Messstelle für den Sensor. Jeder Aufgabenbereich hat
-seine eigenen Plätze, etwa die Straßenbäume der Bewässerung oder die Abfallbehälter der
-Abfallsammlung. Zeigst du mit der Maus auf einen Schritt der Liste oder auf eine Markierung
-in der Stadt, oder fokussierst du sie mit der Tastatur, fährt die Ansicht an den Ort des
-Schritts heran und eine Karte erklärt, was dort passiert. Danach geht sie wieder auf die
-ganze Stadt zurück. Zeigst du auf nichts, folgt die Ansicht einem Fahrzeug an seinen Halten
-und zeigt die ganze Stadt, solange keines arbeitet. Erledigte Schritte erscheinen in der Stadt als fertig, offene Plätze
-bleiben leer und sind nur markiert.
+Neben der Liste steht eine kleine Stadt in isometrischer Ansicht. Jeder Schritt hat dort seinen
+Ort: das Rathaus für die Aufgabenbereiche, der Betriebshof für die Station, der Stellplatz für
+die Fahrzeuge und die Messstelle für den Sensor. Jeder Aufgabenbereich hat seine eigenen Plätze,
+etwa die Straßenbäume der Bewässerung oder die Abfallbehälter der Abfallsammlung. Zeigst du mit
+der Maus auf einen Schritt der Liste oder auf eine Markierung in der Stadt, oder fokussierst du
+sie mit der Tastatur, fährt die Ansicht an den Ort des Schritts heran und eine Karte erklärt,
+was dort passiert. Danach geht sie wieder auf die ganze Stadt zurück. Solange der Mauszeiger auf
+der Einrichtung ruht, ob auf der Liste oder auf der Stadt, bleibt die Ansicht auf der ganzen
+Stadt. Steht er außerhalb, folgt die Ansicht einem Fahrzeug an seine Halte und zeigt die ganze
+Stadt, solange keines arbeitet. Erledigte Schritte erscheinen in der Stadt als fertig, offene
+Plätze bleiben leer und sind nur markiert.
 
-Sobald es Fahrzeuge gibt und ein Aufgabenbereich Objekte hat, fährt dessen Fahrzeug seine
-Runde und arbeitet an den Objekten, bei der Bewässerung als Gießwagen, bei der Abfallsammlung
-als Sammelwagen. Sind mehrere Aufgabenbereiche eingeschaltet, fahren die Fahrzeuge
-nacheinander. Die Stadt ist eine Veranschaulichung und bildet keine echten Daten ab, bedienen
-musst du sie nicht: Jede Aktion erreichst du über die Liste. Unterstützt dein Browser kein
-WebGL, zeigt die Stadt stattdessen ein Standbild mit Schaltflächen für die Schritte. Hast du im
-Betriebssystem reduzierte Bewegung eingestellt, bleibt die Stadt stehen, die Ansicht springt
-statt zu fahren, und die Stadt zeigt jeden erledigten Schritt fertig, ohne Fahrten. Ein Stück,
-zu dem noch eine Erfolgsmeldung aussteht, erscheint erst, wenn diese beginnt, auch bei
+Sobald es Fahrzeuge gibt und ein Aufgabenbereich Objekte hat, fährt dessen Fahrzeug seine Runde
+und arbeitet an den Objekten, bei der Bewässerung als Gießwagen, bei der Abfallsammlung als
+Sammelwagen. Sind mehrere Aufgabenbereiche eingeschaltet, fahren die Fahrzeuge nacheinander. Die
+Stadt ist eine Veranschaulichung und bildet keine echten Daten ab, bedienen musst du sie nicht:
+Jede Aktion erreichst du über die Liste. Unterstützt dein Browser kein WebGL, zeigt die Stadt
+stattdessen ein Standbild mit Schaltflächen für die Schritte. Hast du im Betriebssystem
+reduzierte Bewegung eingestellt, bleibt die Stadt stehen, die Ansicht springt statt zu fahren
+und folgt keinem Fahrzeug, und die Stadt zeigt jeden erledigten Schritt fertig, ohne Fahrten.
+Ein Stück, zu dem noch eine Erfolgsmeldung aussteht, erscheint erst, wenn diese beginnt, auch bei
 reduzierter Bewegung.
 
 ![Die Einrichtung für einen Betriebshof mit zwei Aufgabenbereichen, der Stadt und der Karte zum Betriebshof](../images/dashboard-setup.png)
@@ -180,51 +181,67 @@ läuft** nicht mehr.
 
 ### Erfolgsmeldung nach einem Schritt
 
-Hast du einen Schritt erledigt und kommst zur Startseite zurück, siehst du sofort die neue
-Zahl. Die Stadt zeigt zuerst den bisherigen Stand, fährt dann an den Ort des Schritts, lässt
-das neue Stück entstehen und nennt den Erfolg auf einer Karte, zum Beispiel **Die Station
-steht. Hier starten und enden eure Touren.** Die Texte sind neutral gehalten, weil auch
-jemand anderes den Schritt erledigt haben kann. Mit **Weiter** schließt du die Karte. Sie schließt sich auch nach einigen Sekunden von
-selbst, solange du nicht mit der Maus oder der Tastatur darauf bist. Bei reduzierter Bewegung
-endet sie nur mit **Weiter**. Ist noch ein Schritt offen, den du
-erledigen darfst, bietet die Karte ihn als **Nächster Schritt** an. Wurden mehrere Schritte
-erledigt, kommen die Meldungen nacheinander. Beim allerersten Besuch gibt es keine Meldung,
-dort gilt der aktuelle Stand als gesehen.
+Hast du einen Schritt erledigt und kommst zur Startseite zurück, siehst du sofort die neue Zahl.
+Die Stadt zeigt zuerst den bisherigen Stand, fährt dann an den Ort des Schritts, lässt das neue
+Stück entstehen und nennt den Erfolg auf einer Karte, zum Beispiel **Die Station steht. Hier
+starten und enden eure Touren.** Die Texte sind neutral gehalten, weil auch jemand anderes den
+Schritt erledigt haben kann. Mit **Weiter** schließt du die Karte. Sie schließt sich auch nach
+einigen Sekunden von selbst, solange du nicht mit der Maus oder der Tastatur darauf bist. Diese
+Zeit läuft nur, während die Karte zu sehen ist: Liegt sie außerhalb des sichtbaren Bereichs,
+etwa auf dem Smartphone unter der Liste, oder ist der Tab im Hintergrund, wartet sie, bis du sie
+vor dir hast. Die Seite scrollt dafür nicht von selbst. Bei reduzierter Bewegung endet die Karte
+nur mit **Weiter**. Ist noch ein Pflichtschritt offen, den du erledigen darfst, bietet die Karte
+ihn als **Nächster Schritt** an. Den empfohlenen Schritt **Sensor anbinden** bietet sie dort
+nicht an, damit nach dem letzten Pflichtschritt der Abschluss folgt. Wurden mehrere Schritte
+erledigt, kommen die Meldungen nacheinander. Beim allerersten Besuch gibt es keine Meldung, dort
+gilt der aktuelle Stand als gesehen.
 
 ### Neuer Aufgabenbereich
 
 Wird später ein weiterer Aufgabenbereich eingeschaltet, erscheint die Einrichtung wieder, auch
 wenn du sie geschlossen oder abgeschlossen hattest, mit allen Schritten und dem neuen als
-offenem. Sie beginnt mit einer Ankündigung: Die Ansicht fährt an die leeren Plätze des neuen
-Aufgabenbereichs, und eine Karte mit dem Titel, zum Beispiel **Neu in deiner Stadt: Abfall**,
-sagt, was als Nächstes zu tun ist. Der Schritt steht dort als Schaltfläche
-bereit. Die Stadt, die schon steht, bleibt erhalten. Wird dagegen ein Schritt wieder offen, den
-es schon gab, etwa weil das letzte Fahrzeug gelöscht wurde, bleibt eine geschlossene oder
-abgeschlossene Einrichtung verborgen.
+offenem. Das gilt auch für einen Betriebshof, der schon fertig eingerichtet war, als du seine
+Startseite in diesem Browser zum ersten Mal geöffnet hast: Die Startseite merkt sich dann den
+eingerichteten Stand, ohne etwas anzuzeigen. Die Einrichtung beginnt mit einer Ankündigung: Die
+Ansicht fährt an die leeren Plätze des neuen Aufgabenbereichs, und eine Karte mit dem Titel, zum
+Beispiel **Neu in deiner Stadt: Abfall**, sagt, was als Nächstes zu tun ist. Der Schritt steht
+dort als Schaltfläche bereit. Die Stadt, die schon steht, bleibt erhalten, und für die früheren
+Schritte gibt es keine Erfolgsmeldung. Ist der neue Schritt erledigt und sind es die übrigen
+Pflichtschritte auch, folgt nach seiner Erfolgsmeldung wieder der Abschluss. Wird dagegen ein
+Schritt wieder offen, den es schon gab, etwa weil das letzte Fahrzeug gelöscht wurde, bleibt
+eine geschlossene oder abgeschlossene Einrichtung verborgen.
 
 ### Der Abschluss
 
 Sind alle Pflichtschritte erledigt, zeigt die Karte einmal die fertige Stadt über die ganze
-Breite, in der alle Aufgabenbereiche arbeiten, mit der Meldung **Deine Stadt läuft**. Hatte
-dein letzter Schritt noch keine Erfolgsmeldung, kommt sie davor. Der Abschluss steht, bis du
-ihn mit **Zur Startseite** oder dem **X** beendest oder die Seite verlässt. Beides beendet ihn
-endgültig, ein **Rückgängig** gibt es hier nicht. Beim nächsten Besuch, auch nach dem
-Neuladen, steht die normale Startseite da. Einen Abschluss sieht nur, wer die Einrichtung zuvor
-unfertig gesehen hat, ein längst eingerichteter Betriebshof bekommt keinen.
+Breite, in der alle Aufgabenbereiche arbeiten, mit der Meldung **Deine Stadt läuft**. Hatte dein
+letzter Schritt noch keine Erfolgsmeldung, kommt sie davor. Ein Screenreader liest die Meldung
+vor, sobald der Abschluss erscheint. Die Ansicht verhält sich dabei wie sonst in der Stadt: Sie
+folgt einem Fahrzeug an den Halt, an dem es arbeitet, und zeigt dazwischen die ganze Stadt.
+Ruht der Mauszeiger auf dem Abschluss, bleibt sie auf der ganzen Stadt, bei reduzierter Bewegung
+ebenso. Der Abschluss steht, bis du ihn mit **Zur Startseite** oder dem **X** beendest oder die
+Seite verlässt. Beides beendet ihn endgültig, ein **Rückgängig** gibt es hier nicht. Beim
+nächsten Besuch, auch nach dem Neuladen, steht die normale Startseite da. Einen Abschluss sieht
+nur, wer die Einrichtung zuvor unfertig gesehen hat, ein längst eingerichteter Betriebshof
+bekommt keinen.
 
 ### Was darunter steht
 
-Solange die Einrichtung oder ihr Abschluss zu sehen ist, zeigt die Startseite darunter nur Abschnitte mit Inhalt:
-**Auf einen Blick** mit Kennzahlen über null, **Braucht Aufmerksamkeit** mit Einträgen, **Meine
-Einsätze** und **Heute** mit Plänen, und die **Lagekarte**, sobald der Schritt eines
-Aufgabenbereichs erledigt ist. Ein neuer Betriebshof sieht deshalb nur die Begrüßung und die
-Stadt. Ist die Einrichtung geschlossen oder abgeschlossen, steht die Startseite wieder
-vollständig da, auch mit den Hinweisen für leere Abschnitte.
+Solange die Einrichtung oder ihr Abschluss zu sehen ist, zeigt die Startseite darunter nur
+Abschnitte mit Inhalt: **Auf einen Blick** mit Kennzahlen über null, **Braucht Aufmerksamkeit**
+mit Einträgen, **Meine Einsätze** und **Heute** mit Plänen, und die **Lagekarte**, sobald der
+Schritt eines Aufgabenbereichs erledigt ist. Ein neuer Betriebshof sieht deshalb nur die
+Begrüßung und die Stadt. Bis die Startseite weiß, ob die Einrichtung erscheint, zeigt sie unter
+der Begrüßung noch nichts, damit keine leeren Abschnitte kurz aufblitzen. Kann sie das nicht
+ermitteln, weil eine Anfrage fehlschlägt, zeigt sie die Abschnitte wie gewohnt. Ist die
+Einrichtung geschlossen oder abgeschlossen, steht die Startseite wieder vollständig da, auch mit
+den Hinweisen für leere Abschnitte.
 
 Was du schon gesehen oder geschlossen hast, merkt sich der Browser, getrennt für jede Person
 und jede Organisation. In einem anderen Browser oder auf einem anderen Gerät kann eine Meldung
-deshalb noch einmal erscheinen. Kann der Browser nichts speichern, gilt das Gemerkte nur bis zum Neuladen: Das Schließen wird
-dann vergessen, und danach gibt es keine Meldung zu bereits erledigten Schritten.
+deshalb noch einmal erscheinen. Kann der Browser nichts speichern, gilt das Gemerkte nur bis zum
+Neuladen: Das Schließen wird dann vergessen, und danach gibt es keine Meldung zu bereits
+erledigten Schritten.
 
 ## Von hier aus weiter
 
