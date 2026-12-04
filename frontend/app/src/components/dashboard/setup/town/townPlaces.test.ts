@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { pointAlong } from '@green-ecolution/module-kit/components/town/path'
 import type { ModuleManifest, ModuleTown } from '@green-ecolution/module-kit/modules/types'
 import {
   probeKey,
@@ -11,7 +12,7 @@ import en from '@/locales/en/dashboard.json'
 import { setupSteps } from '../setupSteps'
 import { dealGround } from './sites'
 import { townGrounds, townModules, townPlaces } from './townPlaces'
-import { depotAt, depotBuilding, PLOTS, POSTS, shots, tourPath } from './townPlan'
+import { depotAt, depotBuilding, PLOTS, POSTS, shots, SITES, tourPath } from './townPlan'
 
 const withTown = (key: string, town?: ModuleTown) =>
   probeModule(key, {
@@ -136,5 +137,53 @@ describe('townPlaces', () => {
     )
     expect(grounds.beta.plot).toBe(PLOTS[0])
     expect(grounds.gamma.line).toEqual({ path: tourPath, posts: POSTS })
+  })
+
+  const groundOf = (anchor: readonly number[] | undefined) => [anchor?.[0], anchor?.[2]]
+
+  it('stands the marker of a plot module over the middle of its plot', () => {
+    const manifests = [withTown('alpha'), withTown('beta', probeTownOf('plot'))]
+    const place = townPlaces(stepsFor(manifests), manifests)['objects:beta']
+
+    expect(groundOf(place?.anchor)).toEqual([...PLOTS[0].at])
+    expect(place?.anchor[1]).toBeGreaterThan(0)
+    expect([place?.shot.at[0], place?.shot.at[2]]).toEqual([...PLOTS[0].at])
+  })
+
+  it('stands the marker of a line module on the post nearest the middle of its posts', () => {
+    const manifests = [withTown('alpha', probeTownOf('line', { vehicle: false }))]
+    const place = townPlaces(stepsFor(manifests), manifests)['objects:alpha']
+    const mean = (axis: 0 | 1) => POSTS.reduce((sum, post) => sum + post[axis], 0) / POSTS.length
+    const distance = ([x, z]: readonly number[]) => Math.hypot(x - mean(0), z - mean(1))
+    const nearest = Math.min(...POSTS.map(distance))
+
+    expect(POSTS).toContainEqual(groundOf(place?.anchor))
+    expect(distance(groundOf(place?.anchor) as number[])).toBeCloseTo(nearest)
+  })
+
+  it('stands the marker of a line module without posts over the middle of the road', () => {
+    const keys = Array.from({ length: POSTS.length + 1 }, (_, index) => `line${index}`)
+    const manifests = keys.map((key) => withTown(key, probeTownOf('line')))
+    const last = keys[keys.length - 1]
+    const grounds = townGrounds(stepsFor(manifests), manifests)
+    const place = townPlaces(stepsFor(manifests), manifests)[`objects:${last}`]
+
+    expect(grounds[last].line?.posts).toEqual([])
+    expect(groundOf(place?.anchor)).toEqual([...pointAlong(tourPath, 0.5).at])
+  })
+
+  it('gives a module that found no ground of its kind no place', () => {
+    const plots = Array.from({ length: PLOTS.length + 1 }, (_, index) => `plot${index}`)
+    const kerbs = Array.from({ length: SITES.length + 1 }, (_, index) => `kerb${index}`)
+    const manifests = [
+      ...plots.map((key) => withTown(key, probeTownOf('plot'))),
+      ...kerbs.map((key) => withTown(key)),
+    ]
+    const places = townPlaces(stepsFor(manifests), manifests)
+
+    expect(places[`objects:${plots[PLOTS.length]}`]).toBeUndefined()
+    expect(places[`objects:${kerbs[SITES.length]}`]).toBeUndefined()
+    expect(places[`objects:${plots[0]}`]).toBeDefined()
+    expect(places[`objects:${kerbs[0]}`]).toBeDefined()
   })
 })

@@ -6,12 +6,16 @@ import {
   probeModule,
   probeSetupStep,
   probeTown,
+  probeTownOf,
 } from '@green-ecolution/module-kit/testing/probeManifest'
 import { SetupPointerContext } from '../setupPointer'
 import { setupSteps, type SetupStep, type SetupStepKey } from '../setupSteps'
 import { placeMarker } from './markerPlacement'
+import { townDressing } from './dressing'
+import { baysOf } from './parking'
 import type { TownSceneProps } from './TownScene'
-import { dealGround } from './sites'
+import { dealGround, turnsOf } from './sites'
+import { blocks, parkingBays, PLOTS, scenery } from './townPlan'
 
 const scene = vi.hoisted(() => ({
   props: undefined as TownSceneProps | undefined,
@@ -377,6 +381,66 @@ describe('SetupTown', () => {
       'Town parts of module alpha failed to load:',
       expect.any(Error),
     )
+  })
+
+  it('mounts a module without a vehicle, with neither bay nor turn', async () => {
+    withWebGl()
+    active.manifests = [
+      withTown('alpha', probeTownOf('kerb', { vehicle: false })),
+      withTown('beta'),
+    ]
+    const steps = stepsFor(active.manifests).map((step) =>
+      step.module === undefined ? step : { ...step, done: true },
+    )
+    await renderTown(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
+
+    await screen.findByTestId('scene')
+    const modules = scene.props?.modules ?? []
+    expect(modules.map(({ key }) => key)).toEqual(['alpha', 'beta'])
+    expect(Object.keys(modules[0].parts)).toEqual(['Objects'])
+    expect(baysOf(modules)).toEqual({ beta: parkingBays[0] })
+    expect(turnsOf(modules, true).map(({ module }) => module)).toEqual(['beta'])
+  })
+
+  it('hands the scene the plot of a plot module, which takes it from the scenery', async () => {
+    withWebGl()
+    active.manifests = [withTown('alpha', probeTownOf('plot'))]
+    await renderTown(
+      <SetupTown steps={stepsFor(active.manifests)} hovered={null} onHover={vi.fn()} />,
+    )
+
+    await screen.findByTestId('scene')
+    expect(scene.props?.modules.map(({ plot }) => plot)).toEqual([PLOTS[0]])
+    expect(townDressing(scene.props?.modules ?? []).pads).toEqual([PLOTS[0]])
+  })
+
+  it('leaves the plot of a plot module whose parts fail to load to the scenery', async () => {
+    withWebGl()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const broken = { ...probeTownOf('plot'), load: () => Promise.reject(new Error('chunk gone')) }
+    active.manifests = [withTown('alpha', broken)]
+    await renderTown(
+      <SetupTown steps={stepsFor(active.manifests)} hovered={null} onHover={vi.fn()} />,
+    )
+
+    await screen.findByTestId('scene')
+    expect(scene.props?.modules).toEqual([])
+    expect(townDressing(scene.props?.modules ?? [])).toEqual({ blocks, scenery, pads: [] })
+  })
+
+  it('keeps the step of a module that found no ground but leaves it out of the scene', async () => {
+    withWebGl()
+    const keys = Array.from({ length: PLOTS.length + 1 }, (_, index) => `plot${index}`)
+    active.manifests = keys.map((key) => withTown(key, probeTownOf('plot')))
+    const steps = stepsFor(active.manifests)
+    await renderTown(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
+
+    await screen.findByTestId('scene')
+    const surplus = keys[PLOTS.length]
+    expect(steps.some(({ module }) => module === surplus)).toBe(true)
+    expect(scene.props?.modules.map(({ key }) => key)).toEqual(keys.slice(0, PLOTS.length))
+    expect(scene.props?.places[`objects:${surplus}`]).toBeUndefined()
+    expect(screen.getAllByRole('button')).toHaveLength(steps.length - 1)
   })
 
   it('lets the scene run while motion is allowed', async () => {

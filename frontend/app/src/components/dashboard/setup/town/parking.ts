@@ -5,9 +5,10 @@ import {
   type GroundPoint,
   type PathPoint,
 } from '@green-ecolution/module-kit/components/town/path'
+import type { TownModuleParts } from '@green-ecolution/module-kit/components/town/types'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
 import { DEPOT_SECONDS, type TourFrame } from './choreography'
-import { tourPath } from './townPlan'
+import { parkingBays, tourPath } from './townPlan'
 
 const leaving = vehiclePose(tourPath, 0, WHEELBASE)
 const arriving = vehiclePose(tourPath, 1, WHEELBASE)
@@ -52,4 +53,18 @@ export function truckPose(module: string, bay: PathPoint, turn: TruckTurn): Path
   }
   if (mine) return shuffle(bay, level, leaving, (sinceTurn - SHUFFLE) / SHUFFLE)
   return bay
+}
+
+/** The bays go to the modules that bring a vehicle, in order; past the last bay they start over. */
+export function baysOf(
+  modules: readonly { key: string; parts: Pick<TownModuleParts, 'Truck'> }[],
+): Record<string, PathPoint> {
+  const bays: Record<string, PathPoint> = {}
+  let next = 0
+  for (const { key, parts } of modules) {
+    if (!parts.Truck) continue
+    bays[key] = parkingBays[next % parkingBays.length]
+    next++
+  }
+  return bays
 }

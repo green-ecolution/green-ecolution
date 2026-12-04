@@ -1,8 +1,8 @@
-import type { TownSite } from '@green-ecolution/module-kit/components/town/types'
+import { pointAlong, type GroundPoint } from '@green-ecolution/module-kit/components/town/path'
 import type { I18nKey, ModuleManifest, ModuleTown } from '@green-ecolution/module-kit/modules/types'
 import type { SetupStep, SetupStepKey } from '../setupSteps'
 import { HOVER_ZOOM, type Shot } from './camera'
-import { dealGround, shotFor, type TownGround } from './sites'
+import { dealGround, groundShot, type TownGround } from './sites'
 import {
   blocks,
   depotAt,
@@ -89,16 +89,21 @@ export function townGrounds(
   )
 }
 
-/** The marker stands on the site nearest the middle of the module's sites, where its shot looks. */
-function moduleAnchor(sites: readonly TownSite[]): TownPlace['anchor'] {
-  const { at } = shotFor(sites, HOVER_ZOOM)
-  const [x, z] = sites.reduce((best, site) =>
-    Math.hypot(site.at[0] - at[0], site.at[1] - at[2]) <
-    Math.hypot(best.at[0] - at[0], best.at[1] - at[2])
-      ? site
-      : best,
-  ).at
-  return [x, OBJECT_TOP + MARKER_LIFT, z]
+/** The points the module's marker and shot are about: its sites, its plot, or its posts or else the middle of its road. */
+function groundPoints({ sites, plot, line }: TownGround): readonly GroundPoint[] {
+  if (sites.length > 0) return sites.map(({ at }) => at)
+  if (plot) return [plot.at]
+  if (!line) return []
+  if (line.posts.length > 0) return line.posts
+  return line.path.length > 1 ? [pointAlong(line.path, 0.5).at] : []
+}
+
+/** The marker stands on the point nearest the middle of the module's points, where its shot looks. */
+function moduleSpot(points: readonly GroundPoint[]): Pick<TownPlace, 'anchor' | 'shot'> {
+  const shot = groundShot(points, HOVER_ZOOM)
+  const distance = ([x, z]: GroundPoint) => Math.hypot(x - shot.at[0], z - shot.at[2])
+  const [x, z] = points.reduce((best, point) => (distance(point) < distance(best) ? point : best))
+  return { anchor: [x, OBJECT_TOP + MARKER_LIFT, z], shot }
 }
 
 /** The place of every step that has one; a module without a place in the town has none. */
@@ -115,13 +120,13 @@ export function townPlaces(
       continue
     }
     const town = townOf(manifests, step.module)
-    const own = grounds[step.module]?.sites ?? []
-    if (!town || own.length === 0) continue
+    const ground = grounds[step.module]
+    const points = ground ? groundPoints(ground) : []
+    if (!town || points.length === 0) continue
     places[step.key] = {
       placeKey: town.placeKey,
       textKey: town.placeTextKey,
-      anchor: moduleAnchor(own),
-      shot: shotFor(own, HOVER_ZOOM),
+      ...moduleSpot(points),
     }
   }
   return places

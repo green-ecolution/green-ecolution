@@ -19,6 +19,7 @@ import { SetupPointerContext } from '../setupPointer'
 import type { SetupStep, SetupStepKey } from '../setupSteps'
 import { useDocumentVisible, useOnScreen } from '../useOnScreen'
 import { useReducedMotion } from '../useReducedMotion'
+import { hasGround } from './sites'
 import TownPicture from './TownPicture'
 import { townGrounds, townModules, townPlaces, type TownPlace } from './townPlaces'
 import { useTownParts } from './useTownParts'
@@ -237,12 +238,12 @@ const SceneTown = ({
   const places = townPlaces(sceneSteps, usable)
   const grounds = townGrounds(sceneSteps, usable)
   const doneOf = (key: SetupStepKey) => sceneSteps.find((step) => step.key === key)?.done ?? false
-  const modules = townModules(sceneSteps, usable).map(({ key }) => ({
-    key,
-    ...grounds[key],
-    parts: parts[key],
-    done: sceneSteps.some((step) => step.module === key && step.done),
-  }))
+  const modules = townModules(sceneSteps, usable).flatMap(({ key }) => {
+    const ground = grounds[key]
+    if (!ground || !hasGround(ground)) return []
+    const done = sceneSteps.some((step) => step.module === key && step.done)
+    return [{ key, ...ground, parts: parts[key], done }]
+  })
 
   const activeStep = steps.find(({ key }) => key === hovered)
   const activePlace = activeStep && places[activeStep.key]

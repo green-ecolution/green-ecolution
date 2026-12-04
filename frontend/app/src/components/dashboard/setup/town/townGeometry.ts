@@ -11,8 +11,9 @@ import {
 } from '@green-ecolution/module-kit/components/town/geometry'
 import { blockTones, townColors } from '@green-ecolution/module-kit/components/town/palette'
 import type { GroundPoint } from '@green-ecolution/module-kit/components/town/path'
+import type { TownPlot } from '@green-ecolution/module-kit/components/town/types'
+import type { TownDressing } from './dressing'
 import {
-  blocks,
   centerLine,
   depotAt,
   depotBuilding,
@@ -26,7 +27,6 @@ import {
   roadHeight,
   roads,
   roadWidth,
-  scenery,
   type CityBlock,
   type Road,
   type Scenery,
@@ -298,32 +298,59 @@ export const groundGeometry = roundedSlab(side, side, plate.radius, plate.thickn
   0,
 )
 
-// Nothing in here ever moves, so it is one geometry and one draw call.
-export const townGeometry = merged([
-  ...roads.flatMap(roadGeometry),
-  ...blocks.flatMap(blockGeometry),
-  painted(
-    roundedSlab(lawn.width, lawn.depth, 1.2, lawnHeight),
-    new Matrix4().makeTranslation(lawn.x, 0, lawn.z),
-    townColors.lawn,
-  ),
-  ...scenery.flatMap(sceneryGeometry),
-  ...parkingBays.slice(0, PAINTED_BAYS).map(bayGeometry),
-])
+/** A claimed plot is paved like a bay, inside a rim of what lies around it. */
+const pad = { inset: 0.8, radius: 0.8, height: lawnHeight + 0.04 } as const
 
-export const shadowGeometry = merged(
-  scenery.map((plant) => {
-    const radius = plant.crownRadius * 0.95
-    return unitDisc
-      .clone()
-      .applyMatrix4(
-        placed(
-          [plant.at[0] + radius * 0.25, lawnHeight + 0.02, plant.at[1] + radius * 0.2],
-          [radius, 1, radius],
-        ),
-      )
-  }),
-)
+const padGeometry = ({ at: [x, z], width, depth }: TownPlot): BufferGeometry =>
+  painted(
+    roundedSlab(width - pad.inset * 2, depth - pad.inset * 2, pad.radius, pad.height),
+    new Matrix4().makeTranslation(x, 0, z),
+    townColors.unitTop,
+  )
+
+const shadowOf = (plant: Scenery) => {
+  const radius = plant.crownRadius * 0.95
+  return unitDisc
+    .clone()
+    .applyMatrix4(
+      placed(
+        [plant.at[0] + radius * 0.25, lawnHeight + 0.02, plant.at[1] + radius * 0.2],
+        [radius, 1, radius],
+      ),
+    )
+}
+
+export interface DressedGeometry {
+  town: BufferGeometry
+  shadow: BufferGeometry
+}
+
+// The plots are fixed, so few dressings ever exist; each is built once and kept, like the town always was.
+const dressed = new Map<string, DressedGeometry>()
+
+/** Nothing in here ever moves, so it is one geometry and one draw call. */
+export function dressedGeometry({ blocks, scenery, pads }: TownDressing): DressedGeometry {
+  const key = pads.map(({ at }) => at.join()).join(';')
+  const known = dressed.get(key)
+  if (known) return known
+  const built = {
+    town: merged([
+      ...roads.flatMap(roadGeometry),
+      ...blocks.flatMap(blockGeometry),
+      painted(
+        roundedSlab(lawn.width, lawn.depth, 1.2, lawnHeight),
+        new Matrix4().makeTranslation(lawn.x, 0, lawn.z),
+        townColors.lawn,
+      ),
+      ...scenery.flatMap(sceneryGeometry),
+      ...pads.map(padGeometry),
+      ...parkingBays.slice(0, PAINTED_BAYS).map(bayGeometry),
+    ]),
+    shadow: merged(scenery.map(shadowOf)),
+  }
+  dressed.set(key, built)
+  return built
+}
 
 /** The depot hall with its gate towards the road and the refill post beside it; rises from y = 0. */
 export const hallGeometry = (() => {
@@ -359,13 +386,11 @@ export const hallGeometry = (() => {
   ])
 })()
 
-/** Corner marks of the depot plot while no station exists. */
-export const plotMarksGeometry = (() => {
-  const [x, z] = depotAt
-  const halfWidth = depotBuilding.width / 2 + 0.8
-  const halfDepth = depotBuilding.depth / 2 + 0.8
-  const arm = 2.2
-  const thickness = 0.35
+const cornerArm = 2.2
+const cornerThickness = 0.35
+
+/** L-shaped marks at the corners of a rectangle on the ground. */
+function cornerMarks(x: number, z: number, halfWidth: number, halfDepth: number, y: number) {
   return merged(
     [1, -1].flatMap((sx) =>
       [1, -1].flatMap((sz) => {
@@ -374,16 +399,42 @@ export const plotMarksGeometry = (() => {
         return [
           painted(
             unitBox,
-            placed([cx - (sx * arm) / 2, 0.05, cz], [arm, 0.1, thickness]),
+            placed([cx - (sx * cornerArm) / 2, y, cz], [cornerArm, 0.1, cornerThickness]),
             townColors.stop,
           ),
           painted(
             unitBox,
-            placed([cx, 0.05, cz - (sz * arm) / 2], [thickness, 0.1, arm]),
+            placed([cx, y, cz - (sz * cornerArm) / 2], [cornerThickness, 0.1, cornerArm]),
             townColors.stop,
           ),
         ]
       }),
     ),
   )
-})()
+}
+
+/** Corner marks of the depot plot while no station exists. */
+export const plotMarksGeometry = cornerMarks(
+  depotAt[0],
+  depotAt[1],
+  depotBuilding.width / 2 + 0.8,
+  depotBuilding.depth / 2 + 0.8,
+  0.05,
+)
+
+const padMarks = new Map<TownPlot, BufferGeometry>()
+
+/** Corner marks on the pad of a claimed plot while its module's step is open. */
+export function padMarksGeometry(plot: TownPlot): BufferGeometry {
+  const known = padMarks.get(plot)
+  if (known) return known
+  const built = cornerMarks(
+    plot.at[0],
+    plot.at[1],
+    plot.width / 2 - pad.inset,
+    plot.depth / 2 - pad.inset,
+    pad.height + 0.05,
+  )
+  padMarks.set(plot, built)
+  return built
+}

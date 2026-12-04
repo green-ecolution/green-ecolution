@@ -4,14 +4,13 @@ import { DoubleSide, Vector3, type Group, type Mesh, type MeshBasicMaterial } fr
 import { damp } from '@green-ecolution/module-kit/components/town/damp'
 import { easeOut } from '@green-ecolution/module-kit/components/town/growth'
 import { townColors } from '@green-ecolution/module-kit/components/town/palette'
-import { pathLength } from '@green-ecolution/module-kit/components/town/path'
+import { pathLength, type PathPoint } from '@green-ecolution/module-kit/components/town/path'
 import { SignalRings } from '@green-ecolution/module-kit/components/town/SignalRings'
 import type {
   TownLine,
   TownModuleParts,
   TownModuleState,
   TownPlot,
-  TownSite,
   TownTruckProps,
 } from '@green-ecolution/module-kit/components/town/types'
 import { WHEEL_RADIUS } from '@green-ecolution/module-kit/components/town/VehicleBase'
@@ -26,19 +25,20 @@ import {
   type TourFrame,
   type Turn,
 } from './choreography'
-import { placeMarker } from './markerPlacement'
-import { truckPose } from './parking'
+import { townDressing, type TownDressing } from './dressing'
+import { placeMarker, spreadMarkers, type ScreenSpot } from './markerPlacement'
+import { baysOf, truckPose } from './parking'
 import { CARD_WIDTH, placeCard } from './placeCard'
 import { shotFor, turnsOf, type TourModule } from './sites'
 import {
+  dressedGeometry,
   groundGeometry,
   hallGeometry,
+  padMarksGeometry,
   plotMarksGeometry,
-  shadowGeometry,
-  townGeometry,
 } from './townGeometry'
 import type { TownPlace } from './townPlaces'
-import { gatewayAt, parkingBays, roadHeight, shots, tourPath, townBox } from './townPlan'
+import { gatewayAt, roadHeight, shots, tourPath, townBox } from './townPlan'
 
 export interface TownSceneModule extends TourModule {
   plot: TownPlot | null
@@ -225,16 +225,17 @@ function Rig({ worldRef, modules, places, hovered, focus, reduced, pointerInside
   return null
 }
 
-function Town() {
+function Town({ dressing }: { dressing: TownDressing }) {
+  const { town, shadow } = dressedGeometry(dressing)
   return (
     <>
       <mesh geometry={groundGeometry}>
         <meshLambertMaterial color={townColors.ground} />
       </mesh>
-      <mesh geometry={shadowGeometry}>
+      <mesh geometry={shadow}>
         <meshBasicMaterial color={townColors.shadow} transparent opacity={0.1} depthWrite={false} />
       </mesh>
-      <mesh geometry={townGeometry}>
+      <mesh geometry={town}>
         <meshLambertMaterial vertexColors flatShading />
       </mesh>
     </>
@@ -352,14 +353,16 @@ function ModuleClock({ worldRef, module, stateRef, driving, reduced }: ModuleClo
   return null
 }
 
-const markRing = 1.3
+const siteRing = { inner: 1.08, outer: 1.3 } as const
+const postRing = { inner: 0.38, outer: 0.58 } as const
+const MARK_LIFT = 0.06
 
-/** The core's mark on each empty site while the module's step is open. */
-function SiteMarks({
-  sites,
+/** The core's marks on the module's empty ground while its step is open: a ring per site or post, corners on a plot. */
+function GroundMarks({
+  module,
   state,
 }: {
-  sites: readonly TownSite[]
+  module: TownSceneModule
   state: RefObject<TownModuleState>
 }) {
   const materials = useRef<(MeshBasicMaterial | null)[]>([])
@@ -371,22 +374,32 @@ function SiteMarks({
     if (group.current) group.current.visible = strength > 0.01
   })
 
+  const rings = [
+    ...module.sites.map(({ at }) => ({ at, ring: siteRing })),
+    ...(module.line?.posts ?? []).map((at) => ({ at, ring: postRing })),
+  ]
+  const markMaterial = (index: number) => (
+    <meshBasicMaterial
+      ref={(material) => {
+        materials.current[index] = material
+      }}
+      color={townColors.stop}
+      transparent
+      depthWrite={false}
+      side={DoubleSide}
+    />
+  )
   return (
     <group ref={group}>
-      {sites.map(({ at: [x, z] }, index) => (
-        <mesh key={`${x},${z}`} position={[x, 0.06, z]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[markRing - 0.22, markRing, 32]} />
-          <meshBasicMaterial
-            ref={(material) => {
-              materials.current[index] = material
-            }}
-            color={townColors.stop}
-            transparent
-            depthWrite={false}
-            side={DoubleSide}
-          />
+      {rings.map(({ at: [x, z], ring }, index) => (
+        <mesh key={`${x},${z}`} position={[x, MARK_LIFT, z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[ring.inner, ring.outer, 32]} />
+          {markMaterial(index)}
         </mesh>
       ))}
+      {module.plot && (
+        <mesh geometry={padMarksGeometry(module.plot)}>{markMaterial(rings.length)}</mesh>
+      )}
     </group>
   )
 }
@@ -395,7 +408,7 @@ interface TruckProps {
   worldRef: RefObject<World>
   module: TownSceneModule
   Body: ComponentType<TownTruckProps>
-  bay: (typeof parkingBays)[number]
+  bay: PathPoint
   state: RefObject<TownModuleState>
   reduced: boolean
 }
@@ -440,12 +453,13 @@ function Truck({ worldRef, module, Body, bay, state, reduced }: TruckProps) {
 interface ModuleActorsProps {
   worldRef: RefObject<World>
   module: TownSceneModule
-  index: number
+  /** Where the module's vehicle waits; none for a module without one. */
+  bay: PathPoint | undefined
   driving: boolean
   reduced: boolean
 }
 
-function ModuleActors({ worldRef, module, index, driving, reduced }: ModuleActorsProps) {
+function ModuleActors({ worldRef, module, bay, driving, reduced }: ModuleActorsProps) {
   const state = useRef<TownModuleState>({
     grown: 0,
     sensor: 0,
@@ -456,7 +470,6 @@ function ModuleActors({ worldRef, module, index, driving, reduced }: ModuleActor
     time: 0,
   })
   const { Objects, Truck: Body, Work } = module.parts
-  const bay = parkingBays[index % parkingBays.length]
   const ground = { sites: module.sites, plot: module.plot, line: module.line }
 
   return (
@@ -468,12 +481,12 @@ function ModuleActors({ worldRef, module, index, driving, reduced }: ModuleActor
         driving={driving}
         reduced={reduced}
       />
-      <SiteMarks sites={module.sites} state={state} />
+      <GroundMarks module={module} state={state} />
       {/* A module's own parts failing must not take the town down with them. */}
       <SectionBoundary fallback={null}>
         <Objects {...ground} state={state} isStatic={reduced} />
         {Work && <Work {...ground} state={state} isStatic={reduced} />}
-        {Body && (
+        {Body && bay && (
           <Truck
             worldRef={worldRef}
             module={module}
@@ -530,29 +543,32 @@ function useCardSize(cardRef: RefObject<HTMLElement | null>, carded: SetupStepKe
 // The markers and the card are html over the canvas; this keeps them on their places.
 function Markers({ places, carded, markersRef, cardRef }: MarkersProps) {
   const cardSizeRef = useCardSize(cardRef, carded)
+  // In step order, so of two markers on one spot the later one moves aside.
+  const order = (Object.keys(places) as SetupStepKey[]).filter((key) => places[key])
+  const spots = useRef<ScreenSpot[]>([])
 
   useFrame(({ camera, size }) => {
-    const screen = (place: TownPlace): readonly [number, number] => {
-      projected.set(place.anchor[0], place.anchor[1], place.anchor[2]).project(camera)
-      return [((projected.x + 1) / 2) * size.width, ((1 - projected.y) / 2) * size.height]
+    for (const [index, key] of order.entries()) {
+      const anchor = places[key]?.anchor ?? shots.town.at
+      const spot = (spots.current[index] ??= [0, 0])
+      projected.set(anchor[0], anchor[1], anchor[2]).project(camera)
+      spot[0] = ((projected.x + 1) / 2) * size.width
+      spot[1] = ((1 - projected.y) / 2) * size.height
+    }
+    spreadMarkers(spots.current, order.length)
+
+    let cardSpot: ScreenSpot | undefined
+    for (const [index, key] of order.entries()) {
+      const spot = spots.current[index]
+      if (!spot) continue
+      if (key === carded) cardSpot = spot
+      const node = markersRef.current.get(key)
+      if (node) placeMarker(node, spot[0], spot[1])
     }
 
-    markersRef.current.forEach((node, key) => {
-      const place = places[key]
-      if (!place) return
-      const [left, top] = screen(place)
-      placeMarker(node, left, top)
-    })
-
-    const active = carded && places[carded]
-    if (!active || !cardRef.current) return
+    if (!cardSpot || !cardRef.current) return
     const measured = cardSizeRef.current
-    const placement = placeCard(
-      screen(active),
-      size,
-      measured?.width ?? CARD_WIDTH,
-      measured?.height,
-    )
+    const placement = placeCard(cardSpot, size, measured?.width ?? CARD_WIDTH, measured?.height)
     const style = cardRef.current.style
     style.left = `${placement.left}px`
     style.top = 'top' in placement ? `${placement.top}px` : ''
@@ -607,6 +623,7 @@ function TownScene({
 }: TownSceneProps) {
   const worldRef = useRef<World>(newWorld())
   const turns = turnsOf(modules, vehicle)
+  const bays = baysOf(modules)
 
   // Same light as the landing page: ambient and key together come to a little
   // over pi on the lit faces, so the pale walls stay pale without clipping.
@@ -645,15 +662,15 @@ function TownScene({
         />
         <ambientLight intensity={2.2} />
         <directionalLight position={[-30, 60, 80]} intensity={1.35} />
-        <Town />
+        <Town dressing={townDressing(modules)} />
         <Depot worldRef={worldRef} />
         <Gateway worldRef={worldRef} isStatic={reduced} />
-        {modules.map((module, index) => (
+        {modules.map((module) => (
           <ModuleActors
             key={module.key}
             worldRef={worldRef}
             module={module}
-            index={index}
+            bay={bays[module.key]}
             driving={turns.some((turn) => turn.module === module.key)}
             reduced={reduced}
           />

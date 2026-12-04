@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { vehiclePose, type PathPoint } from '@green-ecolution/module-kit/components/town/path'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
 import { DEPOT_SECONDS, type TourFrame } from './choreography'
-import { truckPose } from './parking'
+import { baysOf, truckPose } from './parking'
 import { parkingBays, tourPath } from './townPlan'
 
 const bayA = parkingBays[0]
@@ -79,5 +79,24 @@ describe('truckPose', () => {
         }
       }
     })
+  })
+})
+
+describe('baysOf', () => {
+  const truck = { Truck: () => null }
+  const module = (key: string, parts: { Truck?: () => null }) => ({ key, parts })
+
+  it('gives the bays to the modules with a vehicle, in order, and none to the others', () => {
+    const bays = baysOf([module('a', {}), module('b', truck), module('c', {}), module('d', truck)])
+
+    expect(bays).toEqual({ b: parkingBays[0], d: parkingBays[1] })
+  })
+
+  it('keeps handing out bays past the last one', () => {
+    const keys = Array.from({ length: parkingBays.length + 1 }, (_, index) => `m${index}`)
+    const bays = baysOf(keys.map((key) => module(key, truck)))
+
+    expect(Object.keys(bays)).toEqual(keys)
+    expect(bays[keys[parkingBays.length]]).toBe(parkingBays[0])
   })
 })

@@ -163,12 +163,18 @@ describe('turnsOf', () => {
       key,
       sites,
       done: true,
+      parts: { Truck: () => null },
     }))
 
   it('sends only the modules whose step is done, and none without a vehicle', () => {
     const [a, b] = modulesOf(['a', 'b'])
     expect(turnsOf([a, { ...b, done: false }], true).map(({ module }) => module)).toEqual(['a'])
     expect(turnsOf([a, b], false)).toEqual([])
+  })
+
+  it('gives a module that brings no vehicle of its own no turn', () => {
+    const [a, b] = modulesOf(['a', 'b'])
+    expect(turnsOf([{ ...a, parts: {} }, b], true).map(({ module }) => module)).toEqual(['b'])
   })
 
   // A module's parts read `state.site` as an index into their own `sites`.

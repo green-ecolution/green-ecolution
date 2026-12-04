@@ -1,6 +1,7 @@
-import { fractionNear } from '@green-ecolution/module-kit/components/town/path'
+import { fractionNear, type GroundPoint } from '@green-ecolution/module-kit/components/town/path'
 import type {
   TownLine,
+  TownModuleParts,
   TownPlaceKind,
   TownPlot,
   TownSite,
@@ -15,6 +16,10 @@ export interface TownGround {
   plot: TownPlot | null
   line: TownLine | null
 }
+
+/** A module dealt nothing has no place in the town: more modules of its kind came first. */
+export const hasGround = ({ sites, plot, line }: TownGround) =>
+  sites.length > 0 || plot !== null || line !== null
 
 export const SITES_PER_MODULE = 4
 
@@ -74,6 +79,7 @@ export interface TourModule {
   sites: readonly TownSite[]
   /** The module's own step is done: its objects stand and its vehicle may drive. */
   done: boolean
+  parts: Pick<TownModuleParts, 'Truck'>
 }
 
 /**
@@ -83,14 +89,22 @@ export interface TourModule {
 export function turnsOf(modules: readonly TourModule[], vehicle: boolean): Turn[] {
   if (!vehicle) return []
   return modules
-    .filter(({ done }) => done)
+    .filter(({ done, parts }) => done && parts.Truck !== undefined)
     .map(({ key, sites }) => ({ module: key, stops: sites.map(siteFraction) }))
 }
 
 const SHOT_HEIGHT = 1.5
 
-export function shotFor(sites: readonly TownSite[], zoom: number): Shot {
-  if (sites.length === 0) return shots.town
-  const mean = (axis: 0 | 1) => sites.reduce((sum, { at }) => sum + at[axis], 0) / sites.length
+/** A shot of the middle of the points; the whole town without any. */
+export function groundShot(points: readonly GroundPoint[], zoom: number): Shot {
+  if (points.length === 0) return shots.town
+  const mean = (axis: 0 | 1) => points.reduce((sum, at) => sum + at[axis], 0) / points.length
   return { at: [mean(0), SHOT_HEIGHT, mean(1)], zoom }
+}
+
+export function shotFor(sites: readonly TownSite[], zoom: number): Shot {
+  return groundShot(
+    sites.map(({ at }) => at),
+    zoom,
+  )
 }
