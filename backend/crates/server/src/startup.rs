@@ -417,6 +417,15 @@ impl Application {
             None => None,
         };
 
+        let dashboard_service = Arc::new(crate::service::dashboard_service::DashboardService::new(
+            dashboard,
+            services.sensor.clone(),
+            repos.vehicle_reader.clone(),
+            repos.start_point_reader.clone(),
+            services.authorization.clone(),
+            user_service.clone(),
+        ));
+
         let state = Arc::new(AppState {
             region_service: services.region,
             sensor_service: services.sensor,
@@ -441,7 +450,7 @@ impl Application {
             readiness_reader,
             statistics_reader: repos.statistics,
             statistics,
-            dashboard,
+            dashboard: dashboard_service,
             token_validator,
             feature_flags: FeatureFlags {
                 routing_enabled: settings.routing.enabled,

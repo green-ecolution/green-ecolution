@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use domain::{
     Id,
-    authorization::{OrgHierarchy, Visibility},
+    authorization::Visibility,
     capacity::{Amount, CapacityCatalog, CapacityKind, route_capacity},
     comment::{CommentSubject, CommentWriter},
     events::DomainEvent,
@@ -24,7 +24,8 @@ use domain::{
 };
 
 use super::{
-    Feature, OrganizationMismatch, ServiceError, event_bus::EventBus, planning::PlanningRegistry,
+    Feature, OrganizationMismatch, ServiceError, event_bus::EventBus,
+    org_chain::related_orgs_nearest_first, planning::PlanningRegistry,
     targets::ensure_module_active,
 };
 
@@ -503,28 +504,6 @@ fn capacity(
     })
 }
 
-/// The organizations whose start points serve a plan of `org`: itself, then
-/// its ancestors nearest first (a depot is configured once at the tenant and
-/// inherited down), then its sub-units. Sibling tenants never appear, so a
-/// plan can neither start from nor refill at another tenant's station.
-fn related_orgs_nearest_first(
-    hierarchy: &OrgHierarchy,
-    org: Id<Organization>,
-) -> Vec<Id<Organization>> {
-    let mut ranked: Vec<Id<Organization>> = hierarchy.ancestors_from_root(org);
-    ranked.reverse();
-    if ranked.is_empty() {
-        ranked.push(org);
-    }
-    ranked.extend(
-        hierarchy
-            .descendants_or_self(org)
-            .into_iter()
-            .filter(|id| *id != org),
-    );
-    ranked
-}
-
 /// A name match beats the default, and among candidates the one closest to
 /// the plan's organization wins.
 fn select_depot<'a>(
@@ -546,7 +525,7 @@ fn select_depot<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use domain::start_point::StartPointSnapshot;
+    use domain::{authorization::OrgHierarchy, start_point::StartPointSnapshot};
     use std::collections::BTreeSet;
 
     fn org(n: u128) -> Id<Organization> {
@@ -573,20 +552,6 @@ mod tests {
             (org(3), Some(org(2))),
             (org(4), Some(org(1))),
         ])
-    }
-
-    #[test]
-    fn related_orgs_are_self_then_ancestors_then_sub_units_never_siblings() {
-        let ranked = related_orgs_nearest_first(&hierarchy(), org(2));
-        assert_eq!(ranked, vec![org(2), org(1), org(3)]);
-    }
-
-    #[test]
-    fn unknown_org_still_ranks_itself() {
-        assert_eq!(
-            related_orgs_nearest_first(&hierarchy(), org(9)),
-            vec![org(9)]
-        );
     }
 
     #[test]

@@ -59,12 +59,21 @@ pub trait DashboardProvider: Send + Sync {
 }
 
 /// Severity first, then weight descending, then label ascending.
-pub fn rank_attention(mut items: Vec<AttentionItem>, limit: usize) -> Vec<AttentionItem> {
+pub fn rank_attention(items: Vec<AttentionItem>, limit: usize) -> Vec<AttentionItem> {
+    rank_by(items, limit, |i| (i.severity, i.weight, i.label.as_str()))
+}
+
+/// [`rank_attention`] for any row type; `key` yields severity, weight and label.
+pub fn rank_by<T>(
+    mut items: Vec<T>,
+    limit: usize,
+    key: impl for<'a> Fn(&'a T) -> (Severity, f64, &'a str),
+) -> Vec<T> {
     items.sort_by(|a, b| {
-        a.severity
-            .cmp(&b.severity)
-            .then_with(|| b.weight.total_cmp(&a.weight))
-            .then_with(|| a.label.cmp(&b.label))
+        let (a, b) = (key(a), key(b));
+        a.0.cmp(&b.0)
+            .then_with(|| b.1.total_cmp(&a.1))
+            .then_with(|| a.2.cmp(b.2))
     });
     items.truncate(limit);
     items
