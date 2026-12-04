@@ -43,7 +43,7 @@ export function SignalRings({ at, strength, isStatic }: RingsProps) {
           renderOrder={1}
         >
           <ringGeometry args={[0.8, 1.1, 32]} />
-          {/* Drawn over the crown, which would otherwise hide most of each ring. */}
+          {/* Drawn over whatever stands below, which would otherwise hide most of each ring. */}
           <meshBasicMaterial
             color={townColors.refillCabinet}
             transparent

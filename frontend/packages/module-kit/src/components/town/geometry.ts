@@ -50,8 +50,8 @@ export function placed(
 /** A copy of one part, put where it belongs and carrying its colour per vertex. */
 export function painted(geometry: BufferGeometry, matrix: Matrix4, color: string): BufferGeometry {
   const moved = geometry.clone().applyMatrix4(matrix)
-  // mergeGeometries refuses a mixed set, and the canopy lobes come off a
-  // polyhedron, which three builds without an index.
+  // mergeGeometries refuses a mixed set, and three builds a polyhedron part
+  // without an index.
   const part = moved.index ? moved.toNonIndexed() : moved
   const tint = new Color(color)
   const colors = new Float32Array(part.attributes.position.count * 3)
