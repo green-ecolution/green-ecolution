@@ -216,13 +216,7 @@ impl DashboardService {
         });
 
         for view in &offline.page.items {
-            let (weight, hours) = offline_weight(view, now);
-            out.attention.push(sensor_row(
-                view,
-                weight,
-                "sensor_offline",
-                hours.map(|h| ("hours", h)),
-            ));
+            out.attention.push(offline_row(view, now));
         }
         for view in suspect.page.items {
             let listed = out
@@ -288,17 +282,19 @@ impl DashboardService {
 }
 
 /// Silence of a week or more weighs 1.0; a sensor that never reported has no
-/// hours to show and weighs 1.0 as well.
-fn offline_weight(view: &SensorView, now: DateTime<Utc>) -> (f64, Option<i64>) {
+/// hours to show, gets its own reason and weighs 1.0 as well.
+fn offline_row(view: &SensorView, now: DateTime<Utc>) -> DashboardAttentionRow {
     match &view.latest_reading {
         Some(reading) => {
             let hours = (now - reading.created_at).num_hours().max(0);
-            (
+            sensor_row(
+                view,
                 (hours as f64 / SILENT_HOURS_AT_FULL_WEIGHT).min(1.0),
-                Some(hours),
+                "sensor_offline",
+                Some(("hours", hours)),
             )
         }
-        None => (1.0, None),
+        None => sensor_row(view, 1.0, "sensor_never_reported", None),
     }
 }
 
@@ -714,6 +710,7 @@ mod tests {
             .find(|r| r.label == "silent")
             .expect("never-reported sensor stays in the list");
         assert_eq!(silent.weight, 1.0);
+        assert_eq!(silent.reason_code, "sensor_never_reported");
         assert!(silent.reason_values.is_empty());
     }
 }

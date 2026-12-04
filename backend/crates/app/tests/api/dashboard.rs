@@ -223,8 +223,10 @@ async fn dashboard_ranks_across_modules() {
     assert!(items[2]["target"].is_null());
     assert_eq!(items[2]["sensor_id"], "eui-silent");
     assert_eq!(items[2]["severity"], "warning");
-    assert_eq!(items[2]["reason_code"], "sensor_offline");
+    assert_eq!(items[2]["reason_code"], "sensor_never_reported");
     assert_eq!(items[2]["weight"].as_f64().unwrap(), 1.0);
+    assert!(items[2]["reason_values"].as_object().unwrap().is_empty());
+    assert_eq!(items[3]["reason_code"], "sensor_offline");
     assert_eq!(items[3]["sensor_id"], "eui-reported");
     assert_eq!(items[3]["reason_values"]["hours"], 48);
 
