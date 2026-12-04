@@ -1,5 +1,6 @@
 .openapi-generator-ignore
 apis/CommentsApi.ts
+apis/DashboardApi.ts
 apis/EvaluationApi.ts
 apis/InfoApi.ts
 apis/ModulesApi.ts
@@ -33,6 +34,10 @@ models/CommentResponse.ts
 models/ContactPersonDto.ts
 models/CreateCommentRequest.ts
 models/CreateSensorRequest.ts
+models/DashboardAttentionResponse.ts
+models/DashboardFigureResponse.ts
+models/DashboardResponse.ts
+models/DashboardTotalResponse.ts
 models/DataHealth.ts
 models/DataQualityAcknowledgementResponse.ts
 models/DataStatisticsResponse.ts
@@ -140,6 +145,7 @@ models/SettingFieldI32.ts
 models/SettingFieldI64.ts
 models/SettingFieldMapViewDto.ts
 models/SettingFieldMapViewDtoInheritedValue.ts
+models/SeverityResponse.ts
 models/SignalResponse.ts
 models/SoilCondition.ts
 models/SoilMoistureConditionPointResponse.ts
