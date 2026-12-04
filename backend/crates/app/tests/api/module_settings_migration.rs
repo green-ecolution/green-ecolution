@@ -20,11 +20,41 @@ fn expected() -> Vec<(&'static str, &'static str, &'static str, Value, Value)> {
         (A1, "irrigation", "water_demand", json!(55.0), json!(55.0)),
         (A1A, "irrigation", "water_demand", json!(70.0), json!(55.0)),
         (B, "irrigation", "water_demand", json!(55.0), json!(55.0)),
-        (ROOT, "irrigation", "just_watered_ttl_secs", json!(86_400), json!(86_400)),
-        (A, "irrigation", "just_watered_ttl_secs", json!(86_400), json!(86_400)),
-        (A1, "irrigation", "just_watered_ttl_secs", json!(7_200), json!(86_400)),
-        (A1A, "irrigation", "just_watered_ttl_secs", json!(7_200), json!(7_200)),
-        (B, "irrigation", "just_watered_ttl_secs", json!(86_400), json!(86_400)),
+        (
+            ROOT,
+            "irrigation",
+            "just_watered_ttl_secs",
+            json!(86_400),
+            json!(86_400),
+        ),
+        (
+            A,
+            "irrigation",
+            "just_watered_ttl_secs",
+            json!(86_400),
+            json!(86_400),
+        ),
+        (
+            A1,
+            "irrigation",
+            "just_watered_ttl_secs",
+            json!(7_200),
+            json!(86_400),
+        ),
+        (
+            A1A,
+            "irrigation",
+            "just_watered_ttl_secs",
+            json!(7_200),
+            json!(7_200),
+        ),
+        (
+            B,
+            "irrigation",
+            "just_watered_ttl_secs",
+            json!(86_400),
+            json!(86_400),
+        ),
         (ROOT, "waste", "full_threshold", json!(80), json!(80)),
         (A, "waste", "full_threshold", json!(60), json!(80)),
         (A1, "waste", "full_threshold", json!(60), json!(60)),
@@ -50,9 +80,16 @@ async fn every_organization_keeps_its_effective_settings() {
     .await;
 
     for (org, module, key, value, inherited) in expected() {
-        let body = get_json(&app, &format!("/api/v1/organizations/{org}/settings/{module}")).await;
+        let body = get_json(
+            &app,
+            &format!("/api/v1/organizations/{org}/settings/{module}"),
+        )
+        .await;
         assert_eq!(body[key]["value"], value, "{module}.{key} at {org}");
-        assert_eq!(body[key]["inherited_value"], inherited, "{module}.{key} at {org}");
+        assert_eq!(
+            body[key]["inherited_value"], inherited,
+            "{module}.{key} at {org}"
+        );
     }
 
     let old_tables: (Option<String>, Option<String>) = sqlx::query_as(
@@ -63,13 +100,12 @@ async fn every_organization_keeps_its_effective_settings() {
     .unwrap();
     assert_eq!(old_tables, (None, None));
 
-    let rows_of_b: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM module_settings WHERE organization_id = $1::uuid",
-    )
-    .bind(B)
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
+    let rows_of_b: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM module_settings WHERE organization_id = $1::uuid")
+            .bind(B)
+            .fetch_one(&app.db_pool)
+            .await
+            .unwrap();
     assert_eq!(rows_of_b, 0, "a row of nulls carries no value");
 
     let history: Vec<(Option<String>, String)> = sqlx::query_as(
