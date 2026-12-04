@@ -662,9 +662,9 @@ switch concerns only the root itself, it does not reach the tenants.
 
 Protected module routes sit behind a release guard that answers `module.disabled` (403)
 when the module is released in no organization the caller reaches. Whether the module is
-switched on is checked per organization by the handlers through `ModuleAccess`
-(`visible_orgs`, `require_write`, `ensure_active`), which answer `module.disabled` as
-well. Integration tests create tenants with every module released in its default state
+switched on is checked per organization by the handlers through `ObjectAccess`
+(built on `ModuleAccess`), which answers `module.disabled` as well; the rule is
+described below. Integration tests create tenants with every module released in its default state
 through a test-only database trigger; `set_module(..)` sets another state and
 `TestApp::without_release_fixture()` removes the trigger.
 
@@ -684,9 +684,48 @@ or `testkit` (only the harness crates such as `<name>-tests` and `irrigation-too
 `[package.metadata.geco] role = "harness"`, may). Everything a module may use
 is handed to `Module::build` in the `ModuleContext`: pool, event bus, `ModuleAccess`, core
 readers and narrow ports for the core services (`Authorizer`, `UserDirectory`, `SensorPort`,
-`PlanPort`, `CommentPort`). The routers a module returns
+`PlanPort`, `TargetLifecycle` as `ctx.targets`). The routers a module returns
 already carry their own state, so a module handler cannot extract the core's
 `AppState`.
+
+A module guards each kind of object with `ctx.object_access(resource)`, an
+`ObjectAccess` with one method per access pattern: `list`, `read`, `create`, `update`,
+`delete` and `transfer`. The rule is the same for every module object. Without the read
+right in the object's organization, read and write answer 404, so existence cannot be
+probed. With the read right but the module switched off there, a read answers 404 and a
+write answers 403 `module.disabled`. With the module on but no write right the answer is
+403. Create resolves the organization (payload, scope, the caller's own organization),
+then needs the create right and an active module there. A transfer needs the update
+right with the module active in the source and in the target organization. The shared
+response sets in `module_kit::http::responses` (`ListResponses`, `ReadResponses`,
+`CreateResponses`, `UpdateResponses`, `DeleteResponses`, `TransferResponses`) document
+what these patterns answer; list one after the success response in
+`#[utoipa::path(responses(...))]` and put a module's own 409 or 422 after it.
+
+What the core keeps about a module's object (its sensor attachment and its comments)
+is handled by `ctx.targets` (`TargetLifecycle`). The module writes first and calls the
+core afterwards: `deleted(&target)` after it deleted the object frees the sensor and
+deletes the comments, `transferred(&target, org)` after it moved the object moves the
+sensor along. Deleting an object that can be a plan stop still calls
+`PlanPort::remove_stop` before the module's own delete. If the call to the core fails
+after the module's write, the request answers 500 and the sensor stays attached to the
+gone or moved object, so keep the write and the call in one service method.
+
+A module's error enum implements `module_kit::error::ModuleError`: `core` wraps an error
+the core already knows and `classify` returns an `ErrorClass`, either `Core(..)` or
+`Own { kind, code }` with 409 or 422 and the stable code. The blanket conversion into
+`ServiceError` keeps the `Display` message, and `core_error_conversions!` adds the `From`
+impls for `RepositoryError` and `ValidationError`.
+
+Three helpers remove boilerplate. `module_kit::module::openapi_of(routes, tags)` builds
+`Module::openapi` from the module's routes and tag descriptions.
+`ModuleConfig::parse::<T>()` reads the module's config section (what
+`ctx.module_config::<T>()` calls), and `module_kit::config::testing::check_contract`
+(with `section` for env-style overrides) tests that the section rejects a misspelled
+field, ignores `default_enabled` and matches `base.yaml`.
+`module_kit::planning::resolve_in_order` implements the loop of
+`PlanningProvider::resolve_stops`: it resolves the stops in the order given and reports
+an unknown stop or one outside the plan's organization subtree.
 
 A module plugs into the core through three extension points for permissions, targets
 and planning, plus a few smaller hooks described after them.
