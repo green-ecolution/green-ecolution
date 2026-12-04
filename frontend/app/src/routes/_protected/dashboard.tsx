@@ -152,7 +152,7 @@ interface SetupSectionProps {
 /** The checklist with its town and messages, and once all is done and celebrated the finale. */
 function SetupSection({ setup, onClose, onFinish }: SetupSectionProps) {
   const { current, pending, townSteps, onTownReady, end } = useSetupMessages(setup)
-  // The step of the message the person ended with "Weiter": the keyboard focus moves on from it.
+  // The step of the message the person ended with "Weiter" by keyboard: the focus moves on from it.
   const [handedOn, setHandedOn] = useState<SetupStepKey | null>(null)
   const message = current && (
     <SetupMessageCard

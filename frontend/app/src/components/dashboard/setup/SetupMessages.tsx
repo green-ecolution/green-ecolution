@@ -63,7 +63,7 @@ interface SetupMessageCardProps {
   message: SetupMessage
   /** The steps as they really are, to find the next one. */
   steps: readonly SetupStep[]
-  /** `handOff`: the person ended it with "Weiter", so the keyboard focus moves on with them. */
+  /** `handOff`: the person ended it with "Weiter" by keyboard, so the focus moves on with them. */
   onContinue: (handOff: boolean) => void
   /** Take the keyboard focus onto "Weiter", handed on by the message before. */
   takeFocus?: boolean
@@ -121,7 +121,8 @@ export function SetupMessageCard({
             ref={continueButton}
             variant={next ? 'ghost' : 'outline'}
             className="min-h-11"
-            onClick={() => onContinue(true)}
+            // Keyboard activation clicks with `detail` 0; a mouse click must not hold the next message.
+            onClick={(event) => onContinue(event.detail === 0)}
             {...focusProps}
           >
             {t('setup.message.continue')}

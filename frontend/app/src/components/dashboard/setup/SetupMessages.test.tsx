@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 import { probeModule, probeSetupStep } from '@green-ecolution/module-kit/testing/probeManifest'
 import type { DashboardTotalResponse } from '@green-ecolution/backend-client'
@@ -151,7 +152,7 @@ describe('SetupMessageCard', () => {
     )
   })
 
-  it('ends with "Weiter" and with the link to the next step', () => {
+  it('ends with "Weiter" and with the link to the next step', async () => {
     const steps = stationDone()
     const onContinue = vi.fn()
     render(
@@ -162,11 +163,28 @@ describe('SetupMessageCard', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Weiter' }))
     fireEvent.click(screen.getByRole('link', { name: 'Nächster Schritt: Prüfobjekt' }))
 
-    expect(onContinue).toHaveBeenNthCalledWith(1, true)
+    expect(onContinue).toHaveBeenNthCalledWith(1, false)
     expect(onContinue).toHaveBeenNthCalledWith(2, false)
+  })
+
+  it('hands the focus on only when "Weiter" is pressed by keyboard', async () => {
+    const steps = stationDone()
+    const onContinue = vi.fn()
+    render(
+      <SetupMessageCard
+        message={celebrate(steps, 'station')}
+        steps={steps}
+        onContinue={onContinue}
+      />,
+    )
+
+    screen.getByRole('button', { name: 'Weiter' }).focus()
+    await userEvent.keyboard('{Enter}')
+
+    expect(onContinue).toHaveBeenCalledWith(true)
   })
 
   it('takes the keyboard focus onto "Weiter" when the one before handed it on', () => {

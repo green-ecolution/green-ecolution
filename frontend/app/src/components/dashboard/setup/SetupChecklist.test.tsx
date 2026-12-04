@@ -175,14 +175,27 @@ describe('SetupChecklist', () => {
     expect(seen.pointer?.current).toBe(false)
   })
 
-  it('takes the keyboard focus onto the row of the step a message handed it to', () => {
+  it('takes the keyboard focus onto the row of the step a message handed it to without activating it', () => {
     const steps = stepsFor(() => true, stationDone)
-    const { rerender } = render(<SetupChecklist steps={steps} onClose={close} />)
+    const slot = ({ activeStep }: { activeStep: string | null }) => (
+      <p data-testid="active">{activeStep ?? 'none'}</p>
+    )
+    const { rerender } = render(
+      <SetupChecklist steps={steps} onClose={close}>
+        {slot}
+      </SetupChecklist>,
+    )
     expect(document.body).toHaveFocus()
 
-    rerender(<SetupChecklist steps={steps} onClose={close} focusStep="station" />)
+    rerender(
+      <SetupChecklist steps={steps} onClose={close} focusStep="station">
+        {slot}
+      </SetupChecklist>,
+    )
 
-    expect(screen.getAllByRole('button', { name: 'Station anlegen' })[0]).toHaveFocus()
+    const title = screen.getAllByRole('button', { name: 'Station anlegen' })[0]
+    expect(title.closest('li')).toHaveFocus()
+    expect(screen.getByTestId('active')).toHaveTextContent('none')
   })
 
   it('closes through the button in the card', async () => {

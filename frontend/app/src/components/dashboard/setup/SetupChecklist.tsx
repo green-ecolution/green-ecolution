@@ -17,7 +17,7 @@ export interface SetupChecklistSlot {
 interface SetupChecklistProps {
   steps: readonly SetupStep[]
   onClose: () => void
-  /** The step whose row takes the keyboard focus, handed on by a message that ended. */
+  /** The step whose row takes the keyboard focus, handed on by a message that ended; it does not become active. */
   focusStep?: SetupStepKey | null
   /** The row has taken the focus; until `focusStep` changes it is not taken again. */
   onFocusTaken?: () => void
@@ -43,10 +43,11 @@ const StepRow = ({
   onActiveChange,
 }: StepRowProps) => {
   const { t, i18n } = useTranslation('dashboard')
-  const title = useRef<HTMLButtonElement>(null)
+  // The row itself, not its title: focusing the title would activate the step and move the camera.
+  const row = useRef<HTMLLIElement>(null)
   useEffect(() => {
     if (!takesFocus) return
-    title.current?.focus()
+    row.current?.focus()
     onFocusTaken()
   }, [takesFocus, onFocusTaken])
   const open = !step.done
@@ -64,10 +65,12 @@ const StepRow = ({
   }
   return (
     <li
+      ref={row}
+      tabIndex={-1}
       onPointerEnter={() => engage(true, focused)}
       onPointerLeave={() => engage(false, focused)}
       className={cn(
-        '-mx-2.5 flex items-start gap-3.5 rounded-xl border-t border-dark-100 px-2.5 py-3 transition-colors duration-quick ease-out first:border-t-0 motion-reduce:transition-none',
+        '-mx-2.5 flex items-start gap-3.5 rounded-xl border-t border-dark-100 px-2.5 py-3 transition-colors duration-quick ease-out first:border-t-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
         active && 'bg-green-dark-50',
       )}
     >
@@ -85,7 +88,6 @@ const StepRow = ({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <button
-            ref={title}
             type="button"
             onClick={() => onActiveChange(true)}
             {...focusProps}

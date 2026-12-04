@@ -714,7 +714,7 @@ describe('/dashboard', () => {
       expect(await screen.findByRole('button', { name: 'Zur Startseite' })).toHaveFocus()
     })
 
-    it('hands the keyboard focus to the row of the celebrated step when no message follows', async () => {
+    it('hands the keyboard focus to the row of the celebrated step when no message follows, camera back at the overview', async () => {
       remember({})
       totals({ station: 1 })
       renderDashboard()
@@ -726,8 +726,34 @@ describe('/dashboard', () => {
 
       const list = screen.getByRole('list')
       await waitFor(() =>
-        expect(within(list).getByRole('button', { name: 'Station anlegen' })).toHaveFocus(),
+        expect(
+          within(list).getByRole('button', { name: 'Station anlegen' }).closest('li'),
+        ).toHaveFocus(),
       )
+      expect(state.town?.hovered).toBeNull()
+      expect(town()).toHaveAttribute('data-focus', '')
+    })
+
+    it('lets the next message run out by itself after a mouse click on "Weiter"', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      remember({ seen: ['objects:alpha'] })
+      totals({ thing: 2, station: 1, vehicle: 1 })
+      renderDashboard()
+
+      const stage = await screen.findByTestId('setup-town')
+      await within(stage).findByText('Die Station steht. Hier starten und enden eure Touren.')
+      await user.click(within(stage).getByRole('button', { name: 'Weiter' }))
+      await within(stage).findByText('Das erste Fahrzeug steht bereit.')
+      await user.unhover(within(stage).getByRole('button', { name: 'Weiter' }))
+      expect(within(stage).getByRole('button', { name: 'Weiter' })).not.toHaveFocus()
+
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+
+      expect(await screen.findByRole('heading', { name: 'Deine Stadt läuft' })).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Zur Startseite' })).not.toHaveFocus()
     })
 
     it('lets the town know whether the pointer is over the whole setup', async () => {
