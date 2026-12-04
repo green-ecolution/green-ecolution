@@ -17,6 +17,7 @@ mod module_access;
 mod module_activation_repo;
 mod module_host;
 mod module_plans;
+mod module_settings_repo;
 mod my_plans;
 mod organization_resource_counts;
 mod organization_scope;

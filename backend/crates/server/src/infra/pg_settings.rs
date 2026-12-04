@@ -5,8 +5,9 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use module_kit::settings_history::{SettingChange, record_setting_change};
 use sqlx::PgPool;
+
+use super::settings_history::{SettingChange, record_setting_change};
 
 use domain::{
     Id, RepositoryError,
@@ -238,6 +239,7 @@ impl SettingsWriter for PgSettingsRepository {
                 &mut tx,
                 SettingChange {
                     organization: org,
+                    module: None,
                     key: change.key.as_str(),
                     previous: change.previous.map(to_json),
                     new: change.next.map(to_json),
