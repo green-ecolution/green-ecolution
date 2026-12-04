@@ -181,6 +181,8 @@ export const dashboardQuery = () =>
   queryOptions<DashboardResponse>({
     queryKey: ['dashboard'],
     queryFn: () => dashboardApi.getDashboard(),
+    // Totals change through mutations elsewhere in the app; never serve the cached ones as fresh.
+    staleTime: 0,
   })
 
 export const planQueries = {

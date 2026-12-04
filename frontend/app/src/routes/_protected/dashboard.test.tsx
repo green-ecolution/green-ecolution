@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { server } from '@green-ecolution/module-kit/testing/mocks/server'
@@ -155,16 +155,16 @@ const activate = (...keys: string[]) =>
     ),
   )
 
-const renderDashboard = () => {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+const renderDashboard = (
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) =>
+  render(
     <QueryClientProvider client={queryClient}>
       <Suspense fallback={null}>
         <Dashboard />
       </Suspense>
     </QueryClientProvider>,
   )
-}
 
 describe('/dashboard', () => {
   beforeEach(() => {
@@ -276,6 +276,48 @@ describe('/dashboard', () => {
       expect(greeting.compareDocumentPosition(checklist)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
       expect(screen.getByText('1 von 4 Schritten erledigt')).toBeInTheDocument()
       expect(screen.queryByText('Einrichtung läuft')).not.toBeInTheDocument()
+    })
+
+    it('refetches the totals on a second visit with the same cache', async () => {
+      // The station step stays open, so the checklist still shows once the vehicle is done.
+      state.setupRights = new Set(['vehicle:create', 'start_point:create'])
+      // The global default of main.tsx
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
+      })
+      respondWithDashboard(() =>
+        HttpResponse.json({
+          figures: [],
+          attention: [],
+          totals: [
+            { module: null, kind: 'vehicle', count: 0 },
+            { module: null, kind: 'station', count: 0 },
+          ],
+        }),
+      )
+      const first = renderDashboard(queryClient)
+      const vehicleRow = async () =>
+        (await screen.findAllByRole('listitem')).find((row) =>
+          row.textContent?.includes('Fahrzeug anlegen'),
+        )!
+      expect(within(await vehicleRow()).queryByText('Erledigt')).not.toBeInTheDocument()
+      first.unmount()
+
+      respondWithDashboard(() =>
+        HttpResponse.json({
+          figures: [],
+          attention: [],
+          totals: [
+            { module: null, kind: 'vehicle', count: 1 },
+            { module: null, kind: 'station', count: 0 },
+          ],
+        }),
+      )
+      renderDashboard(queryClient)
+
+      await waitFor(async () =>
+        expect(within(await vehicleRow()).getByText('Erledigt')).toBeInTheDocument(),
+      )
     })
 
     it('shows the setup town next to the checklist', async () => {
