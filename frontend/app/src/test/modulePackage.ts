@@ -16,6 +16,8 @@ const SHARED = [
   'zustand',
   'maplibre-gl',
   'recharts',
+  'three',
+  '@react-three/fiber',
   'vitest',
 ]
 

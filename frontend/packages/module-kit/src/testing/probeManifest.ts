@@ -1,7 +1,14 @@
 import type { i18n as I18n } from 'i18next'
 import { validateCapacityAmount, type ValidationIssue } from '@green-ecolution/domain-wasm'
 import type { Action, Permission, Resource } from '../lib/auth/permissions'
-import type { I18nKey, ModuleCapacityKind, ModuleManifest } from '../modules/types'
+import type { TownModuleParts } from '../components/town/types'
+import type {
+  I18nKey,
+  ModuleCapacityKind,
+  ModuleDashboard,
+  ModuleManifest,
+  ModuleTown,
+} from '../modules/types'
 
 /**
  * Probe modules stand in for real ones in core tests: the core must work with
@@ -63,6 +70,12 @@ export const probeCatalog = {
     removeLinkAction: 'Prüfobjektverknüpfung aufheben',
   },
   roleTemplate: 'Prüfplanung',
+  town: {
+    place: 'Prüfplatz',
+    placeText: 'Hier stehen die Dinge der Prüfung.',
+    announce: 'Die Prüfung zieht in die Stadt.',
+    done: 'Die Dinge stehen.',
+  },
   detail: { title: 'Ding: {number}' },
   attention: {
     title: 'Ding {label}',
@@ -156,4 +169,31 @@ export function probeResourcesModule(key = 'alpha'): ModuleManifest {
       },
     ],
   })
+}
+
+const probeTownParts: TownModuleParts = {
+  Objects: () => null,
+  Truck: () => null,
+  Work: () => null,
+}
+
+export const probeTown: ModuleTown = {
+  placeKey: probeKey('town.place'),
+  placeTextKey: probeKey('town.placeText'),
+  announceKey: probeKey('town.announce'),
+  doneKey: probeKey('town.done'),
+  load: () => Promise.resolve(probeTownParts),
+}
+
+/** A setup step for the module `key` whose objects are counted as `thing` and that has a place in the town. */
+export function probeSetupStep(key: string): NonNullable<ModuleDashboard['setupStep']> {
+  return {
+    titleKey: probeKey('target.label'),
+    textKey: probeKey('detail.title'),
+    actionKey: probeKey('detail.title'),
+    link: { to: `/${key}/new` },
+    totalKind: 'thing',
+    permission: 'thing:create',
+    town: probeTown,
+  }
 }

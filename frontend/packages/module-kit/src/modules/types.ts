@@ -15,6 +15,7 @@ import type { PermissionRequirement, Resource } from '../lib/auth/permissions'
 import type { AreaGroup } from '../lib/auth/permissionAreas'
 import type { ParseKeys } from 'i18next'
 import type { AllNamespaces, Language } from '../lib/i18n/languages'
+import type { TownModuleParts } from '../components/town/types'
 
 export type I18nKey = ParseKeys<AllNamespaces>
 
@@ -323,7 +324,21 @@ export interface ModuleDashboard {
     totalKind: string
     /** Right needed to create the module's objects; the step shows without link where it is missing. */
     permission: string
+    /** The module's place in the setup town; without it the step has no place there. */
+    town?: ModuleTown
   }
+}
+
+export interface ModuleTown {
+  /** Name and explanation of the place for its marker and card. */
+  placeKey: I18nKey
+  placeTextKey: I18nKey
+  /** Announces the module when it newly joins the town. */
+  announceKey: I18nKey
+  /** Success message once the step is done. */
+  doneKey: I18nKey
+  /** Kept behind a dynamic import so three stays out of the start bundle. */
+  load: () => Promise<TownModuleParts>
 }
 
 export interface ModuleManifest {
