@@ -8,3 +8,5 @@ WHERE full_threshold_percent IS NOT NULL;
 UPDATE organization_settings_history
 SET module_key = 'waste'
 WHERE setting_key = 'full_threshold';
+
+DROP TABLE waste_settings;

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO module_settings (organization_id, module_key, key, value)\n                           VALUES ($1, $2, $3, $4)\n                           ON CONFLICT (organization_id, module_key, key)\n                           DO UPDATE SET value = EXCLUDED.value",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b0d113ca9b0ecf1bebe14c75e5a34e3649867787a7b5fa2864c0e4a0f6f857bf"
+}

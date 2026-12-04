@@ -103,7 +103,7 @@ impl PlanningProvider for WastePlanning {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::{EffectiveWasteSettings, WasteSettingsResolver};
+    use crate::settings::FULL_THRESHOLD;
     use chrono::{DateTime, Duration, Utc};
     use domain::{
         RepositoryError,
@@ -117,6 +117,7 @@ mod tests {
             pagination::{Pagination, SearchPage},
         },
     };
+    use module_kit::{fakes::FixedSettings, settings::SettingsDeclaration};
     use uuid::Uuid;
     use waste_domain::{
         settings::FullThreshold,
@@ -222,20 +223,6 @@ mod tests {
         }
     }
 
-    struct EightyPercent;
-
-    #[async_trait::async_trait]
-    impl WasteSettingsResolver for EightyPercent {
-        async fn effective_for(
-            &self,
-            _org: Id<Organization>,
-        ) -> Result<EffectiveWasteSettings, RepositoryError> {
-            Ok(EffectiveWasteSettings {
-                full_threshold: FullThreshold::new(80).unwrap(),
-            })
-        }
-    }
-
     struct Fixture {
         root: Id<Organization>,
         child: Id<Organization>,
@@ -282,7 +269,11 @@ mod tests {
             ])),
             Arc::new(FillRulesResolver::new(
                 Arc::new(OfflineAfterOneHour),
-                Arc::new(EightyPercent),
+                Arc::new(FixedSettings::new(
+                    SettingsDeclaration::new()
+                        .field(FULL_THRESHOLD, FullThreshold::new(80).unwrap())
+                        .unwrap(),
+                )),
             )),
         )
     }
@@ -309,7 +300,11 @@ mod tests {
                     f.child,
                     10 * 3_600,
                 )]))),
-                Arc::new(EightyPercent),
+                Arc::new(FixedSettings::new(
+                    SettingsDeclaration::new()
+                        .field(FULL_THRESHOLD, FullThreshold::new(80).unwrap())
+                        .unwrap(),
+                )),
             )),
         );
         let resolved = planning.resolve_stops(&[stop(&b)], f.root).await.unwrap();

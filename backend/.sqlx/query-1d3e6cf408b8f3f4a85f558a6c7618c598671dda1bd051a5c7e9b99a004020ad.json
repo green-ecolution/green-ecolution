@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT setting_key AS \"key!\", previous_value, new_value\n           FROM organization_settings_history\n           WHERE organization_id = $1 AND setting_key = 'full_threshold'\n           ORDER BY changed_at ASC, id ASC",
+  "query": "SELECT module_key, previous_value, new_value FROM organization_settings_history\n           WHERE organization_id = $1\n           ORDER BY changed_at DESC, id DESC LIMIT 1",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "key!",
+        "name": "module_key",
         "type_info": "Text"
       },
       {
@@ -25,10 +25,10 @@
       ]
     },
     "nullable": [
-      false,
+      true,
       true,
       true
     ]
   },
-  "hash": "2cf0523447a181018cfea01ef10ebdfe21c44cb868d39f86117d08a924a05dde"
+  "hash": "1d3e6cf408b8f3f4a85f558a6c7618c598671dda1bd051a5c7e9b99a004020ad"
 }

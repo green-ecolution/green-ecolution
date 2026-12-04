@@ -27,7 +27,6 @@ use http::state::WasteHttpState;
 use infra::pg_waste_bin::PgWasteBinRepository;
 use sensor_parser::DistanceSensorParser;
 use service::{fill_rules::FillRulesResolver, waste_bin_service::WasteBinService};
-use settings::{WasteDefaults, repository::PgWasteSettings, service::WasteSettingsService};
 use targets::WasteTargets;
 
 pub use waste_domain::{KEY, key};
@@ -89,28 +88,32 @@ impl Module for WasteModule {
     }
 
     fn owned_tables(&self) -> &'static [&'static str] {
-        &["waste_bins", "waste_settings"]
+        &["waste_bins"]
     }
 
     fn seeds(&self) -> Result<Vec<Seed>, SeedSetupError> {
         seeds_from_dir(&SEEDS)
     }
 
-    fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
-        let config: WasteConfig = ctx.module_config()?;
-        let defaults = WasteDefaults::from_config(&config).map_err(|e| ModuleBuildError {
+    fn settings(
+        &self,
+        config: &module_kit::config::ModuleConfig,
+    ) -> Result<module_kit::settings::SettingsDeclaration, ModuleBuildError> {
+        let invalid = |reason: String| ModuleBuildError {
             module: key(),
-            reason: e.to_string(),
-        })?;
-        let settings = Arc::new(PgWasteSettings::new(
-            ctx.pool.clone(),
-            defaults,
-            ctx.organizations.clone(),
-        ));
+            reason,
+        };
+        let config: WasteConfig = config
+            .deserialize()
+            .map_err(|e| invalid(format!("invalid modules.{KEY} section: {e}")))?;
+        settings::declaration(&config).map_err(|e| invalid(e.to_string()))
+    }
+
+    fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
         let bins = Arc::new(PgWasteBinRepository::new(ctx.pool.clone()));
         let fill_rules = Arc::new(FillRulesResolver::new(
             ctx.settings.clone(),
-            settings.clone(),
+            ctx.own_settings.clone(),
         ));
         let bin_service = Arc::new(WasteBinService::new(
             bins.clone(),
@@ -123,7 +126,6 @@ impl Module for WasteModule {
         ));
         let state = Arc::new(WasteHttpState {
             bins: bin_service,
-            settings: Arc::new(WasteSettingsService::new(settings)),
             access: ctx.access.clone(),
             authorization: ctx.authorization.clone(),
             users: ctx.users.clone(),
@@ -251,7 +253,8 @@ mod tests {
                 "create waste bins",
                 "create waste settings",
                 "add distance sensor model",
-                "add waste role templates"
+                "add waste role templates",
+                "move waste settings"
             ]
         );
     }

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM module_settings\n                           WHERE organization_id = $1 AND module_key = $2 AND key = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6747b1a00b4b6146280034472a15d68f45f482313437337fd142f50682032a1e"
+}
