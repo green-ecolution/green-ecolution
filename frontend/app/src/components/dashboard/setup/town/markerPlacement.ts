@@ -11,24 +11,30 @@ export type ScreenSpot = [number, number]
 export const MARKER_SIZE = 44
 export const MARKER_STEP = MARKER_SIZE
 
-const covers = (a: ScreenSpot, b: ScreenSpot) =>
-  Math.abs(a[0] - b[0]) < MARKER_SIZE && Math.abs(a[1] - b[1]) < MARKER_SIZE
+const coversAny = (spots: readonly ScreenSpot[], before: number, x: number, y: number) => {
+  for (let index = 0; index < before; index++) {
+    const [ox, oy] = spots[index]
+    if (Math.abs(x - ox) < MARKER_SIZE && Math.abs(y - oy) < MARKER_SIZE) return true
+  }
+  return false
+}
 
 /**
- * Moves each of the first `count` spots that would cover an earlier one aside, a step at a
- * time, so the earlier marker keeps its place. Works in place: it runs every frame.
+ * Moves each of the first `count` spots that would cover an earlier one aside, a step to the
+ * right, then to the left, then two, so the earlier marker keeps its place and the later one
+ * stays as near its own as the crowd allows. Works in place: it runs every frame.
  */
 export function spreadMarkers(spots: ScreenSpot[], count: number) {
   const limit = Math.min(count, spots.length)
   for (let index = 1; index < limit; index++) {
     const spot = spots[index]
-    for (let tries = 0; tries < limit; tries++) {
-      let covered = false
-      for (let before = 0; before < index; before++) {
-        if (covers(spot, spots[before])) covered = true
+    const [x, y] = spot
+    for (let attempt = 0; attempt <= 2 * limit; attempt++) {
+      const steps = Math.ceil(attempt / 2) * (attempt % 2 === 0 ? -1 : 1)
+      if (!coversAny(spots, index, x + steps * MARKER_STEP, y)) {
+        spot[0] = x + steps * MARKER_STEP
+        break
       }
-      if (!covered) break
-      spot[0] += MARKER_STEP
     }
   }
 }

@@ -31,8 +31,9 @@ describe('spreadMarkers', () => {
     expect(spread(spots.map(([x, y]) => [x, y]))).toEqual(spots)
   })
 
-  it('moves a marker on until it covers none before it', () => {
+  it('tries a step to either side, then two, until it covers none before it', () => {
     const spots = spread([
+      [100, 50],
       [100, 50],
       [100, 50],
       [100, 50],
@@ -41,6 +42,7 @@ describe('spreadMarkers', () => {
     expect(spots).toEqual([
       [100, 50],
       [100 + MARKER_STEP, 50],
+      [100 - MARKER_STEP, 50],
       [100 + 2 * MARKER_STEP, 50],
     ])
   })
