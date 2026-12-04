@@ -7,6 +7,7 @@ pub mod handlers;
 pub mod http;
 pub mod infra;
 pub mod planning;
+pub mod roles;
 pub mod sensor_parser;
 pub mod service;
 pub mod settings;
@@ -71,6 +72,10 @@ impl Module for WasteModule {
 
     fn resources(&self) -> &'static [ResourceKey] {
         &resources::ALL
+    }
+
+    fn role_templates(&self) -> domain::role::RoleTemplateDeclaration {
+        roles::declaration()
     }
 
     fn capacity_kinds(&self) -> Vec<CapacityKindSpec> {

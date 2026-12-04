@@ -11,6 +11,7 @@ use domain::{
     organization::OrganizationReader,
     planning::PlanningProvider,
     region::RegionReader,
+    role::RoleTemplateDeclaration,
     sensor::SensorReadingReader,
     sensor_model::AbilitySpec,
     settings::SettingsResolver,
@@ -61,6 +62,10 @@ pub trait Module: Send + Sync {
     /// plausibility rules before any module is built.
     fn sensor_abilities(&self) -> Vec<AbilitySpec> {
         Vec::new()
+    }
+    /// Read before `build`; reconciled with the stored templates at every start.
+    fn role_templates(&self) -> RoleTemplateDeclaration {
+        RoleTemplateDeclaration::new()
     }
     /// Demo and development data, applied by `migrate seed` in name order
     /// together with the core's and the other modules' seeds.

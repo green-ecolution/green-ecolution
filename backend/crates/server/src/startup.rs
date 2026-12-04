@@ -97,6 +97,14 @@ impl Application {
             ResourceCatalog::new(modules.iter().flat_map(|m| m.resources().iter().copied()))
                 .map_err(|e| std::io::Error::other(format!("invalid resource catalog: {e}")))?,
         );
+        let role_templates = Arc::new(
+            crate::service::role_templates::build_catalog(&modules)
+                .map_err(|e| std::io::Error::other(format!("invalid role templates: {e}")))?,
+        );
+        tracing::debug!(
+            templates = role_templates.templates().len(),
+            "role templates declared"
+        );
         let capacity_catalog = Arc::new(
             CapacityCatalog::new(modules.iter().flat_map(|m| {
                 let key = m.key();

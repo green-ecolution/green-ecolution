@@ -7,6 +7,7 @@ pub mod handlers;
 pub mod http;
 pub mod infra;
 pub mod planning;
+pub mod roles;
 pub mod sensor_parsers;
 pub mod service;
 pub mod settings;
@@ -108,6 +109,10 @@ impl Module for IrrigationModule {
 
     fn resources(&self) -> &'static [ResourceKey] {
         &resources::ALL
+    }
+
+    fn role_templates(&self) -> domain::role::RoleTemplateDeclaration {
+        roles::declaration()
     }
 
     // The core migrations still create these; only this module queries them.
