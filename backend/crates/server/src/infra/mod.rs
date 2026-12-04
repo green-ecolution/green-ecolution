@@ -13,6 +13,7 @@ pub mod pg_plugin_proxy_session;
 pub mod pg_plugin_view_ticket;
 pub mod pg_region;
 pub mod pg_role;
+pub mod pg_role_templates;
 pub mod pg_sensor;
 pub mod pg_sensor_model;
 pub mod pg_settings;

@@ -63,7 +63,10 @@ use domain::info::{
     HealthSnapshotReader, ReadinessReader, ServiceName, StatisticsReader, SystemInfoProvider,
 };
 use domain::{
-    authorization::ResourceCatalog, capacity::CapacityCatalog, module::ModuleKey,
+    authorization::ResourceCatalog,
+    capacity::CapacityCatalog,
+    module::ModuleKey,
+    role::{RoleTemplateCatalog, TemplateChange},
     sensor_model::AbilityCatalog,
 };
 
@@ -97,6 +100,29 @@ impl Application {
             ResourceCatalog::new(modules.iter().flat_map(|m| m.resources().iter().copied()))
                 .map_err(|e| std::io::Error::other(format!("invalid resource catalog: {e}")))?,
         );
+        let role_templates = Arc::new(
+            crate::service::role_templates::build_catalog(&modules)
+                .map_err(|e| std::io::Error::other(format!("invalid role templates: {e}")))?,
+        );
+        let template_changes = infra::pg_role_templates::PgRoleTemplates::new(pool.clone())
+            .reconcile(&role_templates)
+            .await
+            .map_err(|e| std::io::Error::other(format!("role template reconcile failed: {e}")))?;
+        for (key, change) in &template_changes {
+            match change {
+                TemplateChange::Create => {
+                    tracing::info!(template = %key.as_str(), "role template created");
+                }
+                TemplateChange::Extend { previous, next } => {
+                    tracing::info!(
+                        template = %key.as_str(),
+                        added = ?next.difference(previous).collect::<Vec<_>>(),
+                        "role template extended"
+                    );
+                }
+                TemplateChange::Unchanged => {}
+            }
+        }
         let capacity_catalog = Arc::new(
             CapacityCatalog::new(modules.iter().flat_map(|m| {
                 let key = m.key();
@@ -220,6 +246,7 @@ impl Application {
             resource_catalog.clone(),
             capacity_catalog.clone(),
             ability_catalog,
+            role_templates,
         );
         if let Err(e) = services.sensor.warn_about_undeclared_abilities().await {
             tracing::warn!(error = %e, "could not check the stored sensor abilities");
@@ -655,6 +682,7 @@ impl Services {
         resource_catalog: Arc<ResourceCatalog>,
         capacities: Arc<CapacityCatalog>,
         abilities: Arc<AbilityCatalog>,
+        role_templates: Arc<RoleTemplateCatalog>,
     ) -> Self {
         let authorization = Arc::new(AuthorizationService::new(
             repos.organization_reader.clone(),
@@ -732,12 +760,14 @@ impl Services {
                 profile_reader.clone(),
                 user_repo,
                 event_bus.clone(),
+                role_templates.clone(),
             )),
             role: Arc::new(RoleService::new(
                 repos.role_reader.clone(),
                 repos.role_writer.clone(),
                 profile_reader,
                 event_bus,
+                role_templates,
             )),
             authorization,
             plugin,

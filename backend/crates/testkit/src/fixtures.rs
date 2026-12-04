@@ -40,12 +40,16 @@ pub async fn set_module(app: &TestApp, holder: Uuid, key: &str, released: bool, 
     .unwrap();
 }
 
+/// Template rows of modules this build does not register stay in the
+/// database, so count what the API serves rather than the rows.
 pub async fn template_count(app: &TestApp) -> usize {
-    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM roles WHERE organization_id IS NULL")
-        .fetch_one(&app.db_pool)
+    let templates: Vec<serde_json::Value> = app
+        .get("/api/v1/roles/templates")
         .await
-        .unwrap();
-    usize::try_from(count).unwrap()
+        .json()
+        .await
+        .expect("role templates must be a JSON list");
+    templates.len()
 }
 
 /// Installs an enabled plugin in the root org and returns its plaintext key.

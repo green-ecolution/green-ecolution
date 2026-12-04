@@ -1,3 +1,11 @@
+use domain::{
+    authorization::{Action, Permission, ResourceKey},
+    module::ModuleKey,
+    role::{CoreTemplate, RoleTemplateCatalog, RoleTemplateDeclaration},
+};
+use server::{
+    infra::pg_role_templates::PgRoleTemplates, service::role_templates::core_declaration,
+};
 use uuid::Uuid;
 
 use crate::helpers::spawn_app;
@@ -57,6 +65,59 @@ async fn create_organization_copies_every_template() {
         testkit::template_count(&app).await
     );
     assert!(names.contains(&"Administrator"));
+}
+
+#[tokio::test]
+async fn a_new_organization_gets_keyed_copies_of_declared_templates() {
+    let app = spawn_app().await;
+    let org_id = create_org(&app, "TBZ Flensburg").await;
+
+    let roles: Vec<serde_json::Value> = app
+        .get(&format!("/api/v1/organizations/{org_id}/roles"))
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(roles.len(), testkit::template_count(&app).await);
+    for role in &roles {
+        let key = role["template_key"].as_str().unwrap_or_default();
+        assert!(
+            CoreTemplate::ALL.contains(&key),
+            "{} carries no declared key: {key:?}",
+            role["name"]
+        );
+    }
+
+    let thing = ResourceKey::declare("thing");
+    let extended = RoleTemplateCatalog::new(
+        core_declaration(),
+        [(
+            ModuleKey::new("alpha").unwrap(),
+            vec![thing],
+            RoleTemplateDeclaration::new().extend(
+                CoreTemplate::OBSERVER,
+                [Permission::new(thing, Action::Read)],
+            ),
+        )],
+    )
+    .unwrap();
+    PgRoleTemplates::new(app.db_pool.clone())
+        .reconcile(&extended)
+        .await
+        .unwrap();
+
+    let observer: Vec<String> = sqlx::query_scalar(
+        "SELECT permissions FROM roles WHERE organization_id = $1 AND template_key = $2",
+    )
+    .bind(Uuid::parse_str(&org_id).unwrap())
+    .bind(CoreTemplate::OBSERVER)
+    .fetch_one(&app.db_pool)
+    .await
+    .unwrap();
+    assert!(
+        observer.iter().any(|p| p == "thing:read"),
+        "the copy was not extended: {observer:?}"
+    );
 }
 
 #[tokio::test]

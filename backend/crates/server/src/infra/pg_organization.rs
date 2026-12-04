@@ -149,22 +149,17 @@ impl OrganizationWriter for PgOrganizationRepository {
         .execute(&mut *tx)
         .await?;
 
+        // Copied from the stored row rather than the loaded aggregate, which
+        // drops permissions of resources this build does not register: the
+        // copy must equal its template, or a later extension skips it.
         for template in &templates {
-            let role_draft = template.copy_for(id);
-            let role_id = Id::<Role>::new_v7();
-            let permissions: Vec<String> = role_draft
-                .permissions
-                .iter()
-                .map(|p| p.to_string())
-                .collect();
             sqlx::query!(
-                r#"INSERT INTO roles (id, organization_id, name, description, permissions)
-                   VALUES ($1, $2, $3, $4, $5)"#,
-                role_id.value(),
-                role_draft.organization_id.value(),
-                role_draft.name.as_str(),
-                role_draft.description.as_ref().map(|d| d.as_str()),
-                &permissions,
+                r#"INSERT INTO roles (id, organization_id, name, description, permissions, template_key)
+                   SELECT $1, $2, name, description, permissions, template_key
+                   FROM roles WHERE id = $3 AND organization_id IS NULL"#,
+                Id::<Role>::new_v7().value(),
+                id.value(),
+                template.id.value(),
             )
             .execute(&mut *tx)
             .await?;

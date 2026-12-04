@@ -2188,7 +2188,7 @@
           "Roles"
         ],
         "summary": "List roles owned by an organization",
-        "description": "Returns every role instantiated for the given organization, including the copies of the five templates created alongside it. Requires role:read in that organization.",
+        "description": "Returns every role instantiated for the given organization, including the copies of the declared templates created alongside it. Requires role:read in that organization.",
         "operationId": "listOrgRoles",
         "parameters": [
           {
@@ -5385,7 +5385,7 @@
           "Roles"
         ],
         "summary": "List the global role templates",
-        "description": "Returns the five seeded templates (organization_id = null). Templates are immutable and not assignable.",
+        "description": "Returns the role templates the core and the registered modules declare (organization_id = null). Templates are immutable and not assignable.",
         "operationId": "listRoleTemplates",
         "responses": {
           "200": {

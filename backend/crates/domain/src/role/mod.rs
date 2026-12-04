@@ -2,12 +2,14 @@
 //!
 //! A role grants its permissions for the owning organization plus its whole
 //! subtree — never upwards. `organization_id = NULL` marks a template: it is
-//! delivered by migration, immutable through the API and not assignable;
-//! creating an organization instantiates org-owned copies of every template.
+//! declared by the core and the modules and reconciled at start, immutable
+//! through the API and not assignable; creating an organization instantiates
+//! org-owned copies of every declared template.
 
 pub mod error;
 pub mod repository;
 pub mod snapshot;
+pub mod template;
 pub mod view;
 
 use crate::{
@@ -23,6 +25,10 @@ pub use error::RoleError;
 pub use repository::{RoleReader, RoleWriter};
 #[doc(hidden)]
 pub use snapshot::RoleSnapshot;
+pub use template::{
+    CoreTemplate, DeclaredTemplate, RoleTemplateCatalog, RoleTemplateCatalogError,
+    RoleTemplateDeclaration, TemplateChange, TemplateExtension, TemplateSpec, all_actions,
+};
 pub use view::RoleView;
 
 crate::newtype_nonempty! {

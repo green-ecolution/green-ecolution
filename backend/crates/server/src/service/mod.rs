@@ -16,6 +16,7 @@ pub mod plugin_service;
 pub mod plugin_view_ticket_service;
 pub mod region_service;
 pub mod role_service;
+pub mod role_templates;
 pub mod sensor_parsers;
 pub mod sensor_service;
 pub mod settings_service;
