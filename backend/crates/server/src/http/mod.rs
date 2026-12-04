@@ -132,6 +132,7 @@ pub struct AppState {
     /// drive resolution directly instead of through the HTTP surface.
     pub settings_reader: Arc<dyn domain::settings::SettingsReader>,
     pub settings_service: Arc<SettingsService>,
+    pub module_settings: Arc<crate::service::module_settings::ModuleSettingsService>,
     pub module_activation_service:
         Arc<crate::service::module_activation_service::ModuleActivationService>,
     pub module_activation: Arc<dyn domain::module::ModuleActivationReader>,

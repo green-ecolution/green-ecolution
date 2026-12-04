@@ -145,3 +145,20 @@ async fn falling_back_by_sending_the_inherited_value_is_recorded() {
     assert_eq!(rows[1].1, Some(serde_json::json!(90_000)));
     assert_eq!(rows[1].2, None, "the own value is gone, not replaced");
 }
+
+#[tokio::test]
+async fn core_changes_carry_no_module_key() {
+    let app = spawn_app().await;
+    let org = child_org(&app, "Kern", ROOT_ORG_ID).await;
+
+    set_offline_after(&app, org, 90_000).await;
+
+    let keys = sqlx::query_scalar!(
+        "SELECT module_key FROM organization_settings_history WHERE organization_id = $1",
+        org
+    )
+    .fetch_all(&app.db_pool)
+    .await
+    .unwrap();
+    assert_eq!(keys, vec![None]);
+}

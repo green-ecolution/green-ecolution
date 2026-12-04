@@ -1,17 +1,17 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT setting_key AS \"key!\", previous_value, new_value\n           FROM organization_settings_history\n           WHERE organization_id = $1\n           ORDER BY changed_at ASC, id ASC",
+  "query": "SELECT module_key, setting_key AS \"key!\", new_value\n           FROM organization_settings_history\n           WHERE organization_id = $1\n           ORDER BY changed_at ASC, id ASC",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "key!",
+        "name": "module_key",
         "type_info": "Text"
       },
       {
         "ordinal": 1,
-        "name": "previous_value",
-        "type_info": "Jsonb"
+        "name": "key!",
+        "type_info": "Text"
       },
       {
         "ordinal": 2,
@@ -25,10 +25,10 @@
       ]
     },
     "nullable": [
-      false,
       true,
+      false,
       true
     ]
   },
-  "hash": "9401f61c65acc1dbf0b312469df8c00a866cba13135c5e9cf663398a01eab530"
+  "hash": "cf1176f2a2ba4fd5647d9190e9148200fdffa1a3efc0ea75171dec19ff799bfd"
 }

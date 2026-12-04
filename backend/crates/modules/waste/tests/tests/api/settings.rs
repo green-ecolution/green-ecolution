@@ -60,10 +60,10 @@ async fn sending_the_inherited_value_falls_back_and_is_recorded() {
     assert_eq!(resp.status(), 200);
 
     let stored = sqlx::query_scalar!(
-        "SELECT full_threshold_percent FROM waste_settings WHERE organization_id = $1",
+        "SELECT value FROM module_settings WHERE organization_id = $1 AND key = 'full_threshold'",
         org
     )
-    .fetch_one(&app.db_pool)
+    .fetch_optional(&app.db_pool)
     .await
     .unwrap();
     assert_eq!(stored, None, "no own value is kept");
@@ -119,7 +119,7 @@ async fn changes_are_written_to_the_shared_settings_history() {
         .await;
 
     let rows = sqlx::query!(
-        r#"SELECT setting_key AS "key!", previous_value, new_value
+        r#"SELECT module_key, setting_key AS "key!", previous_value, new_value
            FROM organization_settings_history
            WHERE organization_id = $1 AND setting_key = 'full_threshold'
            ORDER BY changed_at ASC, id ASC"#,
@@ -130,6 +130,7 @@ async fn changes_are_written_to_the_shared_settings_history() {
     .unwrap();
 
     assert_eq!(rows.len(), 2);
+    assert_eq!(rows[1].module_key.as_deref(), Some("waste"));
     assert_eq!(rows[1].previous_value, Some(json!(70)));
     assert_eq!(rows[1].new_value, Some(json!(90)));
 }

@@ -2,13 +2,10 @@ use std::sync::Arc;
 
 use domain::{organization::OrganizationReader, region::RegionReader};
 
-use crate::{
-    service::{
-        cluster_service::ClusterService, evaluation_service::EvaluationService,
-        plugin_ingest_service::PluginIngestService, sensor_overview::IrrigationSensorService,
-        tree_service::TreeService,
-    },
-    settings::service::IrrigationSettingsService,
+use crate::service::{
+    cluster_service::ClusterService, evaluation_service::EvaluationService,
+    plugin_ingest_service::PluginIngestService, sensor_overview::IrrigationSensorService,
+    tree_service::TreeService,
 };
 use module_kit::{
     access::ModuleAccess,
@@ -29,7 +26,6 @@ pub struct IrrigationHttpState {
     pub evaluation: Arc<EvaluationService>,
     pub plugin_ingest: Arc<PluginIngestService>,
     pub sensor_overview: Arc<IrrigationSensorService>,
-    pub settings: Arc<IrrigationSettingsService>,
     pub sensors: Arc<dyn SensorPort>,
     pub plans: Arc<dyn PlanPort>,
     pub regions: Arc<dyn RegionReader>,

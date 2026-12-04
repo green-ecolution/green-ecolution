@@ -475,6 +475,63 @@ impl ModuleActivationReader for AlwaysActive {
     }
 }
 
+/// Answers the declared defaults, except where `with` set a value for one organization.
+pub struct FixedSettings {
+    declaration: crate::settings::SettingsDeclaration,
+    overrides: HashMap<(Id<Organization>, &'static str), serde_json::Value>,
+}
+
+impl FixedSettings {
+    pub fn new(declaration: crate::settings::SettingsDeclaration) -> Self {
+        Self {
+            declaration,
+            overrides: HashMap::new(),
+        }
+    }
+
+    pub fn with<T: 'static, W: crate::settings::SettingWire>(
+        mut self,
+        org: Id<Organization>,
+        setting: crate::settings::Setting<T, W>,
+        value: T,
+    ) -> Self {
+        let stored = crate::settings::StoredLevel {
+            organization_id: org,
+            values: HashMap::from([(
+                setting.key().to_string(),
+                serde_json::to_value(setting.encode(&value)).unwrap_or_default(),
+            )]),
+        };
+        for field in crate::settings::resolve(&self.declaration, &[stored], org)
+            .expect("an override built from a valid value object resolves")
+        {
+            if field.key == setting.key() {
+                self.overrides.insert((org, field.key), field.value);
+            }
+        }
+        self
+    }
+}
+
+#[async_trait]
+impl crate::settings::ModuleSettingsReader for FixedSettings {
+    async fn resolve(
+        &self,
+        org: Id<Organization>,
+    ) -> Result<crate::settings::ResolvedSettings, RepositoryError> {
+        let fields = crate::settings::resolve(&self.declaration, &[], org)?
+            .into_iter()
+            .map(|mut field| {
+                if let Some(value) = self.overrides.get(&(org, field.key)) {
+                    field.value = value.clone();
+                }
+                field
+            })
+            .collect::<Vec<_>>();
+        Ok(fields.into())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -523,5 +580,19 @@ mod tests {
         let page = paginate((1..=5).collect::<Vec<_>>(), Pagination::new(2, 2));
         assert_eq!(page.items, vec![3, 4]);
         assert_eq!(page.total, 5);
+    }
+
+    #[tokio::test]
+    async fn fixed_settings_answer_the_defaults_and_one_override() {
+        use crate::settings::{ModuleSettingsReader, Setting, SettingsDeclaration};
+        const DEMAND: Setting<f64, f64> = Setting::new("demand", "l", Ok, |v| *v);
+        let (org, other) = (Id::new_v7(), Id::new_v7());
+        let fake = FixedSettings::new(SettingsDeclaration::new().field(DEMAND, 80.0).unwrap())
+            .with(org, DEMAND, 50.0);
+        assert_eq!(fake.resolve(org).await.unwrap().get(&DEMAND).unwrap(), 50.0);
+        assert_eq!(
+            fake.resolve(other).await.unwrap().get(&DEMAND).unwrap(),
+            80.0
+        );
     }
 }

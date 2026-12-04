@@ -1,15 +1,9 @@
-import {
-  EvaluationApi,
-  IrrigationApi,
-  TreeClustersApi,
-  TreesApi,
-} from '@green-ecolution/backend-client'
+import { EvaluationApi, TreeClustersApi, TreesApi } from '@green-ecolution/backend-client'
 import { configuration } from '@/api/backendApi'
 
 export const treeApi = new TreesApi(configuration)
 export const clusterApi = new TreeClustersApi(configuration)
 export const evaluationApi = new EvaluationApi(configuration)
-export const irrigationApi = new IrrigationApi(configuration)
 
 export type { TreeResponse as Tree } from '@green-ecolution/backend-client'
 export type { TreeCreateRequest as TreeCreate } from '@green-ecolution/backend-client'

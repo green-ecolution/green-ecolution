@@ -22,8 +22,6 @@ import type {
   WasteBinCreateRequest,
   WasteBinResponse,
   WasteBinUpdateRequest,
-  WasteSettingsResponse,
-  WasteSettingsUpdateRequest,
 } from '../models/index';
 import {
     ErrorBodyFromJSON,
@@ -40,10 +38,6 @@ import {
     WasteBinResponseToJSON,
     WasteBinUpdateRequestFromJSON,
     WasteBinUpdateRequestToJSON,
-    WasteSettingsResponseFromJSON,
-    WasteSettingsResponseToJSON,
-    WasteSettingsUpdateRequestFromJSON,
-    WasteSettingsUpdateRequestToJSON,
 } from '../models/index';
 
 export interface CreateWasteBinRequest {
@@ -56,10 +50,6 @@ export interface DeleteWasteBinRequest {
 
 export interface GetWasteBinRequest {
     wasteBinId: string;
-}
-
-export interface GetWasteSettingsRequest {
-    orgId: string;
 }
 
 export interface ListWasteBinsRequest {
@@ -78,11 +68,6 @@ export interface TransferWasteBinRequest {
 export interface UpdateWasteBinRequest {
     wasteBinId: string;
     wasteBinUpdateRequest: WasteBinUpdateRequest;
-}
-
-export interface UpdateWasteSettingsRequest {
-    orgId: string;
-    wasteSettingsUpdateRequest: WasteSettingsUpdateRequest;
 }
 
 /**
@@ -203,45 +188,6 @@ export class WasteBinsApi extends runtime.BaseAPI {
      */
     async getWasteBin(requestParameters: GetWasteBinRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WasteBinResponse> {
         const response = await this.getWasteBinRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Each field carries the value in force and the value that would apply without this organization\'s own one. Requires setting:read.
-     * Read an organization\'s waste defaults
-     */
-    async getWasteSettingsRaw(requestParameters: GetWasteSettingsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<WasteSettingsResponse>> {
-        if (requestParameters['orgId'] == null) {
-            throw new runtime.RequiredError(
-                'orgId',
-                'Required parameter "orgId" was null or undefined when calling getWasteSettings().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-
-        let urlPath = `/v1/organizations/{org_id}/settings/waste`;
-        urlPath = urlPath.replace(`{${"org_id"}}`, encodeURIComponent(String(requestParameters['orgId'])));
-
-        const response = await this.request({
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => WasteSettingsResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * Each field carries the value in force and the value that would apply without this organization\'s own one. Requires setting:read.
-     * Read an organization\'s waste defaults
-     */
-    async getWasteSettings(requestParameters: GetWasteSettingsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WasteSettingsResponse> {
-        const response = await this.getWasteSettingsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -390,55 +336,6 @@ export class WasteBinsApi extends runtime.BaseAPI {
      */
     async updateWasteBin(requestParameters: UpdateWasteBinRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WasteBinResponse> {
         const response = await this.updateWasteBinRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * An omitted field stays as it is. Sending the value the organization would inherit drops its own value, so it follows its parent again. Requires setting:update.
-     * Set an organization\'s waste defaults
-     */
-    async updateWasteSettingsRaw(requestParameters: UpdateWasteSettingsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<WasteSettingsResponse>> {
-        if (requestParameters['orgId'] == null) {
-            throw new runtime.RequiredError(
-                'orgId',
-                'Required parameter "orgId" was null or undefined when calling updateWasteSettings().'
-            );
-        }
-
-        if (requestParameters['wasteSettingsUpdateRequest'] == null) {
-            throw new runtime.RequiredError(
-                'wasteSettingsUpdateRequest',
-                'Required parameter "wasteSettingsUpdateRequest" was null or undefined when calling updateWasteSettings().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-
-        let urlPath = `/v1/organizations/{org_id}/settings/waste`;
-        urlPath = urlPath.replace(`{${"org_id"}}`, encodeURIComponent(String(requestParameters['orgId'])));
-
-        const response = await this.request({
-            path: urlPath,
-            method: 'PUT',
-            headers: headerParameters,
-            query: queryParameters,
-            body: WasteSettingsUpdateRequestToJSON(requestParameters['wasteSettingsUpdateRequest']),
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => WasteSettingsResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * An omitted field stays as it is. Sending the value the organization would inherit drops its own value, so it follows its parent again. Requires setting:update.
-     * Set an organization\'s waste defaults
-     */
-    async updateWasteSettings(requestParameters: UpdateWasteSettingsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WasteSettingsResponse> {
-        const response = await this.updateWasteSettingsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

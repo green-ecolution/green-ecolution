@@ -32,9 +32,6 @@ use service::{
     plugin_ingest_service::PluginIngestService, sensor_overview::IrrigationSensorService,
     tree_service::TreeService,
 };
-use settings::{
-    IrrigationDefaults, repository::PgIrrigationSettings, service::IrrigationSettingsService,
-};
 
 pub use irrigation_domain::{KEY, key};
 
@@ -116,12 +113,7 @@ impl Module for IrrigationModule {
 
     // The core migrations still create these; only this module queries them.
     fn owned_tables(&self) -> &'static [&'static str] {
-        &[
-            "trees",
-            "tree_clusters",
-            "irrigation_settings",
-            "plugin_tree_refs",
-        ]
+        &["trees", "tree_clusters", "plugin_tree_refs"]
     }
 
     fn capacity_kinds(&self) -> Vec<CapacityKindSpec> {
@@ -136,17 +128,23 @@ impl Module for IrrigationModule {
         seeds_from_dir(&SEEDS)
     }
 
+    fn settings(
+        &self,
+        config: &module_kit::config::ModuleConfig,
+    ) -> Result<module_kit::settings::SettingsDeclaration, ModuleBuildError> {
+        let invalid = |reason: String| ModuleBuildError {
+            module: key(),
+            reason,
+        };
+        let config: IrrigationConfig = config
+            .deserialize()
+            .map_err(|e| invalid(format!("invalid modules.{KEY} section: {e}")))?;
+        settings::declaration(&config).map_err(|e| invalid(e.to_string()))
+    }
+
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
         let config: IrrigationConfig = ctx.module_config()?;
-        let defaults = IrrigationDefaults::from_config(&config).map_err(|e| ModuleBuildError {
-            module: key(),
-            reason: e.to_string(),
-        })?;
-        let settings = Arc::new(PgIrrigationSettings::new(
-            ctx.pool.clone(),
-            defaults,
-            ctx.organizations.clone(),
-        ));
+        let settings = ctx.own_settings.clone();
         let trees = Arc::new(PgTreeRepository::new(ctx.pool.clone()));
         let clusters = Arc::new(PgTreeClusterRepository::new(
             ctx.pool.clone(),
@@ -195,7 +193,6 @@ impl Module for IrrigationModule {
                 trees.clone(),
                 clusters.clone(),
             )),
-            settings: Arc::new(IrrigationSettingsService::new(settings.clone())),
             sensors: ctx.sensors.clone(),
             plans: ctx.plans.clone(),
             regions: ctx.regions.clone(),

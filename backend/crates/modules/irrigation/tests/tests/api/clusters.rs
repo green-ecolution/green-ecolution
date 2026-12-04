@@ -1656,8 +1656,6 @@ async fn just_watered_before_is_scoped_to_one_organization() {
 /// at the same moment must fall due at different times.
 #[tokio::test]
 async fn the_sweep_expires_each_organization_on_its_own_ttl() {
-    use irrigation_domain::settings::{JustWateredTtl, WaterDemand};
-    use irrigation_server::settings::{IrrigationDefaults, repository::PgIrrigationSettings};
     use std::sync::Arc;
 
     let app = spawn_app().await;
@@ -1671,21 +1669,19 @@ async fn the_sweep_expires_each_organization_on_its_own_ttl() {
     let due = create_just_watered_cluster(&app, short, watered_at).await;
     let not_due = create_just_watered_cluster(&app, long, watered_at).await;
 
-    // Both organizations carry their own TTL, so the defaults are never consulted.
-    let defaults = IrrigationDefaults {
-        water_demand: WaterDemand::new(100.0).unwrap(),
-        just_watered_ttl: JustWateredTtl::new(86_400).unwrap(),
-    };
     let org_reader = Arc::new(
         server::infra::pg_organization::PgOrganizationRepository::new(app.db_pool.clone()),
     );
-    let settings = PgIrrigationSettings::new(app.db_pool.clone(), defaults, org_reader.clone());
+    let settings = app
+        .state
+        .module_settings
+        .reader_for(&irrigation_server::key());
 
     let clusters = crate::helpers::irrigation_cluster_service(&app);
     let released = irrigation_server::infra::watering_status_expiry::sweep_once(
         &clusters,
         org_reader.as_ref(),
-        &settings,
+        settings.as_ref(),
         Utc::now(),
     )
     .await;

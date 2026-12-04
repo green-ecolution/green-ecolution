@@ -16,20 +16,34 @@
 import * as runtime from '../runtime';
 import type {
   ErrorBody,
+  ModuleSettingField,
   OrganizationSettingsResponse,
   OrganizationSettingsUpdateRequest,
 } from '../models/index';
 import {
     ErrorBodyFromJSON,
     ErrorBodyToJSON,
+    ModuleSettingFieldFromJSON,
+    ModuleSettingFieldToJSON,
     OrganizationSettingsResponseFromJSON,
     OrganizationSettingsResponseToJSON,
     OrganizationSettingsUpdateRequestFromJSON,
     OrganizationSettingsUpdateRequestToJSON,
 } from '../models/index';
 
+export interface GetModuleSettingsRequest {
+    orgId: string;
+    moduleKey: string;
+}
+
 export interface GetOrganizationSettingsRequest {
     orgId: string;
+}
+
+export interface UpdateModuleSettingsRequest {
+    orgId: string;
+    moduleKey: string;
+    requestBody: { [key: string]: any; };
 }
 
 export interface UpdateOrganizationSettingsRequest {
@@ -41,6 +55,53 @@ export interface UpdateOrganizationSettingsRequest {
  * 
  */
 export class SettingsApi extends runtime.BaseAPI {
+
+    /**
+     * Each declared setting carries the value in force, the value that would apply without this organization\'s own one, and its unit. Requires setting:read and the module released for the caller.
+     * Read a module\'s settings for an organization
+     */
+    async getModuleSettingsRaw(requestParameters: GetModuleSettingsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<{ [key: string]: ModuleSettingField; }>> {
+        if (requestParameters['orgId'] == null) {
+            throw new runtime.RequiredError(
+                'orgId',
+                'Required parameter "orgId" was null or undefined when calling getModuleSettings().'
+            );
+        }
+
+        if (requestParameters['moduleKey'] == null) {
+            throw new runtime.RequiredError(
+                'moduleKey',
+                'Required parameter "moduleKey" was null or undefined when calling getModuleSettings().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/v1/organizations/{org_id}/settings/{module_key}`;
+        urlPath = urlPath.replace(`{${"org_id"}}`, encodeURIComponent(String(requestParameters['orgId'])));
+        urlPath = urlPath.replace(`{${"module_key"}}`, encodeURIComponent(String(requestParameters['moduleKey'])));
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => runtime.mapValues(jsonValue, ModuleSettingFieldFromJSON));
+    }
+
+    /**
+     * Each declared setting carries the value in force, the value that would apply without this organization\'s own one, and its unit. Requires setting:read and the module released for the caller.
+     * Read a module\'s settings for an organization
+     */
+    async getModuleSettings(requestParameters: GetModuleSettingsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: ModuleSettingField; }> {
+        const response = await this.getModuleSettingsRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
 
     /**
      * Each field carries the value in force and the value that would apply without this organization\'s own one. Requires setting:read.
@@ -78,6 +139,63 @@ export class SettingsApi extends runtime.BaseAPI {
      */
     async getOrganizationSettings(requestParameters: GetOrganizationSettingsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrganizationSettingsResponse> {
         const response = await this.getOrganizationSettingsRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * A setting left out or sent as null stays as it is. Sending the value the organization would inherit drops its own value, so it follows its parent again. Requires setting:update and the module switched on in the organization.
+     * Set a module\'s settings for an organization
+     */
+    async updateModuleSettingsRaw(requestParameters: UpdateModuleSettingsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<{ [key: string]: ModuleSettingField; }>> {
+        if (requestParameters['orgId'] == null) {
+            throw new runtime.RequiredError(
+                'orgId',
+                'Required parameter "orgId" was null or undefined when calling updateModuleSettings().'
+            );
+        }
+
+        if (requestParameters['moduleKey'] == null) {
+            throw new runtime.RequiredError(
+                'moduleKey',
+                'Required parameter "moduleKey" was null or undefined when calling updateModuleSettings().'
+            );
+        }
+
+        if (requestParameters['requestBody'] == null) {
+            throw new runtime.RequiredError(
+                'requestBody',
+                'Required parameter "requestBody" was null or undefined when calling updateModuleSettings().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/v1/organizations/{org_id}/settings/{module_key}`;
+        urlPath = urlPath.replace(`{${"org_id"}}`, encodeURIComponent(String(requestParameters['orgId'])));
+        urlPath = urlPath.replace(`{${"module_key"}}`, encodeURIComponent(String(requestParameters['moduleKey'])));
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'PUT',
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters['requestBody'],
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => runtime.mapValues(jsonValue, ModuleSettingFieldFromJSON));
+    }
+
+    /**
+     * A setting left out or sent as null stays as it is. Sending the value the organization would inherit drops its own value, so it follows its parent again. Requires setting:update and the module switched on in the organization.
+     * Set a module\'s settings for an organization
+     */
+    async updateModuleSettings(requestParameters: UpdateModuleSettingsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: ModuleSettingField; }> {
+        const response = await this.updateModuleSettingsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

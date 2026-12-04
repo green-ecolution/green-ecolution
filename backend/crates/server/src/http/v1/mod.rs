@@ -15,6 +15,7 @@ pub mod gpx;
 pub mod info;
 pub mod itinerary;
 pub mod module;
+pub mod module_settings;
 pub mod my_plans;
 pub mod navigation;
 pub mod organization;
@@ -44,6 +45,7 @@ pub fn protected_router() -> OpenApiRouter<Arc<AppState>> {
         .merge(comment::routes())
         .merge(info::protected_routes())
         .merge(module::routes())
+        .merge(module_settings::routes())
         .merge(my_plans::routes())
         .merge(organization::routes())
         .merge(plan::routes())

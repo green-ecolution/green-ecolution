@@ -9,21 +9,23 @@ use domain::{
 };
 use irrigation_domain::cluster::{TreeCluster, TreeClusterReader};
 
-use super::{resources, settings::IrrigationSettingsResolver};
+use module_kit::settings::ModuleSettingsReader;
+
+use super::{resources, settings::WATER_DEMAND};
 
 /// Irrigation plans visit tree clusters; each cluster needs the configured
 /// water demand per tree.
 pub struct IrrigationPlanning {
     clusters: Arc<dyn TreeClusterReader>,
     organizations: Arc<dyn OrganizationReader>,
-    settings: Arc<dyn IrrigationSettingsResolver>,
+    settings: Arc<dyn ModuleSettingsReader>,
 }
 
 impl IrrigationPlanning {
     pub fn new(
         clusters: Arc<dyn TreeClusterReader>,
         organizations: Arc<dyn OrganizationReader>,
-        settings: Arc<dyn IrrigationSettingsResolver>,
+        settings: Arc<dyn ModuleSettingsReader>,
     ) -> Self {
         Self {
             clusters,
@@ -56,9 +58,9 @@ impl PlanningProvider for IrrigationPlanning {
         let hierarchy = self.organizations.hierarchy().await?;
         let liters_per_tree = self
             .settings
-            .effective_for(org)
+            .resolve(org)
             .await?
-            .water_demand
+            .get(&WATER_DEMAND)?
             .liters();
         stops
             .iter()
@@ -84,7 +86,7 @@ impl PlanningProvider for IrrigationPlanning {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::EffectiveIrrigationSettings;
+    use crate::settings::WATER_DEMAND;
     use chrono::{DateTime, Utc};
     use domain::{
         RepositoryError,
@@ -100,9 +102,10 @@ mod tests {
             ClusterBoundaryView, ClusterMarker, ClusterStatistics, ClusterWateringEvent,
             TreeClusterSearchQuery, TreeClusterView, snapshot::TreeClusterSnapshot,
         },
-        settings::{JustWateredTtl, WaterDemand},
+        settings::WaterDemand,
         watering_status::WateringStatus,
     };
+    use module_kit::{fakes::FixedSettings, settings::SettingsDeclaration};
     use uuid::Uuid;
 
     struct Clusters(Vec<TreeCluster>);
@@ -221,21 +224,6 @@ mod tests {
         }
     }
 
-    struct Liters(f64);
-
-    #[async_trait::async_trait]
-    impl IrrigationSettingsResolver for Liters {
-        async fn effective_for(
-            &self,
-            _org: Id<Organization>,
-        ) -> Result<EffectiveIrrigationSettings, RepositoryError> {
-            Ok(EffectiveIrrigationSettings {
-                water_demand: WaterDemand::new(self.0).unwrap(),
-                just_watered_ttl: JustWateredTtl::new(86_400).unwrap(),
-            })
-        }
-    }
-
     fn cluster(org: Id<Organization>, trees: usize) -> TreeCluster {
         TreeCluster::reconstitute(TreeClusterSnapshot {
             id: Uuid::now_v7(),
@@ -279,7 +267,11 @@ mod tests {
                 (f.child, Some(f.root)),
                 (f.other, None),
             ])),
-            Arc::new(Liters(80.0)),
+            Arc::new(FixedSettings::new(
+                SettingsDeclaration::new()
+                    .field(WATER_DEMAND, WaterDemand::new(80.0).unwrap())
+                    .unwrap(),
+            )),
         )
     }
 

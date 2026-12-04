@@ -2,17 +2,22 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act } from 'react'
 import { renderHook, waitFor } from '@testing-library/react'
 import { renderHookWithClient } from '@/test/utils'
-import type { IrrigationSettingsResponse } from '@/api/backendApi'
-import { irrigationApi } from '../../api/client'
-import { irrigationSettingsQueries } from '../../api/settings'
+import { settingsApi } from '@/api/backendApi'
+import { type IrrigationSettings, irrigationSettingsQueries } from '../../api/settings'
 import { useIrrigationDraftState, useIrrigationSettingsDraft } from './useIrrigationSettingsDraft'
 
-const getIrrigationSettings = vi.spyOn(irrigationApi, 'getIrrigationSettings')
-const updateIrrigationSettings = vi.spyOn(irrigationApi, 'updateIrrigationSettings')
+const getModuleSettings = vi.spyOn(settingsApi, 'getModuleSettings')
+const updateModuleSettings = vi.spyOn(settingsApi, 'updateModuleSettings')
 
-const response = (waterDemand = 120, ttlSecs = 86_400): IrrigationSettingsResponse => ({
+const response = (waterDemand = 120, ttlSecs = 86_400): IrrigationSettings => ({
   waterDemand: { value: waterDemand, inheritedValue: 80 },
   justWateredTtlSecs: { value: ttlSecs, inheritedValue: 86_400 },
+})
+
+/** The same values as the generic module settings endpoint answers them. */
+const wire = (waterDemand = 120, ttlSecs = 86_400) => ({
+  water_demand: { value: waterDemand, inheritedValue: 80, unit: 'l' },
+  just_watered_ttl_secs: { value: ttlSecs, inheritedValue: 86_400, unit: 's' },
 })
 
 describe('useIrrigationDraftState', () => {
@@ -63,7 +68,7 @@ describe('useIrrigationDraftState', () => {
 })
 
 const loaded = async () => {
-  getIrrigationSettings.mockResolvedValue(response())
+  getModuleSettings.mockResolvedValue(wire())
   const hook = renderHookWithClient(() => useIrrigationSettingsDraft('nord', { enabled: true }))
   await waitFor(() => expect(hook.result.current.loading).toBe(false))
   return hook
@@ -75,7 +80,7 @@ describe('useIrrigationSettingsDraft', () => {
   it('loads the organization settings into a clean draft', async () => {
     const { result } = await loaded()
 
-    expect(getIrrigationSettings).toHaveBeenCalledWith({ orgId: 'nord' })
+    expect(getModuleSettings).toHaveBeenCalledWith({ orgId: 'nord', moduleKey: 'irrigation' })
     expect(result.current.dirty).toBe(false)
     expect(result.current.valid).toBe(true)
     expect(result.current.server).toEqual(response())
@@ -83,7 +88,7 @@ describe('useIrrigationSettingsDraft', () => {
   })
 
   it('saves only the field that moved and reloads its settings', async () => {
-    updateIrrigationSettings.mockResolvedValue(response())
+    updateModuleSettings.mockResolvedValue(wire())
     const { result, queryClient } = await loaded()
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
 
@@ -91,9 +96,10 @@ describe('useIrrigationSettingsDraft', () => {
     expect(result.current.dirty).toBe(true)
     await act(() => result.current.save())
 
-    expect(updateIrrigationSettings).toHaveBeenCalledWith({
+    expect(updateModuleSettings).toHaveBeenCalledWith({
       orgId: 'nord',
-      irrigationSettingsUpdateRequest: { waterDemand: 95 },
+      moduleKey: 'irrigation',
+      requestBody: { water_demand: 95 },
     })
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: irrigationSettingsQueries.byOrganization('nord').queryKey,
@@ -101,7 +107,7 @@ describe('useIrrigationSettingsDraft', () => {
   })
 
   it('rejects a failed save so the page can report it', async () => {
-    updateIrrigationSettings.mockRejectedValue({ response: { status: 500 } })
+    updateModuleSettings.mockRejectedValue({ response: { status: 500 } })
     const { result } = await loaded()
 
     act(() => result.current.setText('justWateredTtlHours', '48'))
@@ -157,7 +163,7 @@ describe('useIrrigationSettingsDraft', () => {
       useIrrigationSettingsDraft('nord', { enabled: false }),
     )
 
-    expect(getIrrigationSettings).not.toHaveBeenCalled()
+    expect(getModuleSettings).not.toHaveBeenCalled()
     expect(result.current.dirty).toBe(false)
   })
 })

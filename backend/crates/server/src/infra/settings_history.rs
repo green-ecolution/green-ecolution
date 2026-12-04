@@ -1,8 +1,10 @@
-use domain::{Id, RepositoryError, organization::Organization};
+use domain::{Id, RepositoryError, module::ModuleKey, organization::Organization};
 use uuid::Uuid;
 
 pub struct SettingChange<'a> {
     pub organization: Id<Organization>,
+    /// `None` for the core's own settings.
+    pub module: Option<&'a ModuleKey>,
     pub key: &'a str,
     pub previous: Option<serde_json::Value>,
     pub new: Option<serde_json::Value>,
@@ -19,10 +21,11 @@ pub async fn record_setting_change(
     }
     sqlx::query!(
         r#"INSERT INTO organization_settings_history
-               (id, organization_id, setting_key, previous_value, new_value, changed_by)
-           VALUES ($1, $2, $3, $4, $5, $6)"#,
+               (id, organization_id, module_key, setting_key, previous_value, new_value, changed_by)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)"#,
         Uuid::now_v7(),
         change.organization.value(),
+        change.module.map(ModuleKey::as_str),
         change.key,
         change.previous,
         change.new,

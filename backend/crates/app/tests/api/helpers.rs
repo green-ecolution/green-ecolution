@@ -4,6 +4,8 @@ use uuid::Uuid;
 
 /// Version of the last migration before stage 3 of the module epic.
 pub const BEFORE_STAGE_3: i64 = 20261024100000;
+/// Version of the last migration before the module settings moved into one table.
+pub const BEFORE_MODULE_SETTINGS: i64 = 20261130100000;
 pub const BEFORE_MODULE_RELEASE: i64 = 20261119204847;
 pub const BEFORE_START_POINT_RESOURCE: i64 = 20261025100600;
 

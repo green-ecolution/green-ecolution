@@ -749,6 +749,20 @@ it. The irrigation defaults live under `modules.irrigation` (`tree_demand_liters
 `just_watered_sweep_interval_secs`, `nearest_tree_max_radius`,
 `nearest_tree_default_limit`, `nearest_tree_max_limit`).
 
+Values an organization sets for a module (the irrigation water demand, the waste fill
+threshold) are declared, not stored by the module. `Module::settings(&ModuleConfig)`
+returns a `SettingsDeclaration` (`module_kit::settings`): one `Setting<T, W>` per field,
+usually a `const` with the wire key, the unit and two functions that turn the wire number
+(`f64` or `i64`) into the module's value object and back, plus the instance default taken
+from the module's config section. The core stores the values in its `module_settings`
+table, lets them inherit down the organization tree like the core settings, records each
+change with the module key and serves them at
+`GET`/`PUT /api/v1/organizations/{org_id}/settings/{module_key}`. The module reads them
+typed through `ctx.own_settings.resolve(org).await?.get(&SETTING)?`; unit tests use
+`module_kit::fakes::FixedSettings`. A module needs no settings table, settings routes or
+settings code of its own, and the frontend turns the generic answer into the module's own
+shape in `src/api/settings.ts`.
+
 A module declares in `Module::owned_tables()` the tables it owns and alone writes. Besides
 these it may read only the core tables listed in `module_kit::published::PUBLISHED_CORE_TABLES`
 (sensor attachments, regions, vehicles and the operation plan tables) and never writes
