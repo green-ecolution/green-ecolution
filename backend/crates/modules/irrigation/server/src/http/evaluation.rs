@@ -8,15 +8,13 @@ use super::{
     state::IrrigationHttpState,
 };
 use domain::{
-    authorization::{Action, Permission, ResourceKey},
-    operation_plan::OperationPlanSearchQuery,
-    sensor::SensorSearchQuery,
+    operation_plan::OperationPlanSearchQuery, sensor::SensorSearchQuery,
     shared::pagination::Pagination,
 };
 use irrigation_domain::{cluster::TreeClusterSearchQuery, tree::TreeSearchQuery};
 use module_kit::{
     error::ServiceError,
-    http::{auth::AuthUserExtractor, error::ErrorBody},
+    http::{auth::AuthUserExtractor, responses::ListResponses},
 };
 
 pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
@@ -29,7 +27,7 @@ pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
     description = "Returns aggregated statistics including resource counts, water consumption, and per-region/vehicle breakdowns.",
     responses(
         (status = 200, description = "Evaluation statistics", body = EvaluationResponse),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ListResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -39,41 +37,11 @@ pub async fn get_evaluation(
 ) -> Result<Json<EvaluationResponse>, ServiceError> {
     let count_pagination = Pagination::new(1, 1);
 
-    let tree_visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(crate::resources::TREE, Action::Read),
-        )
-        .await?;
-    let cluster_visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(crate::resources::TREE_CLUSTER, Action::Read),
-        )
-        .await?;
-    let sensor_visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(ResourceKey::SENSOR, Action::Read),
-        )
-        .await?;
-    let plan_visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(crate::resources::WATERING_PLAN, Action::Read),
-        )
-        .await?;
-    let vehicle_visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(ResourceKey::VEHICLE, Action::Read),
-        )
-        .await?;
+    let tree_visible = state.trees_access.list(user.caller()).await?;
+    let cluster_visible = state.clusters_access.list(user.caller()).await?;
+    let sensor_visible = state.sensors_access.list(user.caller()).await?;
+    let plan_visible = state.plans_access.list(user.caller()).await?;
+    let vehicle_visible = state.vehicles_access.list(user.caller()).await?;
 
     let tree_page = state
         .trees

@@ -13,12 +13,10 @@ use super::{
         },
         tree::TreeResponse,
     },
-    ensure_readable,
     state::IrrigationHttpState,
 };
 use domain::{
     Id,
-    authorization::{Action, Permission},
     region::Region,
     shared::{
         pagination::Pagination,
@@ -37,7 +35,10 @@ use module_kit::{
         dto::{ListResponse, TransferRequest},
         error::ErrorBody,
         extractors::{Json, Path, Query},
-        scope,
+        responses::{
+            CreateResponses, DeleteResponses, ListResponses, ReadResponses, TransferResponses,
+            UpdateResponses,
+        },
         sensor::resolve_sensors_by_str_ids,
     },
 };
@@ -102,8 +103,7 @@ const CLUSTER_LIST_QUERY_MAX_LEN: usize = 100;
     params(ClusterListParams),
     responses(
         (status = 200, description = "Paginated list of tree clusters", body = ListResponse<TreeClusterInListResponse>),
-        (status = 400, description = "Invalid query parameter", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ListResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -121,13 +121,7 @@ pub async fn list_clusters(
             "query must be at most {CLUSTER_LIST_QUERY_MAX_LEN} characters"
         )));
     }
-    let visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(crate::resources::TREE_CLUSTER, Action::Read),
-        )
-        .await?;
+    let visible = state.clusters_access.list(user.caller()).await?;
     let sort = ClusterSort {
         field: params.sort.map(ClusterSortField::from).unwrap_or_default(),
         direction: params.order.map(SortDirection::from).unwrap_or_default(),
@@ -183,8 +177,7 @@ pub async fn list_clusters(
     params(("cluster_id" = uuid::Uuid, Path, description = "Cluster ID")),
     responses(
         (status = 200, description = "Cluster found", body = TreeClusterResponse),
-        (status = 404, description = "Cluster not found", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ReadResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(cluster.id = %id))]
@@ -194,13 +187,10 @@ pub async fn get_cluster(
     Path(id): Path<uuid::Uuid>,
 ) -> Result<Json<TreeClusterResponse>, ServiceError> {
     let view = state.clusters.view_by_id(Id::new(id)).await?;
-    ensure_readable(
-        &state,
-        user.caller(),
-        Permission::new(crate::resources::TREE_CLUSTER, Action::Read),
-        view.organization_id,
-    )
-    .await?;
+    state
+        .clusters_access
+        .read(user.caller(), Id::new(view.organization_id))
+        .await?;
     let response = build_cluster_response(&state, &view).await?;
     Ok(Json(response))
 }
@@ -215,9 +205,8 @@ pub async fn get_cluster(
     request_body = TreeClusterCreateRequest,
     responses(
         (status = 201, description = "Cluster created", body = TreeClusterResponse),
-        (status = 403, description = "Missing tree_cluster:create, or the irrigation module is off in the organization (code `module.disabled`)", body = ErrorBody),
-        (status = 422, description = "A selected tree belongs to a different organization (code `organization_mismatch.trees_vs_cluster`)", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        CreateResponses,
+        (status = 422, description = "Malformed body, or a selected tree belongs to a different organization (code `organization_mismatch.trees_vs_cluster`)", body = ErrorBody),
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -226,20 +215,9 @@ pub async fn create_cluster(
     user: AuthUserExtractor,
     Json(entity): Json<TreeClusterCreateRequest>,
 ) -> Result<(StatusCode, Json<TreeClusterResponse>), ServiceError> {
-    let org = scope::resolve_target_org(
-        &*state.users,
-        &*state.authorization,
-        user.caller(),
-        entity.organization_id,
-    )
-    .await?;
-    state
-        .access
-        .require_write(
-            user.caller(),
-            Permission::new(crate::resources::TREE_CLUSTER, Action::Create),
-            org,
-        )
+    let org = state
+        .clusters_access
+        .create(user.caller(), entity.organization_id)
         .await?;
     let draft = entity.into_draft(org)?;
     let cluster = state.clusters.create(draft).await?;
@@ -259,10 +237,8 @@ pub async fn create_cluster(
     request_body = TreeClusterUpdateRequest,
     responses(
         (status = 200, description = "Cluster updated", body = TreeClusterResponse),
-        (status = 403, description = "Missing tree_cluster:update in the owning organization, or the irrigation module is off there (code `module.disabled`)", body = ErrorBody),
-        (status = 404, description = "Cluster not found", body = ErrorBody),
-        (status = 422, description = "A selected tree belongs to a different organization (code `organization_mismatch.trees_vs_cluster`)", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        UpdateResponses,
+        (status = 422, description = "Malformed body, or a selected tree belongs to a different organization (code `organization_mismatch.trees_vs_cluster`)", body = ErrorBody),
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(cluster.id = %id))]
@@ -274,19 +250,9 @@ pub async fn update_cluster(
 ) -> Result<Json<TreeClusterResponse>, ServiceError> {
     let cluster_id = Id::new(id);
     let current = state.clusters.view_by_id(cluster_id).await?;
-    let ctx = state.authorization.context_for(user.caller()).await?;
-    scope::ensure_visible(
-        &ctx,
-        Permission::new(crate::resources::TREE_CLUSTER, Action::Read),
-        current.organization_id,
-    )?;
     state
-        .access
-        .require_write(
-            user.caller(),
-            Permission::new(crate::resources::TREE_CLUSTER, Action::Update),
-            Id::new(current.organization_id),
-        )
+        .clusters_access
+        .update(user.caller(), Id::new(current.organization_id))
         .await?;
     let update = TreeClusterUpdate {
         name: ClusterName::new(entity.name)?,
@@ -315,9 +281,7 @@ pub async fn update_cluster(
     params(("cluster_id" = uuid::Uuid, Path, description = "Cluster ID")),
     responses(
         (status = 204, description = "Cluster deleted"),
-        (status = 403, description = "Missing tree_cluster:delete in the owning organization, or the irrigation module is off there (code `module.disabled`)", body = ErrorBody),
-        (status = 404, description = "Cluster not found", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        DeleteResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(cluster.id = %id))]
@@ -327,19 +291,9 @@ pub async fn delete_cluster(
     Path(id): Path<uuid::Uuid>,
 ) -> Result<StatusCode, ServiceError> {
     let current = state.clusters.view_by_id(Id::new(id)).await?;
-    let ctx = state.authorization.context_for(user.caller()).await?;
-    scope::ensure_visible(
-        &ctx,
-        Permission::new(crate::resources::TREE_CLUSTER, Action::Read),
-        current.organization_id,
-    )?;
     state
-        .access
-        .require_write(
-            user.caller(),
-            Permission::new(crate::resources::TREE_CLUSTER, Action::Delete),
-            Id::new(current.organization_id),
-        )
+        .clusters_access
+        .delete(user.caller(), Id::new(current.organization_id))
         .await?;
     state.clusters.delete(Id::new(id)).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -355,7 +309,7 @@ pub async fn delete_cluster(
                    for all non-archived clusters with a centroid. Not paginated.",
     responses(
         (status = 200, description = "Marker list", body = ClusterMarkerListResponse),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ListResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -363,13 +317,7 @@ pub async fn list_cluster_markers(
     State(state): State<Arc<IrrigationHttpState>>,
     user: AuthUserExtractor,
 ) -> Result<Json<ClusterMarkerListResponse>, ServiceError> {
-    let visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(crate::resources::TREE_CLUSTER, Action::Read),
-        )
-        .await?;
+    let visible = state.clusters_access.list(user.caller()).await?;
     let markers = state.clusters.view_markers(visible).await?;
     let data = markers.iter().map(ClusterMarkerResponse::from).collect();
     Ok(Json(ClusterMarkerListResponse { data }))
@@ -385,7 +333,7 @@ pub async fn list_cluster_markers(
                    around the trees of each non-archived cluster. Not paginated.",
     responses(
         (status = 200, description = "Boundary list", body = ClusterBoundaryListResponse),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ListResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -393,13 +341,7 @@ pub async fn list_cluster_boundaries(
     State(state): State<Arc<IrrigationHttpState>>,
     user: AuthUserExtractor,
 ) -> Result<Json<ClusterBoundaryListResponse>, ServiceError> {
-    let visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(crate::resources::TREE_CLUSTER, Action::Read),
-        )
-        .await?;
+    let visible = state.clusters_access.list(user.caller()).await?;
     let boundaries = state.clusters.boundaries(visible).await?;
     let data = boundaries
         .iter()
@@ -417,7 +359,7 @@ pub async fn list_cluster_boundaries(
     description = "Counts of non-archived clusters per watering status, plus total clusters and total trees in clusters.",
     responses(
         (status = 200, description = "Cluster statistics", body = ClusterStatisticsResponse),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ListResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -425,13 +367,7 @@ pub async fn cluster_statistics(
     State(state): State<Arc<IrrigationHttpState>>,
     user: AuthUserExtractor,
 ) -> Result<Json<ClusterStatisticsResponse>, ServiceError> {
-    let visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(crate::resources::TREE_CLUSTER, Action::Read),
-        )
-        .await?;
+    let visible = state.clusters_access.list(user.caller()).await?;
     let stats = state.clusters.statistics(visible).await?;
     Ok(Json(ClusterStatisticsResponse::from(stats)))
 }
@@ -448,9 +384,8 @@ pub async fn cluster_statistics(
     params(("cluster_id" = uuid::Uuid, Path, description = "Cluster ID"), SoilMoistureParams),
     responses(
         (status = 200, description = "Aggregated soil-moisture series", body = SoilMoistureSeriesResponse),
+        ReadResponses,
         (status = 400, description = "Invalid query parameter", body = ErrorBody),
-        (status = 404, description = "Cluster not found", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(cluster.id = %id))]
@@ -462,13 +397,10 @@ pub async fn get_cluster_soil_moisture(
 ) -> Result<Json<SoilMoistureSeriesResponse>, ServiceError> {
     let cluster_id = Id::new(id);
     let view = state.clusters.view_by_id(cluster_id).await?;
-    ensure_readable(
-        &state,
-        user.caller(),
-        Permission::new(crate::resources::TREE_CLUSTER, Action::Read),
-        view.organization_id,
-    )
-    .await?;
+    state
+        .clusters_access
+        .read(user.caller(), Id::new(view.organization_id))
+        .await?;
     let (from, to, bucket) = params.resolve()?;
     let overview = state
         .clusters
@@ -488,8 +420,7 @@ pub async fn get_cluster_soil_moisture(
     params(("cluster_id" = uuid::Uuid, Path, description = "Cluster ID")),
     responses(
         (status = 200, description = "Sensor ids", body = Vec<String>),
-        (status = 404, description = "Cluster not found", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ReadResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(cluster.id = %id))]
@@ -500,13 +431,10 @@ pub async fn list_cluster_sensor_ids(
 ) -> Result<Json<Vec<String>>, ServiceError> {
     let cluster_id = Id::new(id);
     let view = state.clusters.view_by_id(cluster_id).await?;
-    ensure_readable(
-        &state,
-        user.caller(),
-        Permission::new(crate::resources::TREE_CLUSTER, Action::Read),
-        view.organization_id,
-    )
-    .await?;
+    state
+        .clusters_access
+        .read(user.caller(), Id::new(view.organization_id))
+        .await?;
     let ids = state.clusters.sensor_ids(cluster_id).await?;
     Ok(Json(ids.iter().map(|id| id.as_str().to_owned()).collect()))
 }
@@ -524,8 +452,7 @@ pub async fn list_cluster_sensor_ids(
     request_body = TransferRequest,
     responses(
         (status = 204, description = "Cluster transferred"),
-        (status = 403, description = "Missing tree_cluster:update in source or target organization, or the irrigation module is off there (code `module.disabled`)", body = ErrorBody),
-        (status = 404, description = "Cluster or organization not found", body = ErrorBody),
+        TransferResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(cluster.id = %id))]
@@ -536,20 +463,13 @@ pub async fn transfer_cluster(
     Json(req): Json<TransferRequest>,
 ) -> Result<StatusCode, ServiceError> {
     let current = state.clusters.view_by_id(Id::new(id)).await?;
-    let ctx = state.authorization.context_for(user.caller()).await?;
-    scope::ensure_visible(
-        &ctx,
-        Permission::new(crate::resources::TREE_CLUSTER, Action::Read),
-        current.organization_id,
-    )?;
-    let perm = Permission::new(crate::resources::TREE_CLUSTER, Action::Update);
     state
-        .access
-        .require_write(user.caller(), perm, Id::new(current.organization_id))
-        .await?;
-    state
-        .access
-        .require_write(user.caller(), perm, Id::new(req.organization_id))
+        .clusters_access
+        .transfer(
+            user.caller(),
+            Id::new(current.organization_id),
+            Id::new(req.organization_id),
+        )
         .await?;
     state
         .clusters
