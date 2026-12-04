@@ -277,6 +277,62 @@ describe('useSetupState', () => {
     expect(result.current?.phase).toBe('finale')
   })
 
+  describe('for an organization that is already set up', () => {
+    const sensorDone: SetupStep = {
+      key: 'sensor',
+      done: true,
+      known: true,
+      optional: true,
+      allowed: true,
+      titleKey: 'dashboard:setup.sensor.title',
+      textKey: 'dashboard:setup.sensor.text',
+    }
+    const withoutModule = () => [
+      ...stepsWith('station', 'vehicle').filter(({ key }) => key !== 'objects:alpha'),
+      sensorDone,
+    ]
+
+    it('stores a finished memory on the first visit and shows nothing', () => {
+      state.steps = withoutModule()
+      const { result } = renderHookWithClient(() => useSetupState())
+
+      expect(result.current?.phase).toBe('hidden')
+      expect(readMemory(keyOf('org-a'))).toEqual({
+        seen: ['station', 'vehicle', 'sensor'],
+        known: ['station', 'vehicle'],
+        dismissed: false,
+        finished: true,
+      })
+    })
+
+    it('stores nothing while the steps are unknown or a step is pending', () => {
+      state.steps = undefined
+      const { rerender } = renderHookWithClient(() => useSetupState())
+      expect(readMemory(keyOf('org-a'))).toBeNull()
+
+      state.steps = stepsWith('station').map((step) => ({ ...step, allowed: false }))
+      rerender()
+      expect(readMemory(keyOf('org-a'))).toBeNull()
+    })
+
+    it('announces a module switched on later without celebrating, then reaches the finale', () => {
+      state.steps = withoutModule()
+      renderHookWithClient(() => useSetupState()).unmount()
+
+      state.steps = [...stepsWith('station', 'vehicle'), sensorDone]
+      const { result, rerender } = renderHookWithClient(() => useSetupState())
+      expect(result.current?.phase).toBe('setup')
+      expect(result.current?.announcements).toEqual(['objects:alpha'])
+      expect(result.current?.celebrations).toEqual([])
+
+      act(() => result.current?.markAnnounced('objects:alpha'))
+      state.steps = [...stepsWith('objects:alpha', 'station', 'vehicle'), sensorDone]
+      rerender()
+      expect(result.current?.phase).toBe('finale')
+      expect(result.current?.celebrations).toEqual(['objects:alpha'])
+    })
+  })
+
   it('keeps the announcement of a module that arrives with the finale', () => {
     remember('org-a', { seen: ['station', 'vehicle'], known: ['station', 'vehicle'] })
     state.steps = stepsWith('objects:alpha', 'station', 'vehicle')

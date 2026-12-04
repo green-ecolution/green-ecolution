@@ -871,12 +871,19 @@ describe('/dashboard', () => {
       expect(readMemory(memoryOfOrg())).toMatchObject({ finished: true, dismissed: false })
     })
 
-    it('shows a finished tenant without memory no setup at all', async () => {
+    it('shows a finished tenant without memory no setup at all and remembers it as finished', async () => {
       totals({ thing: 2, station: 1, vehicle: 1 })
       renderDashboard()
 
       expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
-      await waitFor(() => expect(readMemory(memoryOfOrg())).toBeNull())
+      await waitFor(() =>
+        expect(readMemory(memoryOfOrg())).toEqual({
+          seen: ['objects:alpha', 'station', 'vehicle'],
+          known: ['objects:alpha', 'station', 'vehicle'],
+          dismissed: false,
+          finished: true,
+        }),
+      )
       expect(screen.queryByTestId('setup-town')).not.toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Deine Stadt läuft' })).not.toBeInTheDocument()
     })

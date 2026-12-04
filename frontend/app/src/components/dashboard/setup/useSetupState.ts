@@ -17,7 +17,7 @@ import {
   type SetupMemory,
   type SetupPhase,
 } from './setupMemory'
-import type { SetupStep, SetupStepKey } from './setupSteps'
+import { mandatorySteps, type SetupStep, type SetupStepKey } from './setupSteps'
 import { useSetupSteps } from './useSetupSteps'
 
 export interface SetupState {
@@ -50,12 +50,22 @@ interface Visit {
   closed: boolean
 }
 
-const firstMemory = (steps: readonly SetupStep[]): SetupMemory => ({
-  seen: steps.filter(({ done, known }) => done && known).map(({ key }) => key),
-  known: mandatoryKeys(steps),
-  dismissed: false,
-  finished: false,
-})
+/**
+ * The memory a visit without one creates: for a setup that shows, and for an organization
+ * that is already set up, so a module switched on later is announced there. `null` otherwise:
+ * a step is open that the person may not do, or the state of one is unknown.
+ */
+function firstMemory(steps: readonly SetupStep[]): SetupMemory | null {
+  const shows = setupPhase(null, steps) === 'setup'
+  const setUp = mandatorySteps(steps).every(({ done, known }) => done && known)
+  if (!shows && !setUp) return null
+  return {
+    seen: steps.filter(({ done, known }) => done && known).map(({ key }) => key),
+    known: mandatoryKeys(steps),
+    dismissed: false,
+    finished: setUp,
+  }
+}
 
 /**
  * The phase is judged against `seen` and `finished` of the visit's baseline, so
@@ -95,8 +105,7 @@ export function useSetupState(): SetupState | undefined {
   let memory: SetupMemory | null = null
   let phase: SetupPhase = 'hidden'
   if (steps) {
-    memory = stored ? reconciled(stored, steps) : null
-    if (memory === null && setupPhase(null, steps) === 'setup') memory = firstMemory(steps)
+    memory = stored ? reconciled(stored, steps) : firstMemory(steps)
     if (memory && !current.baseline) current = { ...current, baseline: memory }
     // Closing the setup while the last celebration still runs hides it; "Rückgängig" brings it back.
     const kept = current.finale && !current.closed && !memory?.dismissed

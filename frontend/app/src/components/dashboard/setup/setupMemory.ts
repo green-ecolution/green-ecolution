@@ -5,7 +5,10 @@ import type { SetupStep, SetupStepKey } from './setupSteps'
 export interface SetupMemory {
   /** Steps this person has already seen done; a step that opens again keeps its key. */
   seen: string[]
-  /** Mandatory steps that existed when the setup was last closed or finished. */
+  /**
+   * Mandatory steps the person knows of: set on the first visit (a setup that shows or an
+   * organization already set up), when closing or finishing, and extended by an announcement.
+   */
   known: string[]
   dismissed: boolean
   finished: boolean
