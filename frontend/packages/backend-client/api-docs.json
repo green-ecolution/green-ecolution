@@ -2849,7 +2849,7 @@
           {
             "name": "date",
             "in": "query",
-            "description": "Only plans dated on this day (`YYYY-MM-DD`, UTC).",
+            "description": "Only plans on this day, the plan's calendar day (`YYYY-MM-DD`).",
             "required": false,
             "schema": {
               "type": [
