@@ -1,48 +1,46 @@
 {
-  "welcomeTitle": "Willkommen zurück, {name}!",
-  "overviewTitle": "Auf einen Blick",
-  "quickLinksTitle": "Schnellzugriff",
-  "overview": {
-    "plans": {
-      "label": "Einsätze unterwegs",
-      "description_zero": "Heute ist kein Einsatz geplant",
-      "description_one": "{count} Einsatz heute geplant",
-      "description_other": "{count} Einsätze heute geplant"
-    },
-    "sensors": {
-      "label": "Sensoren offline",
-      "description_one": "von {count} aktivierten Sensor",
-      "description_other": "von {count} aktivierten Sensoren"
-    }
-  },
-  "cards": {
-    "map": {
-      "headline": "Karte",
-      "description": "Alle erfassten Objekte auf der Karte."
-    },
-    "sensors": {
-      "headline": "Sensoren",
-      "description": "Messwerte, Akkustand und Verknüpfung."
-    },
-    "plans": {
-      "headline": "Einsatzpläne",
-      "description": "Einsätze planen und verfolgen."
-    },
-    "settings": {
-      "headline": "Einstellungen",
-      "description": "Organisation, Team und Rollen."
-    },
-    "profile": {
-      "headline": "Eigenes Profil",
-      "description": "Persönliche Angaben ansehen und ändern."
-    }
+  "greeting": {
+    "morning": "Guten Morgen",
+    "day": "Guten Tag",
+    "evening": "Guten Abend",
+    "withName": "{greeting}, {name}"
   },
   "figures": {
-    "sensorOffline": "Sensoren offline"
+    "title": "Auf einen Blick",
+    "openList": "{label}: {count}, Liste öffnen",
+    "sensorOffline": "Sensoren offline",
+    "plansToday": "Einsatzpläne heute",
+    "plansTodayDescription": "{active} aktiv, {planned} geplant"
+  },
+  "severity": {
+    "critical": "Kritisch",
+    "warning": "Warnung"
   },
   "attention": {
+    "title": "Braucht Aufmerksamkeit",
+    "hint": "Dringendste zuerst",
     "sensor": "Sensor",
     "sensorOffline": "Seit {hours} Stunden ohne Messwert",
     "sensorSuspect": "Messwerte wirken unplausibel"
+  },
+  "today": {
+    "title": "Heute",
+    "create": "Plan anlegen",
+    "empty": "Für heute ist kein Einsatz geplant.",
+    "untitled": "Einsatzplan ohne Beschreibung",
+    "assigned": "Eingeteilt: {names}"
+  },
+  "mine": {
+    "title": "Meine Einsätze",
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "nextDays": "Nächste Tage",
+    "open": "Plan öffnen"
+  },
+  "map": {
+    "title": "Lagekarte",
+    "open": "Karte öffnen",
+    "openLarge": "Große Karte öffnen",
+    "previewLabel": "Lagekarte deines Gebiets"
   }
 }

@@ -1,118 +1,54 @@
-import { Suspense } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
-import { ArrowRight } from 'lucide-react'
-import { ListCard } from '@green-ecolution/ui'
-import { useCurrentUser } from '@green-ecolution/module-kit/lib/auth/useCurrentUser'
-import { cardDescriptionKeys, coreCardsShown } from '@green-ecolution/module-kit/modules/dashboard'
-import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
-import PlansStatTile from '@/components/dashboard/PlansStatTile'
-import SensorsStatTile from '@/components/dashboard/SensorsStatTile'
+import { Fragment, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { createFileRoute } from '@tanstack/react-router'
+import { dashboardQuery, planQueries } from '@green-ecolution/module-kit/api/queries'
+import AttentionSection from '@/components/dashboard/AttentionList'
+import DashboardHeader from '@/components/dashboard/DashboardHeader'
+import FigureRow from '@/components/dashboard/FigureRow'
+import MyAssignments from '@/components/dashboard/MyAssignments'
+import SituationMap from '@/components/dashboard/SituationMap'
+import TodayPlans from '@/components/dashboard/TodayPlans'
+import { sectionOrder, type SectionKey } from '@/components/dashboard/sectionOrder'
+import { useNow } from '@/components/dashboard/useNow'
+import { prefetch } from '@green-ecolution/module-kit/lib/router'
 
 export const Route = createFileRoute('/_protected/dashboard')({
   component: Dashboard,
+  loader: ({ context: { queryClient } }) => {
+    prefetch(queryClient, dashboardQuery(), 'dashboardQuery')
+    prefetch(queryClient, planQueries.mine(new Date()), 'planQueries.mine')
+  },
 })
 
-interface QuickLink {
-  url: string
-  headline: string
-  description: string
-}
+const GRID_SECTIONS: ReadonlySet<SectionKey> = new Set(['attention', 'today', 'map'])
 
 function Dashboard() {
-  const user = useCurrentUser()
-  const { t, i18n } = useTranslation('dashboard')
-  const { manifests } = useActiveModules()
-  const tiles = manifests.flatMap(({ key, dashboardTiles = [] }) =>
-    dashboardTiles.map((Tile, index) => ({ id: `${key}-${index}`, Tile })),
-  )
-  const descriptionKeys = cardDescriptionKeys(manifests)
-  const shown = coreCardsShown(manifests)
+  const today = useNow()
+  const { data: ownPlans = [] } = useQuery(planQueries.mine(today))
+  // The setup checklist decides itself when a tenant counts as empty.
+  const order = sectionOrder({ hasOwnPlans: ownPlans.length > 0, isEmptyTenant: false })
 
-  const quickLinks: QuickLink[] = [
-    ...(shown.map
-      ? [
-          {
-            url: '/map',
-            headline: t('cards.map.headline'),
-            description: descriptionKeys.map
-              ? i18n.t(descriptionKeys.map)
-              : t('cards.map.description'),
-          },
-        ]
-      : []),
-    ...(shown.plans
-      ? [
-          {
-            url: '/plans',
-            headline: t('cards.plans.headline'),
-            description: descriptionKeys.plans
-              ? i18n.t(descriptionKeys.plans)
-              : t('cards.plans.description'),
-          },
-        ]
-      : []),
-    {
-      url: '/sensors',
-      headline: t('cards.sensors.headline'),
-      description: t('cards.sensors.description'),
-    },
-    {
-      url: '/settings',
-      headline: t('cards.settings.headline'),
-      description: t('cards.settings.description'),
-    },
-    {
-      url: '/settings/profile',
-      headline: t('cards.profile.headline'),
-      description: t('cards.profile.description'),
-    },
-  ]
+  const sections: Record<SectionKey, ReactNode> = {
+    setup: null,
+    figures: <FigureRow />,
+    mine: <MyAssignments plans={ownPlans} />,
+    attention: <AttentionSection />,
+    today: <TodayPlans />,
+    map: <SituationMap />,
+  }
+  const render = (keys: SectionKey[]) =>
+    keys.map((key) => <Fragment key={key}>{sections[key]}</Fragment>)
+  const fullWidth = order.filter((key) => !GRID_SECTIONS.has(key))
+  const left = order.filter((key) => key !== 'map' && GRID_SECTIONS.has(key))
 
   return (
-    <div className="container mt-6">
-      <h1 className="mb-10 font-lato font-bold text-3xl lg:text-4xl xl:text-5xl">
-        {t('welcomeTitle', { name: `${user.firstName} ${user.lastName}` })}
-      </h1>
-
-      <section aria-labelledby="dashboard-overview">
-        <h2 id="dashboard-overview" className="mb-4 text-sm font-semibold text-dark-800">
-          {t('overviewTitle')}
-        </h2>
-        <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {tiles.map(({ id, Tile }) => (
-            <Suspense key={id} fallback={null}>
-              <Tile />
-            </Suspense>
-          ))}
-          <PlansStatTile />
-          <SensorsStatTile />
-        </ul>
-      </section>
-
-      <section aria-labelledby="dashboard-quick-links" className="mt-10">
-        <h2 id="dashboard-quick-links" className="mb-4 text-sm font-semibold text-dark-800">
-          {t('quickLinksTitle')}
-        </h2>
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {quickLinks.map((link) => (
-            <li key={link.url}>
-              <ListCard size="compact" asChild className="group h-full">
-                <Link to={link.url}>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-lato font-semibold text-dark-900">{link.headline}</span>
-                    <span className="text-sm text-dark-600">{link.description}</span>
-                  </span>
-                  <ArrowRight
-                    aria-hidden
-                    className="size-4 shrink-0 text-green-dark transition-transform duration-base ease-emphasized group-hover:translate-x-1 motion-reduce:transition-none"
-                  />
-                </Link>
-              </ListCard>
-            </li>
-          ))}
-        </ul>
-      </section>
+    <div className="container mt-6 flex flex-col gap-8 pb-12">
+      <DashboardHeader />
+      {render(fullWidth)}
+      <div className="grid items-start gap-8 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-8 lg:col-span-7">{render(left)}</div>
+        <div className="min-w-0 lg:col-span-5">{order.includes('map') && sections.map}</div>
+      </div>
     </div>
   )
 }

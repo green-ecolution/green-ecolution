@@ -87,7 +87,7 @@ it('names no feature in the English core plan texts', () => {
     enErrors.frame,
     enErrors.code,
     enNavigation,
-    enDashboard.cards,
+    enDashboard,
     enEnums.planStatus,
     enInfo.data,
   ])

@@ -52,7 +52,8 @@ import {
   VehicleResponse,
   RouteResponse,
 } from './backendApi'
-import type { TargetRefDto } from '@green-ecolution/backend-client'
+import type { PlanInListResponse, TargetRefDto } from '@green-ecolution/backend-client'
+import { addDays } from 'date-fns'
 import { DONE_STATUSES } from '../lib/planBoard'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -171,6 +172,18 @@ export const sensorQueries = {
     }),
 }
 
+export const OWN_PLANS_DAYS_AHEAD = 7
+
+/**
+ * The client serialises a `Date` as its UTC date (`toISOString`), so a local
+ * midnight east of UTC would send the day before. Pinned to UTC midnight, a
+ * local calendar day goes out as that day.
+ */
+const utcCalendarDay = (day: Date): Date =>
+  new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()))
+
+const isoDay = (date: Date): string => date.toISOString().slice(0, 10)
+
 export const dashboardQuery = () =>
   queryOptions<DashboardResponse>({
     queryKey: ['dashboard'],
@@ -201,12 +214,21 @@ export const planQueries = {
       enabled: isValidUuid(id),
     }),
 
-  /** `day` is a local calendar day; the client sends the UTC date, so it is pinned to UTC midnight of that day. */
   listForDate: (module: string, day: Date, statuses?: PlanStatus[]) => {
-    const date = new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()))
+    const date = utcCalendarDay(day)
     return queryOptions<ListResponsePlanInListResponse>({
-      queryKey: ['plans', 'date', module, date.toISOString().slice(0, 10), statuses ?? null],
+      queryKey: ['plans', 'date', module, isoDay(date), statuses ?? null],
       queryFn: () => planApi.listPlans({ module, date, status: statuses, page: 1, perPage: 100 }),
+    })
+  },
+
+  /** The caller's own plans from `today` through the next `OWN_PLANS_DAYS_AHEAD` days. */
+  mine: (today: Date) => {
+    const from = utcCalendarDay(today)
+    const to = utcCalendarDay(addDays(today, OWN_PLANS_DAYS_AHEAD))
+    return queryOptions<PlanInListResponse[]>({
+      queryKey: ['plans', 'mine', isoDay(from), isoDay(to)],
+      queryFn: () => planApi.listMyPlans({ from, to }),
     })
   },
 

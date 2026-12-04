@@ -1,48 +1,46 @@
 {
-  "welcomeTitle": "Welcome back, {name}!",
-  "overviewTitle": "At a glance",
-  "quickLinksTitle": "Quick access",
-  "overview": {
-    "plans": {
-      "label": "Trips under way",
-      "description_zero": "No trip planned for today",
-      "description_one": "{count} trip planned for today",
-      "description_other": "{count} trips planned for today"
-    },
-    "sensors": {
-      "label": "Sensors offline",
-      "description_one": "of {count} activated sensor",
-      "description_other": "of {count} activated sensors"
-    }
-  },
-  "cards": {
-    "map": {
-      "headline": "Map",
-      "description": "Every recorded object on the map."
-    },
-    "sensors": {
-      "headline": "Sensors",
-      "description": "Readings, battery and links."
-    },
-    "plans": {
-      "headline": "Operation plans",
-      "description": "Plan and track trips."
-    },
-    "settings": {
-      "headline": "Settings",
-      "description": "Organisation, team and roles."
-    },
-    "profile": {
-      "headline": "Your profile",
-      "description": "View and change your details."
-    }
+  "greeting": {
+    "morning": "Good morning",
+    "day": "Good afternoon",
+    "evening": "Good evening",
+    "withName": "{greeting}, {name}"
   },
   "figures": {
-    "sensorOffline": "Sensors offline"
+    "title": "At a glance",
+    "openList": "{label}: {count}, open list",
+    "sensorOffline": "Sensors offline",
+    "plansToday": "Operation plans today",
+    "plansTodayDescription": "{active} active, {planned} planned"
+  },
+  "severity": {
+    "critical": "Critical",
+    "warning": "Warning"
   },
   "attention": {
+    "title": "Needs attention",
+    "hint": "Most urgent first",
     "sensor": "Sensor",
     "sensorOffline": "No reading for {hours} hours",
     "sensorSuspect": "Readings look implausible"
+  },
+  "today": {
+    "title": "Today",
+    "create": "Create plan",
+    "empty": "No operation is planned for today.",
+    "untitled": "Operation plan without description",
+    "assigned": "Assigned: {names}"
+  },
+  "mine": {
+    "title": "My operations",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "nextDays": "Next days",
+    "open": "Open plan"
+  },
+  "map": {
+    "title": "Situation map",
+    "open": "Open map",
+    "openLarge": "Open the large map",
+    "previewLabel": "Situation map of your area"
   }
 }

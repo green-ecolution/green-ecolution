@@ -25,6 +25,7 @@ vi.mock('./backendApi', () => ({
   },
   planApi: {
     listPlans: vi.fn(),
+    listMyPlans: vi.fn(),
     getPlan: vi.fn(),
   },
   planPreviewApi: {
@@ -169,6 +170,21 @@ describe('Query Functions', () => {
         expect(planApi.listPlans).toHaveBeenCalledWith(
           expect.objectContaining({ date: new Date(Date.UTC(2026, 11, 4)) }),
         )
+      })
+    })
+
+    describe('planQueries.mine', () => {
+      it('requests the local calendar days from today to a week ahead', async () => {
+        const justAfterMidnight = new Date(2026, 11, 4, 0, 30)
+        const options = planQueries.mine(justAfterMidnight)
+        await options.queryFn!({} as never)
+
+        expect(options.queryKey).toEqual(['plans', 'mine', '2026-12-04', '2026-12-11'])
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        expect(planApi.listMyPlans).toHaveBeenCalledWith({
+          from: new Date(Date.UTC(2026, 11, 4)),
+          to: new Date(Date.UTC(2026, 11, 11)),
+        })
       })
     })
 
