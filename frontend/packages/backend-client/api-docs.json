@@ -240,7 +240,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -290,7 +290,7 @@
             }
           },
           "400": {
-            "description": "Invalid input (code `request.validation_failed`)",
+            "description": "Invalid input (code `request.validation_failed`), malformed `X-Organization-Scope` header (code `organization_scope.invalid`), or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -310,7 +310,7 @@
             }
           },
           "403": {
-            "description": "Missing the create right, or the module is off in the organization (code `module.disabled`)",
+            "description": "Missing the create right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -382,7 +382,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -444,7 +444,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -506,7 +506,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -560,7 +560,7 @@
             }
           },
           "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -580,7 +580,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -652,7 +652,7 @@
             }
           },
           "400": {
-            "description": "Invalid input (code `request.validation_failed`)",
+            "description": "Invalid input (code `request.validation_failed`), malformed `X-Organization-Scope` header (code `organization_scope.invalid`), or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -672,7 +672,7 @@
             }
           },
           "403": {
-            "description": "Missing the update right, or the module is off in the organization (code `module.disabled`)",
+            "description": "Missing the update right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -737,7 +737,7 @@
             "description": "Cluster deleted"
           },
           "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -757,7 +757,7 @@
             }
           },
           "403": {
-            "description": "Missing the delete right, or the module is off in the organization (code `module.disabled`)",
+            "description": "Missing the delete right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -824,7 +824,7 @@
             "description": "Cluster transferred"
           },
           "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`), malformed path parameter (code `request.malformed_path_parameter`) or request body with invalid syntax (code `request.malformed_body`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -844,7 +844,7 @@
             }
           },
           "403": {
-            "description": "Missing the update right in the source or the target organization, or the module is off there (code `module.disabled`)",
+            "description": "Missing the update right in the source or the target organization, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off there (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -864,7 +864,7 @@
             }
           },
           "422": {
-            "description": "Malformed request body",
+            "description": "Request body of the wrong shape (code `request.malformed_body`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -921,7 +921,7 @@
             }
           },
           "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -941,7 +941,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1044,7 +1044,7 @@
             }
           },
           "400": {
-            "description": "Invalid query parameter",
+            "description": "Invalid query parameter or `X-Organization-Scope` header (codes `request.validation_failed`, `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1064,7 +1064,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1136,7 +1136,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6929,7 +6929,7 @@
             }
           },
           "400": {
-            "description": "Invalid query parameter",
+            "description": "Invalid query parameter or `X-Organization-Scope` header (codes `request.validation_failed`, `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6949,7 +6949,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7166,7 +7166,7 @@
             }
           },
           "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7186,7 +7186,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7844,7 +7844,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7894,7 +7894,7 @@
             }
           },
           "400": {
-            "description": "Invalid input (code `request.validation_failed`)",
+            "description": "Invalid input (code `request.validation_failed`), malformed `X-Organization-Scope` header (code `organization_scope.invalid`), or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7914,7 +7914,7 @@
             }
           },
           "403": {
-            "description": "Missing the create right, or the module is off in the organization (code `module.disabled`)",
+            "description": "Missing the create right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8048,7 +8048,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8151,7 +8151,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8217,7 +8217,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8271,7 +8271,7 @@
             }
           },
           "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8291,7 +8291,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8363,7 +8363,7 @@
             }
           },
           "400": {
-            "description": "Invalid input (code `request.validation_failed`)",
+            "description": "Invalid input (code `request.validation_failed`), malformed `X-Organization-Scope` header (code `organization_scope.invalid`), or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8383,7 +8383,7 @@
             }
           },
           "403": {
-            "description": "Missing the update right, or the module is off in the organization (code `module.disabled`)",
+            "description": "Missing the update right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8448,7 +8448,7 @@
             "description": "Tree deleted"
           },
           "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8468,7 +8468,7 @@
             }
           },
           "403": {
-            "description": "Missing the delete right, or the module is off in the organization (code `module.disabled`)",
+            "description": "Missing the delete right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8535,7 +8535,7 @@
             "description": "Tree transferred"
           },
           "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`), malformed path parameter (code `request.malformed_path_parameter`) or request body with invalid syntax (code `request.malformed_body`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8555,7 +8555,7 @@
             }
           },
           "403": {
-            "description": "Missing the update right in the source or the target organization, or the module is off there (code `module.disabled`)",
+            "description": "Missing the update right in the source or the target organization, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off there (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8585,7 +8585,7 @@
             }
           },
           "422": {
-            "description": "Malformed request body",
+            "description": "Request body of the wrong shape (code `request.malformed_body`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10243,7 +10243,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10313,7 +10313,7 @@
             }
           },
           "403": {
-            "description": "Missing the create right, or the module is off in the organization (code `module.disabled`)",
+            "description": "Missing the create right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10333,7 +10333,7 @@
             }
           },
           "422": {
-            "description": "Malformed request body",
+            "description": "Request body of the wrong shape (code `request.malformed_body`), or no organization to create in (code `organization.missing`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10386,7 +10386,7 @@
             }
           },
           "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10406,7 +10406,7 @@
             }
           },
           "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10478,7 +10478,7 @@
             }
           },
           "400": {
-            "description": "Invalid input (code `request.validation_failed`)",
+            "description": "Invalid input (code `request.validation_failed`), malformed `X-Organization-Scope` header (code `organization_scope.invalid`), or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10498,7 +10498,7 @@
             }
           },
           "403": {
-            "description": "Missing the update right, or the module is off in the organization (code `module.disabled`)",
+            "description": "Missing the update right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10528,7 +10528,7 @@
             }
           },
           "422": {
-            "description": "Malformed request body",
+            "description": "Request body of the wrong shape (code `request.malformed_body`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10573,7 +10573,7 @@
             "description": "Waste bin deleted"
           },
           "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10593,7 +10593,7 @@
             }
           },
           "403": {
-            "description": "Missing the delete right, or the module is off in the organization (code `module.disabled`)",
+            "description": "Missing the delete right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10660,7 +10660,7 @@
             "description": "Waste bin transferred"
           },
           "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`), malformed path parameter (code `request.malformed_path_parameter`) or request body with invalid syntax (code `request.malformed_body`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10680,7 +10680,7 @@
             }
           },
           "403": {
-            "description": "Missing the update right in the source or the target organization, or the module is off there (code `module.disabled`)",
+            "description": "Missing the update right in the source or the target organization, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off there (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10710,7 +10710,7 @@
             }
           },
           "422": {
-            "description": "Malformed request body",
+            "description": "Request body of the wrong shape (code `request.malformed_body`)",
             "content": {
               "application/json": {
                 "schema": {
