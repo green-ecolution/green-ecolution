@@ -20,6 +20,8 @@ import SituationMap from '@/components/dashboard/SituationMap'
 import TodayPlans from '@/components/dashboard/TodayPlans'
 import { sectionOrder, type SectionKey } from '@/components/dashboard/sectionOrder'
 import { useNow } from '@/components/dashboard/useNow'
+import { satisfies } from '@green-ecolution/module-kit/lib/auth/permissions'
+import { usePermissions } from '@green-ecolution/module-kit/lib/auth/usePermissions'
 import { prefetch } from '@green-ecolution/module-kit/lib/router'
 import { planningManifests } from '@green-ecolution/module-kit/modules/planning'
 import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
@@ -53,8 +55,13 @@ function DashboardBody({ setup }: { setup: SetupStep[] | undefined }) {
   const today = useNow()
   const { manifests } = useActiveModules()
   const { data: allOwnPlans = [] } = useQuery(planQueries.mine(today))
-  const planning = new Set(planningManifests(manifests).map(({ key }) => key))
+  const permissions = usePermissions()
+  const planningModules = planningManifests(manifests)
+  const planning = new Set(planningModules.map(({ key }) => key))
   const ownPlans = allOwnPlans.filter(({ module }) => planning.has(module))
+  const canPlan = planningModules.some(({ planning: { planResource } }) =>
+    satisfies(permissions, [`${planResource}:update`]),
+  )
   const dashboard = useQuery(dashboardQuery()).data
   const isEmptyTenant = setup !== undefined && checklistVisible(setup)
   const hasContent =
@@ -62,7 +69,7 @@ function DashboardBody({ setup }: { setup: SetupStep[] | undefined }) {
     (dashboard?.attention.length ?? 0) > 0 ||
     (dashboard?.figures.some(({ count }) => count > 0) ?? false)
   const setupRunning = setup !== undefined && !isEmptyTenant && setupPending(setup) && !hasContent
-  const order = sectionOrder({ hasOwnPlans: ownPlans.length > 0, isEmptyTenant })
+  const order = sectionOrder({ hasOwnPlans: ownPlans.length > 0, canPlan, isEmptyTenant })
 
   const sections: Record<SectionKey, ReactNode> = {
     setup: setup && (

@@ -398,6 +398,25 @@ describe('/dashboard', () => {
       )
     })
 
+    it('keeps the day overview below the own plans for a planner', async () => {
+      state.permissions = new Set(['thing:read', 'probe_plan:read', 'probe_plan:update'])
+      server.use(http.get('*/v1/users/me/plans', () => HttpResponse.json([activePlan])))
+      renderDashboard()
+
+      const mine = await screen.findByRole('heading', { name: 'Meine Einsätze' })
+      const today = screen.getByRole('heading', { name: 'Heute' })
+      expect(mine.compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('shows a driver only the own plans, without the day overview', async () => {
+      state.permissions = new Set(['thing:read', 'probe_plan:read'])
+      server.use(http.get('*/v1/users/me/plans', () => HttpResponse.json([activePlan])))
+      renderDashboard()
+
+      expect(await screen.findByRole('heading', { name: 'Meine Einsätze' })).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Heute' })).not.toBeInTheDocument()
+    })
+
     it('leaves the plans out without the read right', async () => {
       renderDashboard()
 
