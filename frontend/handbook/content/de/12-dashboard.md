@@ -44,9 +44,9 @@ eingeschalteten Aufgabenbereichen ab:
 - **Einsatzpläne heute** zählt die Pläne von heute, die laufen oder noch anstehen.
   Darunter steht die Aufteilung, etwa „1 aktiv, 3 geplant“. Der Klick öffnet die
   Einsatzpläne.
-- **Gruppen sehr trocken** und **Gruppen leicht trocken** zählen die Bewässerungsgruppen
-  in diesen Zuständen. Der Klick öffnet die Gruppenliste, auf den jeweiligen Zustand
-  gefiltert.
+- **Gruppen sehr trocken** zählt die Bewässerungsgruppen in diesem Zustand. Der Klick
+  öffnet die Gruppenliste, auf diesen Zustand gefiltert. Leicht trockene Gruppen haben
+  keine eigene Kachel, sie erscheinen in der Liste **Braucht Aufmerksamkeit**.
 - **Behälter voll** zählt die vollen Abfallbehälter.
 
 Eine Kachel mit einer Zahl über null, die etwas zu tun anzeigt, trägt einen farbigen
@@ -63,14 +63,18 @@ alles darüber hinaus nutzt du die Kennzahlen darüber, die auf die gefilterten 
 Jeder Eintrag nennt das Objekt mit seinem Namen, bei Abfallbehältern mit vorangestelltem Wort „Behälter“, und seine Art, zum Beispiel
 Bewässerungsgruppe, Abfallbehälter oder Sensor. Rechts steht der Grund, etwa
 „12 von 40 Bäumen“ bei einer trockenen Gruppe, „85 % voll“ bei einem Behälter oder „Seit
-48 Stunden ohne Messwert“ bei einem Sensor. Das Badge am Ende nennt den Zustand mit
+3 Tagen ohne Messwert“ bei einem Sensor. Das Badge am Ende nennt den Zustand mit
 einem Wort, bei Gruppen **Sehr trocken** oder **Leicht trocken**, bei Behältern **Voll**,
 sonst **Kritisch** oder **Warnung**. Ein Klick öffnet das Objekt. Siehst du mehrere
 Organisationen, steht hinter der Art außerdem der Name der Organisation, zu der das Objekt
 gehört.
 
-Sensoren erscheinen in der Liste, wenn sie offline sind oder wenn ihre Messwerte
-unplausibel wirken. Gibt es nichts, was Aufmerksamkeit braucht, bleibt der Bereich weg.
+Sensoren erscheinen in der Liste, wenn sie offline sind, wenn sie noch nie gemeldet haben
+oder wenn ihre Messwerte unplausibel wirken. Bei einem Sensor, der offline ist, nennt der
+Eintrag unter zwei Tagen die Stunden seit dem letzten Messwert und ab zwei Tagen die Tage.
+Ein Sensor, von dem noch kein Messwert angekommen ist, trägt den Grund „Hat noch nie
+gemeldet“ und steht unter den Warnungen oben. Gibt es nichts, was Aufmerksamkeit braucht,
+bleibt der Bereich weg.
 
 ## Lagekarte
 
@@ -105,7 +109,9 @@ ein**. Sie führt durch die Schritte, die nötig sind, damit die Startseite spä
 zeigt. Darunter steht, wie viele Schritte schon erledigt sind. Dabei zählen nur die
 Pflichtschritte:
 
-- **Aufgabenbereich einschalten** führt in die Einstellungen der Aufgabenbereiche.
+- **Aufgabenbereich einschalten** führt in die Einstellungen der Aufgabenbereiche. Welche
+  Aufgabenbereiche dort zur Wahl stehen, gibt zuerst die Verwaltung der Instanz frei. Bei
+  einem ganz neuen Betriebshof ist das oft noch keiner, dann wendest du dich an sie.
 - **Objekte anlegen** führt zum Anlegen oder Importieren der Objekte eines
   Aufgabenbereichs. Ist nur ein Aufgabenbereich eingeschaltet, trägt der Schritt dessen
   Wortlaut, etwa **Bäume anlegen oder importieren** bei der Bewässerung oder
@@ -122,7 +128,10 @@ Fehlt dir für einen Schritt das Recht, steht an ihm der Hinweis, dass die Verwa
 Betriebshofs ihn erledigen kann, und er hat keinen Knopf. Kannst du keinen der offenen
 Schritte selbst ausführen und ist der Betriebshof noch nicht eingerichtet, zeigt die
 Startseite stattdessen den Hinweis **Einrichtung läuft**. Sobald erste Daten da sind,
-verschwindet er und die Startseite zeigt wie gewohnt, was ansteht.
+verschwindet er und die Startseite zeigt wie gewohnt, was ansteht. Einen Schritt, dessen
+Stand du nicht sehen darfst, etwa die Fahrzeuge ohne Leserecht für Fahrzeuge, zählt die
+Startseite dabei weder als offen noch als erledigt. Auf einem eingerichteten Betriebshof
+erscheint der Hinweis deshalb auch dann nicht, wenn dir solche Leserechte fehlen.
 
 Neben der Liste steht eine kleine, bewegte Stadt in isometrischer Ansicht. Jeder Schritt
 ist dort ein Ort: das Rathaus für die Aufgabenbereiche, der Stadtpark für die Objekte, der
