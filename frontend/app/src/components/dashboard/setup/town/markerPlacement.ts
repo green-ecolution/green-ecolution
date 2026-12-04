@@ -7,9 +7,9 @@ export function placeMarker(node: HTMLElement, left: number, top: number) {
 
 export type ScreenSpot = [number, number]
 
-/** Pixels a marker's button takes on the stage (`min-h-11 min-w-11`). */
-export const MARKER_SIZE = 44
-export const MARKER_STEP = MARKER_SIZE
+/** Pixels of a marker's disc (`size-8`); its button is larger only to be easy to hit. */
+export const MARKER_SIZE = 32
+export const MARKER_STEP = MARKER_SIZE + 4
 
 const coversAny = (spots: readonly ScreenSpot[], before: number, x: number, y: number) => {
   for (let index = 0; index < before; index++) {
@@ -22,17 +22,20 @@ const coversAny = (spots: readonly ScreenSpot[], before: number, x: number, y: n
 /**
  * Moves each of the first `count` spots that would cover an earlier one aside, a step to the
  * right, then to the left, then two, so the earlier marker keeps its place and the later one
- * stays as near its own as the crowd allows. Works in place: it runs every frame.
+ * stays as near its own as the crowd allows. A marker never leaves the stage for it; with no
+ * free spot left on the stage it keeps its own. Works in place: it runs every frame.
  */
-export function spreadMarkers(spots: ScreenSpot[], count: number) {
+export function spreadMarkers(spots: ScreenSpot[], count: number, stageWidth: number) {
   const limit = Math.min(count, spots.length)
+  const onStage = (x: number) => x >= MARKER_SIZE / 2 && x <= stageWidth - MARKER_SIZE / 2
   for (let index = 1; index < limit; index++) {
     const spot = spots[index]
     const [x, y] = spot
     for (let attempt = 0; attempt <= 2 * limit; attempt++) {
-      const steps = Math.ceil(attempt / 2) * (attempt % 2 === 0 ? -1 : 1)
-      if (!coversAny(spots, index, x + steps * MARKER_STEP, y)) {
-        spot[0] = x + steps * MARKER_STEP
+      const candidate = x + Math.ceil(attempt / 2) * (attempt % 2 === 0 ? -1 : 1) * MARKER_STEP
+      if (attempt > 0 && !onStage(candidate)) continue
+      if (!coversAny(spots, index, candidate, y)) {
+        spot[0] = candidate
         break
       }
     }

@@ -555,7 +555,7 @@ function Markers({ places, carded, markersRef, cardRef }: MarkersProps) {
       spot[0] = ((projected.x + 1) / 2) * size.width
       spot[1] = ((1 - projected.y) / 2) * size.height
     }
-    spreadMarkers(spots.current, order.length)
+    spreadMarkers(spots.current, order.length, size.width)
 
     let cardSpot: ScreenSpot | undefined
     for (const [index, key] of order.entries()) {
