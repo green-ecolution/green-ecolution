@@ -28,8 +28,9 @@ die Startseite nur noch Zahlen und Objekte dieses Teils.
 
 Die Reihenfolge richtet sich nach deiner Arbeit. Sind dir Einsatzpläne zugeteilt, steht
 **Meine Einsätze** ganz oben, danach folgen die Kennzahlen. Ohne eigene Einsätze beginnst
-du mit den Kennzahlen, es folgen **Braucht Aufmerksamkeit** und **Heute**. Die
-**Lagekarte** steht daneben oder, auf schmalen Bildschirmen, darunter.
+du mit den Kennzahlen, es folgen **Braucht Aufmerksamkeit** und **Heute**. Darfst du
+Einsatzpläne bearbeiten, behältst du **Heute** auch dann, wenn du selbst eingeteilt bist.
+Die **Lagekarte** steht daneben oder, auf schmalen Bildschirmen, darunter.
 
 ![Die Startseite mit Kennzahlen, Aufmerksamkeitsliste, Tagesplänen und Lagekarte](../images/dashboard.png)
 
@@ -99,8 +100,14 @@ sieben Tage. Pläne von heute erscheinen als Karten mit Aufgabenbereich, Stoppza
 Fahrzeug und Status. Liegt für heute nichts an, steht dort dein nächster Plan. Die weiteren
 Tage folgen als kurze Liste unter **Nächste Tage**. Auf jeder Karte öffnet **Plan öffnen**
 die Detailseite des Plans. Dort kannst du den Status ändern, sofern du Pläne bearbeiten darfst. Wer Einsätze unterwegs vom Telefon aus
-übernimmt, findet die Karten deshalb als Erstes auf der Seite. Wenn dir Pläne zugeteilt
-sind, ersetzt dieser Bereich **Heute**.
+übernimmt, findet die Karten deshalb als Erstes auf der Seite.
+
+Ob neben deinen eigenen Einsätzen auch **Heute** erscheint, hängt davon ab, ob du
+Einsatzpläne bearbeiten darfst. Darfst du das in mindestens einem eingeschalteten
+Aufgabenbereich, planst du den Tag mit und behältst **Heute** unter **Braucht
+Aufmerksamkeit**; hast du eigene Einsätze, kommt **Meine Einsätze** ganz oben dazu. Darfst
+du Pläne nur lesen und bist selbst eingeteilt, ersetzt **Meine Einsätze** den Bereich
+**Heute**.
 
 ## Einrichtung für neue Betriebshöfe
 
