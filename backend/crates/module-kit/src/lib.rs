@@ -11,6 +11,7 @@ pub mod fakes;
 pub mod http;
 pub mod list;
 pub mod module;
+pub mod planning;
 pub mod ports;
 pub mod published;
 pub mod seeds;

@@ -1,10 +1,7 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use domain::{
-    Id, RepositoryError,
-    authorization::{Action, Permission, ResourceKey},
-};
+use domain::{Id, RepositoryError};
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
@@ -20,17 +17,9 @@ use module_kit::{
         auth::AuthUserExtractor,
         error::ErrorBody,
         extractors::{Json, Query, SensorIdPath},
-        scope,
+        responses::ReadResponses,
     },
 };
-
-/// Reads must not reveal that the object exists in an organization without the module.
-fn hide_module_off(err: ServiceError) -> ServiceError {
-    match err {
-        ServiceError::ModuleDisabled { .. } => RepositoryError::NotFound.into(),
-        other => other,
-    }
-}
 
 pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
     OpenApiRouter::new()
@@ -48,9 +37,8 @@ pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
     params(("sensor_id" = String, Path, description = "Sensor ID"), SoilMoistureParams),
     responses(
         (status = 200, description = "Aggregated soil-moisture series", body = SoilMoistureSeriesResponse),
-        (status = 400, description = "Invalid query parameter", body = ErrorBody),
-        (status = 404, description = "Sensor not found", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ReadResponses,
+        (status = 400, description = "Invalid query parameter or `X-Organization-Scope` header (codes `request.validation_failed`, `organization_scope.invalid`)", body = ErrorBody),
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(sensor.id = %sensor_id))]
@@ -61,17 +49,10 @@ pub async fn get_sensor_soil_moisture(
     Query(params): Query<SoilMoistureParams>,
 ) -> Result<Json<SoilMoistureSeriesResponse>, ServiceError> {
     let sensor = state.sensors.view_by_id(&sensor_id).await?;
-    let ctx = state.authorization.context_for(user.caller()).await?;
-    scope::ensure_visible(
-        &ctx,
-        Permission::new(ResourceKey::SENSOR, Action::Read),
-        sensor.organization_id,
-    )?;
     state
-        .access
-        .ensure_active(Id::new(sensor.organization_id))
-        .await
-        .map_err(hide_module_off)?;
+        .sensors_access
+        .read(user.caller(), Id::new(sensor.organization_id))
+        .await?;
     let (from, to, bucket) = params.resolve()?;
     let overview = state
         .sensor_overview
@@ -87,8 +68,7 @@ pub async fn get_sensor_soil_moisture(
     params(("sensor_id" = String, Path, description = "Sensor ID")),
     responses(
         (status = 200, description = "Tree found", body = TreeResponse),
-        (status = 404, description = "Sensor or associated tree not found", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ReadResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(sensor.id = %sensor_id))]
@@ -98,17 +78,10 @@ pub async fn get_tree_by_sensor(
     SensorIdPath(sensor_id): SensorIdPath,
 ) -> Result<Json<TreeResponse>, ServiceError> {
     let sensor = state.sensors.view_by_id(&sensor_id).await?;
-    let ctx = state.authorization.context_for(user.caller()).await?;
-    scope::ensure_visible(
-        &ctx,
-        Permission::new(ResourceKey::SENSOR, Action::Read),
-        sensor.organization_id,
-    )?;
     state
-        .access
-        .ensure_active(Id::new(sensor.organization_id))
-        .await
-        .map_err(hide_module_off)?;
+        .sensors_access
+        .read(user.caller(), Id::new(sensor.organization_id))
+        .await?;
     let tree = state
         .trees
         .view_by_sensor_id(&sensor_id)

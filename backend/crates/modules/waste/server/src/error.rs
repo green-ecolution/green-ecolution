@@ -1,5 +1,4 @@
-use domain::{RepositoryError, shared::error::ValidationError};
-use module_kit::error::{ModuleErrorKind, ServiceError};
+use module_kit::error::{ErrorClass, ModuleError, ModuleErrorKind, ServiceError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum WasteError {
@@ -9,31 +8,23 @@ pub enum WasteError {
     NumberTaken,
 }
 
-impl From<WasteError> for ServiceError {
-    fn from(err: WasteError) -> Self {
-        let code = match err {
-            WasteError::Core(inner) => return inner,
-            WasteError::NumberTaken => "waste_bin.number_taken",
-        };
-        ServiceError::Module {
-            kind: ModuleErrorKind::Conflict,
-            code,
-            message: err.to_string(),
+impl ModuleError for WasteError {
+    fn core(err: ServiceError) -> Self {
+        Self::Core(err)
+    }
+
+    fn classify(self) -> ErrorClass {
+        match self {
+            Self::Core(inner) => ErrorClass::Core(inner),
+            Self::NumberTaken => ErrorClass::Own {
+                kind: ModuleErrorKind::Conflict,
+                code: "waste_bin.number_taken",
+            },
         }
     }
 }
 
-impl From<RepositoryError> for WasteError {
-    fn from(e: RepositoryError) -> Self {
-        Self::Core(ServiceError::Repository(e))
-    }
-}
-
-impl From<ValidationError> for WasteError {
-    fn from(e: ValidationError) -> Self {
-        Self::Core(ServiceError::Validation(e))
-    }
-}
+module_kit::core_error_conversions!(WasteError);
 
 #[cfg(test)]
 mod tests {

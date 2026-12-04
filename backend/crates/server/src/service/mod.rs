@@ -21,6 +21,7 @@ pub mod sensor_service;
 pub mod settings_service;
 pub mod start_point_service;
 pub mod statistics_registry;
+pub mod target_lifecycle;
 pub mod targets;
 pub mod user_service;
 pub mod vehicle_service;

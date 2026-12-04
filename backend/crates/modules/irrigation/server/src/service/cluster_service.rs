@@ -23,18 +23,20 @@ use irrigation_domain::{
     tree::{Tree, TreeReader, TreeWriter, volumetric_thresholds},
 };
 
-use crate::error::IrrigationError;
+use crate::{
+    error::IrrigationError,
+    targets::{cluster_target, tree_target},
+};
 use domain::event_bus::EventBus;
-use module_kit::ports::{CommentPort, PlanPort, SensorPort};
+use module_kit::ports::{PlanPort, TargetLifecycle};
 
 pub struct ClusterService {
     reader: Arc<dyn TreeClusterReader>,
     writer: Arc<dyn TreeClusterWriter>,
     tree_reader: Arc<dyn TreeReader>,
     tree_writer: Arc<dyn TreeWriter>,
-    sensors: Arc<dyn SensorPort>,
     event_bus: Arc<dyn EventBus>,
-    comments: Arc<dyn CommentPort>,
+    targets: Arc<dyn TargetLifecycle>,
     plans: Arc<dyn PlanPort>,
 }
 
@@ -45,9 +47,8 @@ impl ClusterService {
         writer: Arc<dyn TreeClusterWriter>,
         tree_reader: Arc<dyn TreeReader>,
         tree_writer: Arc<dyn TreeWriter>,
-        sensors: Arc<dyn SensorPort>,
         event_bus: Arc<dyn EventBus>,
-        comments: Arc<dyn CommentPort>,
+        targets: Arc<dyn TargetLifecycle>,
         plans: Arc<dyn PlanPort>,
     ) -> Self {
         Self {
@@ -55,9 +56,8 @@ impl ClusterService {
             writer,
             tree_reader,
             tree_writer,
-            sensors,
             event_bus,
-            comments,
+            targets,
             plans,
         }
     }
@@ -205,13 +205,8 @@ impl ClusterService {
             .remove_stop(&crate::key(), StopRef::new(id.value()))
             .await?;
         self.writer.delete(id).await?;
-        // Comments have no cascading FK: the subject is polymorphic.
-        let deleted_comments = self
-            .comments
-            .delete_for_target(&crate::targets::cluster_target(id))
-            .await?;
-        tracing::debug!(deleted_comments, "removed comments for deleted cluster");
         self.event_bus.publish_all(events).await;
+        self.targets.deleted(&cluster_target(id)).await?;
         Ok(())
     }
 
@@ -355,18 +350,98 @@ impl ClusterService {
         let mut cluster = self.reader.by_id(id).await?;
         let mut events = cluster.transfer_to(target);
         self.writer.save(&cluster).await?;
-        let mut sensors = self.tree_reader.sensor_ids(&cluster.tree_ids).await?;
+        self.targets
+            .transferred(&cluster_target(id), target)
+            .await?;
         for tree_id in cluster.tree_ids.clone() {
             let mut tree = self.tree_reader.by_id(tree_id).await?;
             events.extend(tree.transfer_to(target));
             self.tree_writer.save(&tree).await?;
-            if let Some(sensor_id) = sensors.remove(&tree_id) {
-                self.sensors
-                    .transfer_with_target(&sensor_id, target)
-                    .await?;
-            }
+            self.targets
+                .transferred(&tree_target(tree_id), target)
+                .await?;
         }
         self.event_bus.publish_all(events).await;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use module_kit::{
+        events::NoopEventBus,
+        fakes::{FakePlans, FakeTargets, TargetCall},
+    };
+
+    use super::*;
+    use crate::service::fakes::{Memory, cluster, tree};
+
+    struct Fixture {
+        service: ClusterService,
+        memory: Arc<Memory>,
+        targets: Arc<FakeTargets>,
+        cluster: Id<TreeCluster>,
+        trees: [Id<Tree>; 2],
+    }
+
+    fn fixture() -> Fixture {
+        let org = Id::new_v7();
+        let id = Id::new_v7();
+        let (a, b) = (tree(org, Some(id)), tree(org, Some(id)));
+        let targets = Arc::new(FakeTargets::default());
+        let memory = Arc::new(Memory::new(targets.clone()));
+        memory
+            .clusters
+            .lock()
+            .unwrap()
+            .push(cluster(org, id, &[&a, &b]));
+        memory.trees.lock().unwrap().extend([a.clone(), b.clone()]);
+        let service = ClusterService::new(
+            memory.clone(),
+            memory.clone(),
+            memory.clone(),
+            memory.clone(),
+            Arc::new(NoopEventBus),
+            targets.clone(),
+            Arc::new(FakePlans::default()),
+        );
+        Fixture {
+            service,
+            memory,
+            targets,
+            cluster: id,
+            trees: [a.id, b.id],
+        }
+    }
+
+    #[tokio::test]
+    async fn delete_hands_the_cluster_to_the_core_after_deleting_it() {
+        let f = fixture();
+
+        f.service.delete(f.cluster).await.unwrap();
+
+        assert_eq!(f.memory.calls_at_write(), vec![0, 0, 0]);
+        assert_eq!(
+            f.targets.calls(),
+            vec![TargetCall::Deleted(cluster_target(f.cluster))]
+        );
+    }
+
+    #[tokio::test]
+    async fn transfer_hands_the_cluster_and_every_tree_to_the_core_after_saving_each() {
+        let f = fixture();
+        let org = Id::new_v7();
+
+        f.service.transfer(f.cluster, org).await.unwrap();
+
+        assert_eq!(f.memory.calls_at_write(), vec![0, 1, 2]);
+        assert_eq!(
+            f.targets.calls(),
+            vec![
+                TargetCall::Transferred(cluster_target(f.cluster), org),
+                TargetCall::Transferred(tree_target(f.trees[0]), org),
+                TargetCall::Transferred(tree_target(f.trees[1]), org),
+            ]
+        );
     }
 }

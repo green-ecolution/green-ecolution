@@ -12,7 +12,7 @@ use domain::{
     planning::StopRef,
     shared::pagination::{Page, Pagination, SearchPage},
 };
-use module_kit::ports::{CommentPort, PlanPort, SensorPort};
+use module_kit::ports::{PlanPort, TargetLifecycle};
 use waste_domain::{
     fill::FillState,
     waste_bin::{
@@ -82,9 +82,8 @@ pub fn filter_for(
 pub struct WasteBinService {
     reader: Arc<dyn WasteBinReader>,
     writer: Arc<dyn WasteBinWriter>,
-    sensors: Arc<dyn SensorPort>,
     plans: Arc<dyn PlanPort>,
-    comments: Arc<dyn CommentPort>,
+    targets: Arc<dyn TargetLifecycle>,
     fill_rules: Arc<FillRulesResolver>,
     organizations: Arc<dyn OrganizationReader>,
 }
@@ -93,18 +92,16 @@ impl WasteBinService {
     pub fn new(
         reader: Arc<dyn WasteBinReader>,
         writer: Arc<dyn WasteBinWriter>,
-        sensors: Arc<dyn SensorPort>,
         plans: Arc<dyn PlanPort>,
-        comments: Arc<dyn CommentPort>,
+        targets: Arc<dyn TargetLifecycle>,
         fill_rules: Arc<FillRulesResolver>,
         organizations: Arc<dyn OrganizationReader>,
     ) -> Self {
         Self {
             reader,
             writer,
-            sensors,
             plans,
-            comments,
+            targets,
             fill_rules,
             organizations,
         }
@@ -241,15 +238,11 @@ impl WasteBinService {
     #[tracing::instrument(level = "debug", skip_all, fields(waste_bin.id = %id))]
     pub async fn delete(&self, id: Id<WasteBin>) -> Result<(), WasteError> {
         self.reader.by_id(id).await?;
-        let target = bin_target(id);
-        self.sensors.release_target(&target).await?;
         self.plans
             .remove_stop(&crate::key(), StopRef::new(id.value()))
             .await?;
         self.writer.delete(id).await?;
-        // Comments have no cascading FK: the subject is polymorphic.
-        let deleted_comments = self.comments.delete_for_target(&target).await?;
-        tracing::debug!(deleted_comments, "removed comments for deleted waste bin");
+        self.targets.deleted(&bin_target(id)).await?;
         Ok(())
     }
 
@@ -264,11 +257,7 @@ impl WasteBinService {
         let mut bin = self.reader.by_id(id).await?;
         bin.transfer_to(target);
         self.writer.save(&bin).await.map_err(number_taken)?;
-        if let Some(sensor_id) = self.reader.view_by_id(id).await?.sensor_id {
-            self.sensors
-                .transfer_with_target(&sensor_id, target)
-                .await?;
-        }
+        self.targets.transferred(&bin_target(id), target).await?;
         Ok(())
     }
 }
@@ -384,6 +373,205 @@ mod tests {
             .map(|b| (b.organization_id, b.min_fraction))
             .collect();
         assert_eq!(thresholds, [(org(), Some(0.8)), (other, Some(0.9))]);
+    }
+
+    mod lifecycle {
+        use std::sync::Mutex;
+
+        use domain::{
+            authorization::OrgHierarchy, organization::OrganizationResourceCounts,
+            settings::EffectiveSettings,
+        };
+        use module_kit::{
+            fakes::{FakePlans, FakeTargets, FixedSettings, TargetCall},
+            settings::SettingsDeclaration,
+        };
+        use uuid::Uuid;
+        use waste_domain::waste_bin::{WasteBinSearchQuery, WasteBinSnapshot};
+
+        use super::super::*;
+
+        /// Records how many lifecycle calls had happened when each write ran.
+        struct Store {
+            bins: Mutex<Vec<WasteBin>>,
+            targets: Arc<FakeTargets>,
+            calls_at_write: Mutex<Vec<usize>>,
+        }
+
+        impl Store {
+            fn record_write(&self) {
+                self.calls_at_write
+                    .lock()
+                    .unwrap()
+                    .push(self.targets.calls().len());
+            }
+        }
+
+        #[async_trait::async_trait]
+        impl WasteBinReader for Store {
+            async fn by_id(&self, id: Id<WasteBin>) -> Result<WasteBin, RepositoryError> {
+                self.bins
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .find(|b| b.id == id)
+                    .cloned()
+                    .ok_or(RepositoryError::NotFound)
+            }
+            async fn by_ids(
+                &self,
+                _ids: &[Id<WasteBin>],
+            ) -> Result<Vec<WasteBin>, RepositoryError> {
+                unimplemented!()
+            }
+            async fn view_by_id(&self, _id: Id<WasteBin>) -> Result<WasteBinView, RepositoryError> {
+                unimplemented!()
+            }
+            async fn view_by_ids(
+                &self,
+                _ids: &[Id<WasteBin>],
+            ) -> Result<Vec<WasteBinView>, RepositoryError> {
+                unimplemented!()
+            }
+            async fn view_search(
+                &self,
+                _query: WasteBinSearchQuery,
+                _pagination: Pagination,
+                _visibility: &Visibility,
+            ) -> Result<SearchPage<WasteBinView>, RepositoryError> {
+                unimplemented!()
+            }
+        }
+
+        #[async_trait::async_trait]
+        impl WasteBinWriter for Store {
+            async fn save_new(&self, _draft: WasteBinDraft) -> Result<WasteBin, RepositoryError> {
+                unimplemented!()
+            }
+            async fn save(&self, bin: &WasteBin) -> Result<(), RepositoryError> {
+                self.record_write();
+                let mut bins = self.bins.lock().unwrap();
+                if let Some(slot) = bins.iter_mut().find(|b| b.id == bin.id) {
+                    *slot = bin.clone();
+                }
+                Ok(())
+            }
+            async fn save_fill_level(&self, _bin: &WasteBin) -> Result<(), RepositoryError> {
+                unimplemented!()
+            }
+            async fn save_emptied(&self, _bin: &WasteBin) -> Result<(), RepositoryError> {
+                unimplemented!()
+            }
+            async fn delete(&self, id: Id<WasteBin>) -> Result<(), RepositoryError> {
+                self.record_write();
+                self.bins.lock().unwrap().retain(|b| b.id != id);
+                Ok(())
+            }
+        }
+
+        struct Unused;
+
+        #[async_trait::async_trait]
+        impl domain::settings::SettingsResolver for Unused {
+            async fn effective_for(
+                &self,
+                _org: Id<Organization>,
+            ) -> Result<EffectiveSettings, RepositoryError> {
+                unimplemented!()
+            }
+        }
+
+        #[async_trait::async_trait]
+        impl OrganizationReader for Unused {
+            async fn all(&self) -> Result<Vec<Organization>, RepositoryError> {
+                unimplemented!()
+            }
+            async fn by_id(&self, _id: Id<Organization>) -> Result<Organization, RepositoryError> {
+                unimplemented!()
+            }
+            async fn hierarchy(&self) -> Result<OrgHierarchy, RepositoryError> {
+                unimplemented!()
+            }
+            async fn member_counts(
+                &self,
+            ) -> Result<HashMap<Id<Organization>, i64>, RepositoryError> {
+                unimplemented!()
+            }
+            async fn resource_counts(
+                &self,
+            ) -> Result<HashMap<Id<Organization>, OrganizationResourceCounts>, RepositoryError>
+            {
+                unimplemented!()
+            }
+        }
+
+        fn bin() -> WasteBin {
+            WasteBin::reconstitute(WasteBinSnapshot {
+                id: Uuid::now_v7(),
+                number: "AB-1".into(),
+                latitude: 54.78,
+                longitude: 9.43,
+                volume_liters: 240.0,
+                depth_cm: 100,
+                organization_id: Uuid::now_v7(),
+                provider: None,
+                additional_informations: None,
+                fill_fraction: None,
+                fill_measured_at: None,
+                last_emptied_at: None,
+            })
+            .unwrap()
+        }
+
+        fn service(bin: &WasteBin) -> (WasteBinService, Arc<Store>, Arc<FakeTargets>) {
+            let targets = Arc::new(FakeTargets::default());
+            let store = Arc::new(Store {
+                bins: Mutex::new(vec![bin.clone()]),
+                targets: targets.clone(),
+                calls_at_write: Mutex::new(Vec::new()),
+            });
+            let service = WasteBinService::new(
+                store.clone(),
+                store.clone(),
+                Arc::new(FakePlans::default()),
+                targets.clone(),
+                Arc::new(FillRulesResolver::new(
+                    Arc::new(Unused),
+                    Arc::new(FixedSettings::new(SettingsDeclaration::new())),
+                )),
+                Arc::new(Unused),
+            );
+            (service, store, targets)
+        }
+
+        #[tokio::test]
+        async fn delete_hands_the_bin_to_the_core_after_deleting_it() {
+            let bin = bin();
+            let (service, store, targets) = service(&bin);
+
+            service.delete(bin.id).await.unwrap();
+
+            assert_eq!(*store.calls_at_write.lock().unwrap(), vec![0]);
+            assert_eq!(
+                targets.calls(),
+                vec![TargetCall::Deleted(bin_target(bin.id))]
+            );
+        }
+
+        #[tokio::test]
+        async fn transfer_hands_the_bin_to_the_core_after_saving_it() {
+            let bin = bin();
+            let (service, store, targets) = service(&bin);
+            let org = Id::new_v7();
+
+            service.transfer(bin.id, org).await.unwrap();
+
+            assert_eq!(*store.calls_at_write.lock().unwrap(), vec![0]);
+            assert_eq!(
+                targets.calls(),
+                vec![TargetCall::Transferred(bin_target(bin.id), org)]
+            );
+        }
     }
 
     #[test]

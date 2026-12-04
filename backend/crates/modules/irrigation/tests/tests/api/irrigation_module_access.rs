@@ -2,7 +2,10 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::helpers::spawn_with_auth;
-use testkit::{TestApp, auth::AuthHarness, seed_user_with_permissions, set_module};
+use testkit::{
+    ROOT_ORG_ID, TestApp, auth::AuthHarness, seed_user_in_org, seed_user_with_permissions,
+    set_module,
+};
 
 const PERMISSIONS: &[&str] = &[
     "tree:create",
@@ -198,6 +201,121 @@ async fn writes_are_refused_while_irrigation_is_off() {
         assert_module_disabled(resp).await;
     }
     assert_eq!(f.tree_count().await, 2);
+}
+
+async fn patch_organization(f: &Fixture, path: &str, org: Uuid) -> reqwest::Response {
+    reqwest::Client::new()
+        .patch(format!("{}{path}", f.app.address))
+        .bearer_auth(&f.token)
+        .json(&json!({ "organization_id": org }))
+        .send()
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn a_write_without_read_is_not_found() {
+    let (harness, f) = switched_on().await;
+    let (_, token) = seed_user_in_org(
+        &harness,
+        &f.app,
+        f.tenant,
+        "Writer",
+        &["tree:update", "tree:delete"],
+    )
+    .await;
+
+    let put = f
+        .app
+        .put_json_with_bearer(
+            &format!("/api/v1/trees/{}", f.tree),
+            &tree_payload("ACC-001"),
+            &token,
+        )
+        .await;
+    assert_eq!(put.status(), 404);
+    let delete = f
+        .app
+        .delete_with_bearer(&format!("/api/v1/trees/{}", f.tree), &token)
+        .await;
+    assert_eq!(delete.status(), 404);
+    assert_eq!(f.tree_count().await, 2);
+}
+
+#[tokio::test]
+async fn cluster_writes_and_transfers_without_read_are_not_found() {
+    let (harness, f) = switched_on().await;
+    let (_, token) = seed_user_in_org(
+        &harness,
+        &f.app,
+        f.tenant,
+        "Cluster writer",
+        &[
+            "tree:update",
+            "tree:delete",
+            "tree_cluster:update",
+            "tree_cluster:delete",
+        ],
+    )
+    .await;
+    let client = reqwest::Client::new();
+    let patch = |path: String| {
+        client
+            .patch(format!("{}{path}", f.app.address))
+            .bearer_auth(&token)
+            .json(&json!({ "organization_id": f.tenant }))
+            .send()
+    };
+
+    let put = f
+        .app
+        .put_json_with_bearer(
+            &format!("/api/v1/clusters/{}", f.cluster),
+            &cluster_payload(&[]),
+            &token,
+        )
+        .await;
+    assert_eq!(put.status(), 404);
+    let delete = f
+        .app
+        .delete_with_bearer(&format!("/api/v1/clusters/{}", f.cluster), &token)
+        .await;
+    assert_eq!(delete.status(), 404);
+    assert_eq!(
+        patch(format!("/api/v1/trees/{}/organization", f.tree))
+            .await
+            .unwrap()
+            .status(),
+        404
+    );
+    assert_eq!(
+        patch(format!("/api/v1/clusters/{}/organization", f.cluster))
+            .await
+            .unwrap()
+            .status(),
+        404
+    );
+    assert_eq!(f.tree_count().await, 2);
+}
+
+#[tokio::test]
+async fn writes_to_a_visible_tree_are_module_disabled() {
+    let (_harness, f) = switched_off().await;
+    let own = ROOT_ORG_ID;
+
+    assert_module_disabled(
+        patch_organization(&f, &format!("/api/v1/trees/{}/organization", f.tree), own).await,
+    )
+    .await;
+    assert_module_disabled(
+        patch_organization(
+            &f,
+            &format!("/api/v1/clusters/{}/organization", f.cluster),
+            own,
+        )
+        .await,
+    )
+    .await;
 }
 
 #[tokio::test]

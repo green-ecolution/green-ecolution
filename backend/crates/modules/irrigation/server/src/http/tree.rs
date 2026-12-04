@@ -9,13 +9,11 @@ use super::{
         TreeMarkerListResponse, TreeMarkerQueryParams, TreeMarkerResponse, TreeResponse,
         TreeUpdateRequest, TreeWithDistanceResponse,
     },
-    ensure_readable,
     state::IrrigationHttpState,
 };
 use chrono::Utc;
 use domain::{
     Id,
-    authorization::{Action, Permission},
     sensor::SensorId,
     shared::{
         coordinates::Coordinate, distance::Distance, pagination::Pagination, sort::SortDirection,
@@ -31,7 +29,10 @@ use module_kit::{
         dto::{ListResponse, TransferRequest},
         error::ErrorBody,
         extractors::{Json, Path, Query},
-        scope,
+        responses::{
+            CreateResponses, DeleteResponses, ListResponses, ReadResponses, TransferResponses,
+            UpdateResponses,
+        },
         sensor::resolve_sensors_by_str_ids,
     },
 };
@@ -58,8 +59,7 @@ const TREE_LIST_Q_MAX_LEN: usize = 100;
     params(TreeListParams),
     responses(
         (status = 200, description = "Paginated list of trees", body = ListResponse<TreeResponse>),
-        (status = 400, description = "Invalid query parameter", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ListResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(query.len = tracing::field::Empty))]
@@ -102,13 +102,7 @@ pub async fn list_trees(
         .map(|y| PlantingYear::reconstitute(y as u32))
         .collect::<Vec<_>>();
 
-    let visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(crate::resources::TREE, Action::Read),
-        )
-        .await?;
+    let visible = state.trees_access.list(user.caller()).await?;
 
     let sort = TreeSort {
         field: params.sort.map(TreeSortField::from).unwrap_or_default(),
@@ -154,8 +148,7 @@ pub async fn list_trees(
     params(("tree_id" = uuid::Uuid, Path, description = "Tree ID")),
     responses(
         (status = 200, description = "Tree found", body = TreeResponse),
-        (status = 404, description = "Tree not found", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ReadResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(tree.id = %id))]
@@ -165,13 +158,10 @@ pub async fn get_tree(
     Path(id): Path<uuid::Uuid>,
 ) -> Result<Json<TreeResponse>, ServiceError> {
     let tree = state.trees.view_by_id(Id::new(id)).await?;
-    ensure_readable(
-        &state,
-        user.caller(),
-        Permission::new(crate::resources::TREE, Action::Read),
-        tree.organization_id,
-    )
-    .await?;
+    state
+        .trees_access
+        .read(user.caller(), Id::new(tree.organization_id))
+        .await?;
     let sensor = match &tree.sensor_id {
         Some(sid) => {
             let sensor_id = SensorId::new(sid)?;
@@ -189,10 +179,8 @@ pub async fn get_tree(
     request_body = TreeCreateRequest,
     responses(
         (status = 201, description = "Tree created", body = TreeResponse),
-        (status = 400, description = "Invalid input", body = ErrorBody),
-        (status = 403, description = "Missing tree:create, or the irrigation module is off in the organization (code `module.disabled`)", body = ErrorBody),
-        (status = 422, description = "The given cluster belongs to a different organization (code `organization_mismatch.cluster_vs_tree`)", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        CreateResponses,
+        (status = 422, description = "Malformed body, or the given cluster belongs to a different organization (code `organization_mismatch.cluster_vs_tree`)", body = ErrorBody),
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -201,20 +189,9 @@ pub async fn create_tree(
     user: AuthUserExtractor,
     Json(entity): Json<TreeCreateRequest>,
 ) -> Result<(StatusCode, Json<TreeResponse>), ServiceError> {
-    let org = scope::resolve_target_org(
-        &*state.users,
-        &*state.authorization,
-        user.caller(),
-        entity.organization_id,
-    )
-    .await?;
-    state
-        .access
-        .require_write(
-            user.caller(),
-            Permission::new(crate::resources::TREE, Action::Create),
-            org,
-        )
+    let org = state
+        .trees_access
+        .create(user.caller(), entity.organization_id)
         .await?;
     let tree = state.trees.create(entity.into_draft(org)?).await?;
     let view = state.trees.view_by_id(tree.id).await?;
@@ -229,10 +206,8 @@ pub async fn create_tree(
     request_body = TreeUpdateRequest,
     responses(
         (status = 200, description = "Tree updated", body = TreeResponse),
-        (status = 403, description = "Missing tree:update in the owning organization, or the irrigation module is off there (code `module.disabled`)", body = ErrorBody),
-        (status = 404, description = "Tree not found", body = ErrorBody),
-        (status = 422, description = "The given cluster belongs to a different organization, or the planting year moves into the future while a sensor measures the tree (codes `organization_mismatch.cluster_vs_tree`, `tree.not_yet_planted`)", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        UpdateResponses,
+        (status = 422, description = "Malformed body, the given cluster belongs to a different organization, or the planting year moves into the future while a sensor measures the tree (codes `organization_mismatch.cluster_vs_tree`, `tree.not_yet_planted`)", body = ErrorBody),
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(tree.id = %id))]
@@ -243,19 +218,9 @@ pub async fn update_tree(
     Json(entity): Json<TreeUpdateRequest>,
 ) -> Result<Json<TreeResponse>, ServiceError> {
     let current = state.trees.view_by_id(Id::new(id)).await?;
-    let ctx = state.authorization.context_for(user.caller()).await?;
-    scope::ensure_visible(
-        &ctx,
-        Permission::new(crate::resources::TREE, Action::Read),
-        current.organization_id,
-    )?;
     state
-        .access
-        .require_write(
-            user.caller(),
-            Permission::new(crate::resources::TREE, Action::Update),
-            Id::new(current.organization_id),
-        )
+        .trees_access
+        .update(user.caller(), Id::new(current.organization_id))
         .await?;
     let draft = entity.into_draft(Id::new(current.organization_id))?;
     let tree = state.trees.replace(Id::new(id), draft, Utc::now()).await?;
@@ -277,9 +242,7 @@ pub async fn update_tree(
     params(("tree_id" = uuid::Uuid, Path, description = "Tree ID")),
     responses(
         (status = 204, description = "Tree deleted"),
-        (status = 403, description = "Missing tree:delete in the owning organization, or the irrigation module is off there (code `module.disabled`)", body = ErrorBody),
-        (status = 404, description = "Tree not found", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        DeleteResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(tree.id = %id))]
@@ -289,19 +252,9 @@ pub async fn delete_tree(
     Path(id): Path<uuid::Uuid>,
 ) -> Result<StatusCode, ServiceError> {
     let current = state.trees.view_by_id(Id::new(id)).await?;
-    let ctx = state.authorization.context_for(user.caller()).await?;
-    scope::ensure_visible(
-        &ctx,
-        Permission::new(crate::resources::TREE, Action::Read),
-        current.organization_id,
-    )?;
     state
-        .access
-        .require_write(
-            user.caller(),
-            Permission::new(crate::resources::TREE, Action::Delete),
-            Id::new(current.organization_id),
-        )
+        .trees_access
+        .delete(user.caller(), Id::new(current.organization_id))
         .await?;
     state.trees.delete(Id::new(id)).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -313,7 +266,7 @@ pub async fn delete_tree(
     description = "Returns a list of distinct planting years across all trees.",
     responses(
         (status = 200, description = "List of distinct planting years", body = Vec<i32>),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ListResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -321,13 +274,7 @@ pub async fn list_planting_years(
     State(state): State<Arc<IrrigationHttpState>>,
     user: AuthUserExtractor,
 ) -> Result<Json<Vec<i32>>, ServiceError> {
-    let visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(crate::resources::TREE, Action::Read),
-        )
-        .await?;
+    let visible = state.trees_access.list(user.caller()).await?;
     let years = state.trees.distinct_planting_years(visible).await?;
     Ok(Json(years.into_iter().map(|y| y.year() as i32).collect()))
 }
@@ -339,7 +286,7 @@ pub async fn list_planting_years(
     params(NearestTreeParams),
     responses(
         (status = 200, description = "Nearest trees", body = NearestTreeListResponse),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ListResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -358,13 +305,7 @@ pub async fn get_nearest_trees(
         .unwrap_or(limits.default_limit)
         .min(limits.max_limit);
 
-    let visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(crate::resources::TREE, Action::Read),
-        )
-        .await?;
+    let visible = state.trees_access.list(user.caller()).await?;
 
     let results = state
         .trees
@@ -404,8 +345,7 @@ pub async fn get_nearest_trees(
     params(TreeMarkerQueryParams),
     responses(
         (status = 200, description = "Marker list", body = TreeMarkerListResponse),
-        (status = 400, description = "Invalid bbox or filter parameter", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ListResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -434,13 +374,7 @@ pub async fn list_tree_markers(
         .map(irrigation_domain::watering_status::WateringStatus::from)
         .collect();
 
-    let visible = state
-        .access
-        .visible_orgs(
-            user.caller(),
-            Permission::new(crate::resources::TREE, Action::Read),
-        )
-        .await?;
+    let visible = state.trees_access.list(user.caller()).await?;
 
     let query = TreeSearchQuery {
         watering_statuses,
@@ -465,8 +399,7 @@ pub async fn list_tree_markers(
     request_body = TransferRequest,
     responses(
         (status = 204, description = "Tree transferred"),
-        (status = 403, description = "Missing tree:update in source or target organization, or the irrigation module is off there (code `module.disabled`)", body = ErrorBody),
-        (status = 404, description = "Tree or organization not found", body = ErrorBody),
+        TransferResponses,
         (status = 409, description = "Tree is part of a cluster (code `conflict.tree_in_cluster`)", body = ErrorBody),
     )
 )]
@@ -478,20 +411,13 @@ pub async fn transfer_tree(
     Json(req): Json<TransferRequest>,
 ) -> Result<StatusCode, ServiceError> {
     let current = state.trees.view_by_id(Id::new(id)).await?;
-    let ctx = state.authorization.context_for(user.caller()).await?;
-    scope::ensure_visible(
-        &ctx,
-        Permission::new(crate::resources::TREE, Action::Read),
-        current.organization_id,
-    )?;
-    let perm = Permission::new(crate::resources::TREE, Action::Update);
     state
-        .access
-        .require_write(user.caller(), perm, Id::new(current.organization_id))
-        .await?;
-    state
-        .access
-        .require_write(user.caller(), perm, Id::new(req.organization_id))
+        .trees_access
+        .transfer(
+            user.caller(),
+            Id::new(current.organization_id),
+            Id::new(req.organization_id),
+        )
         .await?;
     state
         .trees

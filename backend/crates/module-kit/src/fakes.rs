@@ -28,7 +28,7 @@ use uuid::Uuid;
 
 use crate::{
     error::{AuthError, ServiceError},
-    ports::{Authorizer, CommentPort, PlanPort, PluginKeyVerifier, SensorPort, UserDirectory},
+    ports::{Authorizer, PlanPort, PluginKeyVerifier, SensorPort, TargetLifecycle, UserDirectory},
 };
 
 pub struct FakeAuthorizer {
@@ -137,20 +137,10 @@ fn visible_to(visible: &Visibility, organization: Uuid) -> bool {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub enum SensorCall {
-    ReleaseTarget(TargetRef),
-    TransferWithTarget {
-        sensor: SensorId,
-        organization: Id<Organization>,
-    },
-}
-
 #[derive(Default)]
 pub struct FakeSensors {
     views: Vec<SensorView>,
     series: Vec<DepthSeries>,
-    calls: Mutex<Vec<SensorCall>>,
 }
 
 impl FakeSensors {
@@ -163,14 +153,6 @@ impl FakeSensors {
     pub fn with_series(mut self, series: Vec<DepthSeries>) -> Self {
         self.series = series;
         self
-    }
-
-    pub fn calls(&self) -> Vec<SensorCall> {
-        self.calls.lock().unwrap().clone()
-    }
-
-    fn record(&self, call: SensorCall) {
-        self.calls.lock().unwrap().push(call);
     }
 }
 
@@ -251,23 +233,6 @@ impl SensorPort for FakeSensors {
     ) -> Result<Vec<DepthSeries>, ServiceError> {
         Ok(self.series.clone())
     }
-
-    async fn release_target(&self, target: &TargetRef) -> Result<(), ServiceError> {
-        self.record(SensorCall::ReleaseTarget(target.clone()));
-        Ok(())
-    }
-
-    async fn transfer_with_target(
-        &self,
-        id: &SensorId,
-        target: Id<Organization>,
-    ) -> Result<(), ServiceError> {
-        self.record(SensorCall::TransferWithTarget {
-            sensor: id.clone(),
-            organization: target,
-        });
-        Ok(())
-    }
 }
 
 #[derive(Default)]
@@ -338,33 +303,61 @@ impl PlanPort for FakePlans {
     }
 }
 
-#[derive(Default)]
-pub struct FakeComments {
-    calls: Mutex<Vec<TargetRef>>,
-    comments: Mutex<Vec<TargetRef>>,
+#[derive(Debug, Clone, PartialEq)]
+pub enum TargetCall {
+    Deleted(TargetRef),
+    Transferred(TargetRef, Id<Organization>),
 }
 
-impl FakeComments {
-    /// One stored comment on `target`; call it once per comment.
-    pub fn with_comment_on(self, target: TargetRef) -> Self {
-        self.comments.lock().unwrap().push(target);
-        self
+#[derive(Default)]
+pub struct FakeTargets {
+    calls: Mutex<Vec<TargetCall>>,
+    fail: bool,
+}
+
+impl FakeTargets {
+    /// Records every call, then answers it with an internal error.
+    pub fn failing() -> Self {
+        Self {
+            fail: true,
+            ..Self::default()
+        }
     }
 
-    /// The targets passed to `delete_for_target`, in order.
-    pub fn calls(&self) -> Vec<TargetRef> {
+    fn answer(&self) -> Result<(), ServiceError> {
+        if self.fail {
+            Err(RepositoryError::Internal("core cleanup failed".into()).into())
+        } else {
+            Ok(())
+        }
+    }
+
+    /// The lifecycle calls in order.
+    pub fn calls(&self) -> Vec<TargetCall> {
         self.calls.lock().unwrap().clone()
     }
 }
 
 #[async_trait]
-impl CommentPort for FakeComments {
-    async fn delete_for_target(&self, target: &TargetRef) -> Result<u64, ServiceError> {
-        self.calls.lock().unwrap().push(target.clone());
-        let mut comments = self.comments.lock().unwrap();
-        let before = comments.len();
-        comments.retain(|t| t != target);
-        Ok((before - comments.len()) as u64)
+impl TargetLifecycle for FakeTargets {
+    async fn deleted(&self, target: &TargetRef) -> Result<(), ServiceError> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(TargetCall::Deleted(target.clone()));
+        self.answer()
+    }
+
+    async fn transferred(
+        &self,
+        target: &TargetRef,
+        org: Id<Organization>,
+    ) -> Result<(), ServiceError> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(TargetCall::Transferred(target.clone(), org));
+        self.answer()
     }
 }
 
@@ -475,6 +468,84 @@ impl ModuleActivationReader for AlwaysActive {
     }
 }
 
+/// Released and switched on per organization, unlike [`AlwaysActive`], so a test
+/// can tell an organization with the module off from one without it.
+pub struct ActiveOnly {
+    key: ModuleKey,
+    released: BTreeSet<Id<Organization>>,
+    enabled: BTreeSet<Id<Organization>>,
+}
+
+impl ActiveOnly {
+    pub fn new(
+        key: ModuleKey,
+        released: impl IntoIterator<Item = Id<Organization>>,
+        active: impl IntoIterator<Item = Id<Organization>>,
+    ) -> Self {
+        Self {
+            key,
+            released: released.into_iter().collect(),
+            enabled: active.into_iter().collect(),
+        }
+    }
+
+    fn state(&self, org: Id<Organization>) -> ModuleState {
+        ModuleState {
+            released: self.released.contains(&org),
+            enabled: self.enabled.contains(&org),
+        }
+    }
+
+    fn orgs_of(
+        &self,
+        key: &ModuleKey,
+        pick: impl Fn(ModuleState) -> bool,
+    ) -> BTreeSet<Id<Organization>> {
+        if *key != self.key {
+            return BTreeSet::new();
+        }
+        self.released
+            .union(&self.enabled)
+            .copied()
+            .filter(|org| pick(self.state(*org)))
+            .collect()
+    }
+}
+
+#[async_trait]
+impl ModuleActivationReader for ActiveOnly {
+    async fn resolve(
+        &self,
+        org: Id<Organization>,
+    ) -> Result<BTreeMap<ModuleKey, ModuleState>, RepositoryError> {
+        Ok(BTreeMap::from([(self.key.clone(), self.state(org))]))
+    }
+
+    async fn active_orgs(
+        &self,
+        key: &ModuleKey,
+    ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
+        Ok(self.orgs_of(key, ModuleState::active))
+    }
+
+    async fn released_orgs(
+        &self,
+        key: &ModuleKey,
+    ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
+        Ok(self.orgs_of(key, |state| state.released))
+    }
+
+    async fn tenants(
+        &self,
+    ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ModuleState>>, RepositoryError> {
+        Ok(self
+            .released
+            .union(&self.enabled)
+            .map(|org| (*org, BTreeMap::from([(self.key.clone(), self.state(*org))])))
+            .collect())
+    }
+}
+
 /// Answers the declared defaults, except where `with` set a value for one organization.
 pub struct FixedSettings {
     declaration: crate::settings::SettingsDeclaration,
@@ -561,18 +632,23 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn comments_report_what_they_removed() {
+    async fn targets_record_the_lifecycle_calls_in_order() {
         let target = TargetRef {
             module: ModuleKey::new("m").unwrap(),
             kind: domain::target::TargetKind::new("k").unwrap(),
             id: Uuid::now_v7(),
         };
-        let comments = FakeComments::default()
-            .with_comment_on(target.clone())
-            .with_comment_on(target.clone());
-        assert_eq!(comments.delete_for_target(&target).await.unwrap(), 2);
-        assert_eq!(comments.delete_for_target(&target).await.unwrap(), 0);
-        assert_eq!(comments.calls().len(), 2);
+        let org = Id::new_v7();
+        let targets = FakeTargets::default();
+        targets.transferred(&target, org).await.unwrap();
+        targets.deleted(&target).await.unwrap();
+        assert_eq!(
+            targets.calls(),
+            vec![
+                TargetCall::Transferred(target.clone(), org),
+                TargetCall::Deleted(target),
+            ]
+        );
     }
 
     #[test]

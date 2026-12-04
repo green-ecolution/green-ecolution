@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::helpers::{create_distance_sensor, spawn_app};
+use crate::helpers::{create_distance_sensor, insert_bin, spawn_app};
 use testkit::{ROOT_ORG_ID, TestApp, child_org, create_vehicle_with, set_module, switch_module};
 
 const KEY: &str = "waste";
@@ -38,21 +38,6 @@ pub fn bin_target(id: impl std::fmt::Display) -> Value {
 
 pub fn id_of(bin: &Value) -> Uuid {
     bin["id"].as_str().unwrap().parse().unwrap()
-}
-
-async fn insert_bin(app: &TestApp, number: &str, org: Uuid) -> Uuid {
-    let id = Uuid::now_v7();
-    sqlx::query(
-        "INSERT INTO waste_bins (id, number, latitude, longitude, geometry, volume_liters, depth_cm, organization_id)
-         VALUES ($1, $2, 54.79, 9.44, ST_SetSRID(ST_MakePoint(9.44, 54.79), 4326), 1100, 120, $3)",
-    )
-    .bind(id)
-    .bind(number)
-    .bind(org)
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-    id
 }
 
 pub async fn set_fill(

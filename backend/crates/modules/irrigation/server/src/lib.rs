@@ -100,11 +100,10 @@ impl Module for IrrigationModule {
     }
 
     fn openapi(&self) -> utoipa::openapi::OpenApi {
-        let mut api = http::public_routes()
-            .merge(http::protected_routes())
-            .into_openapi();
-        api.tags = Some(http::tags());
-        api
+        module_kit::module::openapi_of(
+            http::public_routes().merge(http::protected_routes()),
+            http::TAGS,
+        )
     }
 
     fn resources(&self) -> &'static [ResourceKey] {
@@ -132,14 +131,11 @@ impl Module for IrrigationModule {
         &self,
         config: &module_kit::config::ModuleConfig,
     ) -> Result<module_kit::settings::SettingsDeclaration, ModuleBuildError> {
-        let invalid = |reason: String| ModuleBuildError {
+        let config: IrrigationConfig = config.parse()?;
+        settings::declaration(&config).map_err(|e| ModuleBuildError {
             module: key(),
-            reason,
-        };
-        let config: IrrigationConfig = config
-            .deserialize()
-            .map_err(|e| invalid(format!("invalid modules.{KEY} section: {e}")))?;
-        settings::declaration(&config).map_err(|e| invalid(e.to_string()))
+            reason: e.to_string(),
+        })
     }
 
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
@@ -155,7 +151,7 @@ impl Module for IrrigationModule {
             trees.clone(),
             trees.clone(),
             clusters.clone(),
-            ctx.sensors.clone(),
+            ctx.targets.clone(),
             ctx.event_bus.clone(),
         ));
         let cluster_service = Arc::new(ClusterService::new(
@@ -163,9 +159,8 @@ impl Module for IrrigationModule {
             clusters.clone(),
             trees.clone(),
             trees.clone(),
-            ctx.sensors.clone(),
             ctx.event_bus.clone(),
-            ctx.comments.clone(),
+            ctx.targets.clone(),
             ctx.plans.clone(),
         ));
         // Reuses `TreeService::delete` for its own delete flow so `TreeDeleted`
@@ -196,10 +191,11 @@ impl Module for IrrigationModule {
             sensors: ctx.sensors.clone(),
             plans: ctx.plans.clone(),
             regions: ctx.regions.clone(),
-            access: ctx.access.clone(),
-            authorization: ctx.authorization.clone(),
-            organizations: ctx.organizations.clone(),
-            users: ctx.users.clone(),
+            trees_access: ctx.object_access(resources::TREE),
+            clusters_access: ctx.object_access(resources::TREE_CLUSTER),
+            sensors_access: ctx.object_access(ResourceKey::SENSOR),
+            plans_access: ctx.object_access(resources::WATERING_PLAN),
+            vehicles_access: ctx.object_access(ResourceKey::VEHICLE),
             plugin_auth: ctx.plugin_auth.clone(),
             nearest_tree_limits: NearestTreeLimits {
                 max_radius_meters: config.nearest_tree_max_radius,
@@ -218,7 +214,6 @@ impl Module for IrrigationModule {
             clusters.clone(),
             ctx.regions.clone(),
             ctx.sensor_readings.clone(),
-            &ctx.sensors,
         );
         runtime.sensor_parsers = sensor_parsers::all();
         runtime
@@ -248,19 +243,13 @@ impl Module for IrrigationModule {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use module_kit::config::ModuleConfig;
+    use module_kit::config::{
+        ModuleConfig,
+        testing::{check_contract, section},
+    };
 
     fn config_with(overrides: &[(&str, &str)]) -> ModuleConfig {
-        let mut builder = config::Config::builder();
-        for (k, v) in overrides {
-            builder = builder.set_override(*k, *v).unwrap();
-        }
-        let section = builder
-            .build()
-            .unwrap()
-            .get("modules.irrigation")
-            .unwrap_or_default();
-        ModuleConfig::new(key(), section)
+        section(&key(), overrides)
     }
 
     #[test]
@@ -285,35 +274,12 @@ mod tests {
     }
 
     #[test]
-    fn a_misspelled_key_is_rejected_at_load() {
-        let err = config_with(&[("modules.irrigation.tree_demand_litres", "90")])
-            .deserialize::<IrrigationConfig>()
-            .unwrap_err()
-            .to_string();
-        assert!(err.contains("unknown field"), "{err}");
-        assert!(err.contains("tree_demand_litres"), "{err}");
-    }
-
-    #[test]
-    fn default_enabled_does_not_reach_the_module_config() {
-        let config: IrrigationConfig =
-            config_with(&[("modules.irrigation.default_enabled", "true")])
-                .deserialize()
-                .unwrap();
-        assert_eq!(config, config_with(&[]).deserialize().unwrap());
-    }
-
-    #[test]
-    fn base_yaml_matches_the_code_defaults() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../config/base.yaml");
-        let file = config::Config::builder()
-            .add_source(config::File::new(path, config::FileFormat::Yaml))
-            .build()
-            .unwrap();
-        let section: config::Value = file.get("modules.irrigation").unwrap();
-        let from_yaml: IrrigationConfig = section.try_deserialize().unwrap();
-        let defaults: IrrigationConfig = config_with(&[]).deserialize().unwrap();
-        assert_eq!(from_yaml, defaults);
+    fn the_config_section_meets_the_contract() {
+        check_contract::<IrrigationConfig>(
+            &key(),
+            ("tree_demand_litres", "90"),
+            include_str!("../../../../../config/base.yaml"),
+        );
     }
 
     #[test]

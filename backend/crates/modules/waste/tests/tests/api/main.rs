@@ -1,6 +1,7 @@
 mod bins;
 mod concurrent_writes;
 mod helpers;
+mod module_access;
 mod organization_scope;
 mod plans;
 mod roles;

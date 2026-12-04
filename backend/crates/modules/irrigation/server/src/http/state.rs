@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use domain::{organization::OrganizationReader, region::RegionReader};
+use domain::region::RegionReader;
 
 use crate::service::{
     cluster_service::ClusterService, evaluation_service::EvaluationService,
@@ -8,9 +8,9 @@ use crate::service::{
     tree_service::TreeService,
 };
 use module_kit::{
-    access::ModuleAccess,
+    access::ObjectAccess,
     http::plugin::PluginAuthenticator,
-    ports::{Authorizer, PlanPort, SensorPort, UserDirectory},
+    ports::{PlanPort, SensorPort},
 };
 
 #[derive(Debug, Clone, Copy)]
@@ -29,10 +29,11 @@ pub struct IrrigationHttpState {
     pub sensors: Arc<dyn SensorPort>,
     pub plans: Arc<dyn PlanPort>,
     pub regions: Arc<dyn RegionReader>,
-    pub access: ModuleAccess,
-    pub authorization: Arc<dyn Authorizer>,
-    pub organizations: Arc<dyn OrganizationReader>,
-    pub users: Arc<dyn UserDirectory>,
+    pub trees_access: ObjectAccess,
+    pub clusters_access: ObjectAccess,
+    pub sensors_access: ObjectAccess,
+    pub plans_access: ObjectAccess,
+    pub vehicles_access: ObjectAccess,
     pub plugin_auth: PluginAuthenticator,
     pub nearest_tree_limits: NearestTreeLimits,
 }

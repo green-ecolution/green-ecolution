@@ -13,7 +13,7 @@ use irrigation_domain::{
     tree::{TreeReader, TreeWriter},
 };
 
-use module_kit::{events::EventHandler, ports::SensorPort};
+use module_kit::events::EventHandler;
 
 pub fn all(
     trees: Arc<dyn TreeReader>,
@@ -22,7 +22,6 @@ pub fn all(
     cluster_writer: Arc<dyn TreeClusterWriter>,
     regions: Arc<dyn RegionReader>,
     readings: Arc<dyn SensorReadingReader>,
-    sensors: &Arc<dyn SensorPort>,
 ) -> Vec<Arc<dyn EventHandler>> {
     vec![
         Arc::new(cluster_recalc::ClusterRecalculationHandler::new(
@@ -54,10 +53,6 @@ pub fn all(
             clusters,
             readings,
         )),
-        Arc::new(sensor_lifecycle::SensorLifecycle::new(
-            trees,
-            tree_writer,
-            sensors,
-        )),
+        Arc::new(sensor_lifecycle::SensorLifecycle::new(trees, tree_writer)),
     ]
 }

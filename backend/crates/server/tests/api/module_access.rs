@@ -116,8 +116,9 @@ async fn a_module_route_without_a_token_is_unauthorized() {
 #[tokio::test]
 async fn module_reads_intersect_grants_with_activation() {
     let (harness, app) = app_with_auth().await;
-    let (a, token) = seed_user_with_permissions(&harness, &app, "A", &["organization:read"]).await;
-    let (b, _) = seed_user_with_permissions(&harness, &app, "B", &["organization:read"]).await;
+    let (a, token) =
+        seed_user_with_permissions(&harness, &app, "A", &["test_module_thing:read"]).await;
+    let (b, _) = seed_user_with_permissions(&harness, &app, "B", &["test_module_thing:read"]).await;
     for org in [a, b] {
         activate(&app, org).await;
         insert_thing(&app, org).await;
@@ -153,7 +154,8 @@ async fn a_locked_module_refuses_its_routes_whatever_the_permissions() {
 #[tokio::test]
 async fn a_released_module_that_is_switched_off_passes_the_guard() {
     let (harness, app) = app_with_auth().await;
-    let (a, token) = seed_user_with_permissions(&harness, &app, "A", &["organization:read"]).await;
+    let (a, token) =
+        seed_user_with_permissions(&harness, &app, "A", &["test_module_thing:read"]).await;
     set_module(&app, a, KEY, true, false).await;
     insert_thing(&app, a).await;
 

@@ -4,11 +4,7 @@ use axum::{extract::State, http::StatusCode};
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
-use domain::{
-    Id, RepositoryError,
-    authorization::{Action, Caller, Permission},
-    shared::pagination::Pagination,
-};
+use domain::{Id, shared::pagination::Pagination};
 use module_kit::{
     error::ServiceError,
     http::{
@@ -16,7 +12,10 @@ use module_kit::{
         dto::{ListResponse, TransferRequest},
         error::ErrorBody,
         extractors::{Json, Path, Query},
-        scope,
+        responses::{
+            CreateResponses, DeleteResponses, ListResponses, ReadResponses, TransferResponses,
+            UpdateResponses,
+        },
     },
 };
 use waste_domain::waste_bin::WasteBinUpdate;
@@ -25,34 +24,13 @@ use super::{
     dto::{WasteBinCreateRequest, WasteBinListParams, WasteBinResponse, WasteBinUpdateRequest},
     state::WasteHttpState,
 };
-use crate::{
-    resources::WASTE_BIN,
-    service::waste_bin_service::{WasteBinListQuery, WasteBinState},
-};
+use crate::service::waste_bin_service::WasteBinListQuery;
 
 pub fn routes() -> OpenApiRouter<Arc<WasteHttpState>> {
     OpenApiRouter::new()
         .routes(routes!(list_waste_bins, create_waste_bin))
         .routes(routes!(get_waste_bin, update_waste_bin, delete_waste_bin))
         .routes(routes!(transfer_waste_bin))
-}
-
-/// Loads a bin the caller may read; an invisible one, or one in an
-/// organization without the module, reads as 404.
-async fn visible_bin(
-    state: &WasteHttpState,
-    user: Caller,
-    id: Uuid,
-) -> Result<WasteBinState, ServiceError> {
-    let bin = state.bins.get(Id::new(id)).await?;
-    let visible = state
-        .access
-        .visible_orgs(user, Permission::new(WASTE_BIN, Action::Read))
-        .await?;
-    if !visible.allows(bin.view.organization_id) {
-        return Err(RepositoryError::NotFound.into());
-    }
-    Ok(bin)
 }
 
 #[utoipa::path(get, path = "/waste-bins", tag = "WasteBins",
@@ -64,8 +42,7 @@ async fn visible_bin(
     params(WasteBinListParams),
     responses(
         (status = 200, description = "Paginated list of waste bins", body = ListResponse<WasteBinResponse>),
-        (status = 400, description = "Invalid query parameter", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ListResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -75,10 +52,7 @@ pub async fn list_waste_bins(
     Query(params): Query<WasteBinListParams>,
 ) -> Result<Json<ListResponse<WasteBinResponse>>, ServiceError> {
     let pagination = Pagination::new(params.page, params.per_page);
-    let visible = state
-        .access
-        .visible_orgs(user.caller(), Permission::new(WASTE_BIN, Action::Read))
-        .await?;
+    let visible = state.bins_access.list(user.caller()).await?;
     let query = WasteBinListQuery {
         number: params.number,
         organization_id: params.organization_id.map(Id::new),
@@ -97,8 +71,7 @@ pub async fn list_waste_bins(
     params(("waste_bin_id" = Uuid, Path, description = "Waste bin ID")),
     responses(
         (status = 200, description = "Waste bin found", body = WasteBinResponse),
-        (status = 404, description = "Waste bin not found or not visible", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        ReadResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(waste_bin.id = %id))]
@@ -107,7 +80,11 @@ pub async fn get_waste_bin(
     user: AuthUserExtractor,
     Path(id): Path<Uuid>,
 ) -> Result<Json<WasteBinResponse>, ServiceError> {
-    let bin = visible_bin(&state, user.caller(), id).await?;
+    let bin = state.bins.get(Id::new(id)).await?;
+    state
+        .bins_access
+        .read(user.caller(), bin.view.organization_id)
+        .await?;
     Ok(Json(WasteBinResponse::from(&bin)))
 }
 
@@ -118,11 +95,9 @@ pub async fn get_waste_bin(
     request_body = WasteBinCreateRequest,
     responses(
         (status = 201, description = "Waste bin created", body = WasteBinResponse),
+        CreateResponses,
         (status = 400, description = "Invalid input, e.g. a depth outside 1-1000 cm (code `request.validation_failed`)", body = ErrorBody),
-        (status = 403, description = "Missing waste_bin:create, or the waste module is off in the organization (code `module.disabled`)", body = ErrorBody),
         (status = 409, description = "The number is already used in the organization (code `waste_bin.number_taken`)", body = ErrorBody),
-        (status = 422, description = "Malformed request body", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -131,20 +106,9 @@ pub async fn create_waste_bin(
     user: AuthUserExtractor,
     Json(req): Json<WasteBinCreateRequest>,
 ) -> Result<(StatusCode, Json<WasteBinResponse>), ServiceError> {
-    let org = scope::resolve_target_org(
-        &*state.users,
-        &*state.authorization,
-        user.caller(),
-        req.organization_id,
-    )
-    .await?;
-    state
-        .access
-        .require_write(
-            user.caller(),
-            Permission::new(WASTE_BIN, Action::Create),
-            org,
-        )
+    let org = state
+        .bins_access
+        .create(user.caller(), req.organization_id)
         .await?;
     let bin = state.bins.create(req.into_draft(org)?).await?;
     Ok((StatusCode::CREATED, Json(WasteBinResponse::from(&bin))))
@@ -158,12 +122,8 @@ pub async fn create_waste_bin(
     request_body = WasteBinUpdateRequest,
     responses(
         (status = 200, description = "Waste bin updated", body = WasteBinResponse),
-        (status = 400, description = "Invalid input (code `request.validation_failed`)", body = ErrorBody),
-        (status = 403, description = "Missing waste_bin:update, or the waste module is off in the organization (code `module.disabled`)", body = ErrorBody),
-        (status = 404, description = "Waste bin not found or not visible", body = ErrorBody),
+        UpdateResponses,
         (status = 409, description = "The number is already used in the organization (code `waste_bin.number_taken`)", body = ErrorBody),
-        (status = 422, description = "Malformed request body", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(waste_bin.id = %id))]
@@ -173,14 +133,10 @@ pub async fn update_waste_bin(
     Path(id): Path<Uuid>,
     Json(req): Json<WasteBinUpdateRequest>,
 ) -> Result<Json<WasteBinResponse>, ServiceError> {
-    let current = visible_bin(&state, user.caller(), id).await?;
+    let current = state.bins.get(Id::new(id)).await?;
     state
-        .access
-        .require_write(
-            user.caller(),
-            Permission::new(WASTE_BIN, Action::Update),
-            current.view.organization_id,
-        )
+        .bins_access
+        .update(user.caller(), current.view.organization_id)
         .await?;
     let bin = state
         .bins
@@ -196,9 +152,7 @@ pub async fn update_waste_bin(
     params(("waste_bin_id" = Uuid, Path, description = "Waste bin ID")),
     responses(
         (status = 204, description = "Waste bin deleted"),
-        (status = 403, description = "Missing waste_bin:delete, or the waste module is off in the organization (code `module.disabled`)", body = ErrorBody),
-        (status = 404, description = "Waste bin not found or not visible", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
+        DeleteResponses,
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(waste_bin.id = %id))]
@@ -207,14 +161,10 @@ pub async fn delete_waste_bin(
     user: AuthUserExtractor,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ServiceError> {
-    let current = visible_bin(&state, user.caller(), id).await?;
+    let current = state.bins.get(Id::new(id)).await?;
     state
-        .access
-        .require_write(
-            user.caller(),
-            Permission::new(WASTE_BIN, Action::Delete),
-            current.view.organization_id,
-        )
+        .bins_access
+        .delete(user.caller(), current.view.organization_id)
         .await?;
     state.bins.delete(Id::new(id)).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -229,10 +179,8 @@ pub async fn delete_waste_bin(
     request_body = TransferRequest,
     responses(
         (status = 204, description = "Waste bin transferred"),
-        (status = 403, description = "Missing waste_bin:update in source or target organization, or the waste module is off there (code `module.disabled`)", body = ErrorBody),
-        (status = 404, description = "Waste bin or organization not found", body = ErrorBody),
+        TransferResponses,
         (status = 409, description = "The number is already used in the target organization (code `waste_bin.number_taken`)", body = ErrorBody),
-        (status = 500, description = "Internal server error", body = ErrorBody),
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(waste_bin.id = %id))]
@@ -242,15 +190,14 @@ pub async fn transfer_waste_bin(
     Path(id): Path<Uuid>,
     Json(req): Json<TransferRequest>,
 ) -> Result<StatusCode, ServiceError> {
-    let current = visible_bin(&state, user.caller(), id).await?;
-    let update = Permission::new(WASTE_BIN, Action::Update);
+    let current = state.bins.get(Id::new(id)).await?;
     state
-        .access
-        .require_write(user.caller(), update, current.view.organization_id)
-        .await?;
-    state
-        .access
-        .require_write(user.caller(), update, Id::new(req.organization_id))
+        .bins_access
+        .transfer(
+            user.caller(),
+            current.view.organization_id,
+            Id::new(req.organization_id),
+        )
         .await?;
     state
         .bins

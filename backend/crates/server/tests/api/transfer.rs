@@ -6,7 +6,7 @@ use crate::helpers::{
     insert_thing, level_model_id, spawn_active, spawn_active_with_auth, spawn_active_with_routing,
     thing_target,
 };
-use testkit::test_module::THING_LOAD;
+use testkit::test_module::{KEY, THING_KIND, THING_LOAD};
 use testkit::{TBZ_ORG_ID, TBZ_SUB_ORG_ID};
 use testkit::{TestApp, mock_streamlet, seed_org_admin, seed_transfer_orgs};
 
@@ -369,22 +369,23 @@ async fn parent_admin_manages_and_transfers_child_org_vehicles_via_subtree_grant
     assert_eq!(after_transfer["organization_id"], TBZ_ORG_ID.to_string());
 }
 
+fn thing_ref(thing: Uuid) -> domain::target::TargetRef {
+    domain::target::TargetRef::new(KEY, THING_KIND, thing).unwrap()
+}
+
 #[tokio::test]
-async fn transfer_with_target_moves_a_bound_sensor_and_keeps_it_attached() {
+async fn transfer_by_target_moves_the_bound_sensor_and_keeps_it_attached() {
     let app = spawn_active().await;
     seed_transfer_orgs(&app).await;
 
-    let sensor_id = "eui-transfer-with-target";
+    let sensor_id = "eui-transfer-by-target";
     create_sensor(&app, sensor_id, TBZ_ORG_ID).await;
     let thing = create_thing(&app, TBZ_ORG_ID).await;
     activate_sensor(&app, sensor_id, thing).await;
 
     app.state
         .sensor_service
-        .transfer_with_target(
-            &domain::sensor::SensorId::new(sensor_id).unwrap(),
-            domain::Id::new(TBZ_SUB_ORG_ID),
-        )
+        .transfer_by_target(&thing_ref(thing), domain::Id::new(TBZ_SUB_ORG_ID))
         .await
         .expect("a bound sensor moves along with its target");
 
@@ -399,23 +400,25 @@ async fn transfer_with_target_moves_a_bound_sensor_and_keeps_it_attached() {
 }
 
 #[tokio::test]
-async fn transfer_with_target_of_an_unknown_sensor_is_not_found() {
+async fn transfer_by_target_without_sensor_is_a_no_op() {
     let app = spawn_active().await;
     seed_transfer_orgs(&app).await;
 
-    let result = app
-        .state
-        .sensor_service
-        .transfer_with_target(
-            &domain::sensor::SensorId::new("eui-transfer-missing").unwrap(),
-            domain::Id::new(TBZ_SUB_ORG_ID),
-        )
-        .await;
+    let bystander = "eui-transfer-bystander";
+    create_sensor(&app, bystander, TBZ_ORG_ID).await;
+    let thing = create_thing(&app, TBZ_ORG_ID).await;
 
-    assert!(matches!(
-        result,
-        Err(module_kit::error::ServiceError::Repository(
-            domain::RepositoryError::NotFound
-        ))
-    ));
+    app.state
+        .sensor_service
+        .transfer_by_target(&thing_ref(thing), domain::Id::new(TBZ_SUB_ORG_ID))
+        .await
+        .expect("a target without a sensor has nothing to carry along");
+
+    let sensor: serde_json::Value = app
+        .get(&format!("/api/v1/sensors/{bystander}"))
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(sensor["organization_id"], TBZ_ORG_ID.to_string());
 }

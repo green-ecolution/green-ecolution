@@ -259,6 +259,12 @@ impl Application {
                 module_access.clone(),
             ));
 
+        let target_lifecycle = Arc::new(
+            crate::service::target_lifecycle::TargetLifecycleService::new(
+                services.sensor.clone(),
+                services.comment.clone(),
+            ),
+        );
         let mut contributions = ModuleContributions::new(capacity_catalog.clone());
         for module in &modules {
             let key = module.key();
@@ -280,7 +286,7 @@ impl Application {
                 plans: services.operation_plan.clone(),
                 sensor_readings: repos.sensor_reading_reader.clone(),
                 regions: repos.region_reader.clone(),
-                comments: services.comment.clone(),
+                targets: target_lifecycle.clone(),
                 plugin_auth: plugin_auth.clone(),
             };
             let runtime = module

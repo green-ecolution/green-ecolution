@@ -17,13 +17,14 @@ use domain::{
     target::TargetCatalog,
 };
 use sqlx::PgPool;
+use utoipa::{PartialSchema, ToSchema, openapi::tag::TagBuilder};
 use utoipa_axum::router::OpenApiRouter;
 
 use crate::{
-    access::ModuleAccess,
+    access::{ModuleAccess, ObjectAccess},
     config::ModuleConfig,
-    http::plugin::PluginAuthenticator,
-    ports::{Authorizer, CommentPort, PlanPort, SensorPort, UserDirectory},
+    http::{error::ErrorBody, plugin::PluginAuthenticator},
+    ports::{Authorizer, PlanPort, SensorPort, TargetLifecycle, UserDirectory},
     seeds::{Seed, SeedSetupError},
     sensor_parsers::SensorPayloadParser,
     settings::{ModuleSettingsReader, SettingsDeclaration},
@@ -94,18 +95,44 @@ pub struct ModuleContext {
     /// For handlers that read the readings an event points at.
     pub sensor_readings: Arc<dyn SensorReadingReader>,
     pub regions: Arc<dyn RegionReader>,
-    pub comments: Arc<dyn CommentPort>,
+    /// Same rule as `sensors`: hold as `Weak` in event handlers.
+    pub targets: Arc<dyn TargetLifecycle>,
     pub plugin_auth: PluginAuthenticator,
 }
 
 impl ModuleContext {
+    pub fn object_access(&self, resource: ResourceKey) -> ObjectAccess {
+        ObjectAccess::new(self.access.clone(), self.users.clone(), resource)
+    }
+
     /// The module's own `modules.<key>` section, minus `default_enabled`.
     pub fn module_config<T: serde::de::DeserializeOwned>(&self) -> Result<T, ModuleBuildError> {
-        self.config.deserialize().map_err(|e| ModuleBuildError {
-            module: self.config.key().clone(),
-            reason: format!("invalid modules.{} section: {e}", self.config.key()),
-        })
+        self.config.parse()
     }
+}
+
+/// The module's spec from its stateless routes plus its tag descriptions;
+/// `ErrorBody` is registered so the shared response sets resolve their refs.
+pub fn openapi_of<S: Clone + Send + Sync + 'static>(
+    routes: OpenApiRouter<S>,
+    tags: &[(&'static str, &'static str)],
+) -> utoipa::openapi::OpenApi {
+    let mut api = routes.into_openapi();
+    api.tags = Some(
+        tags.iter()
+            .map(|(name, description)| {
+                TagBuilder::new()
+                    .name(*name)
+                    .description(Some(*description))
+                    .build()
+            })
+            .collect(),
+    );
+    let components = api.components.get_or_insert_with(Default::default);
+    components
+        .schemas
+        .insert(ErrorBody::name().into_owned(), ErrorBody::schema());
+    api
 }
 
 /// Routes relative to `/api/v1`. `protected` runs behind the same
@@ -157,4 +184,26 @@ impl ModuleRuntime {
 pub struct ModuleBuildError {
     pub module: ModuleKey,
     pub reason: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[utoipa::path(get, path = "/things", responses((status = 200, description = "ok")))]
+    async fn list_things() {}
+
+    #[test]
+    fn openapi_of_carries_paths_and_tags() {
+        let routes = OpenApiRouter::<()>::new().routes(utoipa_axum::routes!(list_things));
+
+        let api = openapi_of(routes, &[("Things", "All the things")]);
+
+        assert!(api.paths.paths.contains_key("/things"));
+        let tags = api.tags.unwrap();
+        assert_eq!(tags.len(), 1);
+        assert_eq!(tags[0].name, "Things");
+        assert_eq!(tags[0].description.as_deref(), Some("All the things"));
+        assert!(api.components.unwrap().schemas.contains_key("ErrorBody"));
+    }
 }
