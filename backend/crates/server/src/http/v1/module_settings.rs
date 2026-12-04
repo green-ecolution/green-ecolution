@@ -27,10 +27,8 @@ pub fn routes() -> OpenApiRouter<Arc<AppState>> {
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct ModuleSettingField {
     /// The value in force.
-    #[schema(value_type = Object)]
     pub value: serde_json::Value,
     /// The value that would apply without the organization's own one.
-    #[schema(value_type = Object)]
     pub inherited_value: serde_json::Value,
     /// Unit the module declared for the value, e.g. `s` or `%`.
     pub unit: String,
@@ -45,7 +43,7 @@ pub struct ModuleSettingsResponse(pub BTreeMap<String, ModuleSettingField>);
 /// sent as `null` stays as it is.
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 #[serde(transparent)]
-#[schema(value_type = HashMap<String, Object>)]
+#[schema(value_type = HashMap<String, serde_json::Value>)]
 pub struct ModuleSettingsUpdateRequest(pub HashMap<String, Option<serde_json::Value>>);
 
 impl From<Vec<FieldResolution>> for ModuleSettingsResponse {

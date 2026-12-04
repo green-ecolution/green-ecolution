@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { wasteValidateFullThreshold, type ValidationIssue } from '@green-ecolution/domain-wasm'
-import {
-  type WasteSettingsResponse,
-  type WasteSettingsUpdateRequest,
-} from '@green-ecolution/backend-client'
 import type { ModuleSettingsDraft } from '@/modules/types'
-import { wasteSettingsQueries } from '../../api/settings'
+import {
+  type WasteSettings,
+  type WasteSettingsUpdate,
+  saveWasteSettings,
+  wasteSettingsQueries,
+} from '../../api/settings'
 
 // The manifest imports this file eagerly, next to the registry the i18n setup
 // imports. So nothing here may pull in `@/lib/i18n` (the section translates the
@@ -20,15 +21,15 @@ export interface FullThresholdDraft {
 // wasm-bindgen emits `(input: number) => any`; tighten the return type at the boundary.
 const thresholdValidator = wasteValidateFullThreshold as (percent: number) => ValidationIssue | null
 
-const draftOf = (response: WasteSettingsResponse): FullThresholdDraft => ({
+const draftOf = (response: WasteSettings): FullThresholdDraft => ({
   text: String(response.fullThreshold.value),
 })
 
-const fingerprint = (orgId: string, response: WasteSettingsResponse | undefined): string | null =>
+const fingerprint = (orgId: string, response: WasteSettings | undefined): string | null =>
   response ? JSON.stringify([orgId, response]) : null
 
 export interface WasteSettingsDraft extends ModuleSettingsDraft {
-  server: WasteSettingsResponse | null
+  server: WasteSettings | null
   draft: FullThresholdDraft | null
   issue: ValidationIssue | null
   setText: (text: string) => void
@@ -46,13 +47,7 @@ export const useWasteSettingsDraft = (
   const responseKey = fingerprint(organizationId, response)
 
   const update = useMutation({
-    mutationFn: async (body: WasteSettingsUpdateRequest) => {
-      const { wasteBinApi } = await import('../../api/client')
-      return wasteBinApi.updateWasteSettings({
-        orgId: organizationId,
-        wasteSettingsUpdateRequest: body,
-      })
-    },
+    mutationFn: (body: WasteSettingsUpdate) => saveWasteSettings(organizationId, body),
     // Also after a failure: another tab may have moved the value meanwhile.
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: query.queryKey })
@@ -70,7 +65,7 @@ export const useWasteSettingsDraft = (
   const issue = draft ? thresholdValidator(Number(draft.text)) : null
   const valid = issue === null
 
-  const toRequest = (): WasteSettingsUpdateRequest | null => {
+  const toRequest = (): WasteSettingsUpdate | null => {
     if (!draft || !server || !valid) return null
     const parsed = Number(draft.text)
     return parsed !== server.fullThreshold.value ? { fullThreshold: parsed } : null

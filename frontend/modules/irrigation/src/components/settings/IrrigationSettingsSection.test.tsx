@@ -4,11 +4,11 @@ import {
   irrigationValidateJustWateredTtlHours,
   type ValidationIssue,
 } from '@green-ecolution/domain-wasm'
-import type { IrrigationSettingsResponse } from '@/api/backendApi'
+import type { IrrigationSettings } from '../../api/settings'
 import IrrigationSettingsSection from './IrrigationSettingsSection'
 import type { IrrigationDraft, IrrigationSettingsDraft } from './useIrrigationSettingsDraft'
 
-const IRRIGATION: IrrigationSettingsResponse = {
+const IRRIGATION: IrrigationSettings = {
   waterDemand: { value: 120, inheritedValue: 80 },
   justWateredTtlSecs: { value: 43_200, inheritedValue: 86_400 },
 }

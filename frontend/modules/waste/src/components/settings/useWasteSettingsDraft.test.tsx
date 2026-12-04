@@ -1,20 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
 import { renderHookWithClient } from '@/test/utils'
-import type { WasteSettingsResponse } from '@green-ecolution/backend-client'
-import { wasteBinApi } from '../../api/client'
-import { wasteSettingsQueries } from '../../api/settings'
+import { settingsApi } from '@/api/backendApi'
+import { type WasteSettings, wasteSettingsQueries } from '../../api/settings'
 import { useWasteSettingsDraft } from './useWasteSettingsDraft'
 
-const getWasteSettings = vi.spyOn(wasteBinApi, 'getWasteSettings')
-const updateWasteSettings = vi.spyOn(wasteBinApi, 'updateWasteSettings')
+const getModuleSettings = vi.spyOn(settingsApi, 'getModuleSettings')
+const updateModuleSettings = vi.spyOn(settingsApi, 'updateModuleSettings')
 
-const response = (value = 80): WasteSettingsResponse => ({
+/** As the generic module settings endpoint answers. */
+const response = (value = 80) => ({
+  full_threshold: { value, inheritedValue: 80, unit: '%' },
+})
+
+/** As the query cache holds them. */
+const cached = (value = 80): WasteSettings => ({
   fullThreshold: { value, inheritedValue: 80 },
 })
 
-const loaded = async (settings: WasteSettingsResponse = response()) => {
-  getWasteSettings.mockResolvedValue(settings)
+const loaded = async (settings = response()) => {
+  getModuleSettings.mockResolvedValue(settings)
   const hook = renderHookWithClient(() => useWasteSettingsDraft('nord', { enabled: true }))
   await waitFor(() => expect(hook.result.current.loading).toBe(false))
   return hook
@@ -26,13 +31,13 @@ describe('useWasteSettingsDraft', () => {
   it('starts clean and does not fetch while the module is off', () => {
     const { result } = renderHookWithClient(() => useWasteSettingsDraft('nord', { enabled: false }))
     expect(result.current.loading).toBe(true)
-    expect(getWasteSettings).not.toHaveBeenCalled()
+    expect(getModuleSettings).not.toHaveBeenCalled()
   })
 
   it('loads the settings into a clean draft', async () => {
     const { result } = await loaded()
 
-    expect(getWasteSettings).toHaveBeenCalledWith({ orgId: 'nord' })
+    expect(getModuleSettings).toHaveBeenCalledWith({ orgId: 'nord', moduleKey: 'waste' })
     expect(result.current.dirty).toBe(false)
     expect(result.current.valid).toBe(true)
     expect(result.current.draft).toEqual({ text: '80' })
@@ -47,7 +52,7 @@ describe('useWasteSettingsDraft', () => {
     expect(result.current.valid).toBe(false)
     expect(result.current.dirty).toBe(false)
     await act(() => result.current.save())
-    expect(updateWasteSettings).not.toHaveBeenCalled()
+    expect(updateModuleSettings).not.toHaveBeenCalled()
   })
 
   it('rejects a fractional threshold as no whole number instead of rounding it', async () => {
@@ -60,7 +65,7 @@ describe('useWasteSettingsDraft', () => {
   })
 
   it('saves 70 through the settings endpoint and reloads', async () => {
-    updateWasteSettings.mockResolvedValue(response(70))
+    updateModuleSettings.mockResolvedValue(response(70))
     const { result, queryClient } = await loaded()
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
 
@@ -68,9 +73,10 @@ describe('useWasteSettingsDraft', () => {
     expect(result.current.dirty).toBe(true)
     await act(() => result.current.save())
 
-    expect(updateWasteSettings).toHaveBeenCalledWith({
+    expect(updateModuleSettings).toHaveBeenCalledWith({
       orgId: 'nord',
-      wasteSettingsUpdateRequest: { fullThreshold: 70 },
+      moduleKey: 'waste',
+      requestBody: { full_threshold: 70 },
     })
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: wasteSettingsQueries.byOrganization('nord').queryKey,
@@ -78,15 +84,16 @@ describe('useWasteSettingsDraft', () => {
   })
 
   it('sends the usual value as a plain number, the backend lets it follow again', async () => {
-    updateWasteSettings.mockResolvedValue(response())
+    updateModuleSettings.mockResolvedValue(response())
     const { result } = await loaded(response(70))
 
     act(() => result.current.setText('80'))
     await act(() => result.current.save())
 
-    expect(updateWasteSettings).toHaveBeenCalledWith({
+    expect(updateModuleSettings).toHaveBeenCalledWith({
       orgId: 'nord',
-      wasteSettingsUpdateRequest: { fullThreshold: 80 },
+      moduleKey: 'waste',
+      requestBody: { full_threshold: 80 },
     })
   })
 
@@ -98,7 +105,7 @@ describe('useWasteSettingsDraft', () => {
   })
 
   it('rejects a failed save and keeps the typed value', async () => {
-    updateWasteSettings.mockRejectedValue({ response: { status: 500 } })
+    updateModuleSettings.mockRejectedValue({ response: { status: 500 } })
     const { result } = await loaded(response(70))
 
     act(() => result.current.setText('60'))
@@ -113,7 +120,7 @@ describe('useWasteSettingsDraft', () => {
 
     act(() => result.current.setText('60'))
     act(() => {
-      queryClient.setQueryData(wasteSettingsQueries.byOrganization('nord').queryKey, response(70))
+      queryClient.setQueryData(wasteSettingsQueries.byOrganization('nord').queryKey, cached(70))
     })
 
     expect(result.current.draft?.text).toBe('60')

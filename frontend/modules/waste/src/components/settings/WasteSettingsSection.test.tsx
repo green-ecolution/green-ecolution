@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, userEvent } from '@/test/utils'
 import { wasteValidateFullThreshold, type ValidationIssue } from '@green-ecolution/domain-wasm'
-import type { WasteSettingsResponse } from '@green-ecolution/backend-client'
+import type { WasteSettings } from '../../api/settings'
 import WasteSettingsSection from './WasteSettingsSection'
 import type { WasteSettingsDraft } from './useWasteSettingsDraft'
 
-const server: WasteSettingsResponse = { fullThreshold: { value: 70, inheritedValue: 80 } }
+const server: WasteSettings = { fullThreshold: { value: 70, inheritedValue: 80 } }
 
 const setText = vi.fn()
 
