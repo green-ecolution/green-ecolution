@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE roles SET permissions = $2\n         WHERE organization_id IS NOT NULL AND template_key = $1\n           AND permissions @> $3 AND permissions <@ $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a665cab22ba85b9ddfc6fae828ba3a5e77737135f050d8a6715253e9c990b893"
+}

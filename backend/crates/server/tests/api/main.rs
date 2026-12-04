@@ -37,6 +37,7 @@ mod plugins;
 mod regions;
 mod request_id;
 mod role_catalog;
+mod role_templates;
 mod roles;
 mod routing;
 mod scoping_plan;

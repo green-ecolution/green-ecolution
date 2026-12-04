@@ -64,7 +64,7 @@ use domain::info::{
 };
 use domain::{
     authorization::ResourceCatalog, capacity::CapacityCatalog, module::ModuleKey,
-    sensor_model::AbilityCatalog,
+    role::TemplateChange, sensor_model::AbilityCatalog,
 };
 
 pub struct Application {
@@ -101,10 +101,25 @@ impl Application {
             crate::service::role_templates::build_catalog(&modules)
                 .map_err(|e| std::io::Error::other(format!("invalid role templates: {e}")))?,
         );
-        tracing::debug!(
-            templates = role_templates.templates().len(),
-            "role templates declared"
-        );
+        let template_changes = infra::pg_role_templates::PgRoleTemplates::new(pool.clone())
+            .reconcile(&role_templates)
+            .await
+            .map_err(|e| std::io::Error::other(format!("role template reconcile failed: {e}")))?;
+        for (key, change) in &template_changes {
+            match change {
+                TemplateChange::Create => {
+                    tracing::info!(template = %key.as_str(), "role template created");
+                }
+                TemplateChange::Extend { previous, next } => {
+                    tracing::info!(
+                        template = %key.as_str(),
+                        added = ?next.difference(previous).collect::<Vec<_>>(),
+                        "role template extended"
+                    );
+                }
+                TemplateChange::Unchanged => {}
+            }
+        }
         let capacity_catalog = Arc::new(
             CapacityCatalog::new(modules.iter().flat_map(|m| {
                 let key = m.key();

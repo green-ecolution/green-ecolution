@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT template_key AS \"template_key!\", permissions\n               FROM roles\n               WHERE organization_id IS NULL AND template_key IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "template_key!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "permissions",
+        "type_info": "TextArray"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "52fd5b8b629ed199d12e91803a1aeecdf5dadf32d156e414ac0ddfd3113ec92f"
+}
