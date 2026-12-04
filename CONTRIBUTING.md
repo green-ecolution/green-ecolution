@@ -860,7 +860,7 @@ A module package consists of:
 - `src/manifest.tsx`: the `ModuleManifest` (type in `@green-ecolution/module-kit/modules/types`)
   as the default export, with `key` (equal to the directory name), `order` (where the module
   sorts among the others), navigation, route permissions, resources, role templates,
-  statistics, dashboard slots, map, planning, capacity kinds, sensor target and settings slots, and the
+  statistics, dashboard slots (including the optional `setupStep.town`), map, planning, capacity kinds, sensor target and settings slots, and the
   module's i18n namespaces. `capacities` gives each capacity kind the module declares in
   the backend its icon, wording (unit, vehicle field, station action, plan texts) and a
   range check for one amount; vehicle form, vehicle card and station dialog show the kinds
@@ -873,6 +873,17 @@ A module package consists of:
   translated name and icon (without an entry a role shows its stored name), and
   `map.navSection` says under which sidebar headline the map link appears while the module
   is the first one drawing on the map (`assets` by default).
+  `dashboard.setupStep.town` gives the module a place in the living town of the start page's
+  setup: `placeKey` and `placeTextKey` (name and explanation of the place), `announceKey` (the
+  sentence announcing the module when it is switched on later), `doneKey` (the success message
+  once the step is done) and `load`, a dynamic import that returns `TownModuleParts` with
+  the three components `Objects` (the module's objects at its places), `Truck` (the body on the
+  kit's `VehicleBase`; the app places and turns the vehicle) and `Work` (what happens at a stop).
+  The parts are built from the kit's blocks under
+  `@green-ecolution/module-kit/components/town/` (`geometry`, `palette`, `VehicleBase`, `Pin`,
+  `SignalRings`, `damp`, `growth`, `measures`, `path`, `pinSize` and the types) and stay behind
+  `load`, so three and `@react-three/fiber` are not part of the start bundle. A module without
+  `town` keeps its step in the list but has no place in the town.
 - `src/locales/catalog.ts`: adds the module's German catalog to the `Catalogs` interface of
   `@green-ecolution/module-kit/lib/i18n/catalogs`, which makes its translation keys
   type-checked.
