@@ -6,7 +6,7 @@ import type {
   TownPartProps,
   TownSite,
 } from '@green-ecolution/module-kit/components/town/types'
-import { siteGrowth } from './bins'
+import { siteGrowth } from '@green-ecolution/module-kit/components/town/growth'
 import { heapLevel, rubbish } from './heap'
 
 // The golden angle: no two neighbouring heaps lie the same way round.

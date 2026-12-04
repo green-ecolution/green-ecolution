@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SITE_ROAD_CLEARANCE } from '@green-ecolution/module-kit/components/town/measures'
 import { bin } from './bins'
 import { heapLevel, rubbish } from './heap'
 
@@ -50,15 +51,12 @@ describe('heapLevel', () => {
   })
 })
 
-// A site stands 5 off the middle of its road, whose carriageway is 2.5 wide each side.
-const CARRIAGEWAY_GAP = 2.5
-
 describe('bin size', () => {
   it('keeps the bin and the heap round it off the carriageway', () => {
     const reach = Math.max(
       bin.lidRadius,
       ...rubbish.map(({ at, radius }) => Math.hypot(at[0], at[2]) + radius),
     )
-    expect(reach).toBeLessThan(CARRIAGEWAY_GAP)
+    expect(reach).toBeLessThan(SITE_ROAD_CLEARANCE)
   })
 })

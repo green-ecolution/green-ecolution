@@ -1,4 +1,5 @@
 import { BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, Vector3 } from 'three'
+import { ROAD_SURFACE } from '@green-ecolution/module-kit/components/town/measures'
 import type { TownSite } from '@green-ecolution/module-kit/components/town/types'
 import { PIT_TOP } from './trees'
 
@@ -56,8 +57,6 @@ export function jetRadius(at: number): number {
 export const MONITOR_AT = new Vector3(0, 4.45, 0.3)
 export const BARREL_LENGTH = 1
 export const BARREL_PITCH = 0.6
-// The core stands its vehicles on the road surface, this far above the ground the sites stand on.
-const VEHICLE_FLOOR = 0.2
 /** How far from the trunk, towards the road, the water comes down in the pit. */
 const LANDING_OFF_TRUNK = 0.8
 
@@ -66,7 +65,7 @@ const UP = new Vector3(0, 1, 0)
 function monitorPivot({ stop }: TownSite): Vector3 {
   return MONITOR_AT.clone()
     .applyAxisAngle(UP, stop.heading)
-    .add(new Vector3(stop.at[0], VEHICLE_FLOOR, stop.at[1]))
+    .add(new Vector3(stop.at[0], ROAD_SURFACE, stop.at[1]))
 }
 
 function landing({ at, stop }: TownSite): Vector3 {

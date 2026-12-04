@@ -74,6 +74,8 @@
     "./components/town/VehicleBase": "./src/components/town/VehicleBase.tsx",
     "./components/town/damp": "./src/components/town/damp.ts",
     "./components/town/geometry": "./src/components/town/geometry.ts",
+    "./components/town/growth": "./src/components/town/growth.ts",
+    "./components/town/measures": "./src/components/town/measures.ts",
     "./components/town/palette": "./src/components/town/palette.ts",
     "./components/town/path": "./src/components/town/path.ts",
     "./components/town/pinSize": "./src/components/town/pinSize.ts",

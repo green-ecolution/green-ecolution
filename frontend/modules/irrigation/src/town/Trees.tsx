@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef, type RefObject } from 'react'
 import type { Group, MeshLambertMaterial } from 'three'
 import { unitCylinder, unitLobe } from '@green-ecolution/module-kit/components/town/geometry'
+import { easeOut, siteGrowth } from '@green-ecolution/module-kit/components/town/growth'
 import { townColors } from '@green-ecolution/module-kit/components/town/palette'
 import { Pin } from '@green-ecolution/module-kit/components/town/Pin'
 import { SignalRings } from '@green-ecolution/module-kit/components/town/SignalRings'
@@ -18,13 +19,11 @@ import {
   pinHeight,
   pitColors,
   probeOffset,
-  siteGrowth,
   streetTree,
   treePit,
 } from './trees'
 import { wateringOf } from './waterJet'
 
-const easeOut = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
 // The pit is laid first, then the tree comes up out of it.
 const PIT_SHARE = 0.35
 

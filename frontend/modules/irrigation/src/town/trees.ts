@@ -50,17 +50,5 @@ export const lobes: readonly Lobe[] = [
   { at: [0.1, 0.55, -0.15], radius: 0.6 },
 ]
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
-
-// Each site starts a little after the one before, and every one takes the same share to grow.
-const GROW_SHARE = 0.5
-
-/** How far the tree at `index` has come up while the module's objects come up as `grown`. */
-export function siteGrowth(grown: number, index: number, count: number): number {
-  if (count <= 1) return clamp01(grown)
-  const start = (index / (count - 1)) * (1 - GROW_SHARE)
-  return clamp01((grown - start) / GROW_SHARE)
-}
-
 /** In the first site's pit, on the side that faces the camera. */
 export const probeOffset: GroundPoint = [0.75, 0.45]

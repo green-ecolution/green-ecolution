@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef, type RefObject } from 'react'
 import type { Group } from 'three'
 import { unitCylinder } from '@green-ecolution/module-kit/components/town/geometry'
+import { easeOut, siteGrowth } from '@green-ecolution/module-kit/components/town/growth'
 import { townColors } from '@green-ecolution/module-kit/components/town/palette'
 import { Pin } from '@green-ecolution/module-kit/components/town/Pin'
 import { SignalRings } from '@green-ecolution/module-kit/components/town/SignalRings'
@@ -10,18 +11,8 @@ import type {
   TownPartProps,
   TownSite,
 } from '@green-ecolution/module-kit/components/town/types'
-import {
-  bin,
-  BIN_SCALE,
-  binColors,
-  pinHeight,
-  SENSOR_HEIGHT,
-  sensorOffset,
-  siteGrowth,
-} from './bins'
+import { bin, BIN_SCALE, binColors, pinHeight, SENSOR_HEIGHT, sensorOffset } from './bins'
 import { HEAP_TOP } from './heap'
-
-const easeOut = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
 
 interface SiteProps {
   site: TownSite
