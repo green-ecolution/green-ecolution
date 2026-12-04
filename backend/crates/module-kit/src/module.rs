@@ -26,6 +26,7 @@ use crate::{
     ports::{Authorizer, CommentPort, PlanPort, SensorPort, UserDirectory},
     seeds::{Seed, SeedSetupError},
     sensor_parsers::SensorPayloadParser,
+    settings::{ModuleSettingsReader, SettingsDeclaration},
 };
 
 pub type BackgroundTask = Pin<Box<dyn Future<Output = ()> + Send + 'static>>;
@@ -65,6 +66,11 @@ pub trait Module: Send + Sync {
     fn seeds(&self) -> Result<Vec<Seed>, SeedSetupError> {
         Ok(Vec::new())
     }
+    /// The module's settings with their instance defaults. Read before `build`,
+    /// so the core can serve them and hand the module its typed reader.
+    fn settings(&self, _config: &ModuleConfig) -> Result<SettingsDeclaration, ModuleBuildError> {
+        Ok(SettingsDeclaration::new())
+    }
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError>;
 }
 
@@ -75,6 +81,8 @@ pub struct ModuleContext {
     pub authorization: Arc<dyn Authorizer>,
     pub organizations: Arc<dyn OrganizationReader>,
     pub settings: Arc<dyn SettingsResolver>,
+    /// The module's own declared settings, resolved for an organization.
+    pub own_settings: Arc<dyn ModuleSettingsReader>,
     pub access: ModuleAccess,
     pub users: Arc<dyn UserDirectory>,
     pub config: ModuleConfig,

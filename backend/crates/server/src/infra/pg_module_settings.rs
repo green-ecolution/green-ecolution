@@ -15,6 +15,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::settings_history::{SettingChange, record_setting_change};
+use crate::service::module_settings::ModuleSettingsStore;
 
 pub struct PgModuleSettings {
     pool: PgPool,
@@ -140,5 +141,26 @@ impl PgModuleSettings {
 
         tx.commit().await?;
         Ok(())
+    }
+}
+
+#[async_trait::async_trait]
+impl ModuleSettingsStore for PgModuleSettings {
+    async fn chain(
+        &self,
+        module: &ModuleKey,
+        target: Id<Organization>,
+    ) -> Result<Vec<StoredLevel>, RepositoryError> {
+        PgModuleSettings::chain(self, module, target).await
+    }
+
+    async fn apply(
+        &self,
+        module: &ModuleKey,
+        org: Id<Organization>,
+        patches: &[(&str, Patch<Value>)],
+        actor: Option<Uuid>,
+    ) -> Result<(), RepositoryError> {
+        PgModuleSettings::apply(self, module, org, patches, actor).await
     }
 }

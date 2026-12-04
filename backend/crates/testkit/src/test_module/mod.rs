@@ -1,7 +1,7 @@
 use std::{
     collections::HashMap,
     sync::{
-        Arc,
+        Arc, OnceLock,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
 };
@@ -30,6 +30,7 @@ use module_kit::{
     module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime},
     ports::PlanPort,
     sensor_parsers::{PayloadError, ReadingIngest, SensorPayloadParser, normalize},
+    settings::{ModuleSettingsReader, Setting, SettingsDeclaration},
 };
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, migrate::Migrator};
@@ -45,7 +46,38 @@ pub struct Probe {
     pub organizations_created: AtomicUsize,
     pub sensor_data_received: AtomicUsize,
     pub task_ran: AtomicBool,
+    /// The module's own settings reader, as `build` received it.
+    pub settings: OnceLock<Arc<dyn ModuleSettingsReader>>,
 }
+
+fn demand(liters: f64) -> Result<f64, domain::shared::error::ValidationError> {
+    if (1.0..=1_000.0).contains(&liters) {
+        Ok(liters)
+    } else {
+        Err(domain::shared::error::ValidationError::OutOfRange {
+            field: "settings.demand",
+            min: 1.0,
+            max: 1_000.0,
+            got: liters,
+        })
+    }
+}
+
+fn ttl(secs: i64) -> Result<i64, domain::shared::error::ValidationError> {
+    if (3_600..=1_209_600).contains(&secs) {
+        Ok(secs)
+    } else {
+        Err(domain::shared::error::ValidationError::OutOfRange {
+            field: "settings.ttl_secs",
+            min: 3_600.0,
+            max: 1_209_600.0,
+            got: secs as f64,
+        })
+    }
+}
+
+pub const DEMAND: Setting<f64, f64> = Setting::new("demand", "l", demand, |v| *v);
+pub const TTL: Setting<i64, i64> = Setting::new("ttl_secs", "s", ttl, |v| *v);
 
 pub struct TestModule {
     pub probe: Arc<Probe>,
@@ -441,7 +473,22 @@ impl Module for TestModule {
         MIGRATOR.iter().cloned().collect()
     }
 
+    fn settings(
+        &self,
+        _config: &module_kit::config::ModuleConfig,
+    ) -> Result<SettingsDeclaration, ModuleBuildError> {
+        let invalid = |e: domain::shared::error::ValidationError| ModuleBuildError {
+            module: self.key(),
+            reason: e.to_string(),
+        };
+        SettingsDeclaration::new()
+            .field(DEMAND, 80.0)
+            .and_then(|d| d.field(TTL, 86_400))
+            .map_err(invalid)
+    }
+
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
+        let _ = self.probe.settings.set(ctx.own_settings.clone());
         let state = Arc::new(TestState {
             pool: ctx.pool.clone(),
             access: ctx.access.clone(),

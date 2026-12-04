@@ -3,6 +3,7 @@ pub mod comment_service;
 pub mod event_bus;
 pub mod module_access;
 pub mod module_activation_service;
+pub mod module_settings;
 pub mod navigation_service;
 pub mod operation_execution_service;
 pub mod operation_plan_service;

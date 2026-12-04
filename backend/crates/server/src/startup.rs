@@ -230,20 +230,49 @@ impl Application {
             repos.plugin_writer.clone(),
             settings.plugins.enabled,
         )));
+        let mut settings_catalog =
+            crate::service::module_settings::ModuleSettingsCatalog::default();
+        let mut module_access = std::collections::HashMap::new();
+        for module in &modules {
+            let key = module.key();
+            let declaration = module
+                .settings(&settings.module_config_for(&key))
+                .map_err(|err| std::io::Error::other(err.to_string()))?;
+            settings_catalog.insert(key.clone(), declaration);
+            module_access.insert(
+                key.clone(),
+                crate::service::module_access::ModuleAccess::new(
+                    key,
+                    services.authorization.clone(),
+                    module_activation_repo.clone(),
+                ),
+            );
+        }
+        let module_settings =
+            Arc::new(crate::service::module_settings::ModuleSettingsService::new(
+                settings_catalog,
+                Arc::new(infra::pg_module_settings::PgModuleSettings::new(
+                    pool.clone(),
+                    repos.organization_reader.clone(),
+                )),
+                services.authorization.clone(),
+                module_access.clone(),
+            ));
+
         let mut contributions = ModuleContributions::new(capacity_catalog.clone());
         for module in &modules {
             let key = module.key();
-            let access = crate::service::module_access::ModuleAccess::new(
-                key.clone(),
-                services.authorization.clone(),
-                module_activation_repo.clone(),
-            );
+            let access = module_access
+                .get(&key)
+                .cloned()
+                .ok_or_else(|| std::io::Error::other(format!("module {key} has no access")))?;
             let ctx = crate::module::ModuleContext {
                 pool: pool.clone(),
                 event_bus: event_bus.clone(),
                 authorization: services.authorization.clone(),
                 organizations: repos.organization_reader.clone(),
                 settings: settings_repo.clone(),
+                own_settings: module_settings.reader_for(&key),
                 access: access.clone(),
                 users: user_service.clone(),
                 config: settings.module_config_for(&key),
@@ -399,6 +428,7 @@ impl Application {
             plugin_proxy,
             settings_reader: settings_repo.clone(),
             settings_service,
+            module_settings,
             module_activation_service,
             module_activation: module_activation_repo,
             targets,
