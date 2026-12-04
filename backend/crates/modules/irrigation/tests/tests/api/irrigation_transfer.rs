@@ -103,6 +103,22 @@ async fn transfer_clusterless_tree_cascades_attached_sensor() {
 }
 
 #[tokio::test]
+async fn transferring_to_an_unknown_organization_is_not_found() {
+    // Login-free app: with login, a target the caller cannot reach answers 403.
+    let app = spawn_app().await;
+    seed_transfer_orgs(&app).await;
+    let tree_id = create_tree(&app, "TRANSFER-UNKNOWN-001", TBZ_ORG_ID).await;
+
+    let resp = app
+        .patch_json(
+            &format!("/api/v1/trees/{tree_id}/organization"),
+            &json!({ "organization_id": uuid::Uuid::now_v7() }),
+        )
+        .await;
+    assert_eq!(resp.status(), 404);
+}
+
+#[tokio::test]
 async fn transfer_tree_in_cluster_returns_409() {
     let app = spawn_app().await;
     seed_transfer_orgs(&app).await;

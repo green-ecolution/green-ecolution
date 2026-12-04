@@ -158,6 +158,7 @@ async fn a_transfer_needs_the_module_in_the_target() {
 
 #[tokio::test]
 async fn transferring_to_an_unknown_organization_is_not_found() {
+    // Login-free app: with login, a target the caller cannot reach answers 403.
     let app = waste_app().await;
     let bin = id_of(&create_bin(&app, "AB-1").await);
     let res = app
