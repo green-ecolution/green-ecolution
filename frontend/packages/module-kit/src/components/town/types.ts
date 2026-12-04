@@ -20,7 +20,7 @@ export interface TownPlot {
   width: number
   /** Along z. */
   depth: number
-  /** Where the vehicle stands, on the road along the plot. */
+  /** Where the vehicle stands: on the tour, level with the plot, which may lie back behind the kerb sites along that road. */
   stop: PathPoint
 }
 
