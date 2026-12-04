@@ -632,6 +632,45 @@ fn published() -> BTreeSet<&'static str> {
         .collect()
 }
 
+/// Module migrations delivering role templates before GECO-37. Declarations
+/// replaced them; the file leaves with the migration re-cut.
+const ROLE_WRITING_MIGRATIONS: [&str; 1] = ["20261028100300_add_waste_role_templates.sql"];
+
+#[test]
+fn module_migrations_do_not_write_roles() {
+    let root = support::backend_root();
+    let mut files = Vec::new();
+    for module in fs::read_dir(root.join("crates/modules")).expect("crates/modules is readable") {
+        let migrations = module
+            .expect("directory entry is readable")
+            .path()
+            .join("migrations");
+        if migrations.is_dir() {
+            files_with_extension(&migrations, "sql", &mut files);
+        }
+    }
+    let violations: Vec<String> = files
+        .iter()
+        .filter(|path| {
+            let name = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default();
+            !ROLE_WRITING_MIGRATIONS.contains(&name)
+        })
+        .filter(|path| {
+            let writes = table_refs(&fs::read_to_string(path).expect("migration is UTF-8")).writes;
+            writes.contains("roles") || writes.contains("role_assignments")
+        })
+        .map(|path| path.display().to_string())
+        .collect();
+    assert!(
+        violations.is_empty(),
+        "a module migration writes roles; declare a role template instead:\n{}",
+        violations.join("\n")
+    );
+}
+
 #[test]
 fn modules_write_only_their_own_tables() {
     let mut violations = Vec::new();

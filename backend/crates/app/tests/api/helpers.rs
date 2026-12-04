@@ -6,6 +6,8 @@ use uuid::Uuid;
 pub const BEFORE_STAGE_3: i64 = 20261024100000;
 /// Version of the last migration before the module settings moved into one table.
 pub const BEFORE_MODULE_SETTINGS: i64 = 20261130100000;
+/// Version of the last migration before template keys were backfilled.
+pub const BEFORE_ROLE_TEMPLATE_KEYS: i64 = 20261204100100;
 pub const BEFORE_MODULE_RELEASE: i64 = 20261119204847;
 pub const BEFORE_START_POINT_RESOURCE: i64 = 20261025100600;
 
