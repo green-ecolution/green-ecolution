@@ -60,7 +60,7 @@ zuerst. Kritische Einträge stehen vor Warnungen, innerhalb einer Stufe kommt da
 mit dem stärkeren Befund zuerst. Es gibt keine Schaltfläche, die die Liste verlängert. Für
 alles darüber hinaus nutzt du die Kennzahlen darüber, die auf die gefilterten Listen führen.
 
-Jeder Eintrag nennt den Namen des Objekts und seine Art, zum Beispiel
+Jeder Eintrag nennt das Objekt mit seinem Namen, bei Abfallbehältern mit vorangestelltem Wort „Behälter“, und seine Art, zum Beispiel
 Bewässerungsgruppe, Abfallbehälter oder Sensor. Rechts steht der Grund, etwa
 „12 von 40 Bäumen“ bei einer trockenen Gruppe, „85 % voll“ bei einem Behälter oder „Seit
 48 Stunden ohne Messwert“ bei einem Sensor. Das Badge am Ende nennt den Zustand mit
@@ -94,20 +94,22 @@ startet keinen Plan.
 sieben Tage. Pläne von heute erscheinen als Karten mit Aufgabenbereich, Stoppzahl,
 Fahrzeug und Status. Liegt für heute nichts an, steht dort dein nächster Plan. Die weiteren
 Tage folgen als kurze Liste unter **Nächste Tage**. Auf jeder Karte öffnet **Plan öffnen**
-die Detailseite des Plans; dort startest du ihn. Wer Einsätze unterwegs vom Telefon aus
+die Detailseite des Plans. Dort kannst du den Status ändern, sofern du Pläne bearbeiten darfst. Wer Einsätze unterwegs vom Telefon aus
 übernimmt, findet die Karten deshalb als Erstes auf der Seite. Wenn dir Pläne zugeteilt
 sind, ersetzt dieser Bereich **Heute**.
 
 ## Einrichtung für neue Betriebshöfe
 
-Ist ein Betriebshof noch leer, steht ganz oben die Checkliste **Richte deinen Betriebshof
+Ist ein Betriebshof noch nicht eingerichtet, steht ganz oben die Checkliste **Richte deinen Betriebshof
 ein**. Sie führt durch die Schritte, die nötig sind, damit die Startseite später Sinnvolles
 zeigt. Darunter steht, wie viele Schritte schon erledigt sind. Dabei zählen nur die
 Pflichtschritte:
 
 - **Aufgabenbereich einschalten** führt in die Einstellungen der Aufgabenbereiche.
 - **Objekte anlegen** führt zum Anlegen oder Importieren der Objekte eines
-  Aufgabenbereichs, etwa Bäume oder Abfallbehälter. Bei mehreren Aufgabenbereichen gilt
+  Aufgabenbereichs. Ist nur ein Aufgabenbereich eingeschaltet, trägt der Schritt dessen
+  Wortlaut, etwa **Bäume anlegen oder importieren** bei der Bewässerung oder
+  **Abfallbehälter anlegen** bei der Abfallsammlung. Bei mehreren Aufgabenbereichen gilt
   der Schritt erst als erledigt, wenn jeder Bereich Objekte hat.
 - **Station anlegen** öffnet die Stationen. Dort beginnen und enden die Touren.
 - **Fahrzeug anlegen** öffnet das Formular für ein neues Fahrzeug.
