@@ -98,7 +98,9 @@ export function useSetupState(): SetupState | undefined {
     memory = stored ? reconciled(stored, steps) : null
     if (memory === null && setupPhase(null, steps) === 'setup') memory = firstMemory(steps)
     if (memory && !current.baseline) current = { ...current, baseline: memory }
-    phase = current.finale && !current.closed ? 'finale' : phaseOfVisit(memory, current, steps)
+    // Closing the setup while the last celebration still runs hides it; "Rückgängig" brings it back.
+    const kept = current.finale && !current.closed && !memory?.dismissed
+    phase = kept ? 'finale' : phaseOfVisit(memory, current, steps)
     if (phase === 'finale' && !current.finale) current = { ...current, finale: true }
   }
   if (current !== visit) setVisit(current)

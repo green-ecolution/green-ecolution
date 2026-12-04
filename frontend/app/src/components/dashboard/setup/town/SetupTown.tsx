@@ -1,6 +1,7 @@
 import {
   lazy,
   Suspense,
+  use,
   useEffect,
   useRef,
   useState,
@@ -15,6 +16,7 @@ import { townColors } from '@green-ecolution/module-kit/components/town/palette'
 import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
+import { SetupPointerContext } from '../setupPointer'
 import type { SetupStep, SetupStepKey } from '../setupSteps'
 import { useReducedMotion } from '../useReducedMotion'
 import TownPicture from './TownPicture'
@@ -24,7 +26,10 @@ import { useTownParts } from './useTownParts'
 const TownScene = lazy(() => import('./TownScene'))
 
 export interface SetupTownProps {
+  /** The steps as they are; markers and cards tell these. */
   steps: readonly SetupStep[]
+  /** The steps as the scene builds them: a piece held back for its celebration stands open here. */
+  sceneSteps?: readonly SetupStep[]
   /** The step active in the checklist or the town; shared so both highlight it. */
   hovered: SetupStepKey | null
   onHover: (key: SetupStepKey | null) => void
@@ -97,6 +102,8 @@ const TownMarker = ({
       ref={sceneRef}
       type="button"
       data-step={step.key}
+      // Out of the tab order and the accessibility tree until the scene puts it on its place.
+      style={onScene ? { visibility: 'hidden' } : undefined}
       aria-label={label}
       onPointerEnter={() => engage(true, focused)}
       // The camera moves a scene marker out from under a resting pointer; the stage lets go instead.
@@ -222,6 +229,7 @@ interface SceneTownProps extends SetupTownProps {
 
 const SceneTown = ({
   steps,
+  sceneSteps = steps,
   hovered,
   onHover,
   focus = null,
@@ -239,19 +247,22 @@ const SceneTown = ({
   const onScreen = useOnScreen(stageRef)
   const markers = useRef(new Map<SetupStepKey, HTMLElement>())
   const card = useRef<HTMLDivElement>(null)
-  const pointerInside = useRef(false)
-  const pointerStep = useRef<string | null>(null)
+  // The setup card around the town tracks the pointer over all of it; alone the stage tracks its own.
+  const setupPointer = use(SetupPointerContext)
+  const stagePointer = useRef(false)
+  const pointerStep = useRef<SetupStepKey | null>(null)
 
   // A module whose parts failed to load keeps its step in the list, but no place in the town.
   const usable = manifests.filter(({ key, dashboard }) => !dashboard?.setupStep?.town || parts[key])
-  const places = townPlaces(steps, usable)
-  const sites = townSites(steps, usable)
-  const doneOf = (key: SetupStepKey) => steps.find((step) => step.key === key)?.done ?? false
-  const modules = townModules(steps, usable).map(({ key }) => ({
+  // Markers stand where the scene shows their piece, so their places follow the scene's steps.
+  const places = townPlaces(sceneSteps, usable)
+  const sites = townSites(sceneSteps, usable)
+  const doneOf = (key: SetupStepKey) => sceneSteps.find((step) => step.key === key)?.done ?? false
+  const modules = townModules(sceneSteps, usable).map(({ key }) => ({
     key,
     sites: sites[key],
     parts: parts[key],
-    done: steps.some((step) => step.module === key && step.done),
+    done: sceneSteps.some((step) => step.module === key && step.done),
   }))
 
   const activeStep = steps.find(({ key }) => key === hovered)
@@ -264,16 +275,19 @@ const SceneTown = ({
       <div
         ref={stageRef}
         onPointerEnter={() => {
-          pointerInside.current = true
+          stagePointer.current = true
         }}
         onPointerOver={(event) => {
           const marker = (event.target as Element).closest('[data-step]')
-          if (marker) pointerStep.current = marker.getAttribute('data-step')
+          if (marker) pointerStep.current = marker.getAttribute('data-step') as SetupStepKey
         }}
         onPointerLeave={() => {
-          pointerInside.current = false
-          if (pointerStep.current !== null && pointerStep.current === hovered) onHover(null)
+          stagePointer.current = false
+          const left = pointerStep.current
           pointerStep.current = null
+          // A marker that also has the keyboard focus stays active until it loses that.
+          const focused = left !== null && markers.current.get(left) === document.activeElement
+          if (left !== null && left === hovered && !focused) onHover(null)
         }}
         className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl lg:aspect-auto lg:h-full lg:min-h-[560px]"
         style={{ background: townColors.stage }}
@@ -290,7 +304,7 @@ const SceneTown = ({
             finale={finale}
             reduced={reduced}
             running={visible && onScreen && !reduced}
-            pointerInside={pointerInside}
+            pointerInside={setupPointer ?? stagePointer}
             markersRef={markers}
             cardRef={card}
             onReady={onReady}

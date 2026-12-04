@@ -63,11 +63,19 @@ interface SetupMessageCardProps {
   message: SetupMessage
   /** The steps as they really are, to find the next one. */
   steps: readonly SetupStep[]
-  onContinue: () => void
+  /** `handOff`: the person ended it with "Weiter", so the keyboard focus moves on with them. */
+  onContinue: (handOff: boolean) => void
+  /** Take the keyboard focus onto "Weiter", handed on by the message before. */
+  takeFocus?: boolean
 }
 
 /** Key it by the message, so every message gets its own time. */
-export function SetupMessageCard({ message, steps, onContinue }: SetupMessageCardProps) {
+export function SetupMessageCard({
+  message,
+  steps,
+  onContinue,
+  takeFocus = false,
+}: SetupMessageCardProps) {
   const { t, i18n } = useTranslation('dashboard')
   const { title, text } = useMessageTexts(message)
   const next = nextStep(message, steps)
@@ -75,7 +83,11 @@ export function SetupMessageCard({ message, steps, onContinue }: SetupMessageCar
   const [pointerOn, setPointerOn] = useState(false)
   const [focusOn, setFocusOn] = useState(false)
   const held = pointerOn || focusOn
-  useAutoContinue(onContinue, held, reduced)
+  const continueButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (takeFocus) continueButton.current?.focus()
+  }, [takeFocus])
+  useAutoContinue(() => onContinue(false), held, reduced)
   const focusProps = { onFocus: () => setFocusOn(true), onBlur: () => setFocusOn(false) }
   const Icon = message.kind === 'celebrate' ? Check : MapPinPlus
 
@@ -100,15 +112,16 @@ export function SetupMessageCard({ message, steps, onContinue }: SetupMessageCar
               asChild
               className="h-auto min-h-11 px-3 py-2.5 text-center leading-snug whitespace-normal"
             >
-              <Link {...routerLink(next.link)} onClick={onContinue} {...focusProps}>
+              <Link {...routerLink(next.link)} onClick={() => onContinue(false)} {...focusProps}>
                 {t('setup.message.next', { title: i18n.t(next.titleKey) })}
               </Link>
             </Button>
           )}
           <Button
+            ref={continueButton}
             variant={next ? 'ghost' : 'outline'}
             className="min-h-11"
-            onClick={onContinue}
+            onClick={() => onContinue(true)}
             {...focusProps}
           >
             {t('setup.message.continue')}

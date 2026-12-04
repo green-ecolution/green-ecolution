@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +12,11 @@ import SetupFinale from '@/components/dashboard/setup/SetupFinale'
 import { useSetupMessages } from '@/components/dashboard/setup/messageQueue'
 import { SetupMessageCard } from '@/components/dashboard/setup/SetupMessages'
 import SetupPending from '@/components/dashboard/setup/SetupPending'
-import { checklistVisible, setupPending } from '@/components/dashboard/setup/setupSteps'
+import {
+  checklistVisible,
+  setupPending,
+  type SetupStepKey,
+} from '@/components/dashboard/setup/setupSteps'
 import type { SetupTownProps } from '@/components/dashboard/setup/town/SetupTown'
 import TownPicture from '@/components/dashboard/setup/town/TownPicture'
 import { useSetupState, type SetupState } from '@/components/dashboard/setup/useSetupState'
@@ -89,13 +93,9 @@ function DashboardBody({ setup }: { setup: SetupState | undefined }) {
   if (setup?.steps.some(({ module, done }) => module !== undefined && done)) filled.add('map')
   const order = sectionOrder({ hasOwnPlans: ownPlans.length > 0, canPlan, setupPhase, filled })
 
+  // Closing the shown finale is final; the checklist's X, even during the last celebration, offers an undo.
   const closeSetup = () => {
     if (!setup) return
-    // Closing the finale is final; only closing the running setup offers an undo.
-    if (setupPhase === 'finale') {
-      setup.finish()
-      return
-    }
     setup.dismiss()
     showToast(t('setup.closed'), 'success', {
       action: { label: t('setup.undo'), onClick: () => setup.undoDismiss() },
@@ -105,7 +105,7 @@ function DashboardBody({ setup }: { setup: SetupState | undefined }) {
   const sections: Record<SectionKey, ReactNode> = {
     setup: setup && (
       <SectionBoundary fallback={null}>
-        <SetupSection setup={setup} onClose={closeSetup} />
+        <SetupSection setup={setup} onClose={closeSetup} onFinish={() => setup.finish()} />
       </SectionBoundary>
     ),
     figures: <FigureRow />,
@@ -143,19 +143,31 @@ function FailedTown({ message, onReady }: { message: ReactNode; onReady: () => v
   )
 }
 
+interface SetupSectionProps {
+  setup: SetupState
+  onClose: () => void
+  onFinish: () => void
+}
+
 /** The checklist with its town and messages, and once all is done and celebrated the finale. */
-function SetupSection({ setup, onClose }: { setup: SetupState; onClose: () => void }) {
+function SetupSection({ setup, onClose, onFinish }: SetupSectionProps) {
   const { current, pending, townSteps, onTownReady, end } = useSetupMessages(setup)
+  // The step of the message the person ended with "Weiter": the keyboard focus moves on from it.
+  const [handedOn, setHandedOn] = useState<SetupStepKey | null>(null)
   const message = current && (
     <SetupMessageCard
       key={`${current.kind}:${current.step.key}`}
       message={current}
       steps={setup.steps}
-      onContinue={end}
+      takeFocus={handedOn !== null}
+      onContinue={(handOff) => {
+        setHandedOn(handOff ? current.step.key : null)
+        end()
+      }}
     />
   )
   const town = (
-    props: Pick<SetupTownProps, 'steps' | 'hovered' | 'onHover' | 'finale'>,
+    props: Pick<SetupTownProps, 'steps' | 'sceneSteps' | 'hovered' | 'onHover' | 'finale'>,
   ): ReactNode => (
     <SectionBoundary fallback={<FailedTown message={message} onReady={onTownReady} />}>
       <Suspense fallback={<TownPicture />}>
@@ -171,7 +183,11 @@ function SetupSection({ setup, onClose }: { setup: SetupState; onClose: () => vo
 
   if (setup.phase === 'finale' && !pending) {
     return (
-      <SetupFinale onClose={onClose} onShown={() => setup.markFinaleShown()}>
+      <SetupFinale
+        onClose={onFinish}
+        onShown={() => setup.markFinaleShown()}
+        takeFocus={handedOn !== null}
+      >
         {({ activeStep, onActiveStepChange }) =>
           town({
             steps: setup.steps,
@@ -184,9 +200,19 @@ function SetupSection({ setup, onClose }: { setup: SetupState; onClose: () => vo
     )
   }
   return (
-    <SetupChecklist steps={setup.steps} onClose={onClose}>
+    <SetupChecklist
+      steps={setup.steps}
+      onClose={onClose}
+      focusStep={current ? null : handedOn}
+      onFocusTaken={() => setHandedOn(null)}
+    >
       {({ activeStep, onActiveStepChange }) =>
-        town({ steps: townSteps, hovered: activeStep, onHover: onActiveStepChange })
+        town({
+          steps: setup.steps,
+          sceneSteps: townSteps,
+          hovered: activeStep,
+          onHover: onActiveStepChange,
+        })
       }
     </SetupChecklist>
   )

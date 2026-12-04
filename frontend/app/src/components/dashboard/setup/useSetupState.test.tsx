@@ -161,6 +161,20 @@ describe('useSetupState', () => {
     expect(second.result.current?.celebrations).toEqual(['vehicle'])
   })
 
+  it('hides a finale still celebrating its last step when the setup is dismissed, until undone', () => {
+    remember('org-a', { seen: ['objects:alpha', 'station'] })
+    state.steps = stepsWith('objects:alpha', 'station', 'vehicle')
+    const { result } = renderHookWithClient(() => useSetupState())
+    expect(result.current?.phase).toBe('finale')
+
+    act(() => result.current?.dismiss())
+    expect(result.current?.phase).toBe('hidden')
+
+    act(() => result.current?.undoDismiss())
+    expect(result.current?.phase).toBe('finale')
+    expect(result.current?.celebrations).toEqual(['vehicle'])
+  })
+
   it('ends the finale when it is closed', () => {
     remember('org-a', { seen: ['station'] })
     state.steps = stepsWith('objects:alpha', 'station', 'vehicle')

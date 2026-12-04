@@ -1,6 +1,14 @@
+import { use, useEffect, type RefObject } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import SetupFinale from './SetupFinale'
+import { SetupPointerContext } from './setupPointer'
+
+function PointerProbe({ onSeen }: { onSeen: (pointer: RefObject<boolean> | null) => void }) {
+  const pointer = use(SetupPointerContext)
+  useEffect(() => onSeen(pointer))
+  return null
+}
 
 describe('SetupFinale', () => {
   const renderFinale = (onClose = vi.fn(), onShown = vi.fn()) =>
@@ -51,6 +59,37 @@ describe('SetupFinale', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Einrichtung schließen' }))
 
     expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('tells the town whether the pointer is over the setup', () => {
+    const seen = { pointer: null as RefObject<boolean> | null }
+    render(
+      <SetupFinale onClose={vi.fn()} onShown={vi.fn()}>
+        {() => (
+          <PointerProbe
+            onSeen={(pointer) => {
+              seen.pointer = pointer
+            }}
+          />
+        )}
+      </SetupFinale>,
+    )
+    const region = screen.getByRole('region', { name: 'Deine Stadt läuft' })
+
+    fireEvent.pointerEnter(region)
+    expect(seen.pointer?.current).toBe(true)
+    fireEvent.pointerLeave(region)
+    expect(seen.pointer?.current).toBe(false)
+  })
+
+  it('takes the keyboard focus onto "Zur Startseite" when a message handed it on', () => {
+    render(
+      <SetupFinale onClose={vi.fn()} onShown={vi.fn()} takeFocus>
+        {() => null}
+      </SetupFinale>,
+    )
+
+    expect(screen.getByRole('button', { name: 'Zur Startseite' })).toHaveFocus()
   })
 
   it('puts the X right after the message, before the town', () => {

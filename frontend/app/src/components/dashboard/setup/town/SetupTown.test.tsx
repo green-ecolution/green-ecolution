@@ -1,4 +1,4 @@
-import { Suspense, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
@@ -7,19 +7,26 @@ import {
   probeSetupStep,
   probeTown,
 } from '@green-ecolution/module-kit/testing/probeManifest'
+import { SetupPointerContext } from '../setupPointer'
 import { setupSteps, type SetupStep, type SetupStepKey } from '../setupSteps'
+import { placeMarker } from './markerPlacement'
 import type { TownSceneProps } from './TownScene'
 import { SITES } from './townPlan'
 
 const scene = vi.hoisted(() => ({
   props: undefined as TownSceneProps | undefined,
   fail: false,
+  /** The scene has drawn a frame and put the markers on their places. */
+  places: true,
 }))
 
 vi.mock('./TownScene', () => ({
-  default: (props: TownSceneProps) => {
+  default: function SceneStub(props: TownSceneProps) {
     if (scene.fail) throw new Error('Error creating WebGL context')
     scene.props = props
+    useEffect(() => {
+      if (scene.places) props.markersRef.current.forEach((node) => placeMarker(node, 10, 10))
+    })
     return <canvas data-testid="scene" />
   },
 }))
@@ -63,7 +70,6 @@ const reducedMotion = (reduce: boolean) =>
 
 const withWebGl = () => vi.stubGlobal('WebGLRenderingContext', class {})
 
-// The parts load through `use`; outside an async act React 19 never retries the suspended render.
 // The parts load through `use`; React retries that suspended render only inside an async act.
 const renderTown = (ui: ReactNode) =>
   act(() => Promise.resolve(render(<Suspense fallback="loading">{ui}</Suspense>)))
@@ -99,6 +105,7 @@ describe('SetupTown', () => {
   beforeEach(() => {
     scene.props = undefined
     scene.fail = false
+    scene.places = true
     active.manifests = [withTown('alpha')]
     reducedMotion(false)
   })
@@ -199,6 +206,96 @@ describe('SetupTown', () => {
     expect(onHover).not.toHaveBeenCalledWith(null)
   })
 
+  it('keeps a scene marker that has the keyboard focus active when the pointer leaves the stage', async () => {
+    withWebGl()
+    await renderTown(<SharedHover steps={stepsFor(active.manifests)} />)
+    const vehicle = await marker(/^Stellplatz/)
+
+    fireEvent.pointerEnter(vehicle)
+    act(() => vehicle.focus())
+    fireEvent.pointerLeave(vehicle)
+    fireEvent.pointerLeave(vehicle.parentElement!)
+    expect(screen.getByTestId('hovered')).toHaveTextContent('vehicle')
+
+    act(() => vehicle.blur())
+    expect(screen.getByTestId('hovered')).toHaveTextContent('none')
+  })
+
+  it('shares the step of a focused scene marker with the checklist', async () => {
+    withWebGl()
+    await renderTown(<SharedHover steps={stepsFor(active.manifests)} />)
+    const station = await marker(/^Betriebshof/)
+
+    act(() => station.focus())
+
+    expect(screen.getByTestId('hovered')).toHaveTextContent('station')
+    expect(scene.props?.hovered).toBe('station')
+    expect(screen.getByRole('status')).toHaveTextContent('Betriebshof')
+  })
+
+  it('keeps scene markers out of the tab order and the accessibility tree until they are placed', async () => {
+    withWebGl()
+    scene.places = false
+    const steps = stepsFor(active.manifests)
+    await renderTown(<SetupTown steps={steps} hovered={null} onHover={vi.fn()} />)
+
+    await screen.findByTestId('scene')
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+    const hidden = screen.getAllByRole('button', { hidden: true })
+    expect(hidden).toHaveLength(steps.length)
+    for (const button of hidden) expect(button).not.toBeVisible()
+
+    act(() => scene.props?.markersRef.current.forEach((node) => placeMarker(node, 5, 5)))
+    expect(screen.getAllByRole('button')).toHaveLength(steps.length)
+  })
+
+  it('names the real state on the markers while the scene holds a piece back', async () => {
+    withWebGl()
+    const steps = stepsFor(active.manifests)
+    const held = steps.map((step) => (step.key === 'station' ? { ...step, done: false } : step))
+    await renderTown(
+      <SetupTown steps={steps} sceneSteps={held} hovered="station" onHover={vi.fn()} />,
+    )
+
+    await screen.findByTestId('scene')
+    expect(
+      screen.getByRole('button', { name: 'Betriebshof: Station anlegen, erledigt' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Erledigt')
+    expect(scene.props?.station).toBe(false)
+  })
+
+  it('hands the scene the pointer of the setup card it sits in', async () => {
+    withWebGl()
+    function InSetup() {
+      const pointerInside = useRef(false)
+      return (
+        <SetupPointerContext value={pointerInside}>
+          <SetupTown steps={stepsFor(active.manifests)} hovered={null} onHover={vi.fn()} />
+        </SetupPointerContext>
+      )
+    }
+    await renderTown(<InSetup />)
+    await screen.findByTestId('scene')
+    const handed = scene.props!.pointerInside
+
+    fireEvent.pointerEnter(screen.getByTestId('scene').parentElement!)
+    expect(handed.current).toBe(false)
+  })
+
+  it('tracks the pointer over the stage outside a setup card', async () => {
+    withWebGl()
+    await renderTown(
+      <SetupTown steps={stepsFor(active.manifests)} hovered={null} onHover={vi.fn()} />,
+    )
+    const stage = (await screen.findByTestId('scene')).parentElement!
+
+    fireEvent.pointerEnter(stage)
+    expect(scene.props?.pointerInside.current).toBe(true)
+    fireEvent.pointerLeave(stage)
+    expect(scene.props?.pointerInside.current).toBe(false)
+  })
+
   it('clears a picture marker when pointer and focus have left it', async () => {
     const onHover = vi.fn()
     await renderTown(<SharedHover steps={stepsFor(active.manifests)} onHover={onHover} />)
@@ -297,6 +394,32 @@ describe('SetupTown', () => {
 
     await screen.findByTestId('scene')
     expect(scene.props).toMatchObject({ reduced: true, running: false })
+  })
+
+  it('holds the scene still while the town is scrolled out of view', async () => {
+    withWebGl()
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        report: IntersectionObserverCallback
+        constructor(report: IntersectionObserverCallback) {
+          this.report = report
+        }
+        observe() {
+          this.report(
+            [{ isIntersecting: false } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          )
+        }
+        disconnect = vi.fn()
+      },
+    )
+    await renderTown(
+      <SetupTown steps={stepsFor(active.manifests)} hovered={null} onHover={vi.fn()} />,
+    )
+
+    await screen.findByTestId('scene')
+    await waitFor(() => expect(scene.props).toMatchObject({ reduced: false, running: false }))
   })
 
   it('holds the scene still while the page is hidden', async () => {

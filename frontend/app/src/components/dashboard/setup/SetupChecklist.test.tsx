@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
+import { use, useEffect, type ReactNode, type RefObject } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { probeKey, probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
 import type { DashboardTotalResponse } from '@green-ecolution/backend-client'
+import { SetupPointerContext } from './setupPointer'
 import { setupSteps } from './setupSteps'
 
 vi.mock('@tanstack/react-router', () => ({
@@ -50,6 +51,12 @@ const stepsFor = (can: (permission: string) => boolean, totals: DashboardTotalRe
   })
 
 const close = () => undefined
+
+function PointerProbe({ onSeen }: { onSeen: (pointer: RefObject<boolean> | null) => void }) {
+  const pointer = use(SetupPointerContext)
+  useEffect(() => onSeen(pointer))
+  return null
+}
 
 describe('SetupChecklist', () => {
   it('shows no step done for a fresh tenant with action links', () => {
@@ -145,6 +152,37 @@ describe('SetupChecklist', () => {
     await userEvent.unhover(title)
     await userEvent.click(screen.getByRole('button', { name: 'Sensor markieren' }))
     expect(screen.getByTestId('active')).toHaveTextContent('sensor')
+  })
+
+  it('tells the slot whether the pointer is over the setup, list included', () => {
+    const seen = { pointer: null as RefObject<boolean> | null }
+    render(
+      <SetupChecklist steps={stepsFor(() => true)} onClose={close}>
+        {() => (
+          <PointerProbe
+            onSeen={(pointer) => {
+              seen.pointer = pointer
+            }}
+          />
+        )}
+      </SetupChecklist>,
+    )
+    const section = screen.getByRole('region', { name: 'Richte deinen Betriebshof ein' })
+
+    fireEvent.pointerEnter(section)
+    expect(seen.pointer?.current).toBe(true)
+    fireEvent.pointerLeave(section)
+    expect(seen.pointer?.current).toBe(false)
+  })
+
+  it('takes the keyboard focus onto the row of the step a message handed it to', () => {
+    const steps = stepsFor(() => true, stationDone)
+    const { rerender } = render(<SetupChecklist steps={steps} onClose={close} />)
+    expect(document.body).toHaveFocus()
+
+    rerender(<SetupChecklist steps={steps} onClose={close} focusStep="station" />)
+
+    expect(screen.getAllByRole('button', { name: 'Station anlegen' })[0]).toHaveFocus()
   })
 
   it('closes through the button in the card', async () => {

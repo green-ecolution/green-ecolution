@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Check, X } from 'lucide-react'
 import { Badge, Button, cn } from '@green-ecolution/ui'
 import { routerLink } from '../routerLink'
+import { SetupPointerContext } from './setupPointer'
 import { mandatorySteps, type SetupStep, type SetupStepKey } from './setupSteps'
 
 export interface SetupChecklistSlot {
@@ -16,6 +17,10 @@ export interface SetupChecklistSlot {
 interface SetupChecklistProps {
   steps: readonly SetupStep[]
   onClose: () => void
+  /** The step whose row takes the keyboard focus, handed on by a message that ended. */
+  focusStep?: SetupStepKey | null
+  /** The row has taken the focus; until `focusStep` changes it is not taken again. */
+  onFocusTaken?: () => void
   /** Rendered right of the list from `lg` up, below it on smaller screens. */
   children?: ReactNode | ((slot: SetupChecklistSlot) => ReactNode)
 }
@@ -24,11 +29,26 @@ interface StepRowProps {
   step: SetupStep
   number: number
   active: boolean
+  takesFocus: boolean
+  onFocusTaken: () => void
   onActiveChange: (active: boolean) => void
 }
 
-const StepRow = ({ step, number, active, onActiveChange }: StepRowProps) => {
+const StepRow = ({
+  step,
+  number,
+  active,
+  takesFocus,
+  onFocusTaken,
+  onActiveChange,
+}: StepRowProps) => {
   const { t, i18n } = useTranslation('dashboard')
+  const title = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!takesFocus) return
+    title.current?.focus()
+    onFocusTaken()
+  }, [takesFocus, onFocusTaken])
   const open = !step.done
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
@@ -65,6 +85,7 @@ const StepRow = ({ step, number, active, onActiveChange }: StepRowProps) => {
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <button
+            ref={title}
             type="button"
             onClick={() => onActiveChange(true)}
             {...focusProps}
@@ -107,10 +128,19 @@ export const SetupCloseButton = ({ onClick }: { onClick: () => void }) => {
   )
 }
 
+const noop = () => undefined
+
 /** The mandatory steps count towards the progress; the recommended ones are listed but never block it. */
-const SetupChecklist = ({ steps, onClose, children }: SetupChecklistProps) => {
+const SetupChecklist = ({
+  steps,
+  onClose,
+  focusStep = null,
+  onFocusTaken = noop,
+  children,
+}: SetupChecklistProps) => {
   const { t } = useTranslation('dashboard')
   const [activeStep, setActiveStep] = useState<SetupStepKey | null>(null)
+  const pointerInside = useRef(false)
   const mandatory = mandatorySteps(steps)
   const done = mandatory.filter((step) => step.done).length
   const percent = mandatory.length === 0 ? 0 : Math.round((done / mandatory.length) * 100)
@@ -123,6 +153,12 @@ const SetupChecklist = ({ steps, onClose, children }: SetupChecklistProps) => {
   return (
     <section
       aria-labelledby="dashboard-setup"
+      onPointerEnter={() => {
+        pointerInside.current = true
+      }}
+      onPointerLeave={() => {
+        pointerInside.current = false
+      }}
       className="grid gap-x-7 gap-y-6 rounded-2xl border border-dark-50 bg-white p-5 shadow-cards lg:grid-cols-12 lg:p-7"
     >
       {/* Its own row, so the X never reaches into the town beside the list. */}
@@ -161,6 +197,8 @@ const SetupChecklist = ({ steps, onClose, children }: SetupChecklistProps) => {
               step={step}
               number={index + 1}
               active={activeStep === step.key}
+              takesFocus={focusStep === step.key}
+              onFocusTaken={onFocusTaken}
               onActiveChange={(active) =>
                 setActiveStep((current) =>
                   active ? step.key : current === step.key ? null : current,
@@ -170,7 +208,11 @@ const SetupChecklist = ({ steps, onClose, children }: SetupChecklistProps) => {
           ))}
         </ol>
       </div>
-      {slot && <div className="min-w-0 lg:col-span-7">{slot}</div>}
+      {slot && (
+        <div className="min-w-0 lg:col-span-7">
+          <SetupPointerContext value={pointerInside}>{slot}</SetupPointerContext>
+        </div>
+      )}
     </section>
   )
 }

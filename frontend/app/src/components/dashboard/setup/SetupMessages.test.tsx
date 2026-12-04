@@ -165,7 +165,31 @@ describe('SetupMessageCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Weiter' }))
     fireEvent.click(screen.getByRole('link', { name: 'Nächster Schritt: Prüfobjekt' }))
 
-    expect(onContinue).toHaveBeenCalledTimes(2)
+    expect(onContinue).toHaveBeenNthCalledWith(1, true)
+    expect(onContinue).toHaveBeenNthCalledWith(2, false)
+  })
+
+  it('takes the keyboard focus onto "Weiter" when the one before handed it on', () => {
+    const steps = stationDone()
+    render(
+      <SetupMessageCard
+        message={celebrate(steps, 'station')}
+        steps={steps}
+        onContinue={vi.fn()}
+        takeFocus
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Weiter' })).toHaveFocus()
+  })
+
+  it('leaves the focus where it is otherwise', () => {
+    const steps = stationDone()
+    render(
+      <SetupMessageCard message={celebrate(steps, 'station')} steps={steps} onContinue={vi.fn()} />,
+    )
+
+    expect(document.body).toHaveFocus()
   })
 
   it(`ends by itself after ${MESSAGE_SECONDS} seconds`, () => {
@@ -188,6 +212,7 @@ describe('SetupMessageCard', () => {
       vi.advanceTimersByTime(100)
     })
     expect(onContinue).toHaveBeenCalledTimes(1)
+    expect(onContinue).toHaveBeenCalledWith(false)
   })
 
   it('holds the time while the pointer rests on the card', () => {
