@@ -220,7 +220,27 @@
             }
           },
           "400": {
-            "description": "Invalid query parameter",
+            "description": "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -269,8 +289,28 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid input (code `request.validation_failed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Missing tree_cluster:create, or the irrigation module is off in the organization (code `module.disabled`)",
+            "description": "Missing the create right, or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -280,7 +320,7 @@
             }
           },
           "422": {
-            "description": "A selected tree belongs to a different organization (code `organization_mismatch.trees_vs_cluster`)",
+            "description": "Malformed body, or a selected tree belongs to a different organization (code `organization_mismatch.trees_vs_cluster`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -321,6 +361,36 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -353,6 +423,36 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -381,6 +481,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ClusterStatisticsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -429,8 +559,38 @@
               }
             }
           },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Cluster not found",
+            "description": "Not found, not visible to the caller, or the module is off in its organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -491,8 +651,28 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid input (code `request.validation_failed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Missing tree_cluster:update in the owning organization, or the irrigation module is off there (code `module.disabled`)",
+            "description": "Missing the update right, or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -502,7 +682,7 @@
             }
           },
           "404": {
-            "description": "Cluster not found",
+            "description": "Not found, or not visible to the caller",
             "content": {
               "application/json": {
                 "schema": {
@@ -512,7 +692,7 @@
             }
           },
           "422": {
-            "description": "A selected tree belongs to a different organization (code `organization_mismatch.trees_vs_cluster`)",
+            "description": "Malformed body, or a selected tree belongs to a different organization (code `organization_mismatch.trees_vs_cluster`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -556,8 +736,28 @@
           "204": {
             "description": "Cluster deleted"
           },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Missing tree_cluster:delete in the owning organization, or the irrigation module is off there (code `module.disabled`)",
+            "description": "Missing the delete right, or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -567,7 +767,7 @@
             }
           },
           "404": {
-            "description": "Cluster not found",
+            "description": "Not found, or not visible to the caller",
             "content": {
               "application/json": {
                 "schema": {
@@ -623,8 +823,28 @@
           "204": {
             "description": "Cluster transferred"
           },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Missing tree_cluster:update in source or target organization, or the irrigation module is off there (code `module.disabled`)",
+            "description": "Missing the update right in the source or the target organization, or the module is off there (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -634,7 +854,27 @@
             }
           },
           "404": {
-            "description": "Cluster or organization not found",
+            "description": "Object or organization not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Malformed request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
             "content": {
               "application/json": {
                 "schema": {
@@ -680,8 +920,38 @@
               }
             }
           },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Cluster not found",
+            "description": "Not found, not visible to the caller, or the module is off in its organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -783,8 +1053,28 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Cluster not found",
+            "description": "Not found, not visible to the caller, or the module is off in its organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -821,6 +1111,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EvaluationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -6618,8 +6938,28 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Sensor not found",
+            "description": "Not found, not visible to the caller, or the module is off in its organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -6825,8 +7165,38 @@
               }
             }
           },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Sensor or associated tree not found",
+            "description": "Not found, not visible to the caller, or the module is off in its organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -7454,7 +7824,27 @@
             }
           },
           "400": {
-            "description": "Invalid query parameter",
+            "description": "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7504,7 +7894,17 @@
             }
           },
           "400": {
-            "description": "Invalid input",
+            "description": "Invalid input (code `request.validation_failed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -7514,7 +7914,7 @@
             }
           },
           "403": {
-            "description": "Missing tree:create, or the irrigation module is off in the organization (code `module.disabled`)",
+            "description": "Missing the create right, or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7524,7 +7924,7 @@
             }
           },
           "422": {
-            "description": "The given cluster belongs to a different organization (code `organization_mismatch.cluster_vs_tree`)",
+            "description": "Malformed body, or the given cluster belongs to a different organization (code `organization_mismatch.cluster_vs_tree`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7628,7 +8028,27 @@
             }
           },
           "400": {
-            "description": "Invalid bbox or filter parameter",
+            "description": "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7710,6 +8130,36 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -7742,6 +8192,36 @@
                     "type": "integer",
                     "format": "int32"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -7790,8 +8270,38 @@
               }
             }
           },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Tree not found",
+            "description": "Not found, not visible to the caller, or the module is off in its organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -7852,8 +8362,28 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid input (code `request.validation_failed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Missing tree:update in the owning organization, or the irrigation module is off there (code `module.disabled`)",
+            "description": "Missing the update right, or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7863,7 +8393,7 @@
             }
           },
           "404": {
-            "description": "Tree not found",
+            "description": "Not found, or not visible to the caller",
             "content": {
               "application/json": {
                 "schema": {
@@ -7873,7 +8403,7 @@
             }
           },
           "422": {
-            "description": "The given cluster belongs to a different organization, or the planting year moves into the future while a sensor measures the tree (codes `organization_mismatch.cluster_vs_tree`, `tree.not_yet_planted`)",
+            "description": "Malformed body, the given cluster belongs to a different organization, or the planting year moves into the future while a sensor measures the tree (codes `organization_mismatch.cluster_vs_tree`, `tree.not_yet_planted`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7917,8 +8447,28 @@
           "204": {
             "description": "Tree deleted"
           },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Missing tree:delete in the owning organization, or the irrigation module is off there (code `module.disabled`)",
+            "description": "Missing the delete right, or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7928,7 +8478,7 @@
             }
           },
           "404": {
-            "description": "Tree not found",
+            "description": "Not found, or not visible to the caller",
             "content": {
               "application/json": {
                 "schema": {
@@ -7984,8 +8534,28 @@
           "204": {
             "description": "Tree transferred"
           },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Missing tree:update in source or target organization, or the irrigation module is off there (code `module.disabled`)",
+            "description": "Missing the update right in the source or the target organization, or the module is off there (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7995,7 +8565,7 @@
             }
           },
           "404": {
-            "description": "Tree or organization not found",
+            "description": "Object or organization not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -8006,6 +8576,26 @@
           },
           "409": {
             "description": "Tree is part of a cluster (code `conflict.tree_in_cluster`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Malformed request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
             "content": {
               "application/json": {
                 "schema": {
@@ -9633,7 +10223,27 @@
             }
           },
           "400": {
-            "description": "Invalid query parameter",
+            "description": "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9692,8 +10302,18 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Missing waste_bin:create, or the waste module is off in the organization (code `module.disabled`)",
+            "description": "Missing the create right, or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9765,8 +10385,38 @@
               }
             }
           },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Waste bin not found or not visible",
+            "description": "Not found, not visible to the caller, or the module is off in its organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -9837,8 +10487,18 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Missing waste_bin:update, or the waste module is off in the organization (code `module.disabled`)",
+            "description": "Missing the update right, or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9848,7 +10508,7 @@
             }
           },
           "404": {
-            "description": "Waste bin not found or not visible",
+            "description": "Not found, or not visible to the caller",
             "content": {
               "application/json": {
                 "schema": {
@@ -9912,8 +10572,28 @@
           "204": {
             "description": "Waste bin deleted"
           },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Missing waste_bin:delete, or the waste module is off in the organization (code `module.disabled`)",
+            "description": "Missing the delete right, or the module is off in the organization (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9923,7 +10603,7 @@
             }
           },
           "404": {
-            "description": "Waste bin not found or not visible",
+            "description": "Not found, or not visible to the caller",
             "content": {
               "application/json": {
                 "schema": {
@@ -9979,8 +10659,28 @@
           "204": {
             "description": "Waste bin transferred"
           },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Missing waste_bin:update in source or target organization, or the waste module is off there (code `module.disabled`)",
+            "description": "Missing the update right in the source or the target organization, or the module is off there (code `module.disabled`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9990,7 +10690,7 @@
             }
           },
           "404": {
-            "description": "Waste bin or organization not found",
+            "description": "Object or organization not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -10001,6 +10701,16 @@
           },
           "409": {
             "description": "The number is already used in the target organization (code `waste_bin.number_taken`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Malformed request body",
             "content": {
               "application/json": {
                 "schema": {
