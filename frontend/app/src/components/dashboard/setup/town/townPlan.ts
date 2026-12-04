@@ -6,7 +6,7 @@ import {
 } from '@green-ecolution/module-kit/components/town/path'
 import type { TownSite } from '@green-ecolution/module-kit/components/town/types'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
-import { HOVER_ZOOM } from './camera'
+import { HOVER_ZOOM, type Shot } from './camera'
 
 // Ground coordinates are [x, z]. The camera looks down from +x and +z, so
 // larger sums of the two are nearer to the viewer.
@@ -66,13 +66,6 @@ export interface Scenery {
   trunkHeight: number
   crownRadius: number
   dark: boolean
-}
-
-export interface Shot {
-  /** The point the camera looks at. */
-  at: readonly [number, number, number]
-  /** Enlargement against the shot that shows the whole town. */
-  zoom: number
 }
 
 // A road that meets another stops where that one's carriageway begins, so no

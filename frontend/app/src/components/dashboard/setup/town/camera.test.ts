@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cameraGoal, type CameraInput } from './camera'
-import type { Shot } from './townPlan'
+import { cameraGoal, type CameraInput, type Shot } from './camera'
 
 const town: Shot = { at: [0, 1, 0], zoom: 1 }
 const party: Shot = { at: [1, 1, 1], zoom: 2 }

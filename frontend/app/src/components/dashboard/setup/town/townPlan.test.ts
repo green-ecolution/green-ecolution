@@ -43,6 +43,11 @@ function hits(from: Point, box: Box, direction: Point = VIEW): boolean {
   let near = 0
   let far = Infinity
   for (let axis = 0; axis < 3; axis++) {
+    // Parallel to this slab, the ray stays inside it or never enters it.
+    if (direction[axis] === 0) {
+      if (from[axis] < box.min[axis] || from[axis] > box.max[axis]) return false
+      continue
+    }
     const low = (box.min[axis] - from[axis]) / direction[axis]
     const high = (box.max[axis] - from[axis]) / direction[axis]
     near = Math.max(near, Math.min(low, high))
@@ -134,6 +139,18 @@ const siteBox = ([x, z]: GroundPoint) =>
 
 const onPlate = (box: Box) =>
   [0, 2].every((axis) => box.min[axis] >= -plate.half && box.max[axis] <= plate.half)
+
+describe('the ray test', () => {
+  const box: Box = { min: [0, 0, 0], max: [2, 2, 2] }
+
+  it('follows a ray that runs parallel to one axis', () => {
+    expect(hits([1, 1, -5], box, [0, 0, 1])).toBe(true)
+    // On the face's plane the slab test divides 0 by 0.
+    expect(hits([0, 1, -5], box, [0, 0, 1])).toBe(true)
+    expect(hits([3, 1, -5], box, [0, 0, 1])).toBe(false)
+    expect(hits([1, 1, 5], box, [0, 0, 1])).toBe(false)
+  })
+})
 
 describe('the roads', () => {
   it('run along x or along z', () => {

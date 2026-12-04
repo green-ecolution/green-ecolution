@@ -1,4 +1,9 @@
-import type { Shot } from './townPlan'
+export interface Shot {
+  /** The point the camera looks at. */
+  at: readonly [number, number, number]
+  /** Enlargement against the shot that shows the whole town. */
+  zoom: number
+}
 
 export const HOVER_ZOOM = 2.2
 export const WORK_ZOOM = 1.6

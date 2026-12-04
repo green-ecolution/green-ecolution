@@ -1,6 +1,7 @@
 import { fractionNear } from '@green-ecolution/module-kit/components/town/path'
 import type { TownSite } from '@green-ecolution/module-kit/components/town/types'
-import { shots, tourPath, type Shot } from './townPlan'
+import type { Shot } from './camera'
+import { shots, tourPath } from './townPlan'
 
 /** Round robin in module order, so the modules share the town between them. */
 export function assignSites(
