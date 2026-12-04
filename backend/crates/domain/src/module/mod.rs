@@ -5,6 +5,7 @@
 //! off, and every organization below a tenant follows that tenant.
 
 pub mod activation;
+pub mod dashboard;
 pub mod repository;
 pub mod statistics;
 
@@ -16,6 +17,9 @@ use crate::shared::{
 };
 
 pub use activation::{ModuleState, SwitchHolder, module_state};
+pub use dashboard::{
+    AttentionItem, DashboardFigure, DashboardProvider, ObjectTotal, Severity, rank_attention,
+};
 pub use repository::{ModuleActivationReader, ModuleActivationWriter};
 pub use statistics::{ModuleCount, ModuleStatistics};
 

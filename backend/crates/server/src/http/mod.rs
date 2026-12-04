@@ -112,6 +112,7 @@ pub struct AppState {
     pub readiness_reader: Arc<dyn ReadinessReader>,
     pub statistics_reader: Arc<dyn StatisticsReader>,
     pub statistics: Arc<crate::service::statistics_registry::StatisticsRegistry>,
+    pub dashboard: Arc<crate::service::dashboard_registry::DashboardRegistry>,
     pub token_validator: Arc<TokenValidator>,
     pub feature_flags: FeatureFlags,
     pub frontend_config_js: std::sync::Arc<str>,

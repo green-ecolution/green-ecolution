@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, sync::Arc};
 use domain::{
     capacity::CapacityCatalog,
     event_bus::EventHandler,
-    module::{ModuleKey, ModuleStatistics},
+    module::{DashboardProvider, ModuleKey, ModuleStatistics},
     planning::PlanningProvider,
     target::TargetCatalog,
 };
@@ -23,6 +23,7 @@ pub struct ModuleContributions {
     pub targets: BTreeMap<ModuleKey, Arc<dyn TargetCatalog>>,
     pub planning: BTreeMap<ModuleKey, Arc<dyn PlanningProvider>>,
     pub statistics: BTreeMap<ModuleKey, Arc<dyn ModuleStatistics>>,
+    pub dashboard: BTreeMap<ModuleKey, (Arc<dyn DashboardProvider>, ModuleAccess)>,
 }
 
 impl ModuleContributions {
@@ -36,6 +37,7 @@ impl ModuleContributions {
             targets: BTreeMap::new(),
             planning: BTreeMap::new(),
             statistics: BTreeMap::new(),
+            dashboard: BTreeMap::new(),
         }
     }
 
@@ -53,10 +55,15 @@ impl ModuleContributions {
             targets,
             planning,
             statistics,
+            dashboard,
             sensor_parsers,
         } = runtime;
         if let Some(provider) = &planning {
             check_planning_kind(key, provider.as_ref(), &self.capacities)?;
+        }
+        if let Some(provider) = dashboard {
+            self.dashboard
+                .insert(key.clone(), (provider, access.clone()));
         }
         self.mounts.push(ModuleMount {
             access,

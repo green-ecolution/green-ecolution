@@ -225,6 +225,7 @@ impl Application {
         let targets = Arc::new(crate::service::targets::TargetRegistry::new());
         let planning = Arc::new(PlanningRegistry::new());
         let statistics = Arc::new(crate::service::statistics_registry::StatisticsRegistry::new());
+        let dashboard = Arc::new(crate::service::dashboard_registry::DashboardRegistry::new());
         let services = Services::build(
             &repos,
             event_bus.clone(),
@@ -334,6 +335,7 @@ impl Application {
             targets: target_catalogs,
             planning: planning_providers,
             statistics: statistics_providers,
+            dashboard: dashboard_providers,
         } = contributions;
         targets
             .install(target_catalogs)
@@ -343,6 +345,9 @@ impl Application {
             .map_err(|e| std::io::Error::other(e.to_string()))?;
         statistics
             .install(statistics_providers)
+            .map_err(|e| std::io::Error::other(e.to_string()))?;
+        dashboard
+            .install(dashboard_providers)
             .map_err(|e| std::io::Error::other(e.to_string()))?;
         let sensor_parsers = Arc::new(
             crate::service::sensor_parsers::SensorParserRegistry::new(sensor_parsers)
@@ -436,6 +441,7 @@ impl Application {
             readiness_reader,
             statistics_reader: repos.statistics,
             statistics,
+            dashboard,
             token_validator,
             feature_flags: FeatureFlags {
                 routing_enabled: settings.routing.enabled,
