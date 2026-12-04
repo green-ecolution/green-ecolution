@@ -36,3 +36,18 @@ pub async fn create_distance_sensor(app: &TestApp, id: &str) -> String {
     assert_eq!(res.status(), 201, "{}", res.text().await.unwrap());
     id.to_owned()
 }
+
+pub async fn insert_bin(app: &TestApp, number: &str, org: Uuid) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO waste_bins (id, number, latitude, longitude, geometry, volume_liters, depth_cm, organization_id)
+         VALUES ($1, $2, 54.79, 9.44, ST_SetSRID(ST_MakePoint(9.44, 54.79), 4326), 1100, 120, $3)",
+    )
+    .bind(id)
+    .bind(number)
+    .bind(org)
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+    id
+}

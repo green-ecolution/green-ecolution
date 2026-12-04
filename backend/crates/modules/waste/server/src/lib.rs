@@ -126,9 +126,7 @@ impl Module for WasteModule {
         ));
         let state = Arc::new(WasteHttpState {
             bins: bin_service,
-            access: ctx.access.clone(),
-            authorization: ctx.authorization.clone(),
-            users: ctx.users.clone(),
+            bins_access: ctx.object_access(resources::WASTE_BIN),
         });
         let mut runtime = ModuleRuntime::new(ModuleRoutes {
             public: utoipa_axum::router::OpenApiRouter::new(),
