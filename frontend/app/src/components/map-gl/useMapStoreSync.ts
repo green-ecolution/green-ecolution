@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import useStore from '@/store/store'
+import useMapViewStore from '@/store/mapViewStore'
 import { useMaplibreMap } from './MapContext'
 
 // The store updates on every move/zoom end (layers + the group↔tree threshold
@@ -11,8 +11,8 @@ const URL_SYNC_DEBOUNCE_MS = 500
 const useMapStoreSync = () => {
   const map = useMaplibreMap()
   const navigate = useNavigate()
-  const setCenter = useStore((s) => s.setMapCenter)
-  const setZoom = useStore((s) => s.setMapZoom)
+  const setCenter = useMapViewStore((s) => s.setMapCenter)
+  const setZoom = useMapViewStore((s) => s.setMapZoom)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {

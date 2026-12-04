@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { formatKm } from './utils'
-import { switchLanguage } from '@/lib/i18n'
+import { switchLanguage } from '@/lib/i18n/instance'
 
 describe('formatKm', () => {
   it('converts meters to km with 2 decimals, using a German decimal comma by default', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@green-ecolution/backend-client'
 import { resolveApiError } from '@/lib/apiError'
 import { errorCatalogKeys } from '@/lib/i18n/errors'
-import core from '@/locales/de/errors.json'
+import { getI18n } from '@/lib/i18n/instance'
 import de from './locales/de'
 import { irrigationManifest } from './manifest'
 
@@ -24,7 +24,7 @@ const respond = (status: number, body: unknown) =>
 
 describe('irrigation error codes', () => {
   it('stay in the irrigation catalog, not in the core one', () => {
-    const coreKeys = flatten(core)
+    const coreKeys = flatten(getI18n().getResourceBundle('de', 'errors'))
     const irrigationKeys = flatten(de.irrigation.errors)
     for (const key of [
       'code.conflict.tree_in_cluster',

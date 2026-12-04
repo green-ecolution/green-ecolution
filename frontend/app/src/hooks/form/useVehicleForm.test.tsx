@@ -11,7 +11,7 @@ import {
   VehicleAvailability,
   ResponseError,
 } from '@green-ecolution/backend-client'
-import useStore from '@/store/store'
+import useFormDraftStore from '@/store/form/formDraftStore'
 
 vi.mock('@/api/backendApi', () => ({
   vehicleApi: {
@@ -71,11 +71,11 @@ const offered = [probeCapacity('liquid'), probeCapacity('bulk')]
 describe('useVehicleForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   afterEach(() => {
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   it('initializes form with provided default values', () => {
@@ -322,20 +322,20 @@ describe('useVehicleForm', () => {
       const createMock = vi.mocked(vehicleApi.createVehicle)
       createMock.mockResolvedValueOnce(mockResponse)
 
-      useStore.getState().setFormDraft('vehicle-create', defaultInitForm)
+      useFormDraftStore.getState().setFormDraft('vehicle-create', defaultInitForm)
 
       const { result } = renderHook(() => useVehicleForm('create', { initForm: defaultInitForm }), {
         wrapper: createWrapper(),
       })
 
-      expect(useStore.getState().formDrafts['vehicle-create']).toBeDefined()
+      expect(useFormDraftStore.getState().formDrafts['vehicle-create']).toBeDefined()
 
       act(() => {
         result.current.mutate({ ...defaultInitForm })
       })
 
       await waitFor(() => {
-        expect(useStore.getState().formDrafts['vehicle-create']).toBeUndefined()
+        expect(useFormDraftStore.getState().formDrafts['vehicle-create']).toBeUndefined()
       })
     })
 

@@ -1,14 +1,12 @@
 import type { UiCatalog } from '@green-ecolution/ui'
-import type de from '@/locales/de'
 
 /**
- * Every contributor of translation catalogs, keyed by who ships them. A module
- * adds its own entry by augmenting this interface, so its keys stay checked at
- * compile time without the core naming it. `ui` rides with the core because it
- * ships from the component package, not from a locale barrel.
+ * Every contributor of translation catalogs, keyed by who ships them. The host
+ * adds its core catalogs and each module its own by augmenting this interface,
+ * so their keys stay checked at compile time without anyone naming the other.
  */
 export interface Catalogs {
-  core: typeof de & { ui: UiCatalog }
+  ui: { ui: UiCatalog }
 }
 
 type UnionToIntersection<U> = (U extends unknown ? (member: U) => void : never) extends (

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { setOrganizationScope } from '@/lib/auth/scope/organizationScopeStore'
 import { useFormDraft } from './useFormDraft'
-import useStore from '../store'
+import useFormDraftStore from './formDraftStore'
 import type { FormDraftKey, FormDraftState } from './formDraftSlice'
 
 interface TestClusterForm {
@@ -25,29 +25,29 @@ interface TestPlanForm {
 }
 
 const getDraft = <T>(key: FormDraftKey): FormDraftState<T> | undefined => {
-  return useStore.getState().formDrafts[key] as FormDraftState<T> | undefined
+  return useFormDraftStore.getState().formDrafts[key] as FormDraftState<T> | undefined
 }
 
 describe('formDraftSlice', () => {
   beforeEach(() => {
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   describe('setFormDraft', () => {
     it('should store data with hasChanges=false', () => {
-      useStore.getState().setFormDraft('cluster-create', { name: 'Test', treeIds: [] })
+      useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'Test', treeIds: [] })
 
-      const draft = useStore.getState().formDrafts['cluster-create']
+      const draft = useFormDraftStore.getState().formDrafts['cluster-create']
       expect(draft?.data).toEqual({ name: 'Test', treeIds: [] })
       expect(draft?.hasChanges).toBe(false)
     })
 
     it('should overwrite existing draft with hasChanges=false', () => {
-      useStore.getState().setFormDraft('cluster-create', { name: 'First' })
-      useStore.getState().markFormDraftChanged('cluster-create')
-      useStore.getState().setFormDraft('cluster-create', { name: 'Second' })
+      useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'First' })
+      useFormDraftStore.getState().markFormDraftChanged('cluster-create')
+      useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'Second' })
 
-      const draft = useStore.getState().formDrafts['cluster-create']
+      const draft = useFormDraftStore.getState().formDrafts['cluster-create']
       expect(draft?.data).toEqual({ name: 'Second' })
       expect(draft?.hasChanges).toBe(false)
     })
@@ -55,8 +55,8 @@ describe('formDraftSlice', () => {
 
   describe('module-owned form types', () => {
     it('stores drafts under a key the core does not know', () => {
-      useStore.getState().setFormDraft('waste-bin-create', { label: 'Bin' })
-      useStore.getState().markFormDraftChanged('waste-bin-create')
+      useFormDraftStore.getState().setFormDraft('waste-bin-create', { label: 'Bin' })
+      useFormDraftStore.getState().markFormDraftChanged('waste-bin-create')
 
       expect(getDraft<{ label: string }>('waste-bin-create')).toEqual({
         data: { label: 'Bin' },
@@ -68,8 +68,8 @@ describe('formDraftSlice', () => {
 
   describe('updateFormDraft', () => {
     it('should update data and leave hasChanges to markFormDraftChanged', () => {
-      useStore.getState().setFormDraft('cluster-create', { name: 'Test', treeIds: [] })
-      useStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
+      useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'Test', treeIds: [] })
+      useFormDraftStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
         ...prev,
         treeIds: [1, 2, 3],
       }))
@@ -80,9 +80,9 @@ describe('formDraftSlice', () => {
     })
 
     it('should keep an already changed draft marked as changed', () => {
-      useStore.getState().setFormDraft('cluster-create', { name: 'Test', treeIds: [] })
-      useStore.getState().markFormDraftChanged('cluster-create')
-      useStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
+      useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'Test', treeIds: [] })
+      useFormDraftStore.getState().markFormDraftChanged('cluster-create')
+      useFormDraftStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
         ...prev,
         treeIds: [1, 2, 3],
       }))
@@ -91,7 +91,7 @@ describe('formDraftSlice', () => {
     })
 
     it('should handle null prev value gracefully', () => {
-      useStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
+      useFormDraftStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
         name: prev?.name ?? '',
         treeIds: [1, 2, 3],
       }))
@@ -102,13 +102,13 @@ describe('formDraftSlice', () => {
     })
 
     it('should preserve other fields when updating specific field', () => {
-      useStore.getState().setFormDraft('cluster-create', {
+      useFormDraftStore.getState().setFormDraft('cluster-create', {
         name: 'Test Cluster',
         address: 'Test Address',
         treeIds: [],
       })
 
-      useStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
+      useFormDraftStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
         ...prev,
         treeIds: [1, 2, 3],
       }))
@@ -122,8 +122,8 @@ describe('formDraftSlice', () => {
 
   describe('markFormDraftChanged', () => {
     it('should set hasChanges=true without modifying data', () => {
-      useStore.getState().setFormDraft('tree-update', { latitude: 54.0, longitude: 9.0 })
-      useStore.getState().markFormDraftChanged('tree-update')
+      useFormDraftStore.getState().setFormDraft('tree-update', { latitude: 54.0, longitude: 9.0 })
+      useFormDraftStore.getState().markFormDraftChanged('tree-update')
 
       const draft = getDraft<TestTreeForm>('tree-update')
       expect(draft?.hasChanges).toBe(true)
@@ -131,56 +131,58 @@ describe('formDraftSlice', () => {
     })
 
     it('should create entry with hasChanges=true if not exists', () => {
-      useStore.getState().markFormDraftChanged('plan-create')
+      useFormDraftStore.getState().markFormDraftChanged('plan-create')
 
-      expect(useStore.getState().formDrafts['plan-create']?.hasChanges).toBe(true)
-      expect(useStore.getState().formDrafts['plan-create']?.data).toBeNull()
+      expect(useFormDraftStore.getState().formDrafts['plan-create']?.hasChanges).toBe(true)
+      expect(useFormDraftStore.getState().formDrafts['plan-create']?.data).toBeNull()
     })
   })
 
   describe('clearFormDraft', () => {
     it('should remove draft completely', () => {
-      useStore.getState().setFormDraft('cluster-create', { name: 'Test' })
-      useStore.getState().clearFormDraft('cluster-create')
+      useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'Test' })
+      useFormDraftStore.getState().clearFormDraft('cluster-create')
 
-      expect(useStore.getState().formDrafts['cluster-create']).toBeUndefined()
+      expect(useFormDraftStore.getState().formDrafts['cluster-create']).toBeUndefined()
     })
 
     it('should not affect other drafts', () => {
-      useStore.getState().setFormDraft('cluster-create', { name: 'Create' })
-      useStore.getState().setFormDraft('cluster-update', { name: 'Update' })
-      useStore.getState().clearFormDraft('cluster-create')
+      useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'Create' })
+      useFormDraftStore.getState().setFormDraft('cluster-update', { name: 'Update' })
+      useFormDraftStore.getState().clearFormDraft('cluster-create')
 
-      expect(useStore.getState().formDrafts['cluster-create']).toBeUndefined()
-      expect(useStore.getState().formDrafts['cluster-update']?.data).toEqual({ name: 'Update' })
+      expect(useFormDraftStore.getState().formDrafts['cluster-create']).toBeUndefined()
+      expect(useFormDraftStore.getState().formDrafts['cluster-update']?.data).toEqual({
+        name: 'Update',
+      })
     })
   })
 
   describe('clearAllFormDrafts', () => {
     it('should remove all drafts', () => {
-      useStore.getState().setFormDraft('cluster-create', { name: 'Cluster' })
-      useStore.getState().setFormDraft('tree-create', { species: 'Oak' })
-      useStore.getState().setFormDraft('plan-update', { date: '2024-01-01' })
+      useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'Cluster' })
+      useFormDraftStore.getState().setFormDraft('tree-create', { species: 'Oak' })
+      useFormDraftStore.getState().setFormDraft('plan-update', { date: '2024-01-01' })
 
-      useStore.getState().clearAllFormDrafts()
+      useFormDraftStore.getState().clearAllFormDrafts()
 
-      expect(useStore.getState().formDrafts).toEqual({})
+      expect(useFormDraftStore.getState().formDrafts).toEqual({})
     })
   })
 
   describe('isolation between keys', () => {
     it('should keep create and update drafts separate', () => {
-      useStore.getState().setFormDraft('cluster-create', { name: 'New Cluster' })
-      useStore.getState().setFormDraft('cluster-update', { name: 'Existing Cluster' })
+      useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'New Cluster' })
+      useFormDraftStore.getState().setFormDraft('cluster-update', { name: 'Existing Cluster' })
 
       expect(getDraft<TestClusterForm>('cluster-create')?.data?.name).toBe('New Cluster')
       expect(getDraft<TestClusterForm>('cluster-update')?.data?.name).toBe('Existing Cluster')
     })
 
     it('should keep different form types separate', () => {
-      useStore.getState().setFormDraft('tree-create', { species: 'Oak' })
-      useStore.getState().setFormDraft('cluster-create', { name: 'Cluster' })
-      useStore.getState().setFormDraft('plan-create', { date: '2024-01-01' })
+      useFormDraftStore.getState().setFormDraft('tree-create', { species: 'Oak' })
+      useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'Cluster' })
+      useFormDraftStore.getState().setFormDraft('plan-create', { date: '2024-01-01' })
 
       expect(getDraft<TestTreeForm>('tree-create')?.data).toEqual({ species: 'Oak' })
       expect(getDraft<TestClusterForm>('cluster-create')?.data).toEqual({ name: 'Cluster' })
@@ -190,30 +192,30 @@ describe('formDraftSlice', () => {
     })
 
     it('should allow hasChanges to differ between keys', () => {
-      useStore.getState().setFormDraft('cluster-create', { name: 'Test' })
-      useStore.getState().setFormDraft('cluster-update', { name: 'Test' })
-      useStore.getState().markFormDraftChanged('cluster-create')
+      useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'Test' })
+      useFormDraftStore.getState().setFormDraft('cluster-update', { name: 'Test' })
+      useFormDraftStore.getState().markFormDraftChanged('cluster-create')
 
-      expect(useStore.getState().formDrafts['cluster-create']?.hasChanges).toBe(true)
-      expect(useStore.getState().formDrafts['cluster-update']?.hasChanges).toBe(false)
+      expect(useFormDraftStore.getState().formDrafts['cluster-create']?.hasChanges).toBe(true)
+      expect(useFormDraftStore.getState().formDrafts['cluster-update']?.hasChanges).toBe(false)
     })
   })
 })
 
 describe('Form → Map → Form roundtrip (Bug Prevention)', () => {
   beforeEach(() => {
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   describe('Map saves when no prior draft exists (edit flow)', () => {
     it('should save treeIds when no prior draft exists', () => {
-      expect(useStore.getState().formDrafts['cluster-update']).toBeUndefined()
+      expect(useFormDraftStore.getState().formDrafts['cluster-update']).toBeUndefined()
 
-      useStore.getState().updateFormDraft<TestClusterForm>('cluster-update', (prev) => ({
+      useFormDraftStore.getState().updateFormDraft<TestClusterForm>('cluster-update', (prev) => ({
         ...(prev ?? {}),
         treeIds: [101, 102, 103],
       }))
-      useStore.getState().markFormDraftChanged('cluster-update')
+      useFormDraftStore.getState().markFormDraftChanged('cluster-update')
 
       const draft = getDraft<TestClusterForm>('cluster-update')
       expect(draft?.data?.treeIds).toEqual([101, 102, 103])
@@ -221,9 +223,9 @@ describe('Form → Map → Form roundtrip (Bug Prevention)', () => {
     })
 
     it('should save stopIds when no prior draft exists', () => {
-      expect(useStore.getState().formDrafts['plan-update']).toBeUndefined()
+      expect(useFormDraftStore.getState().formDrafts['plan-update']).toBeUndefined()
 
-      useStore.getState().updateFormDraft<TestPlanForm>('plan-update', (prev) => ({
+      useFormDraftStore.getState().updateFormDraft<TestPlanForm>('plan-update', (prev) => ({
         ...(prev ?? {}),
         stopIds: [10, 20, 30],
       }))
@@ -233,9 +235,9 @@ describe('Form → Map → Form roundtrip (Bug Prevention)', () => {
     })
 
     it('should save coordinates when no prior draft exists', () => {
-      expect(useStore.getState().formDrafts['tree-update']).toBeUndefined()
+      expect(useFormDraftStore.getState().formDrafts['tree-update']).toBeUndefined()
 
-      useStore.getState().updateFormDraft<TestTreeForm>('tree-update', (prev) => ({
+      useFormDraftStore.getState().updateFormDraft<TestTreeForm>('tree-update', (prev) => ({
         ...(prev ?? {}),
         latitude: 54.123,
         longitude: 9.456,
@@ -249,13 +251,13 @@ describe('Form → Map → Form roundtrip (Bug Prevention)', () => {
 
   describe('Form saves draft before map navigation', () => {
     it('should preserve all form fields after map updates only treeIds', () => {
-      useStore.getState().setFormDraft('cluster-update', {
+      useFormDraftStore.getState().setFormDraft('cluster-update', {
         name: 'Existing Cluster',
         address: 'Existing Address',
         treeIds: [1, 2],
       })
 
-      useStore.getState().updateFormDraft<TestClusterForm>('cluster-update', (prev) => ({
+      useFormDraftStore.getState().updateFormDraft<TestClusterForm>('cluster-update', (prev) => ({
         ...prev,
         treeIds: [1, 2, 3, 4, 5],
       }))
@@ -268,17 +270,17 @@ describe('Form → Map → Form roundtrip (Bug Prevention)', () => {
   })
 
   it('TreeCluster: treeIds should be preserved after map selection', () => {
-    useStore.getState().setFormDraft('cluster-create', {
+    useFormDraftStore.getState().setFormDraft('cluster-create', {
       name: 'Stadtpark Gruppe',
       address: 'Musterstraße 1',
       treeIds: [],
     })
 
-    useStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
+    useFormDraftStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
       ...prev,
       treeIds: [101, 102, 103],
     }))
-    useStore.getState().markFormDraftChanged('cluster-create')
+    useFormDraftStore.getState().markFormDraftChanged('cluster-create')
 
     const draft = getDraft<TestClusterForm>('cluster-create')
 
@@ -289,17 +291,17 @@ describe('Form → Map → Form roundtrip (Bug Prevention)', () => {
   })
 
   it('TreeCluster update: treeIds should be preserved after map selection', () => {
-    useStore.getState().setFormDraft('cluster-update', {
+    useFormDraftStore.getState().setFormDraft('cluster-update', {
       name: 'Existing Cluster',
       address: 'Existing Address',
       treeIds: [1, 2],
     })
 
-    useStore.getState().updateFormDraft<TestClusterForm>('cluster-update', (prev) => ({
+    useFormDraftStore.getState().updateFormDraft<TestClusterForm>('cluster-update', (prev) => ({
       ...prev,
       treeIds: [1, 2, 3, 4, 5],
     }))
-    useStore.getState().markFormDraftChanged('cluster-update')
+    useFormDraftStore.getState().markFormDraftChanged('cluster-update')
 
     const draft = getDraft<TestClusterForm>('cluster-update')
     expect(draft?.data?.treeIds).toEqual([1, 2, 3, 4, 5])
@@ -307,17 +309,17 @@ describe('Form → Map → Form roundtrip (Bug Prevention)', () => {
   })
 
   it('Plan: stopIds should be preserved after map selection', () => {
-    useStore.getState().setFormDraft('plan-create', {
+    useFormDraftStore.getState().setFormDraft('plan-create', {
       date: new Date().toISOString(),
       transporterId: 1,
       stopIds: [],
     })
 
-    useStore.getState().updateFormDraft<TestPlanForm>('plan-create', (prev) => ({
+    useFormDraftStore.getState().updateFormDraft<TestPlanForm>('plan-create', (prev) => ({
       ...prev,
       stopIds: [10, 20, 30],
     }))
-    useStore.getState().markFormDraftChanged('plan-create')
+    useFormDraftStore.getState().markFormDraftChanged('plan-create')
 
     const draft = getDraft<TestPlanForm>('plan-create')
     expect(draft?.data?.stopIds).toEqual([10, 20, 30])
@@ -326,18 +328,18 @@ describe('Form → Map → Form roundtrip (Bug Prevention)', () => {
   })
 
   it('Tree: coordinates should be preserved after map edit', () => {
-    useStore.getState().setFormDraft('tree-create', {
+    useFormDraftStore.getState().setFormDraft('tree-create', {
       latitude: 54.0,
       longitude: 9.0,
       plantingYear: 2024,
     })
 
-    useStore.getState().updateFormDraft<TestTreeForm>('tree-create', (prev) => ({
+    useFormDraftStore.getState().updateFormDraft<TestTreeForm>('tree-create', (prev) => ({
       ...prev,
       latitude: 54.123,
       longitude: 9.456,
     }))
-    useStore.getState().markFormDraftChanged('tree-create')
+    useFormDraftStore.getState().markFormDraftChanged('tree-create')
 
     const draft = getDraft<TestTreeForm>('tree-create')
     expect(draft?.data?.latitude).toBe(54.123)
@@ -347,18 +349,18 @@ describe('Form → Map → Form roundtrip (Bug Prevention)', () => {
   })
 
   it('Tree update: coordinates should be preserved after map edit', () => {
-    useStore.getState().setFormDraft('tree-update', {
+    useFormDraftStore.getState().setFormDraft('tree-update', {
       latitude: 54.0,
       longitude: 9.0,
       species: 'Eiche',
     })
 
-    useStore.getState().updateFormDraft<TestTreeForm>('tree-update', (prev) => ({
+    useFormDraftStore.getState().updateFormDraft<TestTreeForm>('tree-update', (prev) => ({
       ...prev,
       latitude: 54.789,
       longitude: 9.012,
     }))
-    useStore.getState().markFormDraftChanged('tree-update')
+    useFormDraftStore.getState().markFormDraftChanged('tree-update')
 
     const draft = getDraft<TestTreeForm>('tree-update')
     expect(draft?.data?.latitude).toBe(54.789)
@@ -368,22 +370,22 @@ describe('Form → Map → Form roundtrip (Bug Prevention)', () => {
   })
 
   it('Multiple navigations: data should persist through multiple map visits', () => {
-    useStore.getState().setFormDraft('cluster-create', {
+    useFormDraftStore.getState().setFormDraft('cluster-create', {
       name: 'Test',
       treeIds: [],
     })
 
-    useStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
+    useFormDraftStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
       ...prev,
       treeIds: [1, 2],
     }))
 
-    useStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
+    useFormDraftStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
       ...prev,
       treeIds: [1, 2, 3, 4],
     }))
 
-    useStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
+    useFormDraftStore.getState().updateFormDraft<TestClusterForm>('cluster-create', (prev) => ({
       ...prev,
       treeIds: [1, 3],
     }))
@@ -396,7 +398,7 @@ describe('Form → Map → Form roundtrip (Bug Prevention)', () => {
 
 describe('Type safety for FormDraftKey', () => {
   beforeEach(() => {
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   it('should accept all valid FormDraftKey combinations', () => {
@@ -412,29 +414,29 @@ describe('Type safety for FormDraftKey', () => {
     ]
 
     validKeys.forEach((key) => {
-      useStore.getState().setFormDraft(key, { test: true })
-      expect(useStore.getState().formDrafts[key]).toBeDefined()
+      useFormDraftStore.getState().setFormDraft(key, { test: true })
+      expect(useFormDraftStore.getState().formDrafts[key]).toBeDefined()
     })
   })
 })
 
 describe('formDraftSlice organization scope', () => {
   beforeEach(() => {
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
     setOrganizationScope('u1', null)
   })
 
   it('stamps a draft with the scope it was made under', () => {
     setOrganizationScope('u1', 'firma_a')
-    useStore.getState().setFormDraft('cluster-create', { name: 'A' })
+    useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'A' })
 
-    expect(useStore.getState().formDrafts['cluster-create']?.scope).toBe('firma_a')
+    expect(useFormDraftStore.getState().formDrafts['cluster-create']?.scope).toBe('firma_a')
   })
 
   it('does not restore a draft under another scope', () => {
     setOrganizationScope('u1', 'firma_a')
-    useStore.getState().setFormDraft('cluster-create', { name: 'A' })
-    useStore.getState().markFormDraftChanged('cluster-create')
+    useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'A' })
+    useFormDraftStore.getState().markFormDraftChanged('cluster-create')
 
     setOrganizationScope('u1', 'firma_b')
     const { result } = renderHook(() => useFormDraft<{ name: string }>('cluster', 'create'))
@@ -445,14 +447,16 @@ describe('formDraftSlice organization scope', () => {
 
   it('starts fresh when updating a draft of another scope', () => {
     setOrganizationScope('u1', 'firma_a')
-    useStore.getState().setFormDraft('cluster-create', { name: 'A' })
+    useFormDraftStore.getState().setFormDraft('cluster-create', { name: 'A' })
 
     setOrganizationScope('u1', 'firma_b')
-    useStore
+    useFormDraftStore
       .getState()
       .updateFormDraft<{ name?: string }>('cluster-create', (prev) => ({ ...prev, address: 'x' }))
 
-    expect(useStore.getState().formDrafts['cluster-create']?.data).toEqual({ address: 'x' })
-    expect(useStore.getState().formDrafts['cluster-create']?.scope).toBe('firma_b')
+    expect(useFormDraftStore.getState().formDrafts['cluster-create']?.data).toEqual({
+      address: 'x',
+    })
+    expect(useFormDraftStore.getState().formDrafts['cluster-create']?.scope).toBe('firma_b')
   })
 })

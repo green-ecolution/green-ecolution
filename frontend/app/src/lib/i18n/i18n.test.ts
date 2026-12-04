@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createI18n, getI18n, switchLanguage } from './index'
+import { createI18n } from './index'
+import { getI18n, switchLanguage } from './instance'
 
 describe('i18n instance', () => {
   beforeEach(() => {

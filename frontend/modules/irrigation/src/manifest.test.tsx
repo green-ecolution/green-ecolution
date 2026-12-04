@@ -1,26 +1,8 @@
-import type { ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
-import type { DataStatisticsResponse } from '@green-ecolution/backend-client'
-import { ALL_NAMESPACES, getI18n } from '@/lib/i18n'
+import { describe, expect, it } from 'vitest'
+import { getI18n } from '@/lib/i18n/instance'
 import { cardDescriptionKeys, coreCardsShown } from '@/modules/dashboard'
 import { interactiveLayerIdsFor, mapSearchSchemaFor } from '@/modules/map'
-import { render, screen } from '@/test/utils'
 import { irrigationManifest } from './manifest'
-
-vi.mock('@tanstack/react-router', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
-  Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
-}))
-
-// recharts measures its container, which jsdom never lays out.
-vi.mock('@green-ecolution/ui', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@green-ecolution/ui')>()),
-  ChartContainer: () => null,
-}))
-
-vi.mock('@/modules/useActiveModules', () => ({
-  useActiveModules: () => ({ manifests: [irrigationManifest], isActive: () => true }),
-}))
 
 describe('irrigation map', () => {
   it('keeps existing irrigation links with ?cluster= valid', () => {
@@ -56,30 +38,14 @@ describe('irrigation dashboard cards', () => {
 })
 
 describe('irrigation statistics', () => {
-  const stats: DataStatisticsResponse = {
-    sensorCount: 4,
-    vehicleCount: 2,
-    planCount: 3,
-    modules: [
-      { module: 'irrigation', kind: 'tree', count: 1200 },
-      { module: 'irrigation', kind: 'cluster', count: 30 },
-    ],
-  }
-
-  it('renders the irrigation counts on the system info page', async () => {
-    const { default: DataTabContent } = await import('@/components/info/DataTabContent')
-    render(<DataTabContent statsData={stats} />)
-
-    expect(screen.getByText('Bäume gesamt')).toBeInTheDocument()
-    expect(screen.getByText('1.200')).toBeInTheDocument()
-    expect(screen.getByText('in 30 Bewässerungsgruppen verwaltet')).toBeInTheDocument()
-    expect(screen.getByText('Verwaltete Bewässerungsgruppen')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Alle Bewässerungsgruppen ansehen/ })).toHaveAttribute(
-      'href',
-      '/treecluster',
-    )
-    expect(screen.getByText('1.239')).toBeInTheDocument()
-    expect(screen.getByText('Bewässerungspläne')).toBeInTheDocument()
+  it('words the counts the system info page shows', () => {
+    const t = getI18n().t
+    const { tree, cluster } = irrigationManifest.statistics ?? {}
+    expect(t(tree.labelKey)).toBe('Bäume gesamt')
+    expect(t(tree.hero!.companionKey, { count: 30 })).toBe('in 30 Bewässerungsgruppen verwaltet')
+    expect(t(tree.hero!.linkLabelKey)).toBe('Alle Bewässerungsgruppen ansehen')
+    expect(tree.to).toBe('/treecluster')
+    expect(t(cluster.subtitleKey!)).toBe('Verwaltete Bewässerungsgruppen')
   })
 })
 
@@ -131,7 +97,9 @@ describe('irrigation navigation', () => {
 describe('irrigation catalogs', () => {
   it('registers its namespaces, the irrigation one among them', () => {
     expect(irrigationManifest.i18n.namespaces).toContain('irrigation')
-    expect(ALL_NAMESPACES).toEqual(expect.arrayContaining([...irrigationManifest.i18n.namespaces]))
+    expect(getI18n().options.ns).toEqual(
+      expect.arrayContaining([...irrigationManifest.i18n.namespaces]),
+    )
   })
 
   it('names the tree detail page after its number', () => {

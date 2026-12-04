@@ -5,7 +5,7 @@ import {
   instanceOfValidationIssue,
   type ValidationIssue,
 } from '@green-ecolution/backend-client'
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import { errorCatalogKeys } from '@/lib/i18n/errors'
 import { translateIssueNow } from '@/lib/i18n/validation'
 

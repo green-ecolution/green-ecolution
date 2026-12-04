@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest'
 import type { TFunction } from 'i18next'
 import { render, screen, userEvent } from '@/test/utils'
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import { UNRESTRICTED } from '@/lib/auth/permissions'
 import { probeResource, probeResourcesModule } from '@/test/probeManifest'
 import { permissionAreasFor } from '@/lib/auth/permissionAreas'

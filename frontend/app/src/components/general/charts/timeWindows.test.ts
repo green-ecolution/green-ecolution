@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import { TIME_WINDOW_KEYS, timeWindowOptions, windowStart, type TimeWindowKey } from './timeWindows'
 
 describe('windowStart', () => {
@@ -15,9 +15,8 @@ describe('windowStart', () => {
     expect(windowStart('30d', now)?.toISOString()).toBe('2026-06-13T14:00:00.000Z')
   })
 
-  it('defines a label for every window', async () => {
-    const i18n = await createI18n()
-    const t = i18n.getFixedT('de', 'common')
+  it('defines a label for every window', () => {
+    const t = getI18n().getFixedT('de', 'common')
     for (const key of TIME_WINDOW_KEYS as readonly TimeWindowKey[]) {
       expect(t(`chart.timeWindow.${key}`)).toBeTruthy()
     }
@@ -25,9 +24,8 @@ describe('windowStart', () => {
 })
 
 describe('timeWindowOptions', () => {
-  it('maps keys to value/label pairs', async () => {
-    const i18n = await createI18n()
-    const t = i18n.getFixedT('de', 'common')
+  it('maps keys to value/label pairs', () => {
+    const t = getI18n().getFixedT('de', 'common')
     expect(timeWindowOptions(['24h', '7d'], t)).toEqual([
       { value: '24h', label: '24 h' },
       { value: '7d', label: '7 Tage' },

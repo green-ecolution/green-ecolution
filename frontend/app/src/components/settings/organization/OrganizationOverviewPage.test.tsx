@@ -13,7 +13,7 @@ import type {
   UpdateOrganizationVariables,
 } from '@/hooks/useOrganizationMutations'
 import type { UpdateSettingsVariables } from '@/hooks/useSettingsMutations'
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import type { ModuleManifest } from '@/modules/types'
 
 const BASE_ORGS: OrganizationResponse[] = [

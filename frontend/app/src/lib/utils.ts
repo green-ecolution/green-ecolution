@@ -1,4 +1,4 @@
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import { intlLocale } from '@/lib/i18n/format'
 
 interface HTTPError {

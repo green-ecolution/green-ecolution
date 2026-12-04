@@ -1,4 +1,4 @@
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import { targetTextKey } from '@/lib/targets'
 import type { I18nKey, ModuleTarget } from '@/modules/types'
 

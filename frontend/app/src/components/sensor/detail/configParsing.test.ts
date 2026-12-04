@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from 'vitest'
 import type { TFunction } from 'i18next'
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import type { Sensor } from '@/api/backendApi'
 import { formatSendInterval } from './configParsing'
 

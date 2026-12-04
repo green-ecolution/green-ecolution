@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import type { TFunction } from 'i18next'
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import { unknownStatusReasons } from './clusterStatusReason'
 import type { SensorModelAbilityResponse } from '@/api/backendApi'
 import type { TreeCluster } from '../../api/client'

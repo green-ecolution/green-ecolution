@@ -5,7 +5,7 @@ import { ReactNode } from 'react'
 import { useTreeClusterForm } from './useTreeClusterForm'
 import { Toaster } from '@green-ecolution/ui'
 import { SoilCondition, WateringStatus } from '@green-ecolution/backend-client'
-import useStore from '@/store/store'
+import useFormDraftStore from '@/store/form/formDraftStore'
 
 vi.mock('../../api/client', () => ({
   clusterApi: {
@@ -76,11 +76,11 @@ function createMockTreeCluster(overrides: Partial<TreeCluster> = {}): TreeCluste
 describe('useTreeClusterForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   afterEach(() => {
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   it('initializes form with provided default values', () => {
@@ -198,7 +198,7 @@ describe('useTreeClusterForm', () => {
       createMock.mockResolvedValueOnce(mockResponse)
 
       // Pre-populate draft
-      useStore.getState().setFormDraft('cluster-create', defaultInitForm)
+      useFormDraftStore.getState().setFormDraft('cluster-create', defaultInitForm)
 
       const { result } = renderHook(
         () => useTreeClusterForm('create', { initForm: defaultInitForm }),
@@ -206,7 +206,7 @@ describe('useTreeClusterForm', () => {
       )
 
       // Verify draft exists before mutation
-      expect(useStore.getState().formDrafts['cluster-create']).toBeDefined()
+      expect(useFormDraftStore.getState().formDrafts['cluster-create']).toBeDefined()
 
       act(() => {
         result.current.mutate({
@@ -219,7 +219,7 @@ describe('useTreeClusterForm', () => {
       })
 
       await waitFor(() => {
-        expect(useStore.getState().formDrafts['cluster-create']).toBeUndefined()
+        expect(useFormDraftStore.getState().formDrafts['cluster-create']).toBeUndefined()
       })
     })
 

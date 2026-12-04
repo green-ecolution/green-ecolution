@@ -1,6 +1,6 @@
 import KV from '@/components/debug/KV'
 import { boolBadge } from '@/components/debug/debugHelpers'
-import useStore from '@/store/store'
+import useFormDraftStore from '@/store/form/formDraftStore'
 import useMapView, { useMapCenter, useMapZoom } from '@/components/map-gl/useMapView'
 
 import { useAuthSession } from '@/lib/auth/authSessionContext'
@@ -70,7 +70,7 @@ function Debug() {
   const mapZoom = useMapZoom()
   const { bounds: mapBounds } = useMapView()
   const userStore = useCurrentUser()
-  const formDrafts = useStore((s) => s.formDrafts)
+  const formDrafts = useFormDraftStore((s) => s.formDrafts)
 
   const [env] = useState(() => ({
     isSecureContext: typeof window !== 'undefined' && window.isSecureContext,

@@ -8,7 +8,7 @@ import type { WasteBinForm } from '../lib/drafts'
 import { organizationApi, userApi } from '@/api/backendApi'
 import type { MapClickLngLat } from '@/components/map-gl/useMapClick'
 import type { Permissions } from '@/lib/auth/permissions'
-import useStore from '@/store/store'
+import useFormDraftStore from '@/store/form/formDraftStore'
 import { wasteBinApi } from '../api/client'
 import { wasteBinFixtures } from '../test/handlers'
 import { renderInRouter } from '../test/renderInRouter'
@@ -95,7 +95,7 @@ describe('FormForWasteBin', { timeout: 20_000 }, () => {
 
   beforeEach(() => {
     vi.restoreAllMocks()
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
     mapClick.current = undefined
     permissions.mockReturnValue(new Set(['waste_bin:create', 'organization:read']))
     vi.spyOn(userApi, 'getMe').mockResolvedValue(me)

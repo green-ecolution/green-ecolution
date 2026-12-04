@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import type { WasteBinResponse } from '@green-ecolution/backend-client'
 import { render, screen } from '@/test/utils'
 import type { Permissions } from '@/lib/auth/permissions'
-import useStore from '@/store/store'
+import useFormDraftStore from '@/store/form/formDraftStore'
 import SuggestionsColumn from './SuggestionsColumn'
 
 const permissions = vi.fn((): Permissions => new Set<string>())
@@ -34,7 +34,7 @@ const fullBin = {
 describe('waste SuggestionsColumn', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
     permissions.mockReturnValue(new Set<string>())
     listWasteBins.mockResolvedValue({
       data: [fullBin],
@@ -89,7 +89,7 @@ describe('waste SuggestionsColumn', () => {
     await user.click(screen.getByRole('checkbox', { name: 'B-0001 für Leerungstour auswählen' }))
     await user.click(screen.getByRole('button', { name: /zu leerungstour bündeln/i }))
 
-    expect(useStore.getState().formDrafts['plan-create']?.data).toMatchObject({
+    expect(useFormDraftStore.getState().formDrafts['plan-create']?.data).toMatchObject({
       module: 'waste',
       stopIds: ['b1'],
     })

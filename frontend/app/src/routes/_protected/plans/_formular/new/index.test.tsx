@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { probeManifest } from '@/test/planningManifest'
-import useStore from '@/store/store'
+import useFormDraftStore from '@/store/form/formDraftStore'
 
 const search = vi.hoisted(() => ({ value: {} }))
 interface FormArgs {
@@ -58,8 +58,8 @@ const NewPlan = (Route as unknown as { component: () => React.JSX.Element }).com
 describe('/plans/new module choice', () => {
   beforeEach(() => {
     formSpy.mockClear()
-    useStore.getState().clearAllFormDrafts()
-    useStore.getState().setFormDraft('plan-create', {
+    useFormDraftStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().setFormDraft('plan-create', {
       module: 'beta',
       description: 'stored',
       stopIds: ['s1'],

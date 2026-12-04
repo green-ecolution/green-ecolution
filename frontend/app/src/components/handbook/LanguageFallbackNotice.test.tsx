@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, describe, expect, it } from 'vitest'
-import { getI18n, switchLanguage } from '@/lib/i18n'
+import { getI18n, switchLanguage } from '@/lib/i18n/instance'
 import { handbookIndex } from '@/lib/handbook'
 import LanguageFallbackNotice from './LanguageFallbackNotice'
 

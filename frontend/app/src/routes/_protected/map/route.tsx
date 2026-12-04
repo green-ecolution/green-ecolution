@@ -1,4 +1,4 @@
-import useStore from '@/store/store'
+import useMapViewStore from '@/store/mapViewStore'
 import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import MapCanvas from '@/components/map-gl/MapCanvas'
@@ -35,8 +35,8 @@ export const Route = createFileRoute('/_protected/map')({
   loader: ({ context: { queryClient, mapManifests }, deps: { lat, lng, zoom } }) => {
     for (const { map } of mapManifests) map?.prefetch?.(queryClient)
 
-    if (lat != null && lng != null) useStore.setState({ mapCenter: [lat, lng] })
-    if (zoom != null) useStore.setState({ mapZoom: zoom })
+    if (lat != null && lng != null) useMapViewStore.setState({ mapCenter: [lat, lng] })
+    if (zoom != null) useMapViewStore.setState({ mapZoom: zoom })
 
     return {
       crumb: { titleKey: 'map' as const },

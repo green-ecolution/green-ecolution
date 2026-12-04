@@ -6,7 +6,7 @@ import {
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { moduleManifests } from '@/modules/registry'
-import { getI18n } from './index'
+import { getI18n } from './instance'
 
 // `t`'s generated overloads only accept the catalog's literal key union; a key
 // coming from the Rust validator at runtime can't satisfy that statically.

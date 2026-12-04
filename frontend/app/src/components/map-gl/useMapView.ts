@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { userQueries } from '@/api/queries'
-import useStore from '@/store/store'
+import useMapViewStore from '@/store/mapViewStore'
 import { DEFAULT_OPEN_ZOOM } from '@/lib/mapConfig'
 
 export interface MapView {
@@ -48,7 +48,7 @@ const useMapView = (): MapView => {
  * their own.
  */
 export const useMapCenter = (): [number, number] => {
-  const stored = useStore((s) => s.mapCenter)
+  const stored = useMapViewStore((s) => s.mapCenter)
   const { center } = useMapView()
   return stored ?? center
 }
@@ -59,7 +59,7 @@ export const useMapCenter = (): [number, number] => {
  * level the application opens at when nothing constrains it.
  */
 export const useMapZoom = (): number => {
-  const stored = useStore((s) => s.mapZoom)
+  const stored = useMapViewStore((s) => s.mapZoom)
   const { bounds } = useMapView()
   return stored ?? bounds?.minZoom ?? DEFAULT_OPEN_ZOOM
 }

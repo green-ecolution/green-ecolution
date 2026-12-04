@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react'
-import useStore from '@/store/store'
+import useFormDraftStore from './formDraftStore'
 import { useOrganizationScope } from '@/lib/auth/scope/organizationScopeStore'
 import { FormDraftKey, FormDraftState, FormType, MutationType, PLAN_FORM } from './formDraftSlice'
 
@@ -7,12 +7,13 @@ export function useFormDraft<T>(formType: FormType, mutationType: MutationType) 
   const key: FormDraftKey = `${formType}-${mutationType}`
 
   const scope = useOrganizationScope()
-  const stored = useStore((state) => state.formDrafts[key]) as FormDraftState<T> | undefined
+  const stored = useFormDraftStore((state) => state.formDrafts[key]) as
+    FormDraftState<T> | undefined
   const draft = stored?.scope === scope ? stored : undefined
-  const setFormDraft = useStore((state) => state.setFormDraft)
-  const updateFormDraft = useStore((state) => state.updateFormDraft)
-  const markFormDraftChanged = useStore((state) => state.markFormDraftChanged)
-  const clearFormDraft = useStore((state) => state.clearFormDraft)
+  const setFormDraft = useFormDraftStore((state) => state.setFormDraft)
+  const updateFormDraft = useFormDraftStore((state) => state.updateFormDraft)
+  const markFormDraftChanged = useFormDraftStore((state) => state.markFormDraftChanged)
+  const clearFormDraft = useFormDraftStore((state) => state.clearFormDraft)
 
   const setData = useCallback((data: T) => setFormDraft(key, data), [key, setFormDraft])
   const updateData = useCallback(

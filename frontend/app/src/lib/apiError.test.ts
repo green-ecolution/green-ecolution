@@ -1,6 +1,6 @@
 import { beforeAll, describe, it, expect, vi } from 'vitest'
 import { FetchError, ResponseError } from '@green-ecolution/backend-client'
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import { resolveApiError } from './apiError'
 import errors from '@/locales/de/errors.json'
 

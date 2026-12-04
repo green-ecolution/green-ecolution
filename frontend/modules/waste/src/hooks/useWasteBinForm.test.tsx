@@ -4,7 +4,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from '@green-ecolution/ui'
 import { ResponseError } from '@green-ecolution/backend-client'
-import useStore from '@/store/store'
+import useFormDraftStore from '@/store/form/formDraftStore'
 import { wasteBinApi } from '../api/client'
 import { wasteBinFixtures } from '../test/handlers'
 
@@ -42,10 +42,10 @@ describe('useWasteBinForm', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     navigate.mockClear()
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
-  afterEach(() => useStore.getState().clearAllFormDrafts())
+  afterEach(() => useFormDraftStore.getState().clearAllFormDrafts())
 
   it('creates a bin with its owning organization and opens it', async () => {
     const create = vi

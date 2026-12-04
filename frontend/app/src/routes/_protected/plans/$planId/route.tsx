@@ -1,6 +1,6 @@
 import { planQueries } from '@/api/queries'
 import { entityRoute } from '@/lib/router'
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import { dateFnsLocale } from '@/lib/i18n/format'
 import { createFileRoute } from '@tanstack/react-router'
 import { format } from 'date-fns'

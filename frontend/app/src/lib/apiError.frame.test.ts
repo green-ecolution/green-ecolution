@@ -1,11 +1,11 @@
 import { ResponseError } from '@green-ecolution/backend-client'
 import { beforeEach, expect, it } from 'vitest'
-import { createI18n, getI18n } from './i18n'
+import { getI18n, switchLanguage } from './i18n/instance'
 import { resolveApiError } from './apiError'
 
 beforeEach(async () => {
   localStorage.clear()
-  await createI18n()
+  await switchLanguage('de')
 })
 
 function errorWith(status: number, body: unknown): ResponseError {

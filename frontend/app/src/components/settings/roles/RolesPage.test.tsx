@@ -5,7 +5,7 @@ import type { Role } from '@/api/backendApi'
 import type { CreateRoleVariables } from '@/hooks/useRoleMutations'
 import type { ModuleManifest } from '@/modules/types'
 import type { Resource } from '@/lib/auth/permissions'
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import { probeKey, probeResourcesModule } from '@/test/probeManifest'
 
 const thingsManifest: ModuleManifest = {

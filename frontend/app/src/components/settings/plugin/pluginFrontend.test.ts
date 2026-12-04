@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { TFunction } from 'i18next'
 import { PluginFrontendDtoToJSON } from '@green-ecolution/backend-client'
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import { buildFrontendDto, frontendModeOptions, validateTarget } from './pluginFrontend'
 
 let t: TFunction<'settings'>

@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll } from 'vitest'
 import type { TFunction } from 'i18next'
 import { PlanStatus } from '@green-ecolution/backend-client'
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import { columnForStatus, dropActionFor, dropHintFor } from './planBoard'
 
 // vitest setup already calls createI18n(); fix the language so assertions

@@ -2,6 +2,7 @@ import i18next, { type i18n as I18n } from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
 import { moduleManifests } from '@/modules/registry'
+import { installI18n } from './instance'
 import { ensureLanguage } from './load'
 import {
   DEFAULT_NAMESPACE,
@@ -9,15 +10,12 @@ import {
   NAMESPACES,
   SUPPORTED_LANGUAGES,
   languageOf,
-  type Language,
 } from './languages'
 
 export const ALL_NAMESPACES: readonly string[] = [
   ...NAMESPACES,
   ...moduleManifests.flatMap((manifest) => manifest.i18n.namespaces),
 ]
-
-let current: I18n | undefined
 
 export async function createI18n(): Promise<I18n> {
   const instance = i18next.createInstance()
@@ -54,18 +52,6 @@ export async function createI18n(): Promise<I18n> {
     })
 
   await ensureLanguage(instance, languageOf(instance.resolvedLanguage ?? instance.language))
-  current = instance
+  installI18n(instance, ensureLanguage)
   return instance
-}
-
-export function getI18n(): I18n {
-  if (!current) throw new Error('i18n: createI18n() has not completed yet')
-  return current
-}
-
-/** Loads the target language's chunk before switching, so no render sees raw keys. */
-export async function switchLanguage(lng: Language): Promise<void> {
-  const instance = getI18n()
-  await ensureLanguage(instance, lng)
-  await instance.changeLanguage(lng)
 }

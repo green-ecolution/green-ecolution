@@ -1,7 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { TFunction } from 'i18next'
-import { getI18n } from '@/lib/i18n'
-import { ensureLanguage } from '@/lib/i18n/load'
+import { getI18n, loadLanguage } from '@/lib/i18n/instance'
 import { CORE_RESOURCES, readPermissionsOf, resourcesFor } from '@/lib/auth/permissions'
 import {
   areaDefinitionsFor,
@@ -15,7 +14,7 @@ let t: TFunction<'settings'>
 let tEn: TFunction<'settings'>
 beforeAll(async () => {
   t = getI18n().getFixedT('de', 'settings')
-  await ensureLanguage(getI18n(), 'en')
+  await loadLanguage('en')
   tEn = getI18n().getFixedT('en', 'settings')
 })
 

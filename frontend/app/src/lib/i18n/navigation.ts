@@ -1,4 +1,6 @@
-import type de from '@/locales/de'
+import type { CatalogResources } from './catalogs'
 
 /** Keys under `navigation:crumb.*`, the only titles a route loader may name. */
-export type NavigationCrumbKey = keyof (typeof de)['navigation']['crumb']
+export type NavigationCrumbKey = CatalogResources extends { navigation: { crumb: infer Crumbs } }
+  ? keyof Crumbs & string
+  : string

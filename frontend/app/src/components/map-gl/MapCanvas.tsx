@@ -1,7 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { MaplibreMap } from './maplibre'
 import React, { useEffect, useRef, useState } from 'react'
-import useStore from '@/store/store'
+import useMapViewStore from '@/store/mapViewStore'
 import { DEFAULT_OPEN_ZOOM } from '@/lib/mapConfig'
 import { MapContext } from './MapContext'
 import { OPENFREEMAP_STYLE_URL } from './mapStyle'
@@ -24,7 +24,7 @@ const MapCanvas = ({ children }: React.PropsWithChildren) => {
     // A position in the store means the route carried one (a deep link) or the
     // user has already moved the map; otherwise the organization's viewport is
     // where this opens.
-    const { mapCenter, mapZoom } = useStore.getState()
+    const { mapCenter, mapZoom } = useMapViewStore.getState()
     const center = mapCenter ?? [viewLat, viewLng]
     const m = new MaplibreMap({
       container: containerRef.current,

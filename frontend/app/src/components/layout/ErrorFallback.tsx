@@ -6,7 +6,7 @@ import { MoveRight, RefreshCw } from 'lucide-react'
 import { useAuthSession } from '@/lib/auth/authSessionContext'
 import { ResponseError } from '@green-ecolution/backend-client'
 import { resolveApiError } from '@/lib/apiError'
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@/lib/i18n/instance'
 import { Button } from '@green-ecolution/ui'
 
 interface ErrorFallbackProps {
