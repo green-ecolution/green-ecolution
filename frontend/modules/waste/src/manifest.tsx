@@ -66,6 +66,13 @@ export const wasteManifest: ModuleManifest = {
       link: { to: '/waste-bins/new' },
       totalKind: 'bin',
       permission: 'waste_bin:create',
+      town: {
+        placeKey: 'waste:dashboard.setup.town.place',
+        placeTextKey: 'waste:dashboard.setup.town.placeText',
+        announceKey: 'waste:dashboard.setup.town.announce',
+        doneKey: 'waste:dashboard.setup.town.done',
+        load: () => import('./town').then((m) => m.default),
+      },
     },
   },
   map: wasteMap,

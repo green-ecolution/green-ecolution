@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import type { I18nKey } from '@green-ecolution/module-kit/modules/types'
 import { wasteManifest } from './manifest'
+
+// Node loads fiber's CommonJS build here, whose `require("three")` prints a deprecation warning.
+vi.mock('@react-three/fiber', () => ({ useFrame: () => undefined }))
 
 describe('waste capacity kind', () => {
   it('names the cargo volume wherever the core shows a capacity', () => {
@@ -66,6 +69,10 @@ describe('waste dashboard contribution', () => {
     dashboard.setupStep!.titleKey,
     dashboard.setupStep!.textKey,
     dashboard.setupStep!.actionKey,
+    dashboard.setupStep!.town!.placeKey,
+    dashboard.setupStep!.town!.placeTextKey,
+    dashboard.setupStep!.town!.announceKey,
+    dashboard.setupStep!.town!.doneKey,
   ].filter((key): key is I18nKey => !!key)
 
   it('contributes the figure and the attention reason the backend sends', () => {
@@ -97,6 +104,26 @@ describe('waste dashboard contribution', () => {
     expect(t(slot.titleKey!, { label: 'B-0042' })).toBe('Behälter B-0042')
     expect(t(slot.reasonKey, { percent: 92 })).toBe('92 % voll')
     expect(t(slot.stateKey as I18nKey)).toBe('Voll')
+  })
+
+  it('words its place in the setup town', () => {
+    const t = getI18n().t
+    const town = dashboard.setupStep!.town!
+    expect(t(town.placeKey)).toBe('Abfallbehälter')
+    expect(t(town.placeTextKey)).toBe(
+      'Hier stehen deine Behälter. Der Sammelwagen leert sie auf seiner Tour.',
+    )
+    expect(t(town.announceKey)).toBe(
+      'Erfasse Behälter, dann stehen sie hier in der Stadt und der Sammelwagen leert sie.',
+    )
+    expect(t(town.doneKey)).toBe('Die ersten Behälter stehen.')
+  })
+
+  it('brings its bins, the refuse truck and the emptying to the setup town', async () => {
+    const parts = await dashboard.setupStep!.town!.load()
+    expect(parts.Objects).toBeTypeOf('function')
+    expect(parts.Truck).toBeTypeOf('function')
+    expect(parts.Work).toBeTypeOf('function')
   })
 
   it('draws a lazy preview layer on the map', () => {
