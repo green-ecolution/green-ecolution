@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest'
+import {
+  DEPOT_SECONDS,
+  DRIVE_SPEED,
+  STOP_SECONDS,
+  tourFrame,
+  type TourFrame,
+  type Turn,
+} from './choreography'
+
+const LENGTH = 160
+const DRIVE_SECONDS = LENGTH / DRIVE_SPEED
+const idle: TourFrame = { module: null, along: 0, site: null, work: 0 }
+
+const one: Turn = { module: 'a', stops: [0.25, 0.5, 0.75] }
+const two: Turn[] = [one, { module: 'b', stops: [0.4] }]
+
+const turnSeconds = ({ stops }: Turn) => DEPOT_SECONDS + DRIVE_SECONDS + stops.length * STOP_SECONDS
+
+/** When the vehicle arrives at a stop of its turn, counted from the start of the turn. */
+const arrival = (turn: Turn, index: number) =>
+  DEPOT_SECONDS + turn.stops[index] * DRIVE_SECONDS + index * STOP_SECONDS
+
+const STEP = 0.01
+
+function sample(turns: readonly Turn[], from: number, to: number): TourFrame[] {
+  const frames: TourFrame[] = []
+  for (let time = from; time < to; time += STEP) frames.push(tourFrame(turns, LENGTH, time))
+  return frames
+}
+
+describe('tourFrame', () => {
+  it('stands still without turns', () => {
+    expect(tourFrame([], LENGTH, 12)).toEqual(idle)
+  })
+
+  it('skips modules without stops', () => {
+    expect(tourFrame([{ module: 'x', stops: [] }], LENGTH, 12)).toEqual(idle)
+    const frames = sample([{ module: 'x', stops: [] }, ...two], 0, turnSeconds(one))
+    expect(frames.every((frame) => frame.module === 'a')).toBe(true)
+  })
+
+  it('parks at the depot first', () => {
+    expect(tourFrame([one], LENGTH, 0)).toEqual({ module: 'a', along: 0, site: null, work: 0 })
+    expect(tourFrame([one], LENGTH, DEPOT_SECONDS - 0.1).along).toBe(0)
+  })
+
+  it('drives at a constant speed', () => {
+    const along = (seconds: number) => tourFrame([one], LENGTH, DEPOT_SECONDS + seconds).along
+    expect(along(1)).toBeCloseTo(DRIVE_SPEED / LENGTH)
+    expect(along(2)).toBeCloseTo((2 * DRIVE_SPEED) / LENGTH)
+  })
+
+  it('holds at every stop while the work goes from 0 to 1', () => {
+    one.stops.forEach((stop, index) => {
+      const start = arrival(one, index)
+      const at = (share: number) => tourFrame([one], LENGTH, start + share * STOP_SECONDS)
+      expect(at(0.01)).toMatchObject({ module: 'a', site: index })
+      expect(at(0.01).along).toBeCloseTo(stop)
+      expect(at(0.5).along).toBeCloseTo(stop)
+      expect(at(0.5).work).toBeCloseTo(0.5)
+      expect(at(0.999).work).toBeCloseTo(1, 2)
+    })
+  })
+
+  it('does not work while it drives', () => {
+    const frame = tourFrame([one], LENGTH, arrival(one, 0) + STOP_SECONDS + 1)
+    expect(frame.site).toBeNull()
+    expect(frame.work).toBe(0)
+  })
+
+  it('never goes back within a turn and comes home at the end', () => {
+    const frames = sample([one], 0, turnSeconds(one))
+    for (let i = 1; i < frames.length; i++) {
+      expect(frames[i].along).toBeGreaterThanOrEqual(frames[i - 1].along)
+    }
+    expect(tourFrame([one], LENGTH, turnSeconds(one) - 0.001).along).toBeCloseTo(1, 3)
+  })
+
+  it('finishes the work before it moves on', () => {
+    const frames = sample([one], 0, turnSeconds(one))
+    let left = 0
+    for (let i = 1; i < frames.length; i++) {
+      if (frames[i - 1].site !== null && frames[i].site === null) {
+        expect(frames[i - 1].work).toBeGreaterThan(1 - (2 * STEP) / STOP_SECONDS)
+        left++
+      }
+    }
+    expect(left).toBe(one.stops.length)
+  })
+
+  it('sends two vehicles one after the other', () => {
+    const frames = sample(two, 0, turnSeconds(two[0]) + turnSeconds(two[1]))
+    const tolerance = (2 * STEP * DRIVE_SPEED) / LENGTH
+    let handovers = 0
+    for (let i = 1; i < frames.length; i++) {
+      if (frames[i].module !== frames[i - 1].module) {
+        expect(frames[i - 1].along).toBeGreaterThan(1 - tolerance)
+        expect(frames[i].along).toBe(0)
+        handovers++
+      }
+    }
+    expect(handovers).toBe(1)
+    expect(frames[0].module).toBe('a')
+    expect(frames[frames.length - 1].module).toBe('b')
+  })
+
+  it('gives the second vehicle its own stops', () => {
+    const second = two[1]
+    const frame = tourFrame(two, LENGTH, turnSeconds(one) + arrival(second, 0) + 1)
+    expect(frame).toMatchObject({ module: 'b', site: 0 })
+    expect(frame.along).toBeCloseTo(0.4)
+  })
+
+  it('repeats the whole cycle', () => {
+    const cycle = turnSeconds(two[0]) + turnSeconds(two[1])
+    for (const time of [0.5, 7, 19.3, 31]) {
+      const first = tourFrame(two, LENGTH, time)
+      const again = tourFrame(two, LENGTH, time + 2 * cycle)
+      expect(again.module).toBe(first.module)
+      expect(again.site).toBe(first.site)
+      expect(again.along).toBeCloseTo(first.along)
+      expect(again.work).toBeCloseTo(first.work)
+    }
+  })
+})

@@ -1,0 +1,307 @@
+import { describe, expect, it } from 'vitest'
+import {
+  fractionNear,
+  vehiclePose,
+  type GroundPoint,
+} from '@green-ecolution/module-kit/components/town/path'
+import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
+import {
+  blocks,
+  depotAt,
+  depotBuilding,
+  gatewayAt,
+  hallAt,
+  kerb,
+  lawn,
+  plate,
+  roads,
+  roadWidth,
+  scenery,
+  shots,
+  SITES,
+  tourPath,
+  type Road,
+} from './townPlan'
+
+type Point = readonly [number, number, number]
+
+interface Box {
+  min: Point
+  max: Point
+}
+
+// What a site has to have room for: about 2 wide and up to 5 high.
+const OBJECT_HALF = 1
+const OBJECT_HEIGHT = 5
+// The body on the VehicleBase, as wide as its bed and a little higher than its cab.
+const TRUCK = { halfWidth: 1.7, halfLength: 5.2, height: 4 } as const
+
+const VIEW: Point = [1, 1, 1]
+
+/** Whether the ray from `from` towards the camera passes through `box`. */
+function hits(from: Point, box: Box, direction: Point = VIEW): boolean {
+  let near = 0
+  let far = Infinity
+  for (let axis = 0; axis < 3; axis++) {
+    const low = (box.min[axis] - from[axis]) / direction[axis]
+    const high = (box.max[axis] - from[axis]) / direction[axis]
+    near = Math.max(near, Math.min(low, high))
+    far = Math.min(far, Math.max(low, high))
+  }
+  return near < far
+}
+
+const footprint = (x: number, z: number, width: number, depth: number, height: number): Box => ({
+  min: [x - width / 2, 0, z - depth / 2],
+  max: [x + width / 2, height, z + depth / 2],
+})
+
+const occluders: Box[] = [
+  ...blocks.map((block) =>
+    footprint(block.x, block.z, block.width, block.depth, block.height + block.roofHeight),
+  ),
+  footprint(
+    depotAt[0],
+    depotAt[1],
+    depotBuilding.width,
+    depotBuilding.depth,
+    depotBuilding.height + depotBuilding.roofHeight,
+  ),
+  // The crown's lobes reach a little past its radius.
+  ...scenery.map(({ at: [x, z], trunkHeight, crownRadius }) => {
+    const centre = trunkHeight + crownRadius * 0.65
+    return {
+      min: [x - crownRadius * 1.3, centre - crownRadius, z - crownRadius * 1.3],
+      max: [x + crownRadius * 1.3, centre + crownRadius * 1.2, z + crownRadius * 1.3],
+    } satisfies Box
+  }),
+]
+
+const visible = (point: Point) => occluders.every((box) => !hits(point, box))
+
+/** The points of a site's object that have to show. */
+function objectPoints([x, z]: GroundPoint): Point[] {
+  return [
+    [x, 0.2, z],
+    [x, OBJECT_HEIGHT / 2, z],
+    [x, OBJECT_HEIGHT, z],
+    ...[-OBJECT_HALF, OBJECT_HALF].flatMap((dx) =>
+      [-OBJECT_HALF, OBJECT_HALF].map((dz): Point => [x + dx, 0.2, z + dz]),
+    ),
+  ]
+}
+
+// A road covers its kerbs too, and runs on under the crossing road's carriageway.
+function distanceToRoad([x, z]: GroundPoint, road: Road): number {
+  const [fromX, fromZ] = road.from
+  const [toX, toZ] = road.to
+  const dx = Math.max(Math.min(fromX, toX) - x, 0, x - Math.max(fromX, toX))
+  const dz = Math.max(Math.min(fromZ, toZ) - z, 0, z - Math.max(fromZ, toZ))
+  return Math.hypot(dx, dz)
+}
+
+const roadReach = roadWidth / 2 + kerb.width
+
+function distanceToPath(point: GroundPoint): number {
+  let best = Infinity
+  for (let i = 1; i < tourPath.length; i++) {
+    const [ax, az] = tourPath[i - 1]
+    const [bx, bz] = tourPath[i]
+    const length = Math.hypot(bx - ax, bz - az)
+    const share =
+      length === 0
+        ? 0
+        : Math.min(
+            1,
+            Math.max(0, ((point[0] - ax) * (bx - ax) + (point[1] - az) * (bz - az)) / length ** 2),
+          )
+    best = Math.min(
+      best,
+      Math.hypot(ax + (bx - ax) * share - point[0], az + (bz - az) * share - point[1]),
+    )
+  }
+  return best
+}
+
+const overlaps = (a: Box, b: Box) =>
+  [0, 2].every((axis) => a.min[axis] < b.max[axis] && b.min[axis] < a.max[axis])
+
+const blockBoxes = blocks.map((block) => footprint(block.x, block.z, block.width, block.depth, 1))
+const depotBox = footprint(depotAt[0], depotAt[1], depotBuilding.width, depotBuilding.depth, 1)
+const lawnBox = footprint(lawn.x, lawn.z, lawn.width, lawn.depth, 1)
+const siteBox = ([x, z]: GroundPoint) =>
+  footprint(x, z, OBJECT_HALF * 2 + 1, OBJECT_HALF * 2 + 1, 1)
+
+const onPlate = (box: Box) =>
+  [0, 2].every((axis) => box.min[axis] >= -plate.half && box.max[axis] <= plate.half)
+
+describe('the roads', () => {
+  it('run along x or along z', () => {
+    for (const { from, to } of roads) expect(from[0] === to[0] || from[1] === to[1]).toBe(true)
+  })
+
+  it('stay on the plate', () => {
+    for (const { from, to } of roads) {
+      for (const coordinate of [...from, ...to]) {
+        expect(Math.abs(coordinate)).toBeLessThanOrEqual(plate.half)
+      }
+    }
+  })
+})
+
+describe('the tour', () => {
+  it('is a loop that starts and ends at the depot gate', () => {
+    expect(tourPath[0]).toEqual(tourPath[tourPath.length - 1])
+    const [x, z] = tourPath[0]
+    expect(Math.hypot(x - depotAt[0], z - depotAt[1])).toBeLessThan(depotBuilding.width)
+  })
+
+  it('stays on the carriageway of a road', () => {
+    for (const point of tourPath) {
+      expect(Math.min(...roads.map((road) => distanceToRoad(point, road)))).toBeLessThanOrEqual(
+        roadWidth / 2,
+      )
+    }
+  })
+})
+
+describe('the sites', () => {
+  it('are at least eight', () => {
+    expect(SITES.length).toBeGreaterThanOrEqual(8)
+  })
+
+  it('come in the order the tour passes them', () => {
+    const fractions = SITES.map((site) => fractionNear(tourPath, site.at))
+    expect(fractions).toEqual([...fractions].sort((a, b) => a - b))
+    expect(new Set(fractions).size).toBe(fractions.length)
+  })
+
+  it.each(SITES.map((site, index) => [index, site] as const))(
+    'site %i has its stop on the tour, nearest to it',
+    (_, site) => {
+      expect(site.stop).toEqual(vehiclePose(tourPath, fractionNear(tourPath, site.at), WHEELBASE))
+      expect(distanceToPath(site.stop.at)).toBeLessThan(0.3)
+    },
+  )
+
+  it.each(SITES.map((site, index) => [index, site] as const))(
+    'site %i stands beside the road, clear of the kerb',
+    (_, { at, stop }) => {
+      const distance = Math.hypot(at[0] - stop.at[0], at[1] - stop.at[1])
+      expect(distance).toBeGreaterThanOrEqual(roadReach + OBJECT_HALF)
+      expect(distance).toBeLessThan(6)
+      for (const road of roads) {
+        expect(distanceToRoad(at, road)).toBeGreaterThanOrEqual(roadReach + OBJECT_HALF)
+      }
+    },
+  )
+
+  it.each(SITES.map((site, index) => [index, site] as const))(
+    'site %i is clear of the buildings, the lawn and the other sites',
+    (index, { at }) => {
+      const box = siteBox(at)
+      expect(onPlate(box)).toBe(true)
+      for (const other of [...blockBoxes, depotBox, lawnBox])
+        expect(overlaps(box, other)).toBe(false)
+      SITES.forEach((other, otherIndex) => {
+        if (otherIndex !== index) expect(overlaps(box, siteBox(other.at))).toBe(false)
+      })
+    },
+  )
+
+  it.each(SITES.map((site, index) => [index, site] as const))(
+    'the object at site %i shows from the camera',
+    (_, { at }) => {
+      for (const point of objectPoints(at)) expect(visible(point)).toBe(true)
+    },
+  )
+
+  it.each(SITES.map((site, index) => [index, site] as const))(
+    'the vehicle at the stop of site %i shows and leaves the object in sight',
+    (_, { at, stop }) => {
+      const [x, z] = stop.at
+      const ahead: GroundPoint = [Math.sin(stop.heading), Math.cos(stop.heading)]
+      for (const along of [-TRUCK.halfLength + 1, 0, TRUCK.halfLength - 1]) {
+        expect(visible([x + ahead[0] * along, 1.5, z + ahead[1] * along])).toBe(true)
+      }
+
+      // In the truck's own frame, where it is an upright box along z.
+      const local = ([px, py, pz]: Point): Point => {
+        const dx = px - x
+        const dz = pz - z
+        return [dx * ahead[1] - dz * ahead[0], py, dx * ahead[0] + dz * ahead[1]]
+      }
+      const truck: Box = {
+        min: [-TRUCK.halfWidth, 0, -TRUCK.halfLength],
+        max: [TRUCK.halfWidth, TRUCK.height, TRUCK.halfLength],
+      }
+      const view = local([x + VIEW[0], VIEW[1], z + VIEW[2]])
+      for (const point of objectPoints(at)) expect(hits(local(point), truck, view)).toBe(false)
+    },
+  )
+})
+
+describe('the buildings and the lawn', () => {
+  const things = [...blockBoxes, depotBox, lawnBox]
+
+  it('stand on the plate, clear of each other', () => {
+    things.forEach((box, index) => {
+      expect(onPlate(box)).toBe(true)
+      things.forEach((other, otherIndex) => {
+        if (otherIndex !== index) expect(overlaps(box, other)).toBe(false)
+      })
+    })
+  })
+
+  it('keep half a unit off the kerb', () => {
+    for (const box of things) {
+      for (const road of roads) {
+        const [fromX, fromZ] = road.from
+        const [toX, toZ] = road.to
+        const reach = roadReach + 0.5
+        const roadBox: Box = {
+          min: [Math.min(fromX, toX) - reach, 0, Math.min(fromZ, toZ) - reach],
+          max: [Math.max(fromX, toX) + reach, 1, Math.max(fromZ, toZ) + reach],
+        }
+        expect(overlaps(box, roadBox)).toBe(false)
+      }
+    }
+  })
+
+  it('put the scenery on the lawn', () => {
+    for (const { at, crownRadius } of scenery) {
+      expect(Math.abs(at[0] - lawn.x) + crownRadius).toBeLessThanOrEqual(lawn.width / 2)
+      expect(Math.abs(at[1] - lawn.z) + crownRadius).toBeLessThanOrEqual(lawn.depth / 2)
+    }
+  })
+})
+
+describe('the places', () => {
+  it('put the gateway on a flat roof', () => {
+    const [x, y, z] = gatewayAt
+    const roof = blocks.find(
+      (block) =>
+        block.roof === 'flat' &&
+        Math.abs(x - block.x) < block.width / 2 &&
+        Math.abs(z - block.z) < block.depth / 2,
+    )
+    expect(roof?.height).toBe(y)
+  })
+
+  it('make the town hall one of the blocks', () => {
+    expect(blocks.some((block) => block.x === hallAt[0] && block.z === hallAt[1])).toBe(true)
+  })
+
+  it('look at what they show', () => {
+    const near = (shot: { at: Point }, [x, z]: GroundPoint) =>
+      Math.hypot(shot.at[0] - x, shot.at[2] - z)
+    expect(shots.town.zoom).toBe(1)
+    expect(near(shots.depot, depotAt)).toBeLessThan(4)
+    expect(near(shots.vehicles, tourPath[0])).toBeLessThan(8)
+    expect(near(shots.gateway, [gatewayAt[0], gatewayAt[2]])).toBeLessThan(4)
+    expect(near(shots.hall, hallAt)).toBeLessThan(4)
+    for (const shot of [shots.depot, shots.vehicles, shots.gateway, shots.hall]) {
+      expect(shot.zoom).toBeGreaterThan(1)
+    }
+  })
+})
