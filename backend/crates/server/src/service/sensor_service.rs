@@ -415,7 +415,7 @@ impl SensorService {
 
     /// Moves the sensor bound to `target` along with it, skipping the bound
     /// check of [`Self::transfer`]. A target without a sensor has nothing to move.
-    #[tracing::instrument(level = "debug", skip_all)]
+    #[tracing::instrument(level = "debug", skip_all, fields(target.module = %target.module, target.kind = %target.kind, target.id = %target.id))]
     pub async fn transfer_by_target(
         &self,
         target: &TargetRef,

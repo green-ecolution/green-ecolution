@@ -17,7 +17,7 @@ impl TargetLifecycleService {
     }
 
     /// The sensor stays activated, only its target goes.
-    #[tracing::instrument(level = "debug", skip_all)]
+    #[tracing::instrument(level = "debug", skip_all, fields(target.module = %target.module, target.kind = %target.kind, target.id = %target.id))]
     pub async fn deleted(&self, target: &TargetRef) -> Result<(), ServiceError> {
         self.sensors.release_target(target).await?;
         let deleted_comments = self.comments.delete_for_target(target).await?;
@@ -25,7 +25,7 @@ impl TargetLifecycleService {
         Ok(())
     }
 
-    #[tracing::instrument(level = "debug", skip_all)]
+    #[tracing::instrument(level = "debug", skip_all, fields(target.module = %target.module, target.kind = %target.kind, target.id = %target.id, organization.id = %org))]
     pub async fn transferred(
         &self,
         target: &TargetRef,
