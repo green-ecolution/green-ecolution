@@ -472,12 +472,12 @@ seed-reset: _migrate-build
     @echo "Resetting DB and applying seeds..."
     @cd {{ backend_dir }} && DATABASE_URL="{{ db_url }}" ./target/debug/migrate reset --with-seed
 
-# Import the Flensburg tree cadastre into Green Ecolution.
+# Import the Flensburg tree cadastre into Green Ecolution (the database of `db_url`).
 # Requires KATASTER_SOURCE_URL and the organization new trees belong to, e.g.
 # `just import-kataster-fl --organization <uuid> --dry-run`.
 [group('db')]
 import-kataster-fl *ARGS:
-    cd {{ backend_dir }} && SQLX_OFFLINE=true cargo run -p irrigation-tools --bin import-kataster-fl -- {{ ARGS }}
+    cd {{ backend_dir }} && DATABASE_URL="{{ db_url }}" cargo run -p irrigation-import --bin import-kataster-fl -- {{ ARGS }}
 
 # Restore a staging pg_dump into the local DB and adapt it to the dev setup.
 # Destructive: drops schema public. Pass --yes to skip the prompt.

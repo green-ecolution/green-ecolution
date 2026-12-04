@@ -11,6 +11,7 @@ members = [
     "crates/modules/*/domain",
     "crates/modules/*/server",
     "crates/modules/*/tests",
+    "crates/modules/irrigation/import",
     "crates/modules/irrigation/tools",
 ]
 

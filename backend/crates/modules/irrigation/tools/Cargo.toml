@@ -7,7 +7,7 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Green Ecolution irrigation module: scaling benchmark, large-data seeder and Kataster import"
+description = "Green Ecolution irrigation module: scaling benchmark and large-data seeder"
 publish = false
 
 [package.metadata.geco]
@@ -19,10 +19,6 @@ path = "src/lib.rs"
 [[bin]]
 path = "src/bin/benchdb/main.rs"
 name = "benchdb"
-
-[[bin]]
-path = "src/bin/import_kataster_fl.rs"
-name = "import-kataster-fl"
 
 [dependencies]
 anyhow = "1.0.102"

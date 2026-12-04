@@ -626,9 +626,10 @@ backend/                  Cargo workspace (Rust API)
       irrigation/seeds/      the irrigation module's seed data.
       irrigation/tests/      `irrigation-tests`: the irrigation module's
                              integration tests (harness crate).
+      irrigation/import/     `irrigation-import`: the `import-kataster-fl`
+                             binary (target database from `DATABASE_URL`).
       irrigation/tools/      `irrigation-tools`: the `benchdb` scaling
-                             benchmark and the `import-kataster-fl` binary
-                             (harness crate).
+                             benchmark (harness crate).
       waste/{domain,server,tests}/ `waste-domain`, `waste-server`, `waste-tests`:
                              the waste module,
                              laid out like irrigation; its migrations in

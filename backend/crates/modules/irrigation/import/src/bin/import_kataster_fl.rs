@@ -1,7 +1,6 @@
 use anyhow::{Context, Result};
 use chrono::{Datelike, Utc};
 use serde_json::{Value, json};
-use server::configuration::get_configuration;
 use sqlx::{PgPool, Row};
 use std::env;
 use uuid::Uuid;
@@ -155,8 +154,8 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args> {
 fn print_usage() {
     eprintln!(
         "import-kataster-fl — Flensburg Baumkataster -> Green Ecolution\n\n\
-         Env:\n  KATASTER_SOURCE_URL   source Postgres connection string (required)\n\
-         Target DB resolved from Green Ecolution config (config/*.yaml + APP_DATABASE__* env)\n\n\
+         Env:\n  KATASTER_SOURCE_URL   source Postgres connection string (required)\n  \
+         DATABASE_URL          target (Green Ecolution) Postgres connection string (required)\n\n\
          Flags:\n  --organization <uuid> organization new trees belong to (required)\n  \
            --dry-run             run everything in a transaction, then roll back\n  \
            --year-cutoff <N>     only PFLANZJAHR >= N (default: current year - 3)\n  \
@@ -172,12 +171,13 @@ async fn main() -> Result<()> {
 
     let source_url = env::var("KATASTER_SOURCE_URL")
         .context("set KATASTER_SOURCE_URL to the source Postgres connection string")?;
+    let target_url = env::var("DATABASE_URL")
+        .context("set DATABASE_URL to the target (Green Ecolution) Postgres connection string")?;
+
     let source = PgPool::connect(&source_url)
         .await
         .context("connecting to source DB")?;
-
-    let config = get_configuration().context("loading Green Ecolution configuration")?;
-    let target = PgPool::connect_with(config.database.connection_options())
+    let target = PgPool::connect(&target_url)
         .await
         .context("connecting to target (Green Ecolution) DB")?;
 
