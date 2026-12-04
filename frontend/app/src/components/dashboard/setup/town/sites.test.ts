@@ -3,7 +3,14 @@ import { pathLength, vehiclePose } from '@green-ecolution/module-kit/components/
 import type { TownPlaceKind, TownSite } from '@green-ecolution/module-kit/components/town/types'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
 import { cycleSeconds, tourFrame } from './choreography'
-import { dealGround, shotFor, siteFraction, SITES_PER_MODULE, turnsOf } from './sites'
+import {
+  dealGround,
+  LONE_MODULE_SITES,
+  shotFor,
+  siteFraction,
+  SITES_PER_MODULE,
+  turnsOf,
+} from './sites'
 import { PLOTS, POSTS, shots, SITES, tourPath } from './townPlan'
 
 const site = (x: number, z: number): TownSite => ({
@@ -24,8 +31,17 @@ describe('dealGround', () => {
     expect(indexesOf(b.sites)).toEqual([2, 6, 10, 14])
   })
 
-  it('gives a single kerb module four sites spread over the town', () => {
-    expect(indexesOf(dealGround(of('kerb', 'a')).a.sites)).toEqual([0, 4, 8, 12])
+  it('gives a single kerb module the eight sites of the town as it was', () => {
+    expect(indexesOf(dealGround(of('kerb', 'a')).a.sites)).toEqual([0, 2, 4, 6, 8, 10, 12, 14])
+  })
+
+  it('gives a kerb module next to a plot and a line module still eight sites', () => {
+    const ground = dealGround([
+      { key: 'p', place: 'plot' },
+      { key: 'a', place: 'kerb' },
+      { key: 'l', place: 'line' },
+    ])
+    expect(indexesOf(ground.a.sites)).toEqual([0, 2, 4, 6, 8, 10, 12, 14])
   })
 
   it('gives five kerb modules three sites each, spread over the town', () => {
@@ -49,12 +65,13 @@ describe('dealGround', () => {
   })
 
   it.each(Array.from({ length: 17 }, (_, index) => index + 1))(
-    'deals each of %i kerb modules its sites in tour order, at most four, none twice',
+    'deals each of %i kerb modules its sites in tour order, within the bound, none twice',
     (count) => {
       const ground = dealGround(of('kerb', ...keysOf(count)))
+      const bound = count === 1 ? LONE_MODULE_SITES : SITES_PER_MODULE
       const all = keysOf(count).flatMap((key) => {
         const indexes = indexesOf(ground[key].sites)
-        expect(indexes.length).toBeLessThanOrEqual(SITES_PER_MODULE)
+        expect(indexes.length).toBeLessThanOrEqual(bound)
         expect(indexes).toEqual([...indexes].sort((a, b) => a - b))
         return indexes
       })

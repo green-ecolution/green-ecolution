@@ -18,11 +18,14 @@ export interface TownGround {
 
 export const SITES_PER_MODULE = 4
 
+/** A kerb module alone of its kind keeps the sites a single module always had. */
+export const LONE_MODULE_SITES = 8
+
 /**
- * Kerb modules get up to `SITES_PER_MODULE` sites each, fewer the more they are but one while
- * sites last; the used sites spread evenly over the town and go round robin in tour order, so
- * a module's sites stay in tour order. Plot modules get a plot each while plots last; line
- * modules share the posts round robin and all drive the tour.
+ * A lone kerb module gets `LONE_MODULE_SITES`; several get up to `SITES_PER_MODULE` each, fewer
+ * the more they are but one while sites last. The used sites spread evenly over the town and go
+ * round robin in tour order, so a module's sites stay in tour order. Plot modules get a plot
+ * each while plots last; line modules share the posts round robin and all drive the tour.
  */
 export function dealGround(
   modules: readonly { key: string; place: TownPlaceKind }[],
@@ -35,10 +38,10 @@ export function dealGround(
 
   const sites = new Map<string, TownSite[]>(kerbs.map((key) => [key, []]))
   if (kerbs.length > 0) {
-    const perModule = Math.max(
-      1,
-      Math.min(SITES_PER_MODULE, Math.floor(SITES.length / kerbs.length)),
-    )
+    const perModule =
+      kerbs.length === 1
+        ? LONE_MODULE_SITES
+        : Math.max(1, Math.min(SITES_PER_MODULE, Math.floor(SITES.length / kerbs.length)))
     const used = Math.min(SITES.length, kerbs.length * perModule)
     for (let j = 0; j < used; j++) {
       sites.get(kerbs[j % kerbs.length])?.push(SITES[Math.floor((j * SITES.length) / used)])

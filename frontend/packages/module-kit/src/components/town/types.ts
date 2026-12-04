@@ -27,6 +27,7 @@ export interface TownPlot {
 export interface TownLine {
   /** The road the tour follows. */
   path: readonly GroundPoint[]
+  /** The module's share of fixed spots beside the road, on its side away from the camera. */
   posts: readonly GroundPoint[]
 }
 

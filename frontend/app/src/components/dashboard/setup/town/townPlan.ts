@@ -200,7 +200,7 @@ export const parkingBays: readonly PathPoint[] = [
   ...[-33.5, -38.5].map((z) => ({ at: [-8.6, z] as const, heading: Math.PI / 2 })),
 ]
 
-/** Bays whose pad the town shows; the further ones are kept free for further vehicles. */
+/** Every bay is used; only the first three have a painted pad, as `bayGeometry` draws only bays on that side of the road so far. */
 export const PAINTED_BAYS = 3
 
 const onCarriageway = ([x, z]: GroundPoint) =>
