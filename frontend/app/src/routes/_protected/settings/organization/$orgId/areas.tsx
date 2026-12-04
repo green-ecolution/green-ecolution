@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import OrganizationAreasPage from '@/components/settings/organization/OrganizationAreasPage'
-import { guardedRoute } from '@/lib/router'
+import { guardedRoute } from '@green-ecolution/module-kit/lib/router'
 
 export const Route = createFileRoute('/_protected/settings/organization/$orgId/areas')(
   guardedRoute(['setting:read'], {

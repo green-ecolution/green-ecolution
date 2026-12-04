@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { Suspense } from 'react'
 import userEvent from '@testing-library/user-event'
 import type { WasteBinResponse } from '@green-ecolution/backend-client'
-import { render, screen, waitFor } from '@/test/utils'
-import { planInList } from '@/test/plans'
+import { render, screen, waitFor } from '@green-ecolution/module-kit/testing/utils'
+import { planInList } from '@green-ecolution/module-kit/testing/plans'
 import BinOutcomeInput from './BinOutcomeInput'
 
 const listWasteBins = vi.fn<(params: unknown) => Promise<unknown>>()

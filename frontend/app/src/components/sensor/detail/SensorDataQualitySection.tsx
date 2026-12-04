@@ -19,15 +19,15 @@ import {
   DialogTitle,
   Textarea,
 } from '@green-ecolution/ui'
-import type { SensorQualityIssueResponse } from '@/api/backendApi'
-import { sensorQueries } from '@/api/queries'
-import { Can } from '@/lib/auth/Can'
+import type { SensorQualityIssueResponse } from '@green-ecolution/module-kit/api/backendApi'
+import { sensorQueries } from '@green-ecolution/module-kit/api/queries'
+import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
 import { useSensorQualityMutations } from '@/hooks/useSensorQualityMutations'
 import {
   useDataQualityDetails,
   useQualityReasonLabel,
-} from '@/hooks/details/useDetailsForDataHealth'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
+} from '@green-ecolution/module-kit/hooks/details/useDetailsForDataHealth'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 
 interface SensorDataQualitySectionProps {
   sensorId: string

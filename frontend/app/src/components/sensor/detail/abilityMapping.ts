@@ -1,8 +1,8 @@
 import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BatteryMedium, CloudDrizzle, HelpCircle, Thermometer } from 'lucide-react'
-import { moduleManifests } from '@/modules/registry'
-import type { ModuleManifest, SensorAbility } from '@/modules/types'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
+import type { ModuleManifest, SensorAbility } from '@green-ecolution/module-kit/modules/types'
 
 export interface AbilityMeta {
   label: string

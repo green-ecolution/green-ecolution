@@ -14,16 +14,16 @@ import {
   AlertDialogTitle,
   Loading,
 } from '@green-ecolution/ui'
-import { moduleReleasesQuery, organizationQueries } from '@/api/queries'
-import ListPageHeader from '@/components/general/ListPageHeader'
-import createToast from '@/hooks/createToast'
+import { moduleReleasesQuery, organizationQueries } from '@green-ecolution/module-kit/api/queries'
+import ListPageHeader from '@green-ecolution/module-kit/components/general/ListPageHeader'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import { useUpdateModuleRelease } from '@/hooks/useModuleReleases'
 import { statusOf } from '@/lib/httpError'
-import { satisfies } from '@/lib/auth/permissions'
-import { getOrganizationScope } from '@/lib/auth/scope/organizationScopeStore'
-import { useSwitchOrganizationScope } from '@/lib/auth/scope/useSwitchOrganizationScope'
+import { satisfies } from '@green-ecolution/module-kit/lib/auth/permissions'
+import { getOrganizationScope } from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
+import { useSwitchOrganizationScope } from '@green-ecolution/module-kit/lib/auth/scope/useSwitchOrganizationScope'
 import { usePermissionsIn } from '@/lib/auth/usePermissionsIn'
-import { moduleManifests } from '@/modules/registry'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
 import TenantTable from './TenantTable'
 import { tenantRows, type TenantModuleCell, type TenantRow } from './tenantRows'
 

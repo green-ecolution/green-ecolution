@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act } from 'react'
 import { renderHook, waitFor } from '@testing-library/react'
-import { renderHookWithClient } from '@/test/utils'
-import { settingsApi } from '@/api/backendApi'
+import { renderHookWithClient } from '@green-ecolution/module-kit/testing/utils'
+import { settingsApi } from '@green-ecolution/module-kit/api/backendApi'
 import { type IrrigationSettings, irrigationSettingsQueries } from '../../api/settings'
 import { useIrrigationDraftState, useIrrigationSettingsDraft } from './useIrrigationSettingsDraft'
 

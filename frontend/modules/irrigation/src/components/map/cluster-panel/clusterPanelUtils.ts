@@ -1,4 +1,8 @@
-import type { ClusterMarkerResponse, TreeResponse, WateringStatus } from '@/api/backendApi'
+import type {
+  ClusterMarkerResponse,
+  TreeResponse,
+  WateringStatus,
+} from '@green-ecolution/module-kit/api/backendApi'
 
 export const sortTreesSensorFirst = (trees: TreeResponse[]): TreeResponse[] =>
   trees

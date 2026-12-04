@@ -1,4 +1,4 @@
-import type { SensorData } from '@/api/backendApi'
+import type { SensorData } from '@green-ecolution/module-kit/api/backendApi'
 import type { Tree } from '../../api/client'
 
 export interface ClusterLatestReading {

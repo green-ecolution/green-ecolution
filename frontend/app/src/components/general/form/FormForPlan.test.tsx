@@ -2,14 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import FormForPlan from './FormForPlan'
-import { PlanForm } from '@/schema/planSchema'
+import { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
-import { planDraftResolver } from '@/schema/planSchema'
+import { planDraftResolver } from '@green-ecolution/module-kit/schema/planSchema'
 import { ReactNode } from 'react'
-import { FORM_VALIDATION_MODE } from '@/hooks/form/useEntityForm'
+import { FORM_VALIDATION_MODE } from '@green-ecolution/module-kit/hooks/form/useEntityForm'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from '@green-ecolution/ui'
-import type { Vehicle, User } from '@/api/backendApi'
+import type { Vehicle, User } from '@green-ecolution/module-kit/api/backendApi'
 import {
   PlanStatus,
   VehicleType,
@@ -19,22 +19,24 @@ import {
   type StartPointResponse,
 } from '@green-ecolution/backend-client'
 
-vi.mock('@/api/backendApi', () => ({
+vi.mock('@green-ecolution/module-kit/api/backendApi', () => ({
   routingApi: {
     listRoutingStartPoints: vi.fn().mockResolvedValue([]),
   },
 }))
 
-import { routingApi } from '@/api/backendApi'
-import { probeManifest } from '@/test/planningManifest'
-import type { ModuleManifest, StopPickerProps } from '@/modules/types'
+import { routingApi } from '@green-ecolution/module-kit/api/backendApi'
+import { probeManifest } from '@green-ecolution/module-kit/testing/planningManifest'
+import type { ModuleManifest, StopPickerProps } from '@green-ecolution/module-kit/modules/types'
 
-vi.mock('@/modules/registry', async () => ({
-  moduleManifests: (await import('@/test/probeManifest')).probeCapacityModules(),
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => ({
+  moduleManifests: (
+    await import('@green-ecolution/module-kit/testing/probeManifest')
+  ).probeCapacityModules(),
 }))
 
 const activeManifests = vi.fn((): ModuleManifest[] => [probeManifest('alpha')])
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests(), isActive: () => true }),
 }))
 

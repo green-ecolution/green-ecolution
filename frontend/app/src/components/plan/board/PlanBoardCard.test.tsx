@@ -1,15 +1,17 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { probePlanning } from '@/test/planningManifest'
-import { planInList } from '@/test/plans'
+import { probePlanning } from '@green-ecolution/module-kit/testing/planningManifest'
+import { planInList } from '@green-ecolution/module-kit/testing/plans'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
 }))
 
-vi.mock('@/modules/registry', async () => ({
-  moduleManifests: (await import('@/test/probeManifest')).probeCapacityModules(),
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => ({
+  moduleManifests: (
+    await import('@green-ecolution/module-kit/testing/probeManifest')
+  ).probeCapacityModules(),
 }))
 
 const { default: PlanBoardCard } = await import('./PlanBoardCard')

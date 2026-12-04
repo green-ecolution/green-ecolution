@@ -2,8 +2,8 @@ import { FolderClosed } from 'lucide-react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { FilterChip } from '@green-ecolution/ui'
-import ListFilterDropdown from '@/components/general/list/ListFilterDropdown'
-import type { SensorListFilterProps } from '@/modules/types'
+import ListFilterDropdown from '@green-ecolution/module-kit/components/general/list/ListFilterDropdown'
+import type { SensorListFilterProps } from '@green-ecolution/module-kit/modules/types'
 import { clusterQueries } from '../../../api/queries'
 
 const useClusterOptions = (selectedIds: string[]) => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@/test/utils'
+import { render, screen, cleanup, fireEvent } from '@green-ecolution/module-kit/testing/utils'
 import ClusterPanelShell from './ClusterPanelShell'
 
 afterEach(cleanup)

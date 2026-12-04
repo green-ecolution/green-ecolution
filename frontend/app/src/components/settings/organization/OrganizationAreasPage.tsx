@@ -16,7 +16,7 @@ import {
 } from '@green-ecolution/ui'
 import { useSettingsSave } from '@/hooks/useSettingsMutations'
 import { statusOf } from '@/lib/httpError'
-import { moduleManifests } from '@/modules/registry'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
 import ModuleAreaCard from './ModuleAreaCard'
 import SensorsCard from './SensorsCard'
 import { useModuleActivationDraft } from './useModuleActivationDraft'

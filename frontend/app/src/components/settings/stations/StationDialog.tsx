@@ -15,10 +15,10 @@ import {
   FormField,
   Label,
 } from '@green-ecolution/ui'
-import type { StartPointResponse } from '@/api/backendApi'
+import type { StartPointResponse } from '@green-ecolution/module-kit/api/backendApi'
 import { useCapacityKinds } from '@/modules/capacities'
-import DraggableMarker from '@/components/map-gl/DraggableMarker'
-import MapPreview from '@/components/map-gl/MapPreview'
+import DraggableMarker from '@green-ecolution/module-kit/components/map-gl/DraggableMarker'
+import MapPreview from '@green-ecolution/module-kit/components/map-gl/MapPreview'
 
 const NAME_MAX_LENGTH = 255
 

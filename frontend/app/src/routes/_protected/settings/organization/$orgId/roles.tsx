@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import RolesPage from '@/components/settings/roles/RolesPage'
-import { guardedRoute } from '@/lib/router'
+import { guardedRoute } from '@green-ecolution/module-kit/lib/router'
 
 export const Route = createFileRoute('/_protected/settings/organization/$orgId/roles')(
   guardedRoute(['role:read'], {

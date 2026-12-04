@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { Suspense } from 'react'
 import userEvent from '@testing-library/user-event'
 import type { TreeClusterInListResponse } from '@green-ecolution/backend-client'
-import { render, screen, waitFor } from '@/test/utils'
-import { planInList } from '@/test/plans'
+import { render, screen, waitFor } from '@green-ecolution/module-kit/testing/utils'
+import { planInList } from '@green-ecolution/module-kit/testing/plans'
 import ClusterOutcomeInput from './ClusterOutcomeInput'
 
 const loadStopClusters = vi.fn<(stops: string[]) => Promise<TreeClusterInListResponse[]>>()

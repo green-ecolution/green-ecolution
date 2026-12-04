@@ -1,16 +1,16 @@
 import { PlanStatus } from '@green-ecolution/backend-client'
 import type { PlanResponse } from '@green-ecolution/backend-client'
-import type { ModulePlanning } from '@/modules/types'
+import type { ModulePlanning } from '@green-ecolution/module-kit/modules/types'
 import { capacityKindOf } from '@/modules/capacities'
 import { Suspense } from 'react'
 import { DetailedList, StatusCard } from '@green-ecolution/ui'
-import StatusCardGrid from '../general/StatusCardGrid'
+import StatusCardGrid from '@green-ecolution/module-kit/components/general/StatusCardGrid'
 import { format, formatDuration, intervalToDuration } from 'date-fns'
 import { useTranslation } from 'react-i18next'
 import { useSuspenseQuery, useQuery } from '@tanstack/react-query'
-import { userQueries, routingStartPointsQuery } from '@/api/queries'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
-import { formatKm } from '@/lib/utils'
+import { userQueries, routingStartPointsQuery } from '@green-ecolution/module-kit/api/queries'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
+import { formatKm } from '@green-ecolution/module-kit/lib/utils'
 
 interface TabGeneralDataProps {
   plan: PlanResponse

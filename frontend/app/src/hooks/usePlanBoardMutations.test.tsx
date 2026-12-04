@@ -4,12 +4,12 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { PlanStatus } from '@green-ecolution/backend-client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { QueryKey } from '@tanstack/react-query'
-import { planQueries } from '@/api/queries'
+import { planQueries } from '@green-ecolution/module-kit/api/queries'
 import { usePlanBoardMutations } from './usePlanBoardMutations'
-import { planInList } from '@/test/plans'
+import { planInList } from '@green-ecolution/module-kit/testing/plans'
 
 const updatePlan = vi.fn()
-vi.mock('@/api/backendApi', () => ({
+vi.mock('@green-ecolution/module-kit/api/backendApi', () => ({
   planApi: {
     updatePlan: (...args: unknown[]) => updatePlan(...args) as unknown,
   },
@@ -20,7 +20,7 @@ vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ invalidate: routerInvalidate }),
 }))
 
-vi.mock('@/hooks/createToast', () => ({ default: () => vi.fn() }))
+vi.mock('@green-ecolution/module-kit/hooks/createToast', () => ({ default: () => vi.fn() }))
 
 const CLUSTER_ID = '0190a8e9-7c4f-7000-8000-000000000001'
 const TREE_ID = '0190a8e9-7c4f-7000-8000-000000000002'

@@ -12,7 +12,7 @@ import {
   SelectField,
   TextareaField,
 } from '@green-ecolution/ui'
-import type { PluginFrontendDto } from '@/api/backendApi'
+import type { PluginFrontendDto } from '@green-ecolution/module-kit/api/backendApi'
 import PluginPermissionMatrix from './PluginPermissionMatrix'
 import PluginDeviceCapabilities from './PluginDeviceCapabilities'
 import { orderedCapabilities, toggledCapability } from './deviceCapabilities'

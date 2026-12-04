@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, userEvent, waitFor } from '@/test/utils'
+import { render, screen, userEvent, waitFor } from '@green-ecolution/module-kit/testing/utils'
 import CreateOrganizationDialog from './CreateOrganizationDialog'
 
 describe('CreateOrganizationDialog', () => {

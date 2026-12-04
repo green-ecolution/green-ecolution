@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import type { OrganizationDetailResponse } from '@/api/backendApi'
+import type { OrganizationDetailResponse } from '@green-ecolution/module-kit/api/backendApi'
 import { useOrganizationDraft } from './useOrganizationDraft'
 
 const detail = (

@@ -14,17 +14,23 @@ import {
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { Tree } from '../../api/client'
-import { useSensorStatusDetails } from '@/hooks/details/useDetailsForSensorStatus'
-import { useDataQualityDetails, hasQualityWarning } from '@/hooks/details/useDetailsForDataHealth'
+import { useSensorStatusDetails } from '@green-ecolution/module-kit/hooks/details/useDetailsForSensorStatus'
+import {
+  useDataQualityDetails,
+  hasQualityWarning,
+} from '@green-ecolution/module-kit/hooks/details/useDetailsForDataHealth'
 import {
   parseSignal,
   signalBarsFromRssi,
   signalLevelFromRssi,
   useSignalLevelLabel,
   SIGNAL_LEVEL_TEXT_COLOR,
-} from '@/components/sensor/detail/signalParsing'
-import { formatBatteryVoltage, formatLastSeen } from '@/components/sensor/detail/latestDataParsing'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
+} from '@green-ecolution/module-kit/components/sensor/detail/signalParsing'
+import {
+  formatBatteryVoltage,
+  formatLastSeen,
+} from '@green-ecolution/module-kit/components/sensor/detail/latestDataParsing'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 
 interface TreeSensorCardProps {
   tree: Tree

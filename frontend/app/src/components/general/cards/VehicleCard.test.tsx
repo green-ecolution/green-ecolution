@@ -7,9 +7,9 @@ import {
   VehicleStatus,
   VehicleType,
 } from '@green-ecolution/backend-client'
-import type { Vehicle } from '@/api/backendApi'
-import type { ModuleCapacityKind } from '@/modules/types'
-import { probeCapacity } from '@/test/probeManifest'
+import type { Vehicle } from '@green-ecolution/module-kit/api/backendApi'
+import type { ModuleCapacityKind } from '@green-ecolution/module-kit/modules/types'
+import { probeCapacity } from '@green-ecolution/module-kit/testing/probeManifest'
 
 const liquid = probeCapacity('liquid')
 const bulk = probeCapacity('bulk')

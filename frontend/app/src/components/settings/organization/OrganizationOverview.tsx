@@ -11,7 +11,7 @@ import {
   FormField,
   Separator,
 } from '@green-ecolution/ui'
-import type { OrganizationDetailResponse } from '@/api/backendApi'
+import type { OrganizationDetailResponse } from '@green-ecolution/module-kit/api/backendApi'
 import { initialsOf, initialsOfName } from '@/lib/initials'
 import { CARD, CARD_TITLE } from '../cardStyles'
 import OrganizationActionButtons from './OrganizationActionButtons'

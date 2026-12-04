@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { sensorQueries } from '@/api/queries'
+import { sensorQueries } from '@green-ecolution/module-kit/api/queries'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Area } from 'recharts'
 import { Loading, TimeRangeToggle, type ChartConfig } from '@green-ecolution/ui'
-import TimeSeriesFrame from '@/components/general/charts/TimeSeriesFrame'
+import TimeSeriesFrame from '@green-ecolution/module-kit/components/general/charts/TimeSeriesFrame'
 import {
   timeWindowOptions,
   windowStart,
   type TimeWindowKey,
-} from '@/components/general/charts/timeWindows'
+} from '@green-ecolution/module-kit/components/general/charts/timeWindows'
 
 const PER_PAGE = 5000
 

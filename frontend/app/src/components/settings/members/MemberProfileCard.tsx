@@ -2,12 +2,15 @@ import { useTranslation } from 'react-i18next'
 import { FormField, Label, MultiSelect, SelectField, Switch } from '@green-ecolution/ui'
 import { translateIssue } from '@green-ecolution/domain-wasm'
 import type { DrivingLicense, UserStatus } from '@green-ecolution/backend-client'
-import { useIssueTranslator } from '@/lib/i18n/validation'
+import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validation'
 import {
   useDrivingLicenseOptions,
   useDrivingLicenseDetails,
-} from '@/hooks/details/useDetailsForDrivingLicense'
-import { useUserStatusDetails, useUserStatusOptions } from '@/hooks/details/useDetailsForUserStatus'
+} from '@green-ecolution/module-kit/hooks/details/useDetailsForDrivingLicense'
+import {
+  useUserStatusDetails,
+  useUserStatusOptions,
+} from '@green-ecolution/module-kit/hooks/details/useDetailsForUserStatus'
 import { CARD, CARD_TITLE } from './cardChrome'
 import { phoneNumberIssue } from './memberList'
 import type { MemberProfileDraft } from './useMemberProfileDraft'

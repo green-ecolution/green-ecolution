@@ -1,5 +1,5 @@
 import { Droplets, Gauge } from 'lucide-react'
-import type { SensorAbility } from '@/modules/types'
+import type { SensorAbility } from '@green-ecolution/module-kit/modules/types'
 import { depthColor } from './lib/soilMoistureChart'
 
 export const irrigationAbilities: readonly SensorAbility[] = [

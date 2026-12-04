@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useState } from 'react'
-import FormPageHeader from '../general/FormPageHeader'
+import FormPageHeader from '@green-ecolution/module-kit/components/general/FormPageHeader'
 import { PlanStatus } from '@green-ecolution/backend-client'
 import type {
   PlanInListResponse,
@@ -7,10 +7,10 @@ import type {
   PlanUpdateRequest,
   StopOutcomeDto,
 } from '@green-ecolution/backend-client'
-import { planQueries } from '@/api/queries'
+import { planQueries } from '@green-ecolution/module-kit/api/queries'
 import { format } from 'date-fns'
 import { MoveRight } from 'lucide-react'
-import FormError from '../general/form/FormError'
+import FormError from '@green-ecolution/module-kit/components/general/form/FormError'
 import {
   usePlanStatusDetails,
   usePlanStatusTransitionOptions,
@@ -23,21 +23,28 @@ import {
   InlineAlert,
   Loading,
 } from '@green-ecolution/ui'
-import { PlanCancelForm, planCancelSchema } from '@/schema/planSchema'
+import { PlanCancelForm, planCancelSchema } from '@green-ecolution/module-kit/schema/planSchema'
 import { zodResolver } from '@/lib/zodResolver'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
-import { planStatusQueryRoots, useInvalidateQueryRoots } from '@/lib/queryInvalidation'
-import { planApi } from '@/api/backendApi'
+import {
+  planStatusQueryRoots,
+  useInvalidateQueryRoots,
+} from '@green-ecolution/module-kit/lib/queryInvalidation'
+import { planApi } from '@green-ecolution/module-kit/api/backendApi'
 import { useNavigate } from '@tanstack/react-router'
-import createToast from '@/hooks/createToast'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import { useTranslation } from 'react-i18next'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
-import { toApiError } from '@/lib/apiError'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
+import { toApiError } from '@green-ecolution/module-kit/lib/apiError'
 import { toUpdateRequest } from '@/lib/plans'
-import { completeOutcomes, planningFor, planTextKey } from '@/modules/planning'
-import type { ModulePlanning } from '@/modules/types'
-import { useActiveModules } from '@/modules/useActiveModules'
+import {
+  completeOutcomes,
+  planningFor,
+  planTextKey,
+} from '@green-ecolution/module-kit/modules/planning'
+import type { ModulePlanning } from '@green-ecolution/module-kit/modules/types'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 
 interface PlanStatusUpdateProps {
   planId: string

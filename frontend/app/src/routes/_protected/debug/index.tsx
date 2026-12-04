@@ -1,10 +1,13 @@
 import KV from '@/components/debug/KV'
 import { boolBadge } from '@/components/debug/debugHelpers'
-import useStore from '@/store/store'
-import useMapView, { useMapCenter, useMapZoom } from '@/components/map-gl/useMapView'
+import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
+import useMapView, {
+  useMapCenter,
+  useMapZoom,
+} from '@green-ecolution/module-kit/components/map-gl/useMapView'
 
-import { useAuthSession } from '@/lib/auth/authSessionContext'
-import { useCurrentUser } from '@/lib/auth/useCurrentUser'
+import { useAuthSession } from '@green-ecolution/module-kit/lib/auth/authSessionContext'
+import { useCurrentUser } from '@green-ecolution/module-kit/lib/auth/useCurrentUser'
 import {
   Badge,
   Button,
@@ -70,7 +73,7 @@ function Debug() {
   const mapZoom = useMapZoom()
   const { bounds: mapBounds } = useMapView()
   const userStore = useCurrentUser()
-  const formDrafts = useStore((s) => s.formDrafts)
+  const formDrafts = useFormDraftStore((s) => s.formDrafts)
 
   const [env] = useState(() => ({
     isSecureContext: typeof window !== 'undefined' && window.isSecureContext,

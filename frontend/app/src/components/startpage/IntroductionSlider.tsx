@@ -2,8 +2,8 @@ import { Splide, SplideSlide } from '@splidejs/react-splide'
 import { Car, MapPin, PieChart, Route } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import IntroductionCard from '../general/cards/IntroductionCard'
-import SensorIcon from '../icons/Sensor'
-import TreeIcon from '../icons/Tree'
+import SensorIcon from '@green-ecolution/module-kit/components/icons/Sensor'
+import TreeIcon from '@green-ecolution/module-kit/components/icons/Tree'
 import { sliderLabels } from '../../lib/sliderTranslations'
 
 const IntroductionSlider = () => {

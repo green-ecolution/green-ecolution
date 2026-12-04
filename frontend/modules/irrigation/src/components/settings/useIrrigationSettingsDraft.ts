@@ -5,7 +5,7 @@ import {
   irrigationValidateWaterDemand,
   type ValidationIssue,
 } from '@green-ecolution/domain-wasm'
-import type { ModuleSettingsDraft } from '@/modules/types'
+import type { ModuleSettingsDraft } from '@green-ecolution/module-kit/modules/types'
 import {
   type IrrigationSettings,
   type IrrigationSettingsUpdate,

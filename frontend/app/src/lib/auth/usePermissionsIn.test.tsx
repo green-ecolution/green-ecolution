@@ -3,15 +3,19 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { ReachableOrganizationResponse, RoleResponse } from '@green-ecolution/backend-client'
-import { userApi } from '@/api/backendApi'
-import { userQueries } from '@/api/queries'
+import { userApi } from '@green-ecolution/module-kit/api/backendApi'
+import { userQueries } from '@green-ecolution/module-kit/api/queries'
 
 const roles = vi.hoisted(() => ({ value: undefined as RoleResponse[] | undefined }))
-vi.mock('@/lib/auth/scope/effectiveRoles', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/auth/scope/effectiveRoles')>()),
+vi.mock('@green-ecolution/module-kit/lib/auth/scope/effectiveRoles', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@green-ecolution/module-kit/lib/auth/scope/effectiveRoles')
+  >()),
   useEffectiveRoles: () => roles.value,
 }))
-vi.mock('@/lib/auth/runtimeConfig', () => ({ readAuthBypass: () => false }))
+vi.mock('@green-ecolution/module-kit/lib/auth/runtimeConfig', () => ({
+  readAuthBypass: () => false,
+}))
 
 const { usePermissionsIn, usePermissionsLoadError, usePermissionsResolver } =
   await import('./usePermissionsIn')

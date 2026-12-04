@@ -1,11 +1,14 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { modulesQuery, userQueries } from '@/api/queries'
+import { modulesQuery, userQueries } from '@green-ecolution/module-kit/api/queries'
 import ScopedOutlet from '@/components/layout/ScopedOutlet'
 import { startSigninHandover } from '@/lib/auth/handover'
 import { isAdminMode, isAdminModePath } from '@/lib/auth/scope/adminMode'
-import { DEMO_USER_ID, loadOrganizationScope } from '@/lib/auth/scope/organizationScopeStore'
-import { readAuthBypass } from '@/lib/auth/runtimeConfig'
-import { prefetch } from '@/lib/router'
+import {
+  DEMO_USER_ID,
+  loadOrganizationScope,
+} from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
+import { readAuthBypass } from '@green-ecolution/module-kit/lib/auth/runtimeConfig'
+import { prefetch } from '@green-ecolution/module-kit/lib/router'
 
 export const Route = createFileRoute('/_protected')({
   component: ScopedOutlet,

@@ -29,8 +29,10 @@ vi.mock('./useClusterListSearch', async () => {
   }
 })
 
-vi.mock('@/api/queries', async () => {
-  const actual = await vi.importActual<typeof import('@/api/queries')>('@/api/queries')
+vi.mock('@green-ecolution/module-kit/api/queries', async () => {
+  const actual = await vi.importActual<typeof import('@green-ecolution/module-kit/api/queries')>(
+    '@green-ecolution/module-kit/api/queries',
+  )
   return {
     ...actual,
     regionsQuery: () => ({

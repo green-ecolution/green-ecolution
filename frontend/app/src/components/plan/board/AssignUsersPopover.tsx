@@ -8,7 +8,7 @@ import {
 } from '@green-ecolution/ui'
 import { useTranslation } from 'react-i18next'
 import type { PlanInListResponse } from '@green-ecolution/backend-client'
-import type { User } from '@/api/backendApi'
+import type { User } from '@green-ecolution/module-kit/api/backendApi'
 import { usePlanBoardMutations } from '@/hooks/usePlanBoardMutations'
 
 interface AssignUsersPopoverProps {

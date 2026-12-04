@@ -1,14 +1,17 @@
-import { PLAN_FORM } from '@/store/form/formDraftSlice'
-import { queryRoots } from '@/api/queries'
-import type { PlanResponse } from '@/api/backendApi'
-import { planApi } from '@/api/backendApi'
+import { PLAN_FORM } from '@green-ecolution/module-kit/store/form/formDraftSlice'
+import { queryRoots } from '@green-ecolution/module-kit/api/queries'
+import type { PlanResponse } from '@green-ecolution/module-kit/api/backendApi'
+import { planApi } from '@green-ecolution/module-kit/api/backendApi'
 import { toPlanCreateRequest, toPlanFormUpdateRequest } from '@/lib/plans'
-import { useIssueTranslator } from '@/lib/i18n/validation'
-import type { PlanningManifest } from '@/modules/planning'
-import { planDraftResolver, type PlanForm } from '@/schema/planSchema'
+import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validation'
+import type { PlanningManifest } from '@green-ecolution/module-kit/modules/planning'
+import { planDraftResolver, type PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
 import { DefaultValues } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { EntityFormConfig, useEntityForm } from './useEntityForm'
+import {
+  EntityFormConfig,
+  useEntityForm,
+} from '@green-ecolution/module-kit/hooks/form/useEntityForm'
 
 export const usePlanForm = (
   mutationType: 'create' | 'update',

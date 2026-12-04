@@ -1,4 +1,4 @@
-import type { PluginViewResponse } from '@/api/backendApi'
+import type { PluginViewResponse } from '@green-ecolution/module-kit/api/backendApi'
 
 /**
  * What the plugin viewer route renders for a given plugin. `external` mode

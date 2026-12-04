@@ -2,11 +2,13 @@ import { describe, it, expect, vi } from 'vitest'
 import { isValidElement } from 'react'
 import { QueryClient } from '@tanstack/react-query'
 import { ResponseError } from '@green-ecolution/backend-client'
-import { pluginApi, type PluginViewResponse } from '@/api/backendApi'
+import { pluginApi, type PluginViewResponse } from '@green-ecolution/module-kit/api/backendApi'
 
 const { Route } = await import('./index')
-const { default: Forbidden } = await import('@/components/layout/Forbidden')
-const { default: EntityNotFound } = await import('@/components/layout/EntityNotFound')
+const { default: Forbidden } =
+  await import('@green-ecolution/module-kit/components/layout/Forbidden')
+const { default: EntityNotFound } =
+  await import('@green-ecolution/module-kit/components/layout/EntityNotFound')
 
 interface LoaderOpts {
   context: { queryClient: QueryClient }

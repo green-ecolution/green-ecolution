@@ -1,9 +1,9 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Checkbox } from '@green-ecolution/ui'
-import { ACTIONS, type Permission } from '@/lib/auth/permissions'
-import { permissionAreasFor } from '@/lib/auth/permissionAreas'
-import { moduleManifests } from '@/modules/registry'
+import { ACTIONS, type Permission } from '@green-ecolution/module-kit/lib/auth/permissions'
+import { permissionAreasFor } from '@green-ecolution/module-kit/lib/auth/permissionAreas'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
 
 interface PluginPermissionMatrixProps {
   heading: string

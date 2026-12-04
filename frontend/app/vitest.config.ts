@@ -27,13 +27,18 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.{test,spec}.{ts,tsx}', ...moduleTests, '../handbook/src/**/*.test.mjs'],
+    include: [
+      'src/**/*.{test,spec}.{ts,tsx}',
+      '../packages/module-kit/src/**/*.{test,spec}.{ts,tsx}',
+      ...moduleTests,
+      '../handbook/src/**/*.test.mjs',
+    ],
     exclude: ['node_modules', 'dist'],
     css: true,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      include: ['src/**/*.{ts,tsx}'],
+      include: ['src/**/*.{ts,tsx}', '../packages/module-kit/src/**/*.{ts,tsx}'],
       exclude: [
         'src/test/**',
         'src/routes/**',

@@ -3,7 +3,7 @@ import { renderHook, waitFor, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactNode } from 'react'
 import { NEW_VEHICLE_DEFAULTS, useVehicleForm, vehicleCapacityDefaults } from './useVehicleForm'
-import { probeCapacity } from '@/test/probeManifest'
+import { probeCapacity } from '@green-ecolution/module-kit/testing/probeManifest'
 import { Toaster } from '@green-ecolution/ui'
 import {
   VehicleType,
@@ -11,9 +11,9 @@ import {
   VehicleAvailability,
   ResponseError,
 } from '@green-ecolution/backend-client'
-import useStore from '@/store/store'
+import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
 
-vi.mock('@/api/backendApi', () => ({
+vi.mock('@green-ecolution/module-kit/api/backendApi', () => ({
   vehicleApi: {
     createVehicle: vi.fn(),
     updateVehicle: vi.fn(),
@@ -33,8 +33,8 @@ vi.mock('@tanstack/react-router', () => ({
   useBlocker: (...args: unknown[]) => mockUseBlocker(...args),
 }))
 
-import { vehicleApi } from '@/api/backendApi'
-import type { Vehicle } from '@/api/backendApi'
+import { vehicleApi } from '@green-ecolution/module-kit/api/backendApi'
+import type { Vehicle } from '@green-ecolution/module-kit/api/backendApi'
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -71,11 +71,11 @@ const offered = [probeCapacity('liquid'), probeCapacity('bulk')]
 describe('useVehicleForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   afterEach(() => {
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   it('initializes form with provided default values', () => {
@@ -322,20 +322,20 @@ describe('useVehicleForm', () => {
       const createMock = vi.mocked(vehicleApi.createVehicle)
       createMock.mockResolvedValueOnce(mockResponse)
 
-      useStore.getState().setFormDraft('vehicle-create', defaultInitForm)
+      useFormDraftStore.getState().setFormDraft('vehicle-create', defaultInitForm)
 
       const { result } = renderHook(() => useVehicleForm('create', { initForm: defaultInitForm }), {
         wrapper: createWrapper(),
       })
 
-      expect(useStore.getState().formDrafts['vehicle-create']).toBeDefined()
+      expect(useFormDraftStore.getState().formDrafts['vehicle-create']).toBeDefined()
 
       act(() => {
         result.current.mutate({ ...defaultInitForm })
       })
 
       await waitFor(() => {
-        expect(useStore.getState().formDrafts['vehicle-create']).toBeUndefined()
+        expect(useFormDraftStore.getState().formDrafts['vehicle-create']).toBeUndefined()
       })
     })
 

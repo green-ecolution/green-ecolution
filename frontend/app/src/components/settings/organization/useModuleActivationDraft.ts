@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { OrganizationModulesResponse } from '@/api/backendApi'
-import { organizationModulesQuery } from '@/api/queries'
+import type { OrganizationModulesResponse } from '@green-ecolution/module-kit/api/backendApi'
+import { organizationModulesQuery } from '@green-ecolution/module-kit/api/queries'
 import { useUpdateOrganizationModules } from '@/hooks/useSettingsMutations'
 
 type Flips = Record<string, boolean>

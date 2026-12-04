@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { server } from '@/test/mocks/server'
+import { server } from '@green-ecolution/module-kit/testing/mocks/server'
 import { renderInRouter } from '../../test/renderInRouter'
 import { BIN_FULL_ID, wasteBinFixtures, wasteHandlers } from '../../test/handlers'
 import WasteBinPopup, { WasteBinPopupView } from './WasteBinPopup'
 
 // The real session needs OIDC settings the test environment does not have.
-vi.mock('@/lib/auth/session', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/session', () => ({
   getAuthSession: () => ({ getAccessToken: () => Promise.resolve(null) }),
 }))
 

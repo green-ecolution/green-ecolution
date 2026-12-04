@@ -7,11 +7,11 @@ import type { ModuleListResponse } from '@green-ecolution/backend-client'
 const isAuthenticated = vi.fn(() => true)
 const queryFn = vi.fn<() => Promise<ModuleListResponse>>()
 
-vi.mock('@/lib/auth/authSessionContext', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/authSessionContext', () => ({
   useAuthSession: () => ({ isAuthenticated: isAuthenticated() }),
 }))
 
-vi.mock('@/api/queries', () => ({
+vi.mock('@green-ecolution/module-kit/api/queries', () => ({
   modulesQuery: () => ({ queryKey: ['modules'], queryFn: () => queryFn() }),
 }))
 

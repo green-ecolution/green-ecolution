@@ -11,7 +11,7 @@ import {
   Outlet,
 } from '@tanstack/react-router'
 import ClusterCard from './ClusterCard'
-import { SoilCondition, WateringStatus } from '@/api/backendApi'
+import { SoilCondition, WateringStatus } from '@green-ecolution/module-kit/api/backendApi'
 import type { TreeClusterInList } from '../../api/client'
 
 function makeCluster(overrides: Partial<TreeClusterInList> = {}): TreeClusterInList {

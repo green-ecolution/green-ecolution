@@ -1,7 +1,7 @@
 import { Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertContent, AlertDescription, AlertIcon, Combobox } from '@green-ecolution/ui'
-import type { OrganizationResponse } from '@/api/backendApi'
+import type { OrganizationResponse } from '@green-ecolution/module-kit/api/backendApi'
 import { CARD, CARD_TITLE } from './cardChrome'
 
 interface MemberOrganizationCardProps {

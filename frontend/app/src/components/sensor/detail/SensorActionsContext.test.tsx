@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { queryRoots } from '@/api/queries'
-import type { Sensor } from '@/api/backendApi'
-import type { ModuleManifest } from '@/modules/types'
-import { probeTarget, probeTargetManifest } from '@/test/targetManifest'
+import { queryRoots } from '@green-ecolution/module-kit/api/queries'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
+import {
+  probeTarget,
+  probeTargetManifest,
+} from '@green-ecolution/module-kit/testing/targetManifest'
 
 const { activeManifests, activateSensor, setSensorTarget, invalidate } = vi.hoisted(() => ({
   activeManifests: { current: [] as ModuleManifest[] },
@@ -13,16 +16,16 @@ const { activeManifests, activateSensor, setSensorTarget, invalidate } = vi.hois
   invalidate: vi.fn(),
 }))
 
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests.current, isActive: () => true }),
 }))
 
-vi.mock('@/api/backendApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/backendApi')>()),
+vi.mock('@green-ecolution/module-kit/api/backendApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@green-ecolution/module-kit/api/backendApi')>()),
   sensorApi: { activateSensor, setSensorTarget },
 }))
 
-vi.mock('@/lib/queryInvalidation', () => ({
+vi.mock('@green-ecolution/module-kit/lib/queryInvalidation', () => ({
   useInvalidateQueryRoots: () => invalidate,
 }))
 

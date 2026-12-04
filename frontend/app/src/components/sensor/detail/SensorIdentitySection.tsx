@@ -3,12 +3,16 @@ import { format } from 'date-fns'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { sensorQueries } from '@/api/queries'
+import { sensorQueries } from '@green-ecolution/module-kit/api/queries'
 import { Card, CardContent, CardHeader, CardTitle, CopyableText, cn } from '@green-ecolution/ui'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
-import type { Sensor } from '@/api/backendApi'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 import SecretReveal from './SecretReveal'
-import { compactCardContent, compactCardHeader, compactCardTitle } from './cardDensity'
+import {
+  compactCardContent,
+  compactCardHeader,
+  compactCardTitle,
+} from '@green-ecolution/module-kit/components/sensor/detail/cardDensity'
 
 interface SensorIdentitySectionProps {
   sensor: Sensor

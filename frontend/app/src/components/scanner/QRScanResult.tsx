@@ -1,4 +1,4 @@
-import createToast from '@/hooks/createToast'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import {
   Button,
   Card,

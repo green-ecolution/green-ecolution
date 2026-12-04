@@ -1,7 +1,7 @@
 import { UiTextProvider, type UiTranslate } from '@green-ecolution/ui'
 import { useCallback, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { intlLocale } from './format'
+import { intlLocale } from '@green-ecolution/module-kit/lib/i18n/format'
 
 /**
  * Hands the app's `ui` namespace to the component package, which knows keys but

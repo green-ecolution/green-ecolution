@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
-import type { Role } from '@/api/backendApi'
-import { moduleManifests } from '@/modules/registry'
-import { roleTemplateOf } from '@/modules/roleTemplates'
+import type { Role } from '@green-ecolution/module-kit/api/backendApi'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
+import { roleTemplateOf } from '@green-ecolution/module-kit/modules/roleTemplates'
 
 // `t`'s generated overloads only accept the catalog's literal key union; a key
 // built from the backend's runtime template_key can't satisfy that statically.

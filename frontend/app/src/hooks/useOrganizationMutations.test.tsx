@@ -1,8 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { waitFor } from '@testing-library/react'
 import { useQuery } from '@tanstack/react-query'
-import { organizationQueries, userQueries } from '@/api/queries'
-import { render, renderHookWithClient, screen, userEvent } from '@/test/utils'
+import { organizationQueries, userQueries } from '@green-ecolution/module-kit/api/queries'
+import {
+  render,
+  renderHookWithClient,
+  screen,
+  userEvent,
+} from '@green-ecolution/module-kit/testing/utils'
 import { useOrganizationMutations } from './useOrganizationMutations'
 
 const createOrganization = vi.fn()
@@ -11,8 +16,8 @@ const deleteOrganization = vi.fn()
 const listMyOrganizations = vi.fn()
 const listOrganizations = vi.fn()
 
-vi.mock('@/api/backendApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/backendApi')>()),
+vi.mock('@green-ecolution/module-kit/api/backendApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@green-ecolution/module-kit/api/backendApi')>()),
   userApi: { listMyOrganizations: () => listMyOrganizations() as unknown },
   organizationApi: {
     listOrganizations: (...args: unknown[]) => listOrganizations(...args) as unknown,
@@ -23,7 +28,7 @@ vi.mock('@/api/backendApi', async (importOriginal) => ({
 }))
 
 const showToast = vi.fn()
-vi.mock('@/hooks/createToast', () => ({ default: () => showToast }))
+vi.mock('@green-ecolution/module-kit/hooks/createToast', () => ({ default: () => showToast }))
 
 describe('useOrganizationMutations', () => {
   beforeEach(() => {

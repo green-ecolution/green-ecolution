@@ -1,5 +1,5 @@
 import { EvaluationApi, TreeClustersApi, TreesApi } from '@green-ecolution/backend-client'
-import { configuration } from '@/api/backendApi'
+import { configuration } from '@green-ecolution/module-kit/api/backendApi'
 
 export const treeApi = new TreesApi(configuration)
 export const clusterApi = new TreeClustersApi(configuration)

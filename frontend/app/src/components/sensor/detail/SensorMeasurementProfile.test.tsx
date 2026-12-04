@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { getI18n } from 'react-i18next'
-import type { I18nKey, ModuleManifest } from '@/modules/types'
+import type { I18nKey, ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 import SensorMeasurementProfile from './SensorMeasurementProfile'
-import type { Sensor } from '@/api/backendApi'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 
 const { useQueryMock, probe } = vi.hoisted(() => ({
   useQueryMock: vi.fn(),
@@ -26,7 +26,7 @@ vi.mock('@tanstack/react-query', () => ({
   queryOptions: (options: unknown) => options,
 }))
 
-vi.mock('@/modules/registry', () => ({ moduleManifests: [probe] }))
+vi.mock('@green-ecolution/module-kit/modules/registry', () => ({ moduleManifests: [probe] }))
 
 const sensor = { id: 'eui-test', model: { id: 'model-1', name: 'SMT100' } } as Sensor
 

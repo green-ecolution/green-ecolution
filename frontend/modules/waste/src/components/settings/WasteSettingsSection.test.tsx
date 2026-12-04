@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, userEvent } from '@/test/utils'
+import { render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
 import { wasteValidateFullThreshold, type ValidationIssue } from '@green-ecolution/domain-wasm'
 import type { WasteSettings } from '../../api/settings'
 import WasteSettingsSection from './WasteSettingsSection'

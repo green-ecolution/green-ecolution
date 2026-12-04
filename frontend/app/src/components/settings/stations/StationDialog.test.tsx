@@ -2,8 +2,8 @@ import type { ComponentProps, ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ModuleCapacityKind } from '@/modules/types'
-import { probeCapacity } from '@/test/probeManifest'
+import type { ModuleCapacityKind } from '@green-ecolution/module-kit/modules/types'
+import { probeCapacity } from '@green-ecolution/module-kit/testing/probeManifest'
 
 const liquid = probeCapacity('liquid')
 const bulk = probeCapacity('bulk')
@@ -19,13 +19,13 @@ vi.mock('@/modules/capacities', async (importOriginal) => ({
 
 const { default: StationDialog } = await import('./StationDialog')
 
-vi.mock('@/components/map-gl/MapPreview', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/MapPreview', () => ({
   default: ({ children }: { children?: ReactNode }) => (
     <div data-testid="map-preview">{children}</div>
   ),
 }))
 
-vi.mock('@/components/map-gl/DraggableMarker', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/DraggableMarker', () => ({
   default: () => <div data-testid="draggable-marker" />,
 }))
 

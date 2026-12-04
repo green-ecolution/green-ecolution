@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { act } from 'react'
 import { renderHook } from '@testing-library/react'
 import { DrivingLicense, UserStatus } from '@green-ecolution/backend-client'
-import type { UserResponse } from '@/api/backendApi'
+import type { UserResponse } from '@green-ecolution/module-kit/api/backendApi'
 import { useMemberProfileDraft } from './useMemberProfileDraft'
 
 const anna = {

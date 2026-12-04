@@ -1,6 +1,6 @@
 import type { WateringStatus } from '@green-ecolution/backend-client'
 import type { ExpressionSpecification } from 'maplibre-gl'
-import type { MapImage } from '@/components/map-gl/mapImages'
+import type { MapImage } from '@green-ecolution/module-kit/components/map-gl/mapImages'
 
 export const STATUS_COLORS: Record<WateringStatus, string> = {
   good: '#ACB63B',

@@ -2,10 +2,14 @@ import { useTranslation } from 'react-i18next'
 import QRScannerView from '@/components/scanner/QRScannerView'
 import type { SensorResponse } from '@green-ecolution/backend-client'
 import { Button, CopyableText, Loading } from '@green-ecolution/ui'
-import { useSensorStatusDetails } from '@/hooks/details/useDetailsForSensorStatus'
-import { intlLocale } from '@/lib/i18n/format'
-import { soleTargetKind, targetDescriptor, targetTextKey } from '@/lib/targets'
-import { useActiveModules } from '@/modules/useActiveModules'
+import { useSensorStatusDetails } from '@green-ecolution/module-kit/hooks/details/useDetailsForSensorStatus'
+import { intlLocale } from '@green-ecolution/module-kit/lib/i18n/format'
+import {
+  soleTargetKind,
+  targetDescriptor,
+  targetTextKey,
+} from '@green-ecolution/module-kit/lib/targets'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 import {
   AlertTriangle,
   Barcode,

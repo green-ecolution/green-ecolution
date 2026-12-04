@@ -12,16 +12,20 @@ import os from 'node:os'
 import path from 'node:path'
 import { VALIDATION_KEYS } from '@green-ecolution/domain-wasm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { MODULE_BUILDS } from '../../modules.config'
+import { discoverModules, MODULE_BUILDS } from '../../modules.config'
 import type { ModuleBuild } from './buildConfig'
-import { moduleManifests } from './registry'
-import type { ModuleManifest } from './types'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 const SRC = path.resolve(import.meta.dirname, '..')
 const LOCALES = path.join(SRC, 'locales')
 const APP_ROOT = path.resolve(SRC, '..')
 const MODULE_PACKAGES = path.resolve(SRC, '../../modules')
-const REGISTRY = path.join(SRC, 'modules/registry')
+const KIT_SRC = path.resolve(SRC, '../../packages/module-kit/src')
+const KIT_PACKAGE = '@green-ecolution/module-kit'
+const REGISTRY = path.join(KIT_SRC, 'modules/registry')
+// Every module package on disk, whatever GE_MODULES selects for the build.
+const ALL_MODULES = discoverModules(MODULE_PACKAGES)
 // The registry reaches the modules only through `virtual:module-manifests`.
 const COMPOSITION_ROOTS = new Set(['routeTree.gen.ts', 'routeTree.selection.gen.ts'])
 const ACTIONS = 'read|create|update|delete'
@@ -66,17 +70,35 @@ function apiIdentifiers(moduleRoot: string): string[] {
 
 const escaped = (term: string) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** Only the package import is spelled out; everything else follows from the module packages. */
+/** The npm names of the module packages, read from their `package.json`. */
+function packageNames(builds: readonly ModuleBuild[]): string[] {
+  return builds.flatMap(({ root }) => {
+    const manifest = path.join(root, 'package.json')
+    if (!existsSync(manifest)) return []
+    const { name } = JSON.parse(readFileSync(manifest, 'utf8')) as { name?: string }
+    return name ? [name] : []
+  })
+}
+
+const namesPackage = (names: readonly string[], specifier: string) =>
+  names.some((name) => specifier === name || specifier.startsWith(`${name}/`))
+
+/** Every rule follows from the module packages and their manifests. */
 function forbidden(
   builds: readonly ModuleBuild[],
   manifests: readonly ModuleManifest[],
   appRoutes: string,
 ): [string, RegExp][] {
-  const rules: [string, RegExp][] = [['imports a module package', /@green-ecolution\/module-/]]
+  const rules: [string, RegExp][] = []
   // An empty alternation would match every file.
   const derive = (label: string, terms: readonly string[], pattern: (any: string) => RegExp) => {
     if (terms.length > 0) rules.push([label, pattern(terms.map(escaped).join('|'))])
   }
+  derive(
+    'imports a module package',
+    packageNames(builds),
+    (any) => new RegExp(`['"\`](${any})(?=['"\`/])`),
+  )
   const keys = builds.map(({ key }) => key)
   derive('names a module package path', keys, (any) => new RegExp(`modules/(${any})\\b`))
   derive(
@@ -139,6 +161,8 @@ const inside = (target: string, dir: string) => target === dir || target.startsW
 function resolveSpecifier(file: string, specifier: string): string[] {
   const fixedPart = specifier.replace(/[*?{[].*$/, '')
   if (fixedPart.startsWith('@/')) return [path.join(SRC, fixedPart.slice(2))]
+  if (fixedPart.startsWith(`${KIT_PACKAGE}/`))
+    return [path.join(KIT_SRC, fixedPart.slice(KIT_PACKAGE.length + 1))]
   if (fixedPart.startsWith('.')) return [path.resolve(path.dirname(file), fixedPart)]
   if (fixedPart.startsWith('/')) return [path.join(APP_ROOT, fixedPart), path.resolve(fixedPart)]
   return []
@@ -163,10 +187,15 @@ function loadedSpecifiers(source: string): string[] {
   ]
 }
 
-function loadsModulePackage(file: string, source: string, modulePackages: string): boolean {
+function loadsModulePackage(
+  file: string,
+  source: string,
+  modulePackages: string,
+  names: readonly string[],
+): boolean {
   return loadedSpecifiers(source).some(
     (specifier) =>
-      specifier.startsWith('@green-ecolution/module-') ||
+      namesPackage(names, specifier) ||
       resolveSpecifier(file, specifier).some((target) => inside(target, modulePackages)),
   )
 }
@@ -216,6 +245,25 @@ const RELATIVE_PATH = /['"`](\.{1,2}\/[^'"`]*)['"`]/g
 function reachesModulePackage(file: string, source: string, modulePackages: string): boolean {
   return [...source.matchAll(RELATIVE_PATH)].some(([, specifier]) =>
     resolveSpecifier(file, specifier).some((target) => inside(target, modulePackages)),
+  )
+}
+
+interface Crossing {
+  dirs: readonly string[]
+  packages: readonly string[]
+}
+
+/** Whether a file loads something inside `dirs` or one of `packages`; tests count only what they load. */
+function crosses(file: string, source: string, into: Crossing): boolean {
+  const literals = isTestFile(file)
+    ? []
+    : [...source.matchAll(RELATIVE_PATH)].map(([, specifier]) => specifier)
+  return [...loadedSpecifiers(source), ...literals].some(
+    (specifier) =>
+      namesPackage(into.packages, specifier) ||
+      resolveSpecifier(file, specifier).some((target) =>
+        into.dirs.some((dir) => inside(target, dir)),
+      ),
   )
 }
 
@@ -293,7 +341,7 @@ describe('core boundary', () => {
 
   it('no core test loads a module package, not even by glob', () => {
     const offenders = tests.filter((f) =>
-      loadsModulePackage(f, readFileSync(f, 'utf8'), MODULE_PACKAGES),
+      loadsModulePackage(f, readFileSync(f, 'utf8'), MODULE_PACKAGES, packageNames(MODULE_BUILDS)),
     )
     expect(offenders.map((f) => path.relative(SRC, f))).toEqual([])
   })
@@ -347,6 +395,46 @@ describe('core boundary', () => {
       .flatMap(({ roleTemplates }) => (roleTemplates ?? []).map(({ key }) => key))
       .filter((key) => textAt(core, `roles.templateName.${key}`) !== undefined)
     expect(offenders.map((key) => `settings.json: roles.templateName.${key}`)).toEqual([])
+  })
+})
+
+describe('module-kit boundary', () => {
+  const files = sourceFiles(KIT_SRC)
+
+  it('no kit file loads the app or a module package', () => {
+    const into = { dirs: [APP_ROOT, MODULE_PACKAGES], packages: packageNames(ALL_MODULES) }
+    const offenders = files.filter((f) => crosses(f, readFileSync(f, 'utf8'), into))
+    expect(offenders.map((f) => path.relative(KIT_SRC, f))).toEqual([])
+  })
+
+  it.each(forbidden(ALL_MODULES, moduleManifests, path.join(SRC, 'routes')))(
+    'no kit file %s',
+    (_label, pattern) => {
+      const offenders = files.filter((f) => pattern.test(readFileSync(f, 'utf8')))
+      expect(offenders.map((f) => path.relative(KIT_SRC, f))).toEqual([])
+    },
+  )
+
+  it('no kit file spreads the real registry into a mock', () => {
+    const offenders = files.filter((f) => spreadsRealRegistry(f, readFileSync(f, 'utf8')))
+    expect(offenders.map((f) => path.relative(KIT_SRC, f))).toEqual([])
+  })
+})
+
+describe.runIf(ALL_MODULES.length > 0)('module package boundary', () => {
+  const filesOf = (root: string) => sourceFiles(path.join(root, 'src'))
+
+  it.each(ALL_MODULES)('$key loads no app file', ({ root }) => {
+    const into = { dirs: [APP_ROOT], packages: [] }
+    const offenders = filesOf(root).filter((f) => crosses(f, readFileSync(f, 'utf8'), into))
+    expect(offenders.map((f) => path.relative(root, f))).toEqual([])
+  })
+
+  it.each(ALL_MODULES)('$key loads no other module package', ({ key, root }) => {
+    const others = ALL_MODULES.filter((build) => build.key !== key)
+    const into = { dirs: others.map((build) => build.root), packages: packageNames(others) }
+    const offenders = filesOf(root).filter((f) => crosses(f, readFileSync(f, 'utf8'), into))
+    expect(offenders.map((f) => path.relative(root, f))).toEqual([])
   })
 })
 
@@ -419,7 +507,8 @@ describe('derived terms', () => {
 
   it('sees a test load a module package by import, glob, mock or alias', () => {
     const test = path.join(SRC, 'components/thing.test.tsx')
-    const loads = (source: string) => loadsModulePackage(test, source, MODULE_PACKAGES)
+    const loads = (source: string) =>
+      loadsModulePackage(test, source, MODULE_PACKAGES, ['@green-ecolution/module-a'])
 
     expect(loads("import x from '../../../modules/a/src/x'")).toBe(true)
     expect(loads("import.meta.glob('../../../modules/*/src/manifest.tsx')")).toBe(true)
@@ -432,6 +521,8 @@ describe('derived terms', () => {
     expect(loads("vi.mock('@/../../modules/a/src/x')")).toBe(true)
     expect(loads("vi.doMock('../../../modules/a/src/x', () => ({}))")).toBe(true)
     expect(loads("await import('@green-ecolution/module-a')")).toBe(true)
+    expect(loads("vi.mock('@green-ecolution/module-a/src/x')")).toBe(true)
+    expect(loads("import { x } from '@green-ecolution/module-kit/lib/router'")).toBe(false)
     expect(loads("const fixture = '../../../modules/a/src/routes'")).toBe(false)
     expect(loads("import { probe } from '@/test/probeManifest'")).toBe(false)
   })
@@ -447,30 +538,83 @@ describe('derived terms', () => {
     expect(bypasses("import { router } from './lib/router'")).toBe(false)
   })
 
+  it('sees a file cross into the app or another package', () => {
+    const kitFile = path.join(KIT_SRC, 'lib/thing.ts')
+    const moduleFile = path.join(MODULE_PACKAGES, 'a/src/components/thing.tsx')
+    const intoApp = { dirs: [APP_ROOT], packages: [] }
+    const intoB = {
+      dirs: [path.join(MODULE_PACKAGES, 'b')],
+      packages: ['@green-ecolution/module-b'],
+    }
+
+    expect(crosses(moduleFile, "import { x } from '@/lib/x'", intoApp)).toBe(true)
+    expect(crosses(moduleFile, "vi.mock('@/api/backendApi')", intoApp)).toBe(true)
+    expect(crosses(kitFile, "import x from '../../../../app/src/x'", intoApp)).toBe(true)
+    expect(crosses(kitFile, "import { x } from './y'", intoApp)).toBe(false)
+    expect(
+      crosses(moduleFile, "import { x } from '@green-ecolution/module-kit/lib/router'", intoApp),
+    ).toBe(false)
+    expect(crosses(moduleFile, "import { x } from '@green-ecolution/module-b/src/x'", intoB)).toBe(
+      true,
+    )
+    expect(crosses(moduleFile, "import x from '../../../b/src/x'", intoB)).toBe(true)
+    expect(crosses(moduleFile, "import x from '../../src/x'", intoB)).toBe(false)
+  })
+
   it('sees a test spread the real registry into its mock, however it is spelled', () => {
     const test = path.join(SRC, 'components/thing.test.tsx')
     const spreads = (source: string, file = test) => spreadsRealRegistry(file, source)
 
     expect(
-      spreads("await vi.importActual<typeof import('@/modules/registry')>('@/modules/registry')"),
+      spreads(
+        "await vi.importActual<typeof import('@green-ecolution/module-kit/modules/registry')>('@green-ecolution/module-kit/modules/registry')",
+      ),
     ).toBe(true)
     expect(
       spreads(
         "vi.importActual('../../modules/registry')",
-        path.join(SRC, 'components/sensor/x.test.tsx'),
+        path.join(KIT_SRC, 'components/sensor/x.test.tsx'),
       ),
     ).toBe(true)
-    expect(spreads("vi.importActual('./registry')", path.join(SRC, 'modules/x.test.ts'))).toBe(true)
-    expect(spreads("vi.mock('@/modules/registry', async (importOriginal) => ({")).toBe(true)
-    expect(spreads("vi.mock('@/modules/registry', async (orig) => ({")).toBe(true)
-    expect(spreads("vi.mock('@/modules/registry', async orig => ({")).toBe(true)
-    expect(spreads("vi.mock(import('@/modules/registry'), async (importOriginal) => ({")).toBe(true)
-    expect(spreads("vi.doMock('@/modules/registry', async (importOriginal) => ({")).toBe(true)
-    expect(spreads("vi.mock('@/modules/registry', async function (importOriginal) {")).toBe(true)
-    expect(spreads("vi.mock('@/modules/registry', () => ({ moduleManifests: [] }))")).toBe(false)
-    expect(spreads("vi.mock('@/modules/registry', async () => ({ moduleManifests: [] }))")).toBe(
-      false,
+    expect(spreads("vi.importActual('./registry')", path.join(KIT_SRC, 'modules/x.test.ts'))).toBe(
+      true,
     )
+    expect(
+      spreads(
+        "vi.mock('@green-ecolution/module-kit/modules/registry', async (importOriginal) => ({",
+      ),
+    ).toBe(true)
+    expect(
+      spreads("vi.mock('@green-ecolution/module-kit/modules/registry', async (orig) => ({"),
+    ).toBe(true)
+    expect(
+      spreads("vi.mock('@green-ecolution/module-kit/modules/registry', async orig => ({"),
+    ).toBe(true)
+    expect(
+      spreads(
+        "vi.mock(import('@green-ecolution/module-kit/modules/registry'), async (importOriginal) => ({",
+      ),
+    ).toBe(true)
+    expect(
+      spreads(
+        "vi.doMock('@green-ecolution/module-kit/modules/registry', async (importOriginal) => ({",
+      ),
+    ).toBe(true)
+    expect(
+      spreads(
+        "vi.mock('@green-ecolution/module-kit/modules/registry', async function (importOriginal) {",
+      ),
+    ).toBe(true)
+    expect(
+      spreads(
+        "vi.mock('@green-ecolution/module-kit/modules/registry', () => ({ moduleManifests: [] }))",
+      ),
+    ).toBe(false)
+    expect(
+      spreads(
+        "vi.mock('@green-ecolution/module-kit/modules/registry', async () => ({ moduleManifests: [] }))",
+      ),
+    ).toBe(false)
     expect(spreads("vi.mock('@/modules/capacities', async (importOriginal) => ({")).toBe(false)
     expect(spreads("vi.importActual('@tanstack/react-query')")).toBe(false)
   })
@@ -505,15 +649,14 @@ describe('derived terms', () => {
   })
 
   it('forbids nothing derived when there is no module', () => {
-    expect(forbidden([], [], path.join(dir, 'app')).map(([label]) => label)).toEqual([
-      'imports a module package',
-    ])
+    expect(forbidden([], [], path.join(dir, 'app'))).toEqual([])
   })
 
   it('derives the rules of a module from its package and its manifest', () => {
     file('app/_protected/map/index.tsx')
     file('things/src/routes/_protected/things/index.tsx')
     file('things/src/api/client.ts', 'export const thingApi = 1\n')
+    file('things/package.json', JSON.stringify({ name: '@green-ecolution/module-things' }))
     const manifest = {
       key: 'things',
       resources: [{ key: 'thing' }],
@@ -527,6 +670,15 @@ describe('derived terms', () => {
       ),
     )
 
+    expect(
+      rules.get('imports a module package')?.test("from '@green-ecolution/module-things'"),
+    ).toBe(true)
+    expect(
+      rules.get('imports a module package')?.test("from '@green-ecolution/module-things/x'"),
+    ).toBe(true)
+    expect(
+      rules.get('imports a module package')?.test("from '@green-ecolution/module-kit/lib/router'"),
+    ).toBe(false)
     expect(rules.get('names a module package path')?.test("from '../../modules/things/src'")).toBe(
       true,
     )

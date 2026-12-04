@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
-import { isOrganizationModulesQuery } from '@/api/queries'
-import { renderHookWithClient } from '@/test/utils'
+import { isOrganizationModulesQuery } from '@green-ecolution/module-kit/api/queries'
+import { renderHookWithClient } from '@green-ecolution/module-kit/testing/utils'
 import {
   useSettingsMutations,
   useSettingsSave,
@@ -11,8 +11,10 @@ import {
 const updateOrganizationSettings = vi.fn()
 const updateOrganizationModules = vi.fn()
 
-vi.mock('@/api/backendApi', async () => ({
-  ...(await vi.importActual<typeof import('@/api/backendApi')>('@/api/backendApi')),
+vi.mock('@green-ecolution/module-kit/api/backendApi', async () => ({
+  ...(await vi.importActual<typeof import('@green-ecolution/module-kit/api/backendApi')>(
+    '@green-ecolution/module-kit/api/backendApi',
+  )),
   settingsApi: {
     updateOrganizationSettings: (...args: unknown[]) =>
       updateOrganizationSettings(...args) as unknown,
@@ -24,7 +26,7 @@ vi.mock('@/api/backendApi', async () => ({
 }))
 
 const showToast = vi.fn()
-vi.mock('@/hooks/createToast', () => ({ default: () => showToast }))
+vi.mock('@green-ecolution/module-kit/hooks/createToast', () => ({ default: () => showToast }))
 
 describe('useSettingsMutations', () => {
   beforeEach(() => vi.clearAllMocks())

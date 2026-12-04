@@ -10,7 +10,7 @@ import {
 } from '@green-ecolution/ui'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Can } from '@/lib/auth/Can'
+import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
 
 const MapButtons = () => {
   const { t } = useTranslation('irrigation', { keyPrefix: 'map' })

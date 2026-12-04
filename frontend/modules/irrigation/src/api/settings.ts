@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { ModuleSettingField } from '@green-ecolution/backend-client'
-import { numberSetting, type NumberSetting } from '@/modules/settings'
+import { numberSetting, type NumberSetting } from '@green-ecolution/module-kit/modules/settings'
 
 // The manifest loads this eagerly, so the API client is imported on demand:
 // importing the registry must not pin it before a test mocks it.
@@ -29,7 +29,7 @@ export const irrigationSettingsQueries = {
     queryOptions<IrrigationSettings>({
       queryKey: ['organizations', orgId, 'settings', MODULE_KEY],
       queryFn: () =>
-        import('@/api/backendApi')
+        import('@green-ecolution/module-kit/api/backendApi')
           .then(({ settingsApi }) =>
             settingsApi.getModuleSettings({ orgId, moduleKey: MODULE_KEY }),
           )
@@ -41,7 +41,7 @@ export const saveIrrigationSettings = async (
   orgId: string,
   update: IrrigationSettingsUpdate,
 ): Promise<IrrigationSettings> => {
-  const { settingsApi } = await import('@/api/backendApi')
+  const { settingsApi } = await import('@green-ecolution/module-kit/api/backendApi')
   const requestBody: Record<string, number> = {}
   if (update.waterDemand !== undefined) requestBody.water_demand = update.waterDemand
   if (update.justWateredTtlSecs !== undefined) {

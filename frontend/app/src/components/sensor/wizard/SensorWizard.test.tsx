@@ -10,11 +10,11 @@ vi.mock('@/components/scanner/QRScannerView', () => ({
   ),
 }))
 
-vi.mock('@/components/geolocation/LocationMapPreview', () => ({
+vi.mock('@green-ecolution/module-kit/components/geolocation/LocationMapPreview', () => ({
   default: () => <div data-testid="location-map-preview" />,
 }))
 
-vi.mock('@/hooks/useGeolocation', () => ({
+vi.mock('@green-ecolution/module-kit/hooks/useGeolocation', () => ({
   default: () => ({
     status: 'watching' as const,
     position: {
@@ -44,8 +44,10 @@ vi.mock('@/hooks/useGeolocation', () => ({
   }),
 }))
 
-vi.mock('@/api/queries', async () => {
-  const actual = await vi.importActual<typeof import('@/api/queries')>('@/api/queries')
+vi.mock('@green-ecolution/module-kit/api/queries', async () => {
+  const actual = await vi.importActual<typeof import('@green-ecolution/module-kit/api/queries')>(
+    '@green-ecolution/module-kit/api/queries',
+  )
   return {
     ...actual,
     sensorQueries: {
@@ -65,15 +67,17 @@ vi.mock('@/api/queries', async () => {
 })
 
 const { activeManifests } = vi.hoisted(() => ({
-  activeManifests: { current: [] as import('@/modules/types').ModuleManifest[] },
+  activeManifests: {
+    current: [] as import('@green-ecolution/module-kit/modules/types').ModuleManifest[],
+  },
 }))
 
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests.current, isActive: () => true }),
 }))
 
 const activateMock = vi.fn().mockResolvedValue({ id: 'eui-a8404131af5e6451' })
-vi.mock('@/api/backendApi', () => ({
+vi.mock('@green-ecolution/module-kit/api/backendApi', () => ({
   sensorApi: { activateSensor: (...args: unknown[]) => activateMock(...args) as unknown },
 }))
 
@@ -95,7 +99,10 @@ vi.mock('@tanstack/react-router', async () => {
 })
 
 import { Route as NewSensorRoute } from '@/routes/_protected/sensors/new'
-import { probeTarget, probeTargetManifest } from '@/test/targetManifest'
+import {
+  probeTarget,
+  probeTargetManifest,
+} from '@green-ecolution/module-kit/testing/targetManifest'
 
 const renderRoute = () => {
   const queryClient = new QueryClient({

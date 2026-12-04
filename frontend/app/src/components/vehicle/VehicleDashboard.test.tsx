@@ -12,27 +12,27 @@ import {
   Outlet,
 } from '@tanstack/react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { type Permissions } from '@/lib/auth/permissions'
+import { type Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 
 const permissions = vi.fn((): Permissions => new Set<string>())
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => permissions(),
 }))
 
 const getMe = vi.fn()
 const listOrganizations = vi.fn()
-vi.mock('@/api/backendApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/backendApi')>()),
+vi.mock('@green-ecolution/module-kit/api/backendApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@green-ecolution/module-kit/api/backendApi')>()),
   userApi: { getMe: () => getMe() as unknown, listMyOrganizations: () => [] },
   organizationApi: { listOrganizations: () => listOrganizations() as unknown },
 }))
 
-vi.mock('@/lib/auth/authSessionContext', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/authSessionContext', () => ({
   useAuthSession: () => ({ isAuthenticated: true, accessToken: null }),
 }))
 
 vi.mock('@/modules/capacities', async (importOriginal) => {
-  const { probeCapacity } = await import('@/test/probeManifest')
+  const { probeCapacity } = await import('@green-ecolution/module-kit/testing/probeManifest')
   return {
     ...(await importOriginal<typeof import('@/modules/capacities')>()),
     useCapacityKinds: () => [probeCapacity('liquid')],
@@ -40,7 +40,7 @@ vi.mock('@/modules/capacities', async (importOriginal) => {
 })
 
 const { default: VehicleDashboard } = await import('./VehicleDashboard')
-const { vehicleApi } = await import('@/api/backendApi')
+const { vehicleApi } = await import('@green-ecolution/module-kit/api/backendApi')
 
 const vehicle = {
   id: 'v-1',
@@ -52,7 +52,7 @@ const vehicle = {
   capacities: { liquid: 2000 },
   description: '',
   organizationId: 'tbz',
-} as unknown as import('@/api/backendApi').Vehicle
+} as unknown as import('@green-ecolution/module-kit/api/backendApi').Vehicle
 
 const renderDashboard = () => {
   const rootRoute = createRootRoute({ component: () => <Outlet /> })

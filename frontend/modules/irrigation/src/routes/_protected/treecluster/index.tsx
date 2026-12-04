@@ -1,14 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery, useSuspenseQuery, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import ButtonLink from '@/components/general/links/ButtonLink'
+import ButtonLink from '@green-ecolution/module-kit/components/general/links/ButtonLink'
 import { Plus } from 'lucide-react'
 import { Button, Loading } from '@green-ecolution/ui'
-import EntityList from '@/components/general/EntityList'
-import ListPageHeader from '@/components/general/ListPageHeader'
+import EntityList from '@green-ecolution/module-kit/components/general/EntityList'
+import ListPageHeader from '@green-ecolution/module-kit/components/general/ListPageHeader'
 import TreeclusterCard from '../../../components/general/cards/TreeclusterCard'
 import ClusterCard from '../../../components/treecluster/ClusterCard'
-import Pagination from '@/components/general/Pagination'
+import Pagination from '@green-ecolution/module-kit/components/general/Pagination'
 import ClusterListToolbar from '../../../components/treecluster/list/ClusterListToolbar'
 import {
   DEFAULT_CLUSTER_SORT,
@@ -17,13 +17,13 @@ import {
 import ClusterViewToggle from '../../../components/treecluster/ClusterViewToggle'
 import { z } from 'zod'
 import { ListClustersSortEnum, ListClustersOrderEnum } from '@green-ecolution/backend-client'
-import { regionsQuery } from '@/api/queries'
+import { regionsQuery } from '@green-ecolution/module-kit/api/queries'
 import { clusterQueries } from '../../../api/queries'
 import { ListCardHeader } from '@green-ecolution/ui'
 import { filterSearchSchema } from '../../../lib/filterSearchSchema'
-import { pendingLoading, prefetch } from '@/lib/router'
-import { SoilCondition } from '@/api/backendApi'
-import { Can } from '@/lib/auth/Can'
+import { pendingLoading, prefetch } from '@green-ecolution/module-kit/lib/router'
+import { SoilCondition } from '@green-ecolution/module-kit/api/backendApi'
+import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
 
 export const PER_PAGE = 25
 

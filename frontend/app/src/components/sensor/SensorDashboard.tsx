@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import BackLink from '@/components/general/links/BackLink'
+import BackLink from '@green-ecolution/module-kit/components/general/links/BackLink'
 import SensorActionsProvider from './detail/SensorActionsContext'
 import SensorDataQualitySection from './detail/SensorDataQualitySection'
 import SensorHero from './detail/SensorHero'
@@ -10,7 +10,7 @@ import SensorLorawanConfigSection from './detail/SensorLorawanConfigSection'
 import SensorMeasurementProfile from './detail/SensorMeasurementProfile'
 import SensorPlacementCard from './detail/SensorPlacementCard'
 import SensorSignalCard from './detail/SensorSignalCard'
-import type { Sensor } from '@/api/backendApi'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 
 interface SensorDashboardProps {
   sensor: Sensor

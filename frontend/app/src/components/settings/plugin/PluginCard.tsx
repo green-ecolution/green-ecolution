@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Badge, ListCard, ListCardDescription, ListCardTitle } from '@green-ecolution/ui'
-import type { PluginResponse } from '@/api/backendApi'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
+import type { PluginResponse } from '@green-ecolution/module-kit/api/backendApi'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 import { formatLastSeenAt } from './pluginList'
 
 export const PLUGIN_COLUMNS = '1fr 2fr 1.5fr 1.5fr'

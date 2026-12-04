@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { PlanStatus } from '@green-ecolution/backend-client'
-import { render, screen } from '@/test/utils'
-import { planResponse } from '@/test/plans'
+import { render, screen } from '@green-ecolution/module-kit/testing/utils'
+import { planResponse } from '@green-ecolution/module-kit/testing/plans'
 import ClusterPlanSummary from './ClusterPlanSummary'
 
 describe('ClusterPlanSummary', () => {

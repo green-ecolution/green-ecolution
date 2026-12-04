@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import type { WasteBinResponse } from '@green-ecolution/backend-client'
-import { isValidUuid } from '@/api/queries'
+import { isValidUuid } from '@green-ecolution/module-kit/api/queries'
 import { wasteBinQueries } from '../../api/queries'
 import FillStateBadge from '../FillStateBadge'
 

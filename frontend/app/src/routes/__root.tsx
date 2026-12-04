@@ -1,5 +1,5 @@
 import App from '@/App'
-import type { AuthSession } from '@/lib/auth/session'
+import type { AuthSession } from '@green-ecolution/module-kit/lib/auth/session'
 import { QueryClient } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { createRootRouteWithContext } from '@tanstack/react-router'

@@ -5,8 +5,11 @@ import { ChevronRight, Droplet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle, Loading } from '@green-ecolution/ui'
 import { clusterQueries } from '../../api/queries'
-import { windowStart } from '@/components/general/charts/timeWindows'
-import { useDateLocale, useNumberFormatter } from '@/lib/i18n/useFormatters'
+import { windowStart } from '@green-ecolution/module-kit/components/general/charts/timeWindows'
+import {
+  useDateLocale,
+  useNumberFormatter,
+} from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 
 const MAX_EVENTS = 6
 

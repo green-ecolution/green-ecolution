@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { roleTemplateOf } from '@/modules/roleTemplates'
+import { roleTemplateOf } from '@green-ecolution/module-kit/modules/roleTemplates'
 import de from './locales/de/irrigation.json'
 import en from './locales/en/irrigation.json'
 import manifest from './manifest'

@@ -7,8 +7,8 @@ import {
   VehicleType,
   UserStatus,
 } from '@green-ecolution/backend-client'
-import type { User, Vehicle } from '@/api/backendApi'
-import { getI18n } from '@/lib/i18n'
+import type { User, Vehicle } from '@green-ecolution/module-kit/api/backendApi'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import { licenseSatisfies, validateDriverLicenses } from './licenseValidation'
 
 // vitest setup already calls createI18n(); fix the language so assertions

@@ -1,12 +1,12 @@
 import { IdCard, Truck } from 'lucide-react'
-import type { Vehicle } from '@/api/backendApi'
+import type { Vehicle } from '@green-ecolution/module-kit/api/backendApi'
 import { Link } from '@tanstack/react-router'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge, ListCard } from '@green-ecolution/ui'
 import { useVehicleStatusDetails } from '@/hooks/details/useDetailsForVehicleStatus'
 import { useVehicleTypeLabel } from '@/hooks/details/useDetailsForVehicleType'
-import { highlightMatch } from '@/lib/highlightMatch'
+import { highlightMatch } from '@green-ecolution/module-kit/lib/highlightMatch'
 import { shownCapacities, useCapacityKinds } from '@/modules/capacities'
 
 interface VehicleCardProps {

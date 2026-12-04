@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { SensorStatus } from '@green-ecolution/backend-client'
-import { sensorQueries } from '@/api/queries'
-import { useHasPermission } from '@/lib/auth/useHasPermission'
-import DashboardStatTile from './DashboardStatTile'
+import { sensorQueries } from '@green-ecolution/module-kit/api/queries'
+import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
+import DashboardStatTile from '@green-ecolution/module-kit/components/dashboard/DashboardStatTile'
 
 const countOf = (statuses: SensorStatus[]) =>
   sensorQueries.list({ page: 1, perPage: 1, status: statuses })

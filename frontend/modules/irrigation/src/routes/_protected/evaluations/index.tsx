@@ -1,10 +1,10 @@
 import { evaluationQuery } from '../../../api/queries'
-import StatusCardGrid from '@/components/general/StatusCardGrid'
+import StatusCardGrid from '@green-ecolution/module-kit/components/general/StatusCardGrid'
 import { StatusCard } from '@green-ecolution/ui'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { pendingLoading } from '@/lib/router'
+import { pendingLoading } from '@green-ecolution/module-kit/lib/router'
 
 export const Route = createFileRoute('/_protected/evaluations/')({
   component: Evaluation,

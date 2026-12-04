@@ -4,11 +4,11 @@ import { ArrowRight, Layers, MapPin } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Badge, Card } from '@green-ecolution/ui'
-import TreeIcon from '@/components/icons/Tree'
+import TreeIcon from '@green-ecolution/module-kit/components/icons/Tree'
 import ClusterTreeDots from './ClusterTreeDots'
 import { useWateringStatusDetails } from '../../hooks/details/useDetailsForWateringStatus'
 import { useSoilConditionLabel } from '../../hooks/details/useDetailsForSoilCondition'
-import { SoilCondition } from '@/api/backendApi'
+import { SoilCondition } from '@green-ecolution/module-kit/api/backendApi'
 import type { TreeClusterInList } from '../../api/client'
 
 interface ClusterCardProps {

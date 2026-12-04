@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { useActiveModules } from '@/modules/useActiveModules'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 
 export const MapOverviews = () => {
   const { manifests } = useActiveModules()

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ModuleListResponse } from '@green-ecolution/backend-client'
-import { activeManifestsIn } from './activeModules'
+import { activeManifestsIn } from '@green-ecolution/module-kit/modules/activeModules'
 import { capacityKindOf, capacityKindsIn } from './capacities'
-import { moduleManifests } from './registry'
-import type { ModuleCapacityKind, ModuleManifest } from './types'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
+import type { ModuleCapacityKind, ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 const Icon = () => null
 

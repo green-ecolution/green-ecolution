@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, SegmentedControl } from '@green-ecolution/ui'
-import type { Permission, Permissions } from '@/lib/auth/permissions'
+import type { Permission, Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 import {
   ACCESS_LEVELS,
   activeActionCount,
@@ -11,7 +11,7 @@ import {
   levelLabels,
   type AccessLevel,
   type PermissionArea,
-} from '@/lib/auth/permissionAreas'
+} from '@green-ecolution/module-kit/lib/auth/permissionAreas'
 import PermissionToggle from './PermissionToggle'
 
 interface RoleAreaCardProps {

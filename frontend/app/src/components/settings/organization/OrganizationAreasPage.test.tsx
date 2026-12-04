@@ -1,20 +1,20 @@
 import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, userEvent, waitFor } from '@/test/utils'
-import type { Permissions } from '@/lib/auth/permissions'
+import { render, screen, userEvent, waitFor } from '@green-ecolution/module-kit/testing/utils'
+import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 import type {
   OrganizationModuleResponse,
   OrganizationModulesResponse,
   OrganizationResponse,
   OrganizationSettingsResponse,
-} from '@/api/backendApi'
+} from '@green-ecolution/module-kit/api/backendApi'
 import type {
   UpdateOrganizationModulesVariables,
   UpdateSettingsVariables,
 } from '@/hooks/useSettingsMutations'
-import { defineSettingsSection } from '@/modules/settings'
-import type { ModuleManifest, ModuleSettingsDraft } from '@/modules/types'
-import { probeModule } from '@/test/probeManifest'
+import { defineSettingsSection } from '@green-ecolution/module-kit/modules/settings'
+import type { ModuleManifest, ModuleSettingsDraft } from '@green-ecolution/module-kit/modules/types'
+import { probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
 
 const BASE_ORGS: OrganizationResponse[] = [
   { id: 'root', name: 'Stadt Flensburg', memberCount: 1 },
@@ -114,7 +114,9 @@ const probeManifest: ModuleManifest = {
 
 const lockedManifest: ModuleManifest = { ...probeManifest, key: 'locked' }
 
-vi.mock('@/modules/registry', () => ({ moduleManifests: [probeManifest, lockedManifest] }))
+vi.mock('@green-ecolution/module-kit/modules/registry', () => ({
+  moduleManifests: [probeManifest, lockedManifest],
+}))
 
 const updateSettingsMutate = vi.fn((_vars: UpdateSettingsVariables) => Promise.resolve())
 const updateModulesMutate = vi.fn((vars: UpdateOrganizationModulesVariables) => {
@@ -132,7 +134,7 @@ vi.mock('@/hooks/useSettingsMutations', async () => ({
 }))
 
 const showToast = vi.fn()
-vi.mock('@/hooks/createToast', () => ({ default: () => showToast }))
+vi.mock('@green-ecolution/module-kit/hooks/createToast', () => ({ default: () => showToast }))
 
 const blocker = vi.hoisted(() => ({
   status: 'idle',

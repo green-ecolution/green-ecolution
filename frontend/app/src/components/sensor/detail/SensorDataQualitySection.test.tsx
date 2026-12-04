@@ -18,7 +18,7 @@ vi.mock('@/hooks/useSensorQualityMutations', () => ({
   useSensorQualityMutations: () => ({ acknowledge: acknowledgeMock }),
 }))
 
-vi.mock('@/lib/auth/Can', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/Can', () => ({
   Can: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 

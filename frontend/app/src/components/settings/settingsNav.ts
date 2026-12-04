@@ -1,6 +1,10 @@
 import type { LinkProps } from '@tanstack/react-router'
 import type de from '@/locales/de'
-import { satisfies, type PermissionRequirement, type Permissions } from '@/lib/auth/permissions'
+import {
+  satisfies,
+  type PermissionRequirement,
+  type Permissions,
+} from '@green-ecolution/module-kit/lib/auth/permissions'
 import { SECTION_ROUTES, type SettingsSection } from './settingsSections'
 
 const SECTIONS = Object.keys(SECTION_ROUTES) as SettingsSection[]

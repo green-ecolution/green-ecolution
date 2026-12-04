@@ -4,19 +4,23 @@ import { FormProvider, useWatch, type DefaultValues, type SubmitHandler } from '
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { TreeResponse } from '@green-ecolution/backend-client'
-import { organizationQueries } from '@/api/queries'
+import { organizationQueries } from '@green-ecolution/module-kit/api/queries'
 import { clusterQueries } from '../../../../../../api/queries'
 import { TreeclusterForm } from '../../../../../../schema/treeclusterSchema'
-import { entityNotFound, forbiddenErrorComponent, requirePermission } from '@/lib/router'
-import { useHasPermission } from '@/lib/auth/useHasPermission'
-import { moduleRoute } from '@/modules/moduleRoute'
+import {
+  entityNotFound,
+  forbiddenErrorComponent,
+  requirePermission,
+} from '@green-ecolution/module-kit/lib/router'
+import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
+import { moduleRoute } from '@green-ecolution/module-kit/modules/moduleRoute'
 import FormForTreecluster from '../../../../../../components/general/form/FormForTreecluster'
 import ForeignTreeDialog from '../../../../../../components/general/form/ForeignTreeDialog'
-import UnsavedChangesDialog from '@/components/general/form/UnsavedChangesDialog'
+import UnsavedChangesDialog from '@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog'
 import { useTreeClusterForm } from '../../../../../../hooks/form/useTreeClusterForm'
-import MapPanel from '@/components/map-gl/MapPanel'
-import { useMaplibreMap } from '@/components/map-gl/MapContext'
-import { isMapAlive } from '@/components/map-gl/mapReady'
+import MapPanel from '@green-ecolution/module-kit/components/map-gl/MapPanel'
+import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
+import { isMapAlive } from '@green-ecolution/module-kit/components/map-gl/mapReady'
 import useClusterBoundaryLayer from '../../../../../../components/map-gl/layers/useClusterBoundaryLayer'
 import useSelectableTreeLayer, {
   type ForeignTree,

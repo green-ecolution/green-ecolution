@@ -1,7 +1,11 @@
 import type { TFunction } from 'i18next'
 import type { ComboboxOption } from '@green-ecolution/ui'
 import { validatePhoneNumber, type ValidationIssue } from '@green-ecolution/domain-wasm'
-import type { OrganizationResponse, RoleResponse, UserResponse } from '@/api/backendApi'
+import type {
+  OrganizationResponse,
+  RoleResponse,
+  UserResponse,
+} from '@green-ecolution/module-kit/api/backendApi'
 import { roleDisplayName } from '../roles/roleList'
 
 export const fullNameOf = (user: UserResponse): string =>

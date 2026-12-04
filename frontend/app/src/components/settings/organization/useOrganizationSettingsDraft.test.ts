@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { act } from 'react'
 import { renderHook } from '@testing-library/react'
-import type { OrganizationSettingsResponse } from '@/api/backendApi'
+import type { OrganizationSettingsResponse } from '@green-ecolution/module-kit/api/backendApi'
 import { useOrganizationSettingsDraft } from './useOrganizationSettingsDraft'
 
 const MAP_VIEW = {

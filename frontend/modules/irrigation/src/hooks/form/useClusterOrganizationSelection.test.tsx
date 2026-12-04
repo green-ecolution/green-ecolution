@@ -1,32 +1,35 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
 import { useForm } from 'react-hook-form'
-import { renderHookWithClient } from '@/test/utils'
+import { renderHookWithClient } from '@green-ecolution/module-kit/testing/utils'
 import type { TreeclusterForm } from '../../schema/treeclusterSchema'
 
 const getMe = vi.fn()
 const listOrganizations = vi.fn()
 const listMine = vi.fn()
 
-vi.mock('@/api/backendApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/backendApi')>()),
+vi.mock('@green-ecolution/module-kit/api/backendApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@green-ecolution/module-kit/api/backendApi')>()),
   userApi: { getMe: () => getMe() as unknown, listMyOrganizations: () => listMine() as unknown },
   organizationApi: { listOrganizations: () => listOrganizations() as unknown },
 }))
 
 const canReadOrganizations = vi.fn(() => true)
-vi.mock('@/lib/auth/useHasPermission', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/useHasPermission', () => ({
   useHasPermission: () => canReadOrganizations(),
 }))
 
-vi.mock('@/lib/auth/runtimeConfig', () => ({ readAuthBypass: () => false }))
+vi.mock('@green-ecolution/module-kit/lib/auth/runtimeConfig', () => ({
+  readAuthBypass: () => false,
+}))
 
-vi.mock('@/lib/auth/authSessionContext', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/authSessionContext', () => ({
   useAuthSession: () => ({ isAuthenticated: true }),
 }))
 
 const { useClusterOrganizationSelection } = await import('./useClusterOrganizationSelection')
-const { setOrganizationScope } = await import('@/lib/auth/scope/organizationScopeStore')
+const { setOrganizationScope } =
+  await import('@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore')
 
 const orgs = [
   { id: 'root', name: 'Green Ecolution', parentId: null, memberCount: 0 },

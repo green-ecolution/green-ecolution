@@ -2,16 +2,17 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { getI18n, switchLanguage } from '@/lib/i18n'
+import { getI18n, switchLanguage } from '@green-ecolution/module-kit/lib/i18n/instance'
 import LanguageSwitcher from './LanguageSwitcher'
 
 const showToast = vi.fn()
-vi.mock('@/hooks/createToast', () => ({ default: () => showToast }))
+vi.mock('@green-ecolution/module-kit/hooks/createToast', () => ({ default: () => showToast }))
 
 // Wraps the real switchLanguage so one test can force it to reject (simulating
 // a stale chunk 404 after a deploy) while the others keep real behaviour.
-vi.mock('@/lib/i18n', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/i18n')>()
+vi.mock('@green-ecolution/module-kit/lib/i18n/instance', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@green-ecolution/module-kit/lib/i18n/instance')>()
   return { ...actual, switchLanguage: vi.fn(actual.switchLanguage) }
 })
 

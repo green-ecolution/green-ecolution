@@ -1,6 +1,6 @@
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import PluginDetailPage from '@/components/settings/plugin/PluginDetailPage'
-import { pendingLoading } from '@/lib/router'
+import { pendingLoading } from '@green-ecolution/module-kit/lib/router'
 
 const pluginRoute = getRouteApi('/_protected/settings/organization/$orgId/plugins/$slug')
 

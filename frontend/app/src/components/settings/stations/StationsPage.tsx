@@ -3,10 +3,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { MapPin, Plus } from 'lucide-react'
 import { Button, Loading } from '@green-ecolution/ui'
-import type { StartPointResponse } from '@/api/backendApi'
-import { routingStartPointsQuery, userQueries } from '@/api/queries'
+import type { StartPointResponse } from '@green-ecolution/module-kit/api/backendApi'
+import { routingStartPointsQuery, userQueries } from '@green-ecolution/module-kit/api/queries'
 import { useStationMutations } from '@/hooks/useStationMutations'
-import { buildTree, flatten } from '../organization/organizationTree'
+import {
+  buildTree,
+  flatten,
+} from '@green-ecolution/module-kit/components/settings/organization/organizationTree'
 import { useSettingsOrganization } from '../organization/useSettingsOrganization'
 import StationDialog, { type StationPayload } from './StationDialog'
 import StationList from './StationList'

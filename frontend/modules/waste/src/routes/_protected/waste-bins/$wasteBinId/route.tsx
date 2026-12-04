@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { entityRoute } from '@/lib/router'
+import { entityRoute } from '@green-ecolution/module-kit/lib/router'
 import { wasteBinQueries } from '../../../../api/queries'
 
 export const Route = createFileRoute('/_protected/waste-bins/$wasteBinId')(

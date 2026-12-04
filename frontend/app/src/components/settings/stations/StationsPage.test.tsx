@@ -1,9 +1,12 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { OrganizationResponse, StartPointResponse } from '@/api/backendApi'
-import type { Permissions } from '@/lib/auth/permissions'
-import { render } from '@/test/utils'
+import type {
+  OrganizationResponse,
+  StartPointResponse,
+} from '@green-ecolution/module-kit/api/backendApi'
+import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
+import { render } from '@green-ecolution/module-kit/testing/utils'
 import type { StationPayload } from './StationDialog'
 import StationsPage from './StationsPage'
 
@@ -45,8 +48,8 @@ vi.mock('../organization/useSettingsOrganization', () => ({
   }),
 }))
 
-vi.mock('@/api/queries', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/queries')>()),
+vi.mock('@green-ecolution/module-kit/api/queries', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@green-ecolution/module-kit/api/queries')>()),
   routingStartPointsQuery: () => ({
     queryKey: ['test-start-points'],
     queryFn: () => Promise.resolve(state.stations),

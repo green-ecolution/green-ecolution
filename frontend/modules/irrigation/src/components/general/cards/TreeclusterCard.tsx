@@ -1,4 +1,4 @@
-import TreeIcon from '@/components/icons/Tree'
+import TreeIcon from '@green-ecolution/module-kit/components/icons/Tree'
 import { useWateringStatusDetails } from '../../../hooks/details/useDetailsForWateringStatus'
 import type { TreeClusterInList } from '../../../api/client'
 import { Link } from '@tanstack/react-router'

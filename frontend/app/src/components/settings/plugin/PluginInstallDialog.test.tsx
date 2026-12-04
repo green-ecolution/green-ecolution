@@ -4,8 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { PluginInstallDialog } from './PluginInstallDialog'
 
-vi.mock('@/modules/registry', async () => ({
-  moduleManifests: [(await import('@/test/probeManifest')).probeResourcesModule()],
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => ({
+  moduleManifests: [
+    (await import('@green-ecolution/module-kit/testing/probeManifest')).probeResourcesModule(),
+  ],
 }))
 
 const renderDialog = (props: Partial<ComponentProps<typeof PluginInstallDialog>> = {}) =>

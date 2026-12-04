@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SoilCondition } from '@green-ecolution/backend-client'
-import type { EnumsTranslate } from '@/hooks/details/types'
+import type { EnumsTranslate } from '@green-ecolution/module-kit/hooks/details/types'
 
 type SoilGroupKey = 'sands' | 'silts' | 'loams' | 'clays' | 'pureSands' | 'other'
 

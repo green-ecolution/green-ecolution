@@ -1,8 +1,8 @@
 import { AccuracyBadge, Card, CardContent, CardHeader, CardTitle } from '@green-ecolution/ui'
 import { MapPin } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { GeolocationFix } from '@/hooks/useGeolocation'
-import { intlLocale } from '@/lib/i18n/format'
+import type { GeolocationFix } from '@green-ecolution/module-kit/hooks/useGeolocation'
+import { intlLocale } from '@green-ecolution/module-kit/lib/i18n/format'
 
 interface GPSStatusCardProps {
   fix: GeolocationFix | null

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, userEvent } from '@/test/utils'
-import type { TreeClusterResponse } from '@/api/backendApi'
+import { render, screen, cleanup, userEvent } from '@green-ecolution/module-kit/testing/utils'
+import type { TreeClusterResponse } from '@green-ecolution/module-kit/api/backendApi'
 import ClusterPanelView from './ClusterPanelView'
 
 const cluster = {

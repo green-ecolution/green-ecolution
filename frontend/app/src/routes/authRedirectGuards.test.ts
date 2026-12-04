@@ -4,11 +4,11 @@ import { isRedirect } from '@tanstack/react-router'
 const signinRedirect = vi.fn(() => Promise.resolve())
 const signoutRedirect = vi.fn(() => Promise.resolve())
 
-vi.mock('@/lib/auth/session', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/session', () => ({
   getAuthSession: () => ({ signinRedirect, signoutRedirect }),
 }))
 
-vi.mock('@/api/queries', () => ({
+vi.mock('@green-ecolution/module-kit/api/queries', () => ({
   userQueries: { me: () => ({ queryKey: ['me'], queryFn: () => Promise.resolve({}) }) },
 }))
 

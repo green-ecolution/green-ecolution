@@ -23,6 +23,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@green-ecolution/backend-client": "workspace:*",
     "@green-ecolution/domain-wasm": "workspace:*",
+    "@green-ecolution/module-kit": "workspace:*",
     "@green-ecolution/plugin-interface": "workspace:*",
     "@green-ecolution/ui": "workspace:*",
     "@hookform/resolvers": "^5.9.1",

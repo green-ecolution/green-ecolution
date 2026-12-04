@@ -7,7 +7,7 @@ const createRole = vi.fn()
 const updateRole = vi.fn()
 const deleteRole = vi.fn()
 
-vi.mock('@/api/backendApi', () => ({
+vi.mock('@green-ecolution/module-kit/api/backendApi', () => ({
   roleApi: {
     createRole: (...args: unknown[]) => createRole(...args) as unknown,
     updateRole: (...args: unknown[]) => updateRole(...args) as unknown,
@@ -16,7 +16,7 @@ vi.mock('@/api/backendApi', () => ({
 }))
 
 const showToast = vi.fn()
-vi.mock('@/hooks/createToast', () => ({ default: () => showToast }))
+vi.mock('@green-ecolution/module-kit/hooks/createToast', () => ({ default: () => showToast }))
 
 const { useRoleMutations } = await import('./useRoleMutations')
 

@@ -12,9 +12,9 @@ import {
   KanbanColumnHeader,
 } from '@green-ecolution/ui'
 import { PlanStatus } from '@green-ecolution/backend-client'
-import { usePlanDraft } from '@/store/form/useFormDraft'
-import type { PlanForm } from '@/schema/planSchema'
-import { useHasPermission } from '@/lib/auth/useHasPermission'
+import { usePlanDraft } from '@green-ecolution/module-kit/store/form/useFormDraft'
+import type { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
+import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
 import { wasteBinQueries } from '../../api/queries'
 import type { WasteBin } from '../../api/client'
 import { WASTE } from '../../lib/targets'

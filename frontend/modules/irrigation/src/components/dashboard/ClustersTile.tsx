@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { WateringStatus } from '@green-ecolution/backend-client'
-import DashboardStatTile from '@/components/dashboard/DashboardStatTile'
-import { useHasPermission } from '@/lib/auth/useHasPermission'
+import DashboardStatTile from '@green-ecolution/module-kit/components/dashboard/DashboardStatTile'
+import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
 import { clusterQueries } from '../../api/queries'
 
 const ClustersTile = () => {

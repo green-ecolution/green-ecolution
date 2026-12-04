@@ -8,7 +8,7 @@ import {
   Button,
   Combobox,
 } from '@green-ecolution/ui'
-import type { RoleResponse } from '@/api/backendApi'
+import type { RoleResponse } from '@green-ecolution/module-kit/api/backendApi'
 import { CARD, CARD_TITLE } from './cardChrome'
 import { roleDisplayName } from '../roles/roleList'
 

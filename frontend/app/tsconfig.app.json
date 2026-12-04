@@ -24,6 +24,12 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "../modules/*/src", "tailwind.config.ts", "globals.d.ts"],
+  "include": [
+    "src",
+    "../modules/*/src",
+    "../packages/module-kit/src",
+    "tailwind.config.ts",
+    "globals.d.ts"
+  ],
   "exclude": ["src/routeTree.selection.gen.ts"]
 }

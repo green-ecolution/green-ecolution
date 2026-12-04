@@ -13,7 +13,7 @@ import {
   organizationQueries,
   routingStartPointsQuery,
   userQueries,
-} from '@/api/queries'
+} from '@green-ecolution/module-kit/api/queries'
 
 // Organization:read in Grünflächenamt only; in the sibling Betriebshof the user
 // holds start_point:read, so GET /organizations does not list Betriebshof.
@@ -63,9 +63,13 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
   getRouteApi: () => ({ useParams: () => ({ orgId: 'betrieb' }) }),
 }))
-vi.mock('@/lib/auth/runtimeConfig', () => ({ readAuthBypass: () => false }))
-vi.mock('@/lib/auth/scope/effectiveRoles', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/auth/scope/effectiveRoles')>()),
+vi.mock('@green-ecolution/module-kit/lib/auth/runtimeConfig', () => ({
+  readAuthBypass: () => false,
+}))
+vi.mock('@green-ecolution/module-kit/lib/auth/scope/effectiveRoles', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@green-ecolution/module-kit/lib/auth/scope/effectiveRoles')
+  >()),
   useEffectiveRoles: () => ROLES,
 }))
 vi.mock('@/lib/auth/scope/settingsOrganization', () => ({

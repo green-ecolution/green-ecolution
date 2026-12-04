@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Marker } from 'maplibre-gl'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@green-ecolution/ui'
-import type { MapViewDto } from '@/api/backendApi'
-import type { MaplibreMap } from '@/components/map-gl/maplibre'
-import MapPreview from '@/components/map-gl/MapPreview'
-import { useMaplibreMap } from '@/components/map-gl/MapContext'
+import type { MapViewDto } from '@green-ecolution/module-kit/api/backendApi'
+import type { MaplibreMap } from '@green-ecolution/module-kit/components/map-gl/maplibre'
+import MapPreview from '@green-ecolution/module-kit/components/map-gl/MapPreview'
+import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 
 // lucide "map-pin", inlined like the other marker glyphs.
 const PIN_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>`

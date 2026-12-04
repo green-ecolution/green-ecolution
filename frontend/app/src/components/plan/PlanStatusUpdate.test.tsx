@@ -5,15 +5,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Suspense, type ReactNode } from 'react'
 import { Toaster } from '@green-ecolution/ui'
 import { PlanStatus } from '@green-ecolution/backend-client'
-import type { PlanResponse } from '@/api/backendApi'
-import type { OutcomeInputProps } from '@/modules/types'
-import { probeManifest } from '@/test/planningManifest'
+import type { PlanResponse } from '@green-ecolution/module-kit/api/backendApi'
+import type { OutcomeInputProps } from '@green-ecolution/module-kit/modules/types'
+import { probeManifest } from '@green-ecolution/module-kit/testing/planningManifest'
 import PlanStatusUpdate, { CancelPlan } from './PlanStatusUpdate'
 
 const getPlan = vi.fn<(...args: unknown[]) => Promise<unknown>>()
 const updatePlan = vi.fn<(...args: unknown[]) => Promise<unknown>>()
-vi.mock('@/api/backendApi', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/api/backendApi')>()
+vi.mock('@green-ecolution/module-kit/api/backendApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@green-ecolution/module-kit/api/backendApi')>()
   return {
     ...actual,
     planApi: {
@@ -32,7 +32,7 @@ const OutcomeInput = ({ onChange }: OutcomeInputProps) => (
   </button>
 )
 let planModuleActive = true
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({
     manifests: planModuleActive ? [probeManifest('alpha', { OutcomeInput })] : [],
     isActive: () => planModuleActive,

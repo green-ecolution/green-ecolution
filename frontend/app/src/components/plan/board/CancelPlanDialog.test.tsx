@@ -6,12 +6,12 @@ import type { ReactNode } from 'react'
 import { Toaster } from '@green-ecolution/ui'
 import { PlanStatus } from '@green-ecolution/backend-client'
 import CancelPlanDialog from './CancelPlanDialog'
-import { probePlanning } from '@/test/planningManifest'
-import { planInList } from '@/test/plans'
+import { probePlanning } from '@green-ecolution/module-kit/testing/planningManifest'
+import { planInList } from '@green-ecolution/module-kit/testing/plans'
 
 const updatePlan = vi.fn<(...args: unknown[]) => Promise<unknown>>()
-vi.mock('@/api/backendApi', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/api/backendApi')>()
+vi.mock('@green-ecolution/module-kit/api/backendApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@green-ecolution/module-kit/api/backendApi')>()
   return {
     ...actual,
     planApi: {

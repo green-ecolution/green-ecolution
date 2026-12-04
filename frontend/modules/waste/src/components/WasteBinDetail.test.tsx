@@ -1,31 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { CommentSubject } from '@/api/queries'
-import type { Permissions } from '@/lib/auth/permissions'
+import type { CommentSubject } from '@green-ecolution/module-kit/api/queries'
+import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 import { renderInRouter } from '../test/renderInRouter'
 import { BIN_FULL_ID, wasteBinFixtures } from '../test/handlers'
 import { wasteBinApi } from '../api/client'
 
 const permissions = vi.fn((): Permissions => new Set<string>())
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => permissions(),
 }))
 
 const getMe = vi.fn()
 const listOrganizations = vi.fn()
-vi.mock('@/api/backendApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/backendApi')>()),
+vi.mock('@green-ecolution/module-kit/api/backendApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@green-ecolution/module-kit/api/backendApi')>()),
   userApi: { getMe: () => getMe() as unknown, listMyOrganizations: () => [] },
   organizationApi: { listOrganizations: () => listOrganizations() as unknown },
 }))
 
-vi.mock('@/lib/auth/authSessionContext', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/authSessionContext', () => ({
   useAuthSession: () => ({ isAuthenticated: true, accessToken: null }),
 }))
 
 // The core section is tested on its own; here only the subject it gets matters.
-vi.mock('@/components/comments/CommentsSection', () => ({
+vi.mock('@green-ecolution/module-kit/components/comments/CommentsSection', () => ({
   default: ({ subject }: { subject: CommentSubject }) => (
     <section aria-label="Kommentare">
       {subject.kind === 'target'

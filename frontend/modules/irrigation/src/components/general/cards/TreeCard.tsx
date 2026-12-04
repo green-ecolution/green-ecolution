@@ -6,10 +6,10 @@ import { Link } from '@tanstack/react-router'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge, ListCard } from '@green-ecolution/ui'
-import SensorIcon from '@/components/icons/Sensor'
+import SensorIcon from '@green-ecolution/module-kit/components/icons/Sensor'
 import { useWateringStatusDetails } from '../../../hooks/details/useDetailsForWateringStatus'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
-import { highlightMatch } from '@/lib/highlightMatch'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
+import { highlightMatch } from '@green-ecolution/module-kit/lib/highlightMatch'
 
 interface TreeCardProps {
   tree: Tree

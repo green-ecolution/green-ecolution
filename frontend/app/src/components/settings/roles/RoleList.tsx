@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@green-ecolution/ui'
-import type { Role } from '@/api/backendApi'
+import type { Role } from '@green-ecolution/module-kit/api/backendApi'
 import RoleListItem from './RoleListItem'
 
 interface RoleListProps {

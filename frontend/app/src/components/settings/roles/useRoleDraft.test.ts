@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { UNRESTRICTED } from '@/lib/auth/permissions'
-import type { Role } from '@/api/backendApi'
+import { UNRESTRICTED } from '@green-ecolution/module-kit/lib/auth/permissions'
+import type { Role } from '@green-ecolution/module-kit/api/backendApi'
 import { useRoleDraft } from './useRoleDraft'
 
 const role = (overrides: Partial<Role> = {}): Role => ({

@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import type { LngLatBoundsLike } from 'maplibre-gl'
 import type { ClusterMarkerResponse } from '@green-ecolution/backend-client'
-import { planQueries } from '@/api/queries'
-import { useMaplibreMap } from '@/components/map-gl/MapContext'
-import { isMapAlive } from '@/components/map-gl/mapReady'
+import { planQueries } from '@green-ecolution/module-kit/api/queries'
+import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
+import { isMapAlive } from '@green-ecolution/module-kit/components/map-gl/mapReady'
 import { clusterQueries } from '../../api/queries'
 
 export const stopBounds = (

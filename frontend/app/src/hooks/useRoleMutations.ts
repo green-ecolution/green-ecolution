@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { roleApi } from '@/api/backendApi'
-import createToast from '@/hooks/createToast'
+import { roleApi } from '@green-ecolution/module-kit/api/backendApi'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import { statusOf } from '@/lib/httpError'
 
 export interface CreateRoleVariables {

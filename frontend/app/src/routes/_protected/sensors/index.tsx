@@ -1,9 +1,9 @@
-import { modulesQuery, sensorQueries } from '@/api/queries'
+import { modulesQuery, sensorQueries } from '@green-ecolution/module-kit/api/queries'
 import { Badge, Button, Loading, Tabs, TabsList, TabsTrigger } from '@green-ecolution/ui'
-import Pagination from '@/components/general/Pagination'
-import ListPageHeader from '@/components/general/ListPageHeader'
-import ButtonLink from '@/components/general/links/ButtonLink'
-import EntityList from '@/components/general/EntityList'
+import Pagination from '@green-ecolution/module-kit/components/general/Pagination'
+import ListPageHeader from '@green-ecolution/module-kit/components/general/ListPageHeader'
+import ButtonLink from '@green-ecolution/module-kit/components/general/links/ButtonLink'
+import EntityList from '@green-ecolution/module-kit/components/general/EntityList'
 import SensorCard from '@/components/general/cards/SensorCard'
 import SensorListToolbar from '@/components/sensor/list/SensorListToolbar'
 import { useSensorListSearch } from '@/components/sensor/list/useSensorListSearch'
@@ -17,18 +17,18 @@ import {
   sensorSearchParserFor,
   type SensorListSearch,
   type SensorListView,
-} from '@/components/sensor/list/sensorListView'
+} from '@green-ecolution/module-kit/components/sensor/list/sensorListView'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Zap } from 'lucide-react'
 import { SensorStatus } from '@green-ecolution/backend-client'
-import { pendingLoading, prefetch } from '@/lib/router'
-import { Can } from '@/lib/auth/Can'
-import { listFilterValue, sensorListFiltersOf } from '@/lib/targets'
-import { activeManifestsFrom } from '@/modules/activeModules'
-import { moduleManifests } from '@/modules/registry'
-import { useActiveModules } from '@/modules/useActiveModules'
+import { pendingLoading, prefetch } from '@green-ecolution/module-kit/lib/router'
+import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
+import { listFilterValue, sensorListFiltersOf } from '@green-ecolution/module-kit/lib/targets'
+import { activeManifestsFrom } from '@green-ecolution/module-kit/modules/activeModules'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 
 // Every registered module's filter params, active or not: a shared link keeps
 // them even before the active modules are known.

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import type { QueryKey } from '@tanstack/react-query'
-import { invalidateRoots } from '@/lib/queryInvalidation'
+import { invalidateRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
 import { irrigationPlanning } from '../planning'
 import { clusterQueries, treeQueries } from './queries'
 import { irrigationRoots } from './roots'

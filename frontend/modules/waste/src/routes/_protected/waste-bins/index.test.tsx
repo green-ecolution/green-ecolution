@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { z } from 'zod'
-import { server } from '@/test/mocks/server'
-import type { Permissions } from '@/lib/auth/permissions'
+import { server } from '@green-ecolution/module-kit/testing/mocks/server'
+import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 import { wasteHandlers } from '../../../test/handlers'
 import { renderInRouter } from '../../../test/renderInRouter'
 
@@ -35,12 +35,12 @@ vi.mock('@tanstack/react-router', async () => {
 })
 
 // The real session needs OIDC settings the test environment does not have.
-vi.mock('@/lib/auth/session', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/session', () => ({
   getAuthSession: () => ({ getAccessToken: () => Promise.resolve(null) }),
 }))
 
 const permissions = vi.fn((): Permissions => new Set<string>())
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => permissions(),
 }))
 

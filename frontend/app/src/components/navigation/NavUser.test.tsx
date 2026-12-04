@@ -13,9 +13,9 @@ import {
 } from '@tanstack/react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import NavUser from './NavUser'
-import { userQueries } from '@/api/queries'
-import { setOrganizationScope } from '@/lib/auth/scope/organizationScopeStore'
-import { getI18n } from '@/lib/i18n'
+import { userQueries } from '@green-ecolution/module-kit/api/queries'
+import { setOrganizationScope } from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 
 // eslint-disable-next-line @typescript-eslint/no-empty-function
 const noop = () => {}

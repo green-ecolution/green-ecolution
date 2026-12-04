@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { NO_PERMISSIONS } from '@/lib/auth/permissions'
+import { NO_PERMISSIONS } from '@green-ecolution/module-kit/lib/auth/permissions'
 
 const { searchMock, resetFilters } = vi.hoisted(() => {
   const searchMock: { current: Record<string, unknown> } = { current: {} }
@@ -79,7 +79,7 @@ vi.mock('../../../api/queries', async () => {
 
 // Sidesteps AuthSessionProvider entirely; the create button this hides is not
 // under test here, only the two empty states below it.
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => NO_PERMISSIONS,
 }))
 

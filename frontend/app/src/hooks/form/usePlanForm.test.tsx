@@ -5,11 +5,11 @@ import { ReactNode } from 'react'
 import { usePlanForm } from './usePlanForm'
 import { Toaster } from '@green-ecolution/ui'
 import { PlanStatus } from '@green-ecolution/backend-client'
-import useStore from '@/store/store'
-import type { PlanForm } from '@/schema/planSchema'
-import { probeManifest } from '@/test/planningManifest'
+import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
+import type { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
+import { probeManifest } from '@green-ecolution/module-kit/testing/planningManifest'
 
-vi.mock('@/api/backendApi', () => ({
+vi.mock('@green-ecolution/module-kit/api/backendApi', () => ({
   planApi: {
     createPlan: vi.fn(),
     updatePlan: vi.fn(),
@@ -29,8 +29,8 @@ vi.mock('@tanstack/react-router', () => ({
   useBlocker: (...args: unknown[]) => mockUseBlocker(...args),
 }))
 
-import { planApi } from '@/api/backendApi'
-import type { PlanResponse } from '@/api/backendApi'
+import { planApi } from '@green-ecolution/module-kit/api/backendApi'
+import type { PlanResponse } from '@green-ecolution/module-kit/api/backendApi'
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -90,11 +90,11 @@ function createMockPlan(overrides: Partial<PlanResponse> = {}): PlanResponse {
 describe('usePlanForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   afterEach(() => {
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   it('initializes form with provided default values', () => {
@@ -200,21 +200,21 @@ describe('usePlanForm', () => {
       createMock.mockResolvedValueOnce(mockResponse)
 
       // Pre-populate draft
-      useStore.getState().setFormDraft('plan-create', defaultInitForm)
+      useFormDraftStore.getState().setFormDraft('plan-create', defaultInitForm)
 
       const { result } = renderHook(() => usePlanForm('create', { initForm: defaultInitForm }), {
         wrapper: createWrapper(),
       })
 
       // Verify draft exists before mutation
-      expect(useStore.getState().formDrafts['plan-create']).toBeDefined()
+      expect(useFormDraftStore.getState().formDrafts['plan-create']).toBeDefined()
 
       act(() => {
         result.current.mutate(defaultInitForm)
       })
 
       await waitFor(() => {
-        expect(useStore.getState().formDrafts['plan-create']).toBeUndefined()
+        expect(useFormDraftStore.getState().formDrafts['plan-create']).toBeUndefined()
       })
     })
 

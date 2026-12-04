@@ -1,5 +1,5 @@
-import type { GeolocationFix } from '@/hooks/useGeolocation'
-import type { SelectedTarget } from '@/modules/types'
+import type { GeolocationFix } from '@green-ecolution/module-kit/hooks/useGeolocation'
+import type { SelectedTarget } from '@green-ecolution/module-kit/modules/types'
 
 export const normalizeSensorId = (raw: string): string => {
   const trimmed = raw.trim().toLowerCase()

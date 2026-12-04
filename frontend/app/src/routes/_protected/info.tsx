@@ -1,5 +1,5 @@
-import { infoQueries } from '@/api/queries'
-import { pendingLoading, prefetch } from '@/lib/router'
+import { infoQueries } from '@green-ecolution/module-kit/api/queries'
+import { pendingLoading, prefetch } from '@green-ecolution/module-kit/lib/router'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@green-ecolution/ui'
 import { useSuspenseQuery, useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, useSearch } from '@tanstack/react-router'

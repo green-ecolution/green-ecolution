@@ -1,15 +1,19 @@
-import useStore from '@/store/store'
+import useMapViewStore from '@green-ecolution/module-kit/store/mapViewStore'
 import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import MapCanvas from '@/components/map-gl/MapCanvas'
 import MapControls from '@/components/map-gl/MapControls'
 import { MapOverlays, MapToolbars } from '@/components/map/MapModuleSlots'
-import { modulesQuery } from '@/api/queries'
-import { mapPermissionsFor } from '@/lib/auth/routePermissions'
-import { forbiddenErrorComponent, pendingLoading, requirePermission } from '@/lib/router'
-import { activeManifestsFrom } from '@/modules/activeModules'
-import { mapSearchSchemaFor, type MapSearch } from '@/modules/map'
-import { moduleManifests } from '@/modules/registry'
+import { modulesQuery } from '@green-ecolution/module-kit/api/queries'
+import { mapPermissionsFor } from '@green-ecolution/module-kit/lib/auth/routePermissions'
+import {
+  forbiddenErrorComponent,
+  pendingLoading,
+  requirePermission,
+} from '@green-ecolution/module-kit/lib/router'
+import { activeManifestsFrom } from '@green-ecolution/module-kit/modules/activeModules'
+import { mapSearchSchemaFor, type MapSearch } from '@green-ecolution/module-kit/modules/map'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
 import { Loading } from '@green-ecolution/ui'
 import { Suspense } from 'react'
 
@@ -35,8 +39,8 @@ export const Route = createFileRoute('/_protected/map')({
   loader: ({ context: { queryClient, mapManifests }, deps: { lat, lng, zoom } }) => {
     for (const { map } of mapManifests) map?.prefetch?.(queryClient)
 
-    if (lat != null && lng != null) useStore.setState({ mapCenter: [lat, lng] })
-    if (zoom != null) useStore.setState({ mapZoom: zoom })
+    if (lat != null && lng != null) useMapViewStore.setState({ mapCenter: [lat, lng] })
+    if (zoom != null) useMapViewStore.setState({ mapZoom: zoom })
 
     return {
       crumb: { titleKey: 'map' as const },

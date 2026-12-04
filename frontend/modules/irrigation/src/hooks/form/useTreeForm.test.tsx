@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactNode } from 'react'
 import { useTreeForm } from './useTreeForm'
 import { Toaster } from '@green-ecolution/ui'
-import useStore from '@/store/store'
+import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
 
 vi.mock('../../api/client', () => ({
   treeApi: {
@@ -58,11 +58,11 @@ const defaultInitForm = {
 describe('useTreeForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   afterEach(() => {
-    useStore.getState().clearAllFormDrafts()
+    useFormDraftStore.getState().clearAllFormDrafts()
   })
 
   it('initializes form with provided default values', () => {
@@ -198,14 +198,14 @@ describe('useTreeForm', () => {
       createTreeMock.mockResolvedValueOnce(mockResponse)
 
       // Pre-populate draft
-      useStore.getState().setFormDraft('tree-create', defaultInitForm)
+      useFormDraftStore.getState().setFormDraft('tree-create', defaultInitForm)
 
       const { result } = renderHook(() => useTreeForm('create', { initForm: defaultInitForm }), {
         wrapper: createWrapper(),
       })
 
       // Verify draft exists before mutation
-      expect(useStore.getState().formDrafts['tree-create']).toBeDefined()
+      expect(useFormDraftStore.getState().formDrafts['tree-create']).toBeDefined()
 
       act(() => {
         result.current.mutate({
@@ -219,7 +219,7 @@ describe('useTreeForm', () => {
       })
 
       await waitFor(() => {
-        expect(useStore.getState().formDrafts['tree-create']).toBeUndefined()
+        expect(useFormDraftStore.getState().formDrafts['tree-create']).toBeUndefined()
       })
     })
 

@@ -11,7 +11,7 @@ import {
 import { irrigationPlantingYearIsFuture } from '@green-ecolution/domain-wasm'
 import { format } from 'date-fns'
 import { useTranslation } from 'react-i18next'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 import type { Tree } from '../../api/client'
 
 interface TreeMasterDataCardProps {

@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll } from 'vitest'
 import type { TFunction } from 'i18next'
-import { getI18n } from '@/lib/i18n'
-import type { Sensor } from '@/api/backendApi'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 import { formatSendInterval } from './configParsing'
 
 const lorawanSensor = (config: Record<string, unknown> | null): Sensor =>

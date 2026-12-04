@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Cpu, Package } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ListCard } from '@green-ecolution/ui'
-import { highlightMatch } from '@/lib/highlightMatch'
+import { highlightMatch } from '@green-ecolution/module-kit/lib/highlightMatch'
 import type { WasteBin } from '../api/client'
 import FillStateBadge from './FillStateBadge'
 

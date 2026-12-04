@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import type { ReachableOrganizationResponse } from '@/api/backendApi'
-import { userQueries } from '@/api/queries'
+import type { ReachableOrganizationResponse } from '@green-ecolution/module-kit/api/backendApi'
+import { userQueries } from '@green-ecolution/module-kit/api/queries'
 import SettingsOrganizationOutlet from '@/components/settings/organization/SettingsOrganizationOutlet'
-import { EntityNotFoundError, entityNotFoundOnMiss } from '@/lib/router'
+import { EntityNotFoundError, entityNotFoundOnMiss } from '@green-ecolution/module-kit/lib/router'
 
 // The reachable list needs no permission; GET /organizations/{id} would demand
 // organization:read, which pages such as stations or roles do not.

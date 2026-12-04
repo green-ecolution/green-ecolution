@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Avatar, AvatarFallback, AvatarImage, Badge, ListCard } from '@green-ecolution/ui'
-import type { UserResponse } from '@/api/backendApi'
-import { useUserStatusDetails } from '@/hooks/details/useDetailsForUserStatus'
+import type { UserResponse } from '@green-ecolution/module-kit/api/backendApi'
+import { useUserStatusDetails } from '@green-ecolution/module-kit/hooks/details/useDetailsForUserStatus'
 import { initialsOf } from '@/lib/initials'
 import { fullNameOf } from './memberList'
 

@@ -1,11 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import type { StartPointRequest } from '@/api/backendApi'
-import { routingApi } from '@/api/backendApi'
-import { queryRoots } from '@/api/queries'
-import createToast from '@/hooks/createToast'
-import { resolveApiError } from '@/lib/apiError'
-import { useInvalidateQueryRoots } from '@/lib/queryInvalidation'
+import type { StartPointRequest } from '@green-ecolution/module-kit/api/backendApi'
+import { routingApi } from '@green-ecolution/module-kit/api/backendApi'
+import { queryRoots } from '@green-ecolution/module-kit/api/queries'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
+import { resolveApiError } from '@green-ecolution/module-kit/lib/apiError'
+import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
 
 export interface UpdateStationVariables {
   id: string

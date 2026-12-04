@@ -1,6 +1,6 @@
 import { getRouteApi, Outlet, useLocation } from '@tanstack/react-router'
-import Forbidden from '@/components/layout/Forbidden'
-import { satisfies } from '@/lib/auth/permissions'
+import Forbidden from '@green-ecolution/module-kit/components/layout/Forbidden'
+import { satisfies } from '@green-ecolution/module-kit/lib/auth/permissions'
 import { usePermissionsLoadError, usePermissionsResolver } from '@/lib/auth/usePermissionsIn'
 import { sectionPermission } from '../settingsNav'
 import { sectionOf } from '../settingsSections'

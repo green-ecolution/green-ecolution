@@ -7,7 +7,7 @@ import { ResponseError } from '@green-ecolution/backend-client'
 const installPlugin = vi.fn()
 const updatePlugin = vi.fn()
 
-vi.mock('@/api/backendApi', () => ({
+vi.mock('@green-ecolution/module-kit/api/backendApi', () => ({
   pluginApi: {
     installPlugin: (...args: unknown[]) => installPlugin(...args) as unknown,
     updatePlugin: (...args: unknown[]) => updatePlugin(...args) as unknown,
@@ -15,7 +15,7 @@ vi.mock('@/api/backendApi', () => ({
 }))
 
 const showToast = vi.fn()
-vi.mock('@/hooks/createToast', () => ({ default: () => showToast }))
+vi.mock('@green-ecolution/module-kit/hooks/createToast', () => ({ default: () => showToast }))
 
 const { usePluginMutations } = await import('./usePluginMutations')
 

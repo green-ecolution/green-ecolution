@@ -1,5 +1,5 @@
 import { Ref, Suspense, useEffect, useMemo, useState } from 'react'
-import FilterButton from '@/components/general/buttons/FilterButton'
+import FilterButton from '@green-ecolution/module-kit/components/general/buttons/FilterButton'
 import {
   Button,
   Dialog as DialogRoot,

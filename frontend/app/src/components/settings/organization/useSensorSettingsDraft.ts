@@ -8,10 +8,10 @@ import {
 import type {
   OrganizationSettingsResponse,
   OrganizationSettingsUpdateRequest,
-} from '@/api/backendApi'
-import { settingsQueries } from '@/api/queries'
+} from '@green-ecolution/module-kit/api/backendApi'
+import { settingsQueries } from '@green-ecolution/module-kit/api/queries'
 import { useSettingsMutations } from '@/hooks/useSettingsMutations'
-import type { ModuleSettingsDraft } from '@/modules/types'
+import type { ModuleSettingsDraft } from '@green-ecolution/module-kit/modules/types'
 
 export type SensorField = 'offlineAfterHours' | 'defectStreak'
 type Draft = Record<SensorField, string>

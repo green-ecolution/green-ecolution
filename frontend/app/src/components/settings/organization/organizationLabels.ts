@@ -1,5 +1,8 @@
 import type { TFunction } from 'i18next'
-import { subtreeMemberCount, type OrgNode } from './organizationTree'
+import {
+  subtreeMemberCount,
+  type OrgNode,
+} from '@green-ecolution/module-kit/components/settings/organization/organizationTree'
 
 /** The headcount as a sentence, for the detail panel's member card. */
 export const memberSummary = (node: OrgNode, t: TFunction<'settings'>): string => {

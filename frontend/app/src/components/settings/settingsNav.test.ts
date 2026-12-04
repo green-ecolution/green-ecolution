@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { UNRESTRICTED } from '@/lib/auth/permissions'
+import { UNRESTRICTED } from '@green-ecolution/module-kit/lib/auth/permissions'
 import { landingSection, sectionPermission, SETTINGS_NAV, visibleSettingsNav } from './settingsNav'
 
 const keysOf = (items: { key: string }[]) => items.map((item) => item.key)

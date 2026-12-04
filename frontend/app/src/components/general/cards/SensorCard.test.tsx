@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { DataHealth, SensorStatus, SensorTypeResponse } from '@green-ecolution/backend-client'
 import SensorCard from './SensorCard'
-import type { Sensor } from '@/api/backendApi'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 
 const target = { module: 'probe', kind: 'probe', id: 'p-1' }
 

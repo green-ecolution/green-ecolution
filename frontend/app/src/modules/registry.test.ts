@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CORE_ABILITIES } from '@/components/sensor/detail/abilityMapping'
 import { MODULE_BUILDS } from '../../modules.config'
-import { moduleManifests, sortManifests } from './registry'
-import type { ModuleManifest } from './types'
+import { moduleManifests, sortManifests } from '@green-ecolution/module-kit/modules/registry'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 const fake = (key: string, order: number) => ({ key, order }) as ModuleManifest
 

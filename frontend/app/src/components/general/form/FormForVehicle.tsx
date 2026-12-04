@@ -1,6 +1,6 @@
 import { VehicleForm } from '@/schema/vehicleSchema'
-import FormError from './FormError'
-import FormSubmitButton from './FormSubmitButton'
+import FormError from '@green-ecolution/module-kit/components/general/form/FormError'
+import FormSubmitButton from '@green-ecolution/module-kit/components/general/form/FormSubmitButton'
 import {
   FormField,
   TextareaField,
@@ -13,13 +13,13 @@ import {
   cn,
 } from '@green-ecolution/ui'
 import { capacityOwnerOf } from '@/modules/capacities'
-import type { ModuleCapacityKind } from '@/modules/types'
+import type { ModuleCapacityKind } from '@green-ecolution/module-kit/modules/types'
 import { useVehicleTypeOptions } from '@/hooks/details/useDetailsForVehicleType'
-import { useDrivingLicenseOptions } from '@/hooks/details/useDetailsForDrivingLicense'
+import { useDrivingLicenseOptions } from '@green-ecolution/module-kit/hooks/details/useDetailsForDrivingLicense'
 import { useVehicleAvailabilityOptions } from '@/hooks/details/useDetailsForVehicleStatus'
 import { Controller, SubmitHandler, useFormContext, useFormState } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { parseDecimalInput } from '@/lib/utils'
+import { parseDecimalInput } from '@green-ecolution/module-kit/lib/utils'
 
 interface FormForVehicleProps {
   displayError: boolean

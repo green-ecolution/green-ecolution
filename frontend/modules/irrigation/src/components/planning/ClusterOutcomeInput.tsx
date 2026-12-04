@@ -4,7 +4,7 @@ import { Droplet } from 'lucide-react'
 import { FormField } from '@green-ecolution/ui'
 import { useTranslation } from 'react-i18next'
 import type { StopOutcomeDto, TreeClusterInListResponse } from '@green-ecolution/backend-client'
-import type { OutcomeInputProps } from '@/modules/types'
+import type { OutcomeInputProps } from '@green-ecolution/module-kit/modules/types'
 import { clusterQueries } from '../../api/queries'
 import { clusterOutcomeSchema } from '../../schema/clusterOutcomeSchema'
 

@@ -1,10 +1,13 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest'
 import type { TFunction } from 'i18next'
-import { render, screen, userEvent } from '@/test/utils'
-import { getI18n } from '@/lib/i18n'
-import { UNRESTRICTED } from '@/lib/auth/permissions'
-import { probeResource, probeResourcesModule } from '@/test/probeManifest'
-import { permissionAreasFor } from '@/lib/auth/permissionAreas'
+import { render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
+import { UNRESTRICTED } from '@green-ecolution/module-kit/lib/auth/permissions'
+import {
+  probeResource,
+  probeResourcesModule,
+} from '@green-ecolution/module-kit/testing/probeManifest'
+import { permissionAreasFor } from '@green-ecolution/module-kit/lib/auth/permissionAreas'
 import RoleAreaCard from './RoleAreaCard'
 
 let t: TFunction<'settings'>

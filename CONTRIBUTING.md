@@ -56,20 +56,20 @@ For a reproducible environment, use `nix develop`.
 
 ### Common Commands
 
-| Command | Description |
-|---------|-------------|
-| `just test` | Run all tests (Rust workspace + frontend) |
-| `just test-core` | Run the core tests (Rust `domain`, `server`, `testkit`; frontend with `GE_MODULES=`) and build the core frontend without any module |
-| `just test-clean` | Remove testcontainer leftovers (only a hard kill of the test runner can leave any behind) |
-| `just lint` | Lint Rust workspace + frontend |
-| `just generate` | Run code generation |
-| `just migrate-up` | Apply database migrations |
-| `just migrate-new <name> [module]` | Create a new migration in `backend/migrations`, or in `backend/crates/modules/<module>/migrations` when a module key is given |
-| `just generate-sqlx` | Refresh sqlx offline query cache (after changing any `query!` / `query_as!`) |
-| `just build-keycloak-theme` | Build the Keycloak login theme (jar + exploded theme dir under `frontend/keycloak-theme/dist_keycloak/theme/`) |
-| `just keycloak-theme-dev` | Run the theme's Vite dev server against a mocked Keycloak context |
-| `just bench` | Run the micro-benchmarks of `domain` and `irrigation-domain` (Criterion) |
-| `just bench-check` | Execute every benchmark once without measuring; this is what CI runs |
+| Command                            | Description                                                                                                                         |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `just test`                        | Run all tests (Rust workspace + frontend)                                                                                           |
+| `just test-core`                   | Run the core tests (Rust `domain`, `server`, `testkit`; frontend with `GE_MODULES=`) and build the core frontend without any module |
+| `just test-clean`                  | Remove testcontainer leftovers (only a hard kill of the test runner can leave any behind)                                           |
+| `just lint`                        | Lint Rust workspace + frontend                                                                                                      |
+| `just generate`                    | Run code generation                                                                                                                 |
+| `just migrate-up`                  | Apply database migrations                                                                                                           |
+| `just migrate-new <name> [module]` | Create a new migration in `backend/migrations`, or in `backend/crates/modules/<module>/migrations` when a module key is given       |
+| `just generate-sqlx`               | Refresh sqlx offline query cache (after changing any `query!` / `query_as!`)                                                        |
+| `just build-keycloak-theme`        | Build the Keycloak login theme (jar + exploded theme dir under `frontend/keycloak-theme/dist_keycloak/theme/`)                      |
+| `just keycloak-theme-dev`          | Run the theme's Vite dev server against a mocked Keycloak context                                                                   |
+| `just bench`                       | Run the micro-benchmarks of `domain` and `irrigation-domain` (Criterion)                                                            |
+| `just bench-check`                 | Execute every benchmark once without measuring; this is what CI runs                                                                |
 
 ### geco (optional developer console)
 
@@ -287,17 +287,17 @@ We use [Conventional Commits](https://www.conventionalcommits.org/). This is imp
 
 ### Types
 
-| Type | Description | Changelog Section |
-|------|-------------|-------------------|
-| `feat` | New feature | Features |
-| `fix` | Bug fix | Bug Fixes |
-| `docs` | Documentation only | Documentation |
-| `style` | Code style (formatting, etc.) | - |
-| `refactor` | Code refactoring | - |
-| `perf` | Performance improvement | Performance |
-| `test` | Adding/updating tests | - |
-| `chore` | Maintenance tasks | - |
-| `ci` | CI/CD changes | - |
+| Type       | Description                   | Changelog Section |
+| ---------- | ----------------------------- | ----------------- |
+| `feat`     | New feature                   | Features          |
+| `fix`      | Bug fix                       | Bug Fixes         |
+| `docs`     | Documentation only            | Documentation     |
+| `style`    | Code style (formatting, etc.) | -                 |
+| `refactor` | Code refactoring              | -                 |
+| `perf`     | Performance improvement       | Performance       |
+| `test`     | Adding/updating tests         | -                 |
+| `chore`    | Maintenance tasks             | -                 |
+| `ci`       | CI/CD changes                 | -                 |
 
 ### Breaking Changes
 
@@ -643,6 +643,7 @@ frontend/
   app/                       Main React application
   packages/
     ui/                      Shared UI components
+    module-kit/              The core surface of a frontend module (read from source)
     backend-client/          Generated OpenAPI client
     plugin-interface/        Plugin system interface
   modules/
@@ -693,8 +694,7 @@ A module guards each kind of object with `ctx.object_access(resource)`, an
 `delete` and `transfer`. The rule is the same for every module object. Without the read
 right in the object's organization, read and write answer 404, so existence cannot be
 probed. With the read right but the module switched off there, a read answers 404 and a
-write answers 403 `module.disabled`. With the module on but no write right the answer is
-403. Create resolves the organization (payload, scope, the caller's own organization),
+write answers 403 `module.disabled`. With the module on but no write right the answer is 403. Create resolves the organization (payload, scope, the caller's own organization),
 then needs the create right and an active module there. A transfer needs the update
 right with the module active in the source and in the target organization. The shared
 response sets in `module_kit::http::responses` (`ListResponses`, `ReadResponses`,
@@ -840,8 +840,8 @@ organization's module switches, so the app only renders the manifests of active 
 A module package is a directory under `frontend/modules/` that holds `src/manifest.tsx`.
 The app finds it by that file: `frontend/app/modules.config.ts` discovers the packages and
 selects the ones a build ships (`MODULE_BUILDS`), and Vite, Vitest and the route generator
-all take that selection; `modules/registry.ts` loads their manifests through the virtual
-module `virtual:module-manifests`. The environment variable `GE_MODULES` picks the
+all take that selection; the kit's `modules/registry.ts` loads their manifests through the
+virtual module `virtual:module-manifests`, which the app's build provides. The environment variable `GE_MODULES` picks the
 modules: unset ships every module, empty ships none, otherwise it names the keys separated
 by commas (`GE_MODULES=waste`); an unknown key stops the build. The directory name is the
 module's key. Nothing outside the package has to be edited to add one; only the lockfile
@@ -849,7 +849,7 @@ and `routeTree.gen.ts` are regenerated (see below).
 
 A module package consists of:
 
-- `src/manifest.tsx`: the `ModuleManifest` (type in `frontend/app/src/modules/types.ts`)
+- `src/manifest.tsx`: the `ModuleManifest` (type in `@green-ecolution/module-kit/modules/types`)
   as the default export, with `key` (equal to the directory name), `order` (where the module
   sorts among the others), navigation, route permissions, resources, role templates,
   statistics, map, planning, capacity kinds, sensor target and settings slots, and the
@@ -866,20 +866,39 @@ A module package consists of:
   `map.navSection` says under which sidebar headline the map link appears while the module
   is the first one drawing on the map (`assets` by default).
 - `src/locales/catalog.ts`: adds the module's German catalog to the `Catalogs` interface of
-  `@/lib/i18n/catalogs`, which makes its translation keys type-checked.
+  `@green-ecolution/module-kit/lib/i18n/catalogs`, which makes its translation keys
+  type-checked.
 - `src/routes/`: the module's route files, mirroring the app's paths, for example
   `src/routes/_protected/trees/...` with `createFileRoute('/_protected/trees')`. The
   TanStack Router plugin picks them up through a `virtualRouteConfig`, so the URLs stay
-  what they are. Wrap a module's top-level route in `moduleRoute(key, …)` (from `@/modules/moduleRoute`) so an inactive
+  what they are. Wrap a module's top-level route in `moduleRoute(key, …)` (from
+  `@green-ecolution/module-kit/modules/moduleRoute`) so an inactive
   module renders a "module not active" page without sending any module request.
 
-A module may import from the app with `@/…`, but the app must never import a module. The
-only place in `frontend/app/src` that references a module package is the generated
-`routeTree.gen.ts`; `modules/registry.ts` receives the manifests through
-`virtual:module-manifests`. Core tests stand in for modules with the neutral probe
-manifests and the `probe` catalog in `frontend/app/src/test/` (`probeManifest.ts`,
-`planningManifest.tsx`, `targetManifest.tsx`) and never load a module package or spread
-the real registry into a mock. Core tests and test support name no module key, module
+A module reaches the core only through `@green-ecolution/module-kit`
+(`frontend/packages/module-kit`): the map base, list, detail and form components,
+permission hooks, router and i18n helpers, the API access with the core queries, the plan
+draft, the manifest types and a testkit (`testing/`: `render`, `renderHookWithClient`, the
+MSW `server`, plan fixtures, probe manifests). The kit is read from its sources, there is
+no build step; every file the outside uses is its own subpath in the kit's `exports`
+(`@green-ecolution/module-kit/lib/router`), so `vi.mock` on such a path replaces the same
+file the kit uses internally. A module never imports from the app (`@/…`) or from another
+module package, ESLint (`packages/module-kit/eslint.rules.js`) refuses both. The kit never
+imports from the app or a module: `pnpm --filter @green-ecolution/module-kit lint`
+type-checks it alone (`tsconfig.standalone.json`) and fails if that program loads an app or
+module file. Its `tsconfig.json`, like a module's, also includes the app sources, so the
+editor and ESLint check kit and module code against the app's catalogs and typed route
+tree; a module's route files cannot be type-checked without that tree. The app hosts the
+kit: it creates the i18n instance with the core catalogs and hands it over
+(`installI18n`), and it provides `virtual:module-manifests`. Kit tests run in the app's
+Vitest with the app's setup. A new kit file that a module or the app imports needs an entry
+in the kit's `exports`; `frontend/app/src/modules/kitExports.test.ts` checks that.
+
+The app must never import a module. The only place in `frontend/app/src` that references a
+module package is the generated `routeTree.gen.ts`. Core tests stand in for modules with
+the neutral probe manifests and the `probe` catalog of the kit's testkit
+(`probeManifest.ts`, `planningManifest.tsx`, `targetManifest.tsx`) and never load a module
+package or spread the real registry into a mock. Core tests and test support name no module key, module
 route, module permission, capacity kind or ability either, not even as plain data: use a
 core resource or a probe key. A test about a module's own texts, permissions or routes
 belongs into that module's package. `GE_MODULES= pnpm --filter frontend exec vitest run`
@@ -892,9 +911,10 @@ always holds every module: with `GE_MODULES` set, Vite and Vitest generate the g
 (`frontend/app/routeTree.config.ts`), so import the route tree only through
 `@/routeTree.gen`. `tsconfig.core.json` reads whatever selection tree was generated last,
 so run it through `build:core`, not on its own.
-`frontend/app/src/modules/boundary.test.ts` enforces this and fails with the offending
-files. It derives what it forbids (module keys, routes, API names, permissions) from the
-module packages, so a new module is covered without touching the test; do not add
+`frontend/app/src/modules/boundary.test.ts` enforces this for the app, the kit (no app
+file, no module package, no module term) and every module package (no app file, no other
+module package) and fails with the offending files. It derives what it forbids (package
+names, module keys, routes, API names, permissions) from the module packages, so a new module is covered without touching the test; do not add
 exceptions, hand the data over through a manifest slot instead. Core text must stay neutral and module-specific
 wording belongs in the module's catalogs.
 
@@ -902,10 +922,11 @@ A module package keeps the same devDependencies as the app, including the peer v
 (`typescript` as alias for `@typescript/typescript6`, `@types/node`, `jsdom`,
 `@vitest/*`). If they drift, pnpm installs a second copy of `react-i18next` or `vitest`
 and translations come back empty in tests. `frontend/app/src/modules/modulePackages.test.ts`
-checks for every selected module that its package resolves them to the app's instances.
+checks for every selected module and for the kit that its package resolves them to the
+app's instances.
 Tailwind only finds a module's classes through the
-`@source "../../../modules/*/src/**/*.{ts,tsx}"` line in `frontend/app/src/css/site.css`,
-which the same test guards; a module outside `frontend/modules/` needs its own `@source`
+`@source "../../../modules/*/src/**/*.{ts,tsx}"` line in `frontend/app/src/css/site.css`
+(the kit has its own line), which the same test guards; a module outside `frontend/modules/` needs its own `@source`
 line. After adding or moving route files,
 regenerate `routeTree.gen.ts` by starting the dev server briefly
 (`timeout 30 pnpm exec vite --port 5199` in `frontend/app`) and check the diff.

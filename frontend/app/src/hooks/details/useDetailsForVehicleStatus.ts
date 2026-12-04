@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { VehicleAvailability, VehicleStatus } from '@green-ecolution/backend-client'
-import { EnumsTranslate, StatusColor } from './types'
+import { EnumsTranslate, StatusColor } from '@green-ecolution/module-kit/hooks/details/types'
 
 interface StatusStyle {
   color: StatusColor

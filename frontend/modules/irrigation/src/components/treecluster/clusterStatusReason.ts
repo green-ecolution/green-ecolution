@@ -1,5 +1,9 @@
 import type { TFunction } from 'i18next'
-import { SensorStatus, SoilCondition, WateringStatus } from '@/api/backendApi'
+import {
+  SensorStatus,
+  SoilCondition,
+  WateringStatus,
+} from '@green-ecolution/module-kit/api/backendApi'
 import type { Tree, TreeCluster } from '../../api/client'
 
 export type UnknownStatusReasonKey =

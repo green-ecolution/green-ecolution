@@ -1,5 +1,5 @@
 import { treeQueries } from '../../../../api/queries'
-import { entityRoute } from '@/lib/router'
+import { entityRoute } from '@green-ecolution/module-kit/lib/router'
 import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_protected/trees/$treeId')(

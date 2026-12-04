@@ -16,10 +16,14 @@ import { useTranslation } from 'react-i18next'
 import type { ExpressionSpecification, LngLatBoundsLike } from 'maplibre-gl'
 import { WateringStatus } from '@green-ecolution/backend-client'
 import type { SensorResponse, TreeResponse } from '@green-ecolution/backend-client'
-import { useMaplibreMap } from '@/components/map-gl/MapContext'
-import MapPreview from '@/components/map-gl/MapPreview'
-import { useMapCenter, useMapZoom } from '@/components/map-gl/useMapView'
-import type { SelectedTarget, TargetAssignDialogProps, TargetAssignMode } from '@/modules/types'
+import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
+import MapPreview from '@green-ecolution/module-kit/components/map-gl/MapPreview'
+import { useMapCenter, useMapZoom } from '@green-ecolution/module-kit/components/map-gl/useMapView'
+import type {
+  SelectedTarget,
+  TargetAssignDialogProps,
+  TargetAssignMode,
+} from '@green-ecolution/module-kit/modules/types'
 import { treeQueries } from '../../api/queries'
 import { useTreeSearch } from '../../hooks/useTreeSearch'
 import { isTreeTarget } from '../../lib/targets'

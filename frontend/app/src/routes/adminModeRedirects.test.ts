@@ -6,15 +6,17 @@ vi.mock('@/lib/auth/scope/adminMode', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/scope/adminMode')>()),
   isAdminMode: () => Promise.resolve(admin.value),
 }))
-vi.mock('@/lib/auth/runtimeConfig', () => ({ readAuthBypass: () => false }))
-vi.mock('@/lib/auth/session', () => ({ getAuthSession: () => ({}) }))
+vi.mock('@green-ecolution/module-kit/lib/auth/runtimeConfig', () => ({
+  readAuthBypass: () => false,
+}))
+vi.mock('@green-ecolution/module-kit/lib/auth/session', () => ({ getAuthSession: () => ({}) }))
 vi.mock('@/lib/auth/handover', () => ({ startSigninHandover: vi.fn() }))
-vi.mock('@/lib/router', () => ({
+vi.mock('@green-ecolution/module-kit/lib/router', () => ({
   prefetch: vi.fn(),
   pendingLoading: () => () => null,
   crumbRoute: (titleKey: string) => ({ loader: () => ({ crumb: { titleKey } }) }),
 }))
-vi.mock('@/api/queries', () => ({
+vi.mock('@green-ecolution/module-kit/api/queries', () => ({
   userQueries: { me: () => ({ queryKey: ['me'] }), mapView: () => ({ queryKey: ['mv'] }) },
   modulesQuery: () => ({ queryKey: ['modules'] }),
   organizationQueries: {

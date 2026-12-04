@@ -1,10 +1,13 @@
 import { useEffect, type ReactNode } from 'react'
 import { AuthProvider, useAuth } from 'react-oidc-context'
-import { getUserManager, isAuthBypass } from './userManager'
-import { DEMO_ACCESS_TOKEN } from './demoUser'
-import { getAuthSession } from './session'
+import { getUserManager, isAuthBypass } from '@green-ecolution/module-kit/lib/auth/userManager'
+import { DEMO_ACCESS_TOKEN } from '@green-ecolution/module-kit/lib/auth/demoUser'
+import { getAuthSession } from '@green-ecolution/module-kit/lib/auth/session'
 import { isSessionDeadError } from './renewError'
-import { AuthSessionContext, type AuthSessionContextValue } from './authSessionContext'
+import {
+  AuthSessionContext,
+  type AuthSessionContextValue,
+} from '@green-ecolution/module-kit/lib/auth/authSessionContext'
 
 function RealBridge({ children }: { children: ReactNode }) {
   const auth = useAuth()

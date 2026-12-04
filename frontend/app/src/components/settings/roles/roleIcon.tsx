@@ -1,7 +1,7 @@
 import { Shield } from 'lucide-react'
-import type { Role } from '@/api/backendApi'
-import { moduleManifests } from '@/modules/registry'
-import { roleTemplateOf } from '@/modules/roleTemplates'
+import type { Role } from '@green-ecolution/module-kit/api/backendApi'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
+import { roleTemplateOf } from '@green-ecolution/module-kit/modules/roleTemplates'
 
 interface RoleIconProps {
   role: Pick<Role, 'templateKey'> | null

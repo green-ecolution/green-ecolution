@@ -8,12 +8,12 @@ const revokeUserRole = vi.fn()
 const setUserOrganization = vi.fn()
 const updateUser = vi.fn()
 const createUser = vi.fn()
-vi.mock('@/api/backendApi', () => ({
+vi.mock('@green-ecolution/module-kit/api/backendApi', () => ({
   userApi: { assignUserRole, revokeUserRole, setUserOrganization, updateUser, createUser },
 }))
 
 const showToast = vi.fn()
-vi.mock('@/hooks/createToast', () => ({ default: () => showToast }))
+vi.mock('@green-ecolution/module-kit/hooks/createToast', () => ({ default: () => showToast }))
 
 const { useUserMutations } = await import('./useUserMutations')
 

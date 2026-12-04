@@ -22,24 +22,28 @@ import NavLink from '../navigation/NavLink'
 import NavHeadline from '../navigation/NavHeadline'
 import NavHeader from '../navigation/NavHeader'
 import NavUser from '../navigation/NavUser'
-import { useAuthSession } from '@/lib/auth/authSessionContext'
-import { useCurrentUser } from '@/lib/auth/useCurrentUser'
-import { useCurrentUserAvatar } from '@/lib/auth/useCurrentUserAvatar'
-import SensorIcon from '../icons/Sensor'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useAuthSession } from '@green-ecolution/module-kit/lib/auth/authSessionContext'
+import { useCurrentUser } from '@green-ecolution/module-kit/lib/auth/useCurrentUser'
+import { useCurrentUserAvatar } from '@green-ecolution/module-kit/lib/auth/useCurrentUserAvatar'
+import SensorIcon from '@green-ecolution/module-kit/components/icons/Sensor'
+import { useMediaQuery } from '@green-ecolution/module-kit/hooks/useMediaQuery'
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed'
 import {
   planResourcesOf,
   routePermissionsFor,
   visibleNavSections,
-} from '@/lib/auth/routePermissions'
-import { useActiveModulesOptional } from '@/modules/useActiveModules'
-import type { I18nKey, ModuleManifest, NavSectionKey } from '@/modules/types'
-import { usePermissions } from '@/lib/auth/usePermissions'
+} from '@green-ecolution/module-kit/lib/auth/routePermissions'
+import { useActiveModulesOptional } from '@green-ecolution/module-kit/modules/useActiveModules'
+import type {
+  I18nKey,
+  ModuleManifest,
+  NavSectionKey,
+} from '@green-ecolution/module-kit/modules/types'
+import { usePermissions } from '@green-ecolution/module-kit/lib/auth/usePermissions'
 import { useAdminMode } from '@/lib/auth/scope/adminMode'
 import { useSettingsHomeOrganizationId } from '@/lib/auth/scope/settingsOrganization'
-import { infoQueries, pluginViewsQuery } from '@/api/queries'
-import type { PluginNavEntryResponse } from '@/api/backendApi'
+import { infoQueries, pluginViewsQuery } from '@green-ecolution/module-kit/api/queries'
+import type { PluginNavEntryResponse } from '@green-ecolution/module-kit/api/backendApi'
 
 interface NavigationProps {
   isOpen: boolean

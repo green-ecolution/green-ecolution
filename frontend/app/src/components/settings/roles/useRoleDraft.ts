@@ -1,13 +1,17 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Role } from '@/api/backendApi'
-import type { Permission, Permissions, Resource } from '@/lib/auth/permissions'
+import type { Role } from '@green-ecolution/module-kit/api/backendApi'
+import type {
+  Permission,
+  Permissions,
+  Resource,
+} from '@green-ecolution/module-kit/lib/auth/permissions'
 import {
   applyLevelWithinGrantable,
   clampToGrantable,
   toggleAction,
   type AccessLevel,
-} from '@/lib/auth/permissionAreas'
+} from '@green-ecolution/module-kit/lib/auth/permissionAreas'
 
 export interface RoleDraft {
   kind: 'new' | 'existing'

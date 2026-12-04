@@ -9,7 +9,7 @@ import StatusFieldset from '../general/filter/fieldsets/StatusFieldset'
 import { useIrrigationMapSearch } from '../../lib/mapSearch'
 import MapFilterToolbar from './MapFilterToolbar'
 import MapButtons from './MapButtons'
-import { Can } from '@/lib/auth/Can'
+import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
 
 const MapToolbarBar = () => {
   const { t } = useTranslation('irrigation', { keyPrefix: 'map' })

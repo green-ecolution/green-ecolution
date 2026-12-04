@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Check, MapPin, TreeDeciduous } from 'lucide-react'
 import { useEffect } from 'react'
-import { useNumberFormatter } from '@/lib/i18n/useFormatters'
+import { useNumberFormatter } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 
 interface NearestTreeListProps {
   trees: TreeWithDistance[]

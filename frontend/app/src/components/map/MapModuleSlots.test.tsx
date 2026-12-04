@@ -4,16 +4,16 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { z } from 'zod'
-import { server } from '@/test/mocks/server'
-import type { ModuleManifest } from '@/modules/types'
+import { server } from '@green-ecolution/module-kit/testing/mocks/server'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 // The real session needs OIDC settings the test environment does not have.
-vi.mock('@/lib/auth/session', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/session', () => ({
   getAuthSession: () => ({ getAccessToken: () => Promise.resolve(null) }),
 }))
 
-vi.mock('@/modules/registry', async () => {
-  const { probeModule } = await import('@/test/probeManifest')
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => {
+  const { probeModule } = await import('@green-ecolution/module-kit/testing/probeManifest')
   const probe = (key: string): ModuleManifest => ({
     ...probeModule(key),
     map: {

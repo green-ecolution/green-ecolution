@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient, type InvalidateQueryFilters } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { AddressDto } from '@green-ecolution/backend-client'
-import { organizationApi } from '@/api/backendApi'
-import createToast from '@/hooks/createToast'
+import { organizationApi } from '@green-ecolution/module-kit/api/backendApi'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import { statusOf } from '@/lib/httpError'
 
 export interface CreateOrganizationVariables {

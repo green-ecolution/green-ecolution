@@ -2,13 +2,16 @@ import { TREE_FORM } from './formTypes'
 import { irrigationRoots } from '../../api/queries'
 import type { Tree, TreeCreate, TreeUpdate } from '../../api/client'
 import { treeApi } from '../../api/client'
-import { useIssueTranslator } from '@/lib/i18n/validation'
+import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validation'
 import { IRRIGATION } from '../../lib/targets'
 import { TreeForm } from '../../schema/treeSchema'
 import { treeDraftResolver } from '../../lib/drafts'
 import { DefaultValues } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { EntityFormConfig, useEntityForm } from '@/hooks/form/useEntityForm'
+import {
+  EntityFormConfig,
+  useEntityForm,
+} from '@green-ecolution/module-kit/hooks/form/useEntityForm'
 
 export const useTreeForm = (
   mutationType: 'create' | 'update',

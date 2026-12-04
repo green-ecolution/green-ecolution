@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { SensorTargetKind } from '@/lib/targets'
+import type { SensorTargetKind } from '@green-ecolution/module-kit/lib/targets'
 
 interface TargetKindChoiceProps {
   kinds: SensorTargetKind[]

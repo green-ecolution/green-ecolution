@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { StartPointResponse } from '@/api/backendApi'
-import type { Permissions } from '@/lib/auth/permissions'
-import { render } from '@/test/utils'
+import type { StartPointResponse } from '@green-ecolution/module-kit/api/backendApi'
+import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
+import { render } from '@green-ecolution/module-kit/testing/utils'
 import StationList from './StationList'
 
 const permissions = vi.hoisted(
@@ -13,7 +13,7 @@ const permissions = vi.hoisted(
   }),
 )
 
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: (): Permissions => permissions.current,
 }))
 vi.mock('@/lib/auth/usePermissionsIn', () => ({
@@ -23,17 +23,19 @@ vi.mock('@/lib/auth/usePermissionsIn', () => ({
 
 const getMe = vi.fn()
 const listOrganizations = vi.fn()
-vi.mock('@/api/backendApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/backendApi')>()),
+vi.mock('@green-ecolution/module-kit/api/backendApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@green-ecolution/module-kit/api/backendApi')>()),
   userApi: { getMe: () => getMe() as unknown, listMyOrganizations: () => [] },
   organizationApi: { listOrganizations: () => listOrganizations() as unknown },
 }))
 
-vi.mock('@/modules/registry', async () => ({
-  moduleManifests: (await import('@/test/probeManifest')).probeCapacityModules(),
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => ({
+  moduleManifests: (
+    await import('@green-ecolution/module-kit/testing/probeManifest')
+  ).probeCapacityModules(),
 }))
 
-vi.mock('@/lib/auth/authSessionContext', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/authSessionContext', () => ({
   useAuthSession: () => ({ isAuthenticated: true, accessToken: null }),
 }))
 

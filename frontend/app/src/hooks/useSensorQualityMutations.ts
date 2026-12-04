@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { sensorApi } from '@/api/backendApi'
-import createToast from '@/hooks/createToast'
+import { sensorApi } from '@green-ecolution/module-kit/api/backendApi'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import { useTranslation } from 'react-i18next'
 
 export interface AcknowledgeDataQualityVariables {

@@ -2,24 +2,24 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { MapClickLngLat } from '@/components/map-gl/useMapClick'
+import type { MapClickLngLat } from '@green-ecolution/module-kit/components/map-gl/useMapClick'
 
 const mapClick: { current?: (pos: MapClickLngLat) => void } = {}
 
 // MapLibre needs WebGL, which jsdom does not provide.
-vi.mock('@/components/map-gl/MapPreview', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/MapPreview', () => ({
   default: ({ children, ariaLabel }: { children?: ReactNode; ariaLabel?: string }) => (
     <div data-testid="map-preview" aria-label={ariaLabel}>
       {children}
     </div>
   ),
 }))
-vi.mock('@/components/map-gl/useMapClick', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/useMapClick', () => ({
   useMapClick: (onClick: (pos: MapClickLngLat) => void) => {
     mapClick.current = onClick
   },
 }))
-vi.mock('@/components/map-gl/DraggableMarker', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/DraggableMarker', () => ({
   default: ({
     lat,
     lng,

@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { VehicleType } from '@green-ecolution/backend-client'
-import type { EnumsTranslate } from './types'
+import type { EnumsTranslate } from '@green-ecolution/module-kit/hooks/details/types'
 
 // Local sentinel for vehicle types not represented by the backend enum.
 export const UNKNOWN_VEHICLE_TYPE = 'unknown' as const

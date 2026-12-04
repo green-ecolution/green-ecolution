@@ -3,12 +3,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { type Permissions } from '@/lib/auth/permissions'
-import { probeManifest } from '@/test/planningManifest'
+import { type Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
+import { probeManifest } from '@green-ecolution/module-kit/testing/planningManifest'
 
 const permissions = vi.fn((): Permissions => new Set<string>())
 
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => permissions(),
 }))
 
@@ -19,7 +19,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 const activeManifests = vi.fn(() => [probeManifest('alpha')])
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests(), isActive: () => true }),
 }))
 

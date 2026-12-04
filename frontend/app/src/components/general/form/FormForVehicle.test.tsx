@@ -6,20 +6,22 @@ import { VehicleForm } from '@/schema/vehicleSchema'
 import { FormProvider, useForm, useFormState } from 'react-hook-form'
 import { vehicleDraftResolver } from '@/schema/vehicleSchema'
 import { ReactNode } from 'react'
-import { FORM_VALIDATION_MODE } from '@/hooks/form/useEntityForm'
+import { FORM_VALIDATION_MODE } from '@green-ecolution/module-kit/hooks/form/useEntityForm'
 import { NEW_VEHICLE_DEFAULTS, vehicleCapacityDefaults } from '@/hooks/form/useVehicleForm'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from '@green-ecolution/ui'
 import { VehicleType, DrivingLicense, VehicleAvailability } from '@green-ecolution/backend-client'
-import type { ModuleCapacityKind } from '@/modules/types'
-import { probeCapacity } from '@/test/probeManifest'
+import type { ModuleCapacityKind } from '@green-ecolution/module-kit/modules/types'
+import { probeCapacity } from '@green-ecolution/module-kit/testing/probeManifest'
 
 const liquid = probeCapacity('liquid')
 const bulk = probeCapacity('bulk')
 let offered: ModuleCapacityKind[] = [liquid, bulk]
 
-vi.mock('@/modules/registry', async () => ({
-  moduleManifests: (await import('@/test/probeManifest')).probeCapacityModules(),
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => ({
+  moduleManifests: (
+    await import('@green-ecolution/module-kit/testing/probeManifest')
+  ).probeCapacityModules(),
 }))
 
 function TestWrapper({

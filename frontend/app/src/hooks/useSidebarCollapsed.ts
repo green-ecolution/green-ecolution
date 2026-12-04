@@ -1,5 +1,5 @@
 import useStore from '@/store/store'
-import { useMediaQuery } from './useMediaQuery'
+import { useMediaQuery } from '@green-ecolution/module-kit/hooks/useMediaQuery'
 
 export function useSidebarCollapsed(): boolean {
   const userChoice = useStore((s) => s.sidebarCollapsed)

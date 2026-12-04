@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, userEvent, within } from '@/test/utils'
-import { UNRESTRICTED, type Permissions } from '@/lib/auth/permissions'
-import type { PluginResponse } from '@/api/backendApi'
+import { render, screen, userEvent, within } from '@green-ecolution/module-kit/testing/utils'
+import { UNRESTRICTED, type Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
+import type { PluginResponse } from '@green-ecolution/module-kit/api/backendApi'
 
-vi.mock('@/modules/registry', async () => ({
-  moduleManifests: [(await import('@/test/probeManifest')).probeResourcesModule()],
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => ({
+  moduleManifests: [
+    (await import('@green-ecolution/module-kit/testing/probeManifest')).probeResourcesModule(),
+  ],
 }))
 
 const permissions = vi.fn((orgId: string | null): Permissions => (orgId ? UNRESTRICTED : new Set()))

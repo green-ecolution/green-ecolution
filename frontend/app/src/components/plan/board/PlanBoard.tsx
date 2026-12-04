@@ -28,14 +28,23 @@ import {
 import { useTranslation } from 'react-i18next'
 import { PlanStatus } from '@green-ecolution/backend-client'
 import type { PlanInListResponse } from '@green-ecolution/backend-client'
-import type { User } from '@/api/backendApi'
-import { userQueries, planQueries } from '@/api/queries'
-import { dropActionFor, dropHintFor, type BoardColumnId, type DropAction } from '@/lib/planBoard'
+import type { User } from '@green-ecolution/module-kit/api/backendApi'
+import { userQueries, planQueries } from '@green-ecolution/module-kit/api/queries'
+import {
+  dropActionFor,
+  dropHintFor,
+  type BoardColumnId,
+  type DropAction,
+} from '@green-ecolution/module-kit/lib/planBoard'
 import { usePlanBoardMutations } from '@/hooks/usePlanBoardMutations'
 import { usePlanPermission } from '@/modules/usePlanPermission'
-import { useActiveModules } from '@/modules/useActiveModules'
-import { planModule, planningManifests, type PlanningManifest } from '@/modules/planning'
-import type { ModulePlanning } from '@/modules/types'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
+import {
+  planModule,
+  planningManifests,
+  type PlanningManifest,
+} from '@green-ecolution/module-kit/modules/planning'
+import type { ModulePlanning } from '@green-ecolution/module-kit/modules/types'
 import PlanBoardCard from './PlanBoardCard'
 import AssignUsersPopover from './AssignUsersPopover'
 import CancelPlanDialog from './CancelPlanDialog'

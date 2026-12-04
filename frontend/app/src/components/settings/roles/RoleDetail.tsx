@@ -10,17 +10,21 @@ import {
   Button,
   Input,
 } from '@green-ecolution/ui'
-import type { Role } from '@/api/backendApi'
-import type { Permission, Permissions, Resource } from '@/lib/auth/permissions'
+import type { Role } from '@green-ecolution/module-kit/api/backendApi'
+import type {
+  Permission,
+  Permissions,
+  Resource,
+} from '@green-ecolution/module-kit/lib/auth/permissions'
 import {
   AREA_GROUP_ORDER,
   areaGroupLabels,
   permissionAreasFor,
   unknownPermissions,
   type AccessLevel,
-} from '@/lib/auth/permissionAreas'
-import { moduleManifests } from '@/modules/registry'
-import type { ModuleManifest } from '@/modules/types'
+} from '@green-ecolution/module-kit/lib/auth/permissionAreas'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 import RoleActionButtons from './RoleActionButtons'
 import RoleAreaCard from './RoleAreaCard'
 import RoleIcon from './roleIcon'

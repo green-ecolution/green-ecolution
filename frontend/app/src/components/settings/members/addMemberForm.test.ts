@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { act, renderHook } from '@/test/utils'
+import { act, renderHook } from '@green-ecolution/module-kit/testing/utils'
 import { usernameFromEmail, useAddMemberForm } from './addMemberForm'
 
 describe('usernameFromEmail', () => {

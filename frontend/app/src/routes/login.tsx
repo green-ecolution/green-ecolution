@@ -1,6 +1,6 @@
-import { getAuthSession } from '@/lib/auth/session'
+import { getAuthSession } from '@green-ecolution/module-kit/lib/auth/session'
 import { startSigninHandover } from '@/lib/auth/handover'
-import { sanitizeReturnTo } from '@/lib/auth/redirect'
+import { sanitizeReturnTo } from '@green-ecolution/module-kit/lib/auth/redirect'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 

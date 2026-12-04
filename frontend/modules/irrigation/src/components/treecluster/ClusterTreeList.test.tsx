@@ -12,7 +12,7 @@ import {
   Outlet,
 } from '@tanstack/react-router'
 import ClusterTreeList from './ClusterTreeList'
-import { WateringStatus } from '@/api/backendApi'
+import { WateringStatus } from '@green-ecolution/module-kit/api/backendApi'
 import type { Tree } from '../../api/client'
 
 function makeTree(overrides: Partial<Tree> = {}): Tree {

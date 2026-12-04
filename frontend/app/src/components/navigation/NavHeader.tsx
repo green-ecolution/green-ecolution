@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useMediaQuery } from '@green-ecolution/module-kit/hooks/useMediaQuery'
 import { Button } from '@green-ecolution/ui'
 
 interface NavHeader {

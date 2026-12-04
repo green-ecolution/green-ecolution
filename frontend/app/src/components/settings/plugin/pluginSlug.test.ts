@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { TFunction } from 'i18next'
-import { getI18n } from '@/lib/i18n'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import { RESERVED_SLUGS, validateSlug } from './pluginSlug'
 
 let t: TFunction<'settings'>

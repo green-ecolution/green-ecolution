@@ -8,7 +8,7 @@ import {
   buildTree,
   flatten,
   subtreeMemberCount,
-} from '@/components/settings/organization/organizationTree'
+} from '@green-ecolution/module-kit/components/settings/organization/organizationTree'
 
 export type TenantModuleCell = ModuleReleaseResponse
 

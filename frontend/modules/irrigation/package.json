@@ -14,6 +14,7 @@
   "dependencies": {
     "@green-ecolution/backend-client": "workspace:*",
     "@green-ecolution/domain-wasm": "workspace:*",
+    "@green-ecolution/module-kit": "workspace:*",
     "@green-ecolution/ui": "workspace:*",
     "@tanstack/react-query": "^5.102.8",
     "@tanstack/react-router": "1.170.32",

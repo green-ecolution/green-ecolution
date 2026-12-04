@@ -1,6 +1,6 @@
 import PlanStatusUpdate from '@/components/plan/PlanStatusUpdate'
-import { getAuthSession } from '@/lib/auth/session'
-import { pendingLoading } from '@/lib/router'
+import { getAuthSession } from '@green-ecolution/module-kit/lib/auth/session'
+import { pendingLoading } from '@green-ecolution/module-kit/lib/router'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 
 const planFormRoute = getRouteApi('/_protected/plans/_formular/$planId')

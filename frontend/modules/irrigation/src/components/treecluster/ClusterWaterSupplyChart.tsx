@@ -13,14 +13,14 @@ import {
   type ChartConfig,
 } from '@green-ecolution/ui'
 import { clusterQueries } from '../../api/queries'
-import TimeSeriesFrame from '@/components/general/charts/TimeSeriesFrame'
+import TimeSeriesFrame from '@green-ecolution/module-kit/components/general/charts/TimeSeriesFrame'
 import {
   timeWindowOptions,
   windowStart,
   type TimeWindowKey,
-} from '@/components/general/charts/timeWindows'
+} from '@green-ecolution/module-kit/components/general/charts/timeWindows'
 import { toConditionRows, wateringEventMarkers } from '../../lib/soilMoistureChart'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 
 const RANGE_KEYS = ['24h', '7d', '30d'] satisfies TimeWindowKey[]
 type RangeKey = (typeof RANGE_KEYS)[number]

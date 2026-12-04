@@ -2,10 +2,10 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { createI18n } from './index'
 import de from '@/locales/de/errors.json'
 import en from '@/locales/en/errors.json'
-import { errorCatalogKeys } from './errors'
+import { errorCatalogKeys } from '@green-ecolution/module-kit/lib/i18n/errors'
 
-vi.mock('@/modules/registry', async () => {
-  const { probeModule } = await import('@/test/probeManifest')
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => {
+  const { probeModule } = await import('@green-ecolution/module-kit/testing/probeManifest')
   const withNamespaces = (key: string, namespaces: string[]) =>
     probeModule(key, { i18n: { namespaces, load: () => Promise.resolve({}) } })
   return {

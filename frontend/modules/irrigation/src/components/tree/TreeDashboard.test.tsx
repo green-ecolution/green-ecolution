@@ -12,28 +12,28 @@ import {
   Outlet,
 } from '@tanstack/react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { UNRESTRICTED, type Permissions } from '@/lib/auth/permissions'
+import { UNRESTRICTED, type Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 
 const permissions = vi.fn((): Permissions => new Set<string>())
 
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => permissions(),
 }))
 
 const getMe = vi.fn()
 const listOrganizations = vi.fn()
-vi.mock('@/api/backendApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/backendApi')>()),
+vi.mock('@green-ecolution/module-kit/api/backendApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@green-ecolution/module-kit/api/backendApi')>()),
   userApi: { getMe: () => getMe() as unknown, listMyOrganizations: () => [] },
   organizationApi: { listOrganizations: () => listOrganizations() as unknown },
 }))
 
-vi.mock('@/lib/auth/authSessionContext', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/authSessionContext', () => ({
   useAuthSession: () => ({ isAuthenticated: true, accessToken: null }),
 }))
 
 // MapLibre needs a WebGL context, which jsdom does not provide.
-vi.mock('@/components/map-gl/MapPreview', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/MapPreview', () => ({
   default: () => <div data-testid="map-preview" />,
 }))
 

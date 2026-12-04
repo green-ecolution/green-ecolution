@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { useMapCenter, useMapZoom } from '@/components/map-gl/useMapView'
-import type { StopPickerProps } from '@/modules/types'
+import { useMapCenter, useMapZoom } from '@green-ecolution/module-kit/components/map-gl/useMapView'
+import type { StopPickerProps } from '@green-ecolution/module-kit/modules/types'
 import SelectEntities from '../general/form/types/SelectEntities'
 import { useShownStops } from '../../hooks/useShownStops'
 

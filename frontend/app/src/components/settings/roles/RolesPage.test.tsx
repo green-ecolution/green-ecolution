@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { render, screen, userEvent, waitFor } from '@/test/utils'
-import { UNRESTRICTED, type Permissions } from '@/lib/auth/permissions'
-import type { Role } from '@/api/backendApi'
+import { render, screen, userEvent, waitFor } from '@green-ecolution/module-kit/testing/utils'
+import { UNRESTRICTED, type Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
+import type { Role } from '@green-ecolution/module-kit/api/backendApi'
 import type { CreateRoleVariables } from '@/hooks/useRoleMutations'
-import type { ModuleManifest } from '@/modules/types'
-import type { Resource } from '@/lib/auth/permissions'
-import { getI18n } from '@/lib/i18n'
-import { probeKey, probeResourcesModule } from '@/test/probeManifest'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
+import type { Resource } from '@green-ecolution/module-kit/lib/auth/permissions'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
+import { probeKey, probeResourcesModule } from '@green-ecolution/module-kit/testing/probeManifest'
 
 const thingsManifest: ModuleManifest = {
   ...probeResourcesModule('things'),
@@ -52,7 +52,7 @@ const probeManifest = (key: string): ModuleManifest => ({
   resources: [{ key: `${key}_item` as Resource, area: 'operations', textsKey: `${key}:item` }],
 })
 const probes = vi.hoisted(() => ({ list: [] as ModuleManifest[] }))
-vi.mock('@/modules/registry', () => ({
+vi.mock('@green-ecolution/module-kit/modules/registry', () => ({
   get moduleManifests() {
     return [thingsManifest, ...probes.list]
   },
@@ -74,7 +74,9 @@ vi.mock('../organization/useSettingsOrganization', () => ({
 
 const permissions = vi.fn((): Permissions => UNRESTRICTED)
 const grantedPermissions = () => permissions()
-vi.mock('@/lib/auth/usePermissions', () => ({ usePermissions: () => permissions() }))
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
+  usePermissions: () => permissions(),
+}))
 
 // jsdom never runs layout (getBoundingClientRect always reports 0 width), so an
 // unmocked useContainerWiderThan would report `false` forever and wrap the detail

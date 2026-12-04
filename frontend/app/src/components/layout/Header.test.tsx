@@ -2,19 +2,21 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }))
+vi.mock('@green-ecolution/module-kit/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }))
 vi.mock('@/hooks/useSidebarCollapsed', () => ({ useSidebarCollapsed: () => false }))
 vi.mock('@/store/store', () => ({
   default: (selector: (s: { setSidebarCollapsed: () => void }) => unknown) =>
     selector({ setSidebarCollapsed: () => undefined }),
 }))
-vi.mock('@/lib/auth/authSessionContext', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/authSessionContext', () => ({
   useAuthSession: () => ({ isAuthenticated: false }),
 }))
-vi.mock('@/lib/auth/useCurrentUser', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/useCurrentUser', () => ({
   useCurrentUser: () => ({ firstName: '', lastName: '', email: '' }),
 }))
-vi.mock('@/lib/auth/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
+vi.mock('@green-ecolution/module-kit/lib/auth/useCurrentUserAvatar', () => ({
+  useCurrentUserAvatar: () => undefined,
+}))
 vi.mock('./Navigation', () => ({ default: () => null }))
 vi.mock('./Breadcrumb', () => ({ default: () => null }))
 vi.mock('../handbook/ContextHelpLink', () => ({ default: () => null }))

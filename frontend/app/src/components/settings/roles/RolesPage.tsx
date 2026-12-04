@@ -17,15 +17,15 @@ import {
   DrawerFooter,
   Loading,
 } from '@green-ecolution/ui'
-import type { Role } from '@/api/backendApi'
-import { modulesQuery, userQueries, roleQueries } from '@/api/queries'
+import type { Role } from '@green-ecolution/module-kit/api/backendApi'
+import { modulesQuery, userQueries, roleQueries } from '@green-ecolution/module-kit/api/queries'
 import { useRoleMutations } from '@/hooks/useRoleMutations'
 import { useContainerWiderThan } from '@/hooks/useContainerWiderThan'
 import { TWO_PANE_MIN_WIDTH } from '../twoPaneWidth'
 import { statusOf } from '@/lib/httpError'
 import { initialsOf } from '@/lib/initials'
 import RoleActionButtons from './RoleActionButtons'
-import { moduleManifests } from '@/modules/registry'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
 import { useSettingsOrganization } from '../organization/useSettingsOrganization'
 import RoleDetail from './RoleDetail'
 import RoleList from './RoleList'

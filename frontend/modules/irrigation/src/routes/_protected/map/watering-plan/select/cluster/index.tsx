@@ -5,20 +5,24 @@ import { MoveRight } from 'lucide-react'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
-import { PlanForm } from '@/schema/planSchema'
-import { routingStartPointsQuery, vehicleQueries, planQueries } from '@/api/queries'
+import { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
+import {
+  routingStartPointsQuery,
+  vehicleQueries,
+  planQueries,
+} from '@green-ecolution/module-kit/api/queries'
 import { clusterQueries } from '../../../../../../api/queries'
-import { usePlanDraft } from '@/store/form/useFormDraft'
-import { useFormNavigationBlocker } from '@/hooks/form/useFormNavigationBlocker'
+import { usePlanDraft } from '@green-ecolution/module-kit/store/form/useFormDraft'
+import { useFormNavigationBlocker } from '@green-ecolution/module-kit/hooks/form/useFormNavigationBlocker'
 import SelectEntities from '../../../../../../components/general/form/types/SelectEntities'
-import UnsavedChangesDialog from '@/components/general/form/UnsavedChangesDialog'
-import MapPanel from '@/components/map-gl/MapPanel'
+import UnsavedChangesDialog from '@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog'
+import MapPanel from '@green-ecolution/module-kit/components/map-gl/MapPanel'
 import useSelectableClusterLayer from '../../../../../../components/map-gl/layers/useSelectableClusterLayer'
-import useRouteLayer from '@/components/map-gl/layers/useRouteLayer'
+import useRouteLayer from '@green-ecolution/module-kit/components/map-gl/layers/useRouteLayer'
 import RoutePointMarkers, {
   buildRoutePoints,
   type RoutePointMarkerData,
-} from '@/components/map-gl/RoutePointMarkers'
+} from '@green-ecolution/module-kit/components/map-gl/RoutePointMarkers'
 import { tankCapacity } from '../../../../../../lib/tankCapacity'
 import { useShownStops } from '../../../../../../hooks/useShownStops'
 import { IRRIGATION } from '../../../../../../lib/targets'

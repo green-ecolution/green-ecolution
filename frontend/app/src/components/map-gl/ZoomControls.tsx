@@ -1,6 +1,6 @@
 import { Minus, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useMaplibreMap } from './MapContext'
+import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 import MapControlButton from './MapControlButton'
 
 const ZoomControls = () => {

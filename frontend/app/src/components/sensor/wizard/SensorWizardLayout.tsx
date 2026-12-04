@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import BackLink from '@/components/general/links/BackLink'
+import BackLink from '@green-ecolution/module-kit/components/general/links/BackLink'
 import type { WizardStep } from './state'
 import { Button, Stepper, type StepDefinition } from '@green-ecolution/ui'
 import { ChevronLeft, ChevronRight } from 'lucide-react'

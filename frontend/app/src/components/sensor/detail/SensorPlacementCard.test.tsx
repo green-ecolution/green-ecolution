@@ -2,16 +2,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import SensorPlacementCard from './SensorPlacementCard'
-import type { Sensor } from '@/api/backendApi'
-import type { ModuleManifest } from '@/modules/types'
-import { probeTarget, probeTargetManifest } from '@/test/targetManifest'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
+import {
+  probeTarget,
+  probeTargetManifest,
+} from '@green-ecolution/module-kit/testing/targetManifest'
 
 const { activeManifests, requestActivateMock } = vi.hoisted(() => ({
   activeManifests: { current: [] as ModuleManifest[] },
   requestActivateMock: vi.fn(),
 }))
 
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests.current, isActive: () => true }),
 }))
 
@@ -19,13 +22,13 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 
-vi.mock('@/components/map-gl/MapPreview', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/MapPreview', () => ({
   default: ({ children }: { children?: ReactNode }) => (
     <div data-testid="map-preview">{children}</div>
   ),
 }))
 
-vi.mock('@/components/map-gl/SensorMarker', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/SensorMarker', () => ({
   default: () => <div data-testid="sensor-marker" />,
 }))
 

@@ -1,9 +1,9 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Label, Switch } from '@green-ecolution/ui'
-import type { MapViewDto } from '@/api/backendApi'
-import MapPreview from '@/components/map-gl/MapPreview'
-import { MAP_ZOOM_SCALE_MAX, MAP_ZOOM_SCALE_MIN } from '@/lib/mapConfig'
+import type { MapViewDto } from '@green-ecolution/module-kit/api/backendApi'
+import MapPreview from '@green-ecolution/module-kit/components/map-gl/MapPreview'
+import { MAP_ZOOM_SCALE_MAX, MAP_ZOOM_SCALE_MIN } from '@green-ecolution/module-kit/lib/mapConfig'
 import MapViewPicker from './MapViewPicker'
 import { sameMapView } from './useOrganizationSettingsDraft'
 

@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
-import type { Sensor } from '@/api/backendApi'
-import { useActiveModules } from '@/modules/useActiveModules'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 
 /** Every active module's insights, whatever the sensor is linked to. */
 const SensorInsights = ({ sensor }: { sensor: Sensor }) => {
