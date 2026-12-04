@@ -155,7 +155,7 @@ impl Module for IrrigationModule {
             trees.clone(),
             trees.clone(),
             clusters.clone(),
-            ctx.sensors.clone(),
+            ctx.targets.clone(),
             ctx.event_bus.clone(),
         ));
         let cluster_service = Arc::new(ClusterService::new(
@@ -163,9 +163,8 @@ impl Module for IrrigationModule {
             clusters.clone(),
             trees.clone(),
             trees.clone(),
-            ctx.sensors.clone(),
             ctx.event_bus.clone(),
-            ctx.comments.clone(),
+            ctx.targets.clone(),
             ctx.plans.clone(),
         ));
         // Reuses `TreeService::delete` for its own delete flow so `TreeDeleted`
@@ -219,7 +218,6 @@ impl Module for IrrigationModule {
             clusters.clone(),
             ctx.regions.clone(),
             ctx.sensor_readings.clone(),
-            &ctx.sensors,
         );
         runtime.sensor_parsers = sensor_parsers::all();
         runtime

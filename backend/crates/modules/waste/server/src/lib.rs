@@ -118,9 +118,8 @@ impl Module for WasteModule {
         let bin_service = Arc::new(WasteBinService::new(
             bins.clone(),
             bins.clone(),
-            ctx.sensors.clone(),
             ctx.plans.clone(),
-            ctx.comments.clone(),
+            ctx.targets.clone(),
             fill_rules.clone(),
             ctx.organizations.clone(),
         ));

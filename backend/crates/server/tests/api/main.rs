@@ -54,6 +54,7 @@ mod settings;
 mod settings_history;
 mod settings_repo;
 mod statistics;
+mod target_lifecycle;
 mod targets;
 mod transfer;
 mod update_checker;

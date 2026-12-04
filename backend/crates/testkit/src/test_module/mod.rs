@@ -28,7 +28,7 @@ use module_kit::{
         extractors::{Json, Path},
     },
     module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime},
-    ports::PlanPort,
+    ports::{PlanPort, TargetLifecycle},
     sensor_parsers::{PayloadError, ReadingIngest, SensorPayloadParser, normalize},
     settings::{ModuleSettingsReader, Setting, SettingsDeclaration},
 };
@@ -104,6 +104,7 @@ struct TestState {
     key: ModuleKey,
     things: ObjectAccess,
     plans: Arc<dyn PlanPort>,
+    targets: Arc<dyn TargetLifecycle>,
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -196,15 +197,16 @@ async fn delete_thing(
             .map_err(|e| ServiceError::from(RepositoryError::from(e)))?
             .ok_or(ServiceError::Repository(RepositoryError::NotFound))?;
     state.things.delete(user.caller(), Id::new(org)).await?;
+    state
+        .plans
+        .remove_stop(&state.key, StopRef::new(id))
+        .await?;
     sqlx::query("DELETE FROM test_module_things WHERE id = $1")
         .bind(id)
         .execute(&state.pool)
         .await
         .map_err(|e| ServiceError::from(RepositoryError::from(e)))?;
-    state
-        .plans
-        .remove_stop(&state.key, StopRef::new(id))
-        .await?;
+    state.targets.deleted(&ThingCatalog::target(id)).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -481,6 +483,7 @@ impl Module for TestModule {
             key: ctx.access.key().clone(),
             things: ctx.object_access(THING),
             plans: ctx.plans.clone(),
+            targets: ctx.targets.clone(),
         });
         let mut runtime = ModuleRuntime::new(ModuleRoutes {
             public: OpenApiRouter::new(),

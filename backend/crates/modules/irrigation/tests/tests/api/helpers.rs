@@ -263,9 +263,13 @@ pub fn irrigation_cluster_service(
             clusters,
             trees.clone(),
             trees,
-            app.state.sensor_service.clone(),
             app.event_bus.clone(),
-            app.state.comment_service.clone(),
+            Arc::new(
+                server::service::target_lifecycle::TargetLifecycleService::new(
+                    app.state.sensor_service.clone(),
+                    app.state.comment_service.clone(),
+                ),
+            ),
             app.state.operation_plan_service.clone(),
         ),
     )

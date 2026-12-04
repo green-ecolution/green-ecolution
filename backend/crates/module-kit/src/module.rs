@@ -23,7 +23,7 @@ use crate::{
     access::{ModuleAccess, ObjectAccess},
     config::ModuleConfig,
     http::plugin::PluginAuthenticator,
-    ports::{Authorizer, CommentPort, PlanPort, SensorPort, UserDirectory},
+    ports::{Authorizer, PlanPort, SensorPort, TargetLifecycle, UserDirectory},
     seeds::{Seed, SeedSetupError},
     sensor_parsers::SensorPayloadParser,
     settings::{ModuleSettingsReader, SettingsDeclaration},
@@ -94,7 +94,8 @@ pub struct ModuleContext {
     /// For handlers that read the readings an event points at.
     pub sensor_readings: Arc<dyn SensorReadingReader>,
     pub regions: Arc<dyn RegionReader>,
-    pub comments: Arc<dyn CommentPort>,
+    /// Same rule as `sensors`: hold as `Weak` in event handlers.
+    pub targets: Arc<dyn TargetLifecycle>,
     pub plugin_auth: PluginAuthenticator,
 }
 

@@ -413,15 +413,18 @@ impl SensorService {
         self.save_transfer(sensor, target).await
     }
 
-    /// Skips the bound check of [`Self::transfer`]: the module calls it while moving the target itself.
-    #[tracing::instrument(level = "debug", skip_all, fields(sensor.id = %id))]
-    pub async fn transfer_with_target(
+    /// Moves the sensor bound to `target` along with it, skipping the bound
+    /// check of [`Self::transfer`]. A target without a sensor has nothing to move.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub async fn transfer_by_target(
         &self,
-        id: &SensorId,
-        target: Id<Organization>,
+        target: &TargetRef,
+        org: Id<Organization>,
     ) -> Result<(), ServiceError> {
-        let sensor = self.reader.by_id(id).await?;
-        self.save_transfer(sensor, target).await
+        let Some(sensor) = self.reader.by_target(target).await? else {
+            return Ok(());
+        };
+        self.save_transfer(sensor, org).await
     }
 
     async fn save_transfer(

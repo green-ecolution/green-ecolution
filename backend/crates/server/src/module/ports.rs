@@ -15,13 +15,13 @@ use domain::{
     shared::pagination::{Page, Pagination, SearchPage},
     target::TargetRef,
 };
-use module_kit::ports::{Authorizer, CommentPort, PlanPort, SensorPort, UserDirectory};
+use module_kit::ports::{Authorizer, PlanPort, SensorPort, TargetLifecycle, UserDirectory};
 use uuid::Uuid;
 
 use crate::service::{
-    ServiceError, authorization::AuthorizationService, comment_service::CommentService,
+    ServiceError, authorization::AuthorizationService,
     operation_plan_service::OperationPlanService, sensor_service::SensorService,
-    user_service::UserService,
+    target_lifecycle::TargetLifecycleService, user_service::UserService,
 };
 
 #[async_trait]
@@ -94,18 +94,6 @@ impl SensorPort for SensorService {
     ) -> Result<Vec<DepthSeries>, ServiceError> {
         SensorService::series(self, id, ability, from, to, bucket).await
     }
-
-    async fn release_target(&self, target: &TargetRef) -> Result<(), ServiceError> {
-        SensorService::release_target(self, target).await
-    }
-
-    async fn transfer_with_target(
-        &self,
-        id: &SensorId,
-        target: Id<Organization>,
-    ) -> Result<(), ServiceError> {
-        SensorService::transfer_with_target(self, id, target).await
-    }
 }
 
 #[async_trait]
@@ -124,8 +112,16 @@ impl PlanPort for OperationPlanService {
 }
 
 #[async_trait]
-impl CommentPort for CommentService {
-    async fn delete_for_target(&self, target: &TargetRef) -> Result<u64, ServiceError> {
-        CommentService::delete_for_target(self, target).await
+impl TargetLifecycle for TargetLifecycleService {
+    async fn deleted(&self, target: &TargetRef) -> Result<(), ServiceError> {
+        TargetLifecycleService::deleted(self, target).await
+    }
+
+    async fn transferred(
+        &self,
+        target: &TargetRef,
+        org: Id<Organization>,
+    ) -> Result<(), ServiceError> {
+        TargetLifecycleService::transferred(self, target, org).await
     }
 }

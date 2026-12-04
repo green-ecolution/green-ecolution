@@ -69,15 +69,6 @@ pub trait SensorPort: Send + Sync {
         to: DateTime<Utc>,
         bucket: SeriesBucket,
     ) -> Result<Vec<DepthSeries>, ServiceError>;
-    /// Frees the sensor of a target that is going away. The sensor stays active.
-    async fn release_target(&self, target: &TargetRef) -> Result<(), ServiceError>;
-    /// Unlike a plain transfer, allowed for a bound sensor: the module calls it
-    /// while moving the target itself.
-    async fn transfer_with_target(
-        &self,
-        id: &SensorId,
-        target: Id<Organization>,
-    ) -> Result<(), ServiceError>;
 }
 
 #[async_trait]
@@ -92,9 +83,18 @@ pub trait PlanPort: Send + Sync {
     async fn remove_stop(&self, module: &ModuleKey, stop: StopRef) -> Result<u64, ServiceError>;
 }
 
+/// What the core keeps about a module's object besides the object itself.
+/// The module calls it after its own write succeeded.
 #[async_trait]
-pub trait CommentPort: Send + Sync {
-    async fn delete_for_target(&self, target: &TargetRef) -> Result<u64, ServiceError>;
+pub trait TargetLifecycle: Send + Sync {
+    /// After the module deleted the object: frees its sensor, deletes its comments.
+    async fn deleted(&self, target: &TargetRef) -> Result<(), ServiceError>;
+    /// After the module moved the object: its sensor follows.
+    async fn transferred(
+        &self,
+        target: &TargetRef,
+        org: Id<Organization>,
+    ) -> Result<(), ServiceError>;
 }
 
 #[async_trait]

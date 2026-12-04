@@ -18,9 +18,9 @@ use irrigation_domain::{
     watering_status::WateringStatus,
 };
 
-use crate::error::IrrigationError;
+use crate::{error::IrrigationError, targets::tree_target};
 use domain::event_bus::EventBus;
-use module_kit::{error::ServiceError, ports::SensorPort};
+use module_kit::{error::ServiceError, ports::TargetLifecycle};
 
 /// The single tree operation another service needs from this one.
 ///
@@ -46,7 +46,7 @@ pub struct TreeService {
     reader: Arc<dyn TreeReader>,
     writer: Arc<dyn TreeWriter>,
     cluster_reader: Arc<dyn TreeClusterReader>,
-    sensors: Arc<dyn SensorPort>,
+    targets: Arc<dyn TargetLifecycle>,
     event_bus: Arc<dyn EventBus>,
 }
 
@@ -55,14 +55,14 @@ impl TreeService {
         reader: Arc<dyn TreeReader>,
         writer: Arc<dyn TreeWriter>,
         cluster_reader: Arc<dyn TreeClusterReader>,
-        sensors: Arc<dyn SensorPort>,
+        targets: Arc<dyn TargetLifecycle>,
         event_bus: Arc<dyn EventBus>,
     ) -> Self {
         Self {
             reader,
             writer,
             cluster_reader,
-            sensors,
+            targets,
             event_bus,
         }
     }
@@ -208,6 +208,7 @@ impl TreeService {
         let tree = self.reader.by_id(id).await?;
         let cluster_id = tree.cluster_id();
         self.writer.delete(id).await?;
+        self.targets.deleted(&tree_target(id)).await?;
         self.event_bus
             .publish(
                 IrrigationEvent::TreeDeleted {
@@ -258,12 +259,62 @@ impl TreeService {
         }
         let events = tree.transfer_to(target);
         self.writer.save(&tree).await?;
-        if let Some(sensor_id) = self.reader.sensor_ids(&[tree.id]).await?.remove(&tree.id) {
-            self.sensors
-                .transfer_with_target(&sensor_id, target)
-                .await?;
-        }
+        self.targets.transferred(&tree_target(id), target).await?;
         self.event_bus.publish_all(events).await;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use module_kit::{
+        events::NoopEventBus,
+        fakes::{FakeTargets, TargetCall},
+    };
+
+    use super::*;
+    use crate::service::fakes::{Memory, tree};
+
+    fn service(tree: &Tree) -> (TreeService, Arc<Memory>, Arc<FakeTargets>) {
+        let targets = Arc::new(FakeTargets::default());
+        let memory = Arc::new(Memory::new(targets.clone()));
+        memory.trees.lock().unwrap().push(tree.clone());
+        let service = TreeService::new(
+            memory.clone(),
+            memory.clone(),
+            memory.clone(),
+            targets.clone(),
+            Arc::new(NoopEventBus),
+        );
+        (service, memory, targets)
+    }
+
+    #[tokio::test]
+    async fn delete_hands_the_tree_to_the_core_after_deleting_it() {
+        let tree = tree(Id::new_v7(), None);
+        let (service, memory, targets) = service(&tree);
+
+        service.delete(tree.id).await.unwrap();
+
+        assert_eq!(memory.calls_at_write(), vec![0]);
+        assert_eq!(
+            targets.calls(),
+            vec![TargetCall::Deleted(tree_target(tree.id))]
+        );
+    }
+
+    #[tokio::test]
+    async fn transfer_hands_the_tree_to_the_core_after_saving_it() {
+        let tree = tree(Id::new_v7(), None);
+        let (service, memory, targets) = service(&tree);
+        let org = Id::new_v7();
+
+        service.transfer(tree.id, org).await.unwrap();
+
+        assert_eq!(memory.calls_at_write(), vec![0]);
+        assert_eq!(
+            targets.calls(),
+            vec![TargetCall::Transferred(tree_target(tree.id), org)]
+        );
     }
 }
