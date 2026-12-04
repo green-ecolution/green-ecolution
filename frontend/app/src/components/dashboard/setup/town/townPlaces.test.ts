@@ -150,15 +150,13 @@ describe('townPlaces', () => {
     expect([place?.shot.at[0], place?.shot.at[2]]).toEqual([...PLOTS[0].at])
   })
 
-  it('stands the marker of a line module on the post nearest the middle of its posts', () => {
+  it('stands the marker of a line module on the middle one of its posts and looks there', () => {
     const manifests = [withTown('alpha', probeTownOf('line', { vehicle: false }))]
     const place = townPlaces(stepsFor(manifests), manifests)['objects:alpha']
-    const mean = (axis: 0 | 1) => POSTS.reduce((sum, post) => sum + post[axis], 0) / POSTS.length
-    const distance = ([x, z]: readonly number[]) => Math.hypot(x - mean(0), z - mean(1))
-    const nearest = Math.min(...POSTS.map(distance))
+    const middle = POSTS[Math.floor((POSTS.length - 1) / 2)]
 
-    expect(POSTS).toContainEqual(groundOf(place?.anchor))
-    expect(distance(groundOf(place?.anchor) as number[])).toBeCloseTo(nearest)
+    expect(groundOf(place?.anchor)).toEqual([...middle])
+    expect([place?.shot.at[0], place?.shot.at[2]]).toEqual([...middle])
   })
 
   it('stands the marker of a line module without posts over the middle of the road', () => {

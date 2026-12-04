@@ -89,12 +89,16 @@ export function townGrounds(
   )
 }
 
-/** The points the module's marker and shot are about: its sites, its plot, or its posts or else the middle of its road. */
+/**
+ * The points the module's marker and shot are about: its sites, its plot, or the middle of its
+ * line, where the posts' mean would lie inside the ring, off every post.
+ */
 function groundPoints({ sites, plot, line }: TownGround): readonly GroundPoint[] {
   if (sites.length > 0) return sites.map(({ at }) => at)
   if (plot) return [plot.at]
   if (!line) return []
-  if (line.posts.length > 0) return line.posts
+  const middlePost = line.posts[Math.floor((line.posts.length - 1) / 2)]
+  if (middlePost) return [middlePost]
   return line.path.length > 1 ? [pointAlong(line.path, 0.5).at] : []
 }
 
