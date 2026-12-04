@@ -15,12 +15,13 @@ use super::state::IrrigationHttpState;
 use crate::service::plugin_ingest_service::{
     IngestResult, IngestStatus, MAX_INGEST_ITEMS, TreeIngestItem,
 };
-use server::{
+use module_kit::{
+    error::{Feature, ServiceError},
     http::{
-        extractors::{Json, Path, PluginPrincipal, Query},
-        v1::error::ErrorBody,
+        error::ErrorBody,
+        extractors::{Json, Path, Query},
+        plugin::PluginPrincipal,
     },
-    service::{Feature, ServiceError},
 };
 
 pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {

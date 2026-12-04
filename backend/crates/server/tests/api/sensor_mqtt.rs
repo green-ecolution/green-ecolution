@@ -3,9 +3,9 @@ use crate::helpers::{
     spawn_active, spawn_app, thing_target,
 };
 use domain::sensor::{SensorId, repository::NormalizedValue};
+use module_kit::sensor_parsers::ReadingIngest;
 use rust_decimal::Decimal;
 use serde_json::json;
-use server::service::sensor_service::ReadingIngest;
 use testkit::{ROOT_ORG_ID, TestApp};
 use uuid::Uuid;
 

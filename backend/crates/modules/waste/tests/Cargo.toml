@@ -1,0 +1,34 @@
+[package]
+name = "waste-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Green Ecolution waste module: integration tests against the full server"
+publish = false
+
+[package.metadata.geco]
+role = "harness"
+
+[[test]]
+name = "api"
+path = "tests/api/main.rs"
+
+[dev-dependencies]
+async-trait = { workspace = true }
+chrono = { workspace = true }
+domain = { path = "../../../domain", features = ["sqlx"] }
+module-kit = { path = "../../../module-kit" }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+serde_json = { workspace = true }
+server = { path = "../../../server" }
+sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json"] }
+testkit = { path = "../../../testkit" }
+tokio = { version = "1.52.3", features = ["macros", "rt", "rt-multi-thread"] }
+uuid = { workspace = true }
+waste-domain = { path = "../domain", features = ["sqlx"] }
+waste-server = { path = "../server" }
+wiremock = "0.6.5"

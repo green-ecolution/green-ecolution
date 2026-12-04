@@ -19,8 +19,8 @@ use domain::{
     sensor_model::AbilitySpec,
 };
 use include_dir::{Dir, include_dir};
-use server::module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime};
-use server::seeds::{Seed, SeedSetupError, seeds_from_dir};
+use module_kit::module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime};
+use module_kit::seeds::{Seed, SeedSetupError, seeds_from_dir};
 
 use http::state::{IrrigationHttpState, NearestTreeLimits};
 use infra::{
@@ -114,6 +114,16 @@ impl Module for IrrigationModule {
         &resources::ALL
     }
 
+    // The core migrations still create these; only this module queries them.
+    fn owned_tables(&self) -> &'static [&'static str] {
+        &[
+            "trees",
+            "tree_clusters",
+            "irrigation_settings",
+            "plugin_tree_refs",
+        ]
+    }
+
     fn capacity_kinds(&self) -> Vec<CapacityKindSpec> {
         vec![irrigation_domain::capacity_kind_spec()]
     }
@@ -127,7 +137,7 @@ impl Module for IrrigationModule {
     }
 
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
-        let config: IrrigationConfig = ctx.module_config(&key())?;
+        let config: IrrigationConfig = ctx.module_config()?;
         let defaults = IrrigationDefaults::from_config(&config).map_err(|e| ModuleBuildError {
             module: key(),
             reason: e.to_string(),
@@ -138,7 +148,10 @@ impl Module for IrrigationModule {
             ctx.organizations.clone(),
         ));
         let trees = Arc::new(PgTreeRepository::new(ctx.pool.clone()));
-        let clusters = Arc::new(PgTreeClusterRepository::new(ctx.pool.clone()));
+        let clusters = Arc::new(PgTreeClusterRepository::new(
+            ctx.pool.clone(),
+            ctx.sensor_readings.clone(),
+        ));
 
         let tree_service = Arc::new(TreeService::new(
             trees.clone(),
@@ -238,38 +251,29 @@ impl Module for IrrigationModule {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use server::configuration::Settings;
+    use module_kit::config::ModuleConfig;
 
-    fn settings_with(overrides: &[(&str, &str)]) -> Settings {
+    fn config_with(overrides: &[(&str, &str)]) -> ModuleConfig {
         let mut builder = config::Config::builder();
         for (k, v) in overrides {
             builder = builder.set_override(*k, *v).unwrap();
         }
-        let modules: std::collections::BTreeMap<String, server::configuration::ModuleSettings> =
-            builder.build().unwrap().get("modules").unwrap_or_default();
-        let mut settings = Settings::for_test(server::configuration::AuthSettings {
-            enabled: false,
-            issuer_url: String::new(),
-            frontend_client_id: String::new(),
-            backend_client_id: String::new(),
-            backend_client_secret: secrecy::SecretString::from(String::new()),
-            jwks_refresh_interval_secs: 1,
-            jwks_refresh_timeout_secs: 1,
-            default_redirect_url: String::new(),
-            expected_audience: None,
-        });
-        settings.modules = modules;
-        settings
+        let section = builder
+            .build()
+            .unwrap()
+            .get("modules.irrigation")
+            .unwrap_or_default();
+        ModuleConfig::new(key(), section)
     }
 
     #[test]
     fn string_values_from_env_overrides_fill_the_numeric_fields() {
-        let settings = settings_with(&[
+        let config = config_with(&[
             ("modules.irrigation.tree_demand_liters", "90"),
             ("modules.irrigation.just_watered_ttl_secs", "7200"),
             ("modules.irrigation.nearest_tree_default_limit", "7"),
         ]);
-        let config: IrrigationConfig = settings.module_config(KEY).unwrap();
+        let config: IrrigationConfig = config.deserialize().unwrap();
         assert_eq!(config.tree_demand_liters, 90.0);
         assert_eq!(config.just_watered_ttl_secs, 7200);
         assert_eq!(config.nearest_tree_default_limit, 7);
@@ -278,15 +282,15 @@ mod tests {
 
     #[test]
     fn an_absent_section_yields_the_defaults() {
-        let config: IrrigationConfig = settings_with(&[]).module_config(KEY).unwrap();
+        let config: IrrigationConfig = config_with(&[]).deserialize().unwrap();
         assert_eq!(config.tree_demand_liters, 80.0);
         assert_eq!(config.just_watered_sweep_interval_secs, 3_600);
     }
 
     #[test]
     fn a_misspelled_key_is_rejected_at_load() {
-        let err = settings_with(&[("modules.irrigation.tree_demand_litres", "90")])
-            .module_config::<IrrigationConfig>(KEY)
+        let err = config_with(&[("modules.irrigation.tree_demand_litres", "90")])
+            .deserialize::<IrrigationConfig>()
             .unwrap_err()
             .to_string();
         assert!(err.contains("unknown field"), "{err}");
@@ -296,10 +300,10 @@ mod tests {
     #[test]
     fn default_enabled_does_not_reach_the_module_config() {
         let config: IrrigationConfig =
-            settings_with(&[("modules.irrigation.default_enabled", "true")])
-                .module_config(KEY)
+            config_with(&[("modules.irrigation.default_enabled", "true")])
+                .deserialize()
                 .unwrap();
-        assert_eq!(config, settings_with(&[]).module_config(KEY).unwrap());
+        assert_eq!(config, config_with(&[]).deserialize().unwrap());
     }
 
     #[test]
@@ -311,7 +315,7 @@ mod tests {
             .unwrap();
         let section: config::Value = file.get("modules.irrigation").unwrap();
         let from_yaml: IrrigationConfig = section.try_deserialize().unwrap();
-        let defaults: IrrigationConfig = settings_with(&[]).module_config(KEY).unwrap();
+        let defaults: IrrigationConfig = config_with(&[]).deserialize().unwrap();
         assert_eq!(from_yaml, defaults);
     }
 

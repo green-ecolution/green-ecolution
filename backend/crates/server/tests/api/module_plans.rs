@@ -11,7 +11,7 @@ const ROOT: &str = "01980000-0000-7000-8000-000000000001";
 const OTHER: &str = "other_module";
 
 /// The test module beside a second planning module, so listings have one to leave out.
-fn modules() -> Vec<Box<dyn server::module::Module>> {
+fn modules() -> Vec<Box<dyn module_kit::module::Module>> {
     vec![
         Box::new(TestModule::new(Default::default())),
         Box::new(CapacityModule::new(

@@ -1,7 +1,7 @@
 use domain::{RepositoryError, shared::error::ValidationError};
 use irrigation_domain::{cluster::ClusterError, tree::TreeError};
 
-use server::service::{ModuleErrorKind, ServiceError};
+use module_kit::error::{ModuleErrorKind, ServiceError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum IrrigationError {

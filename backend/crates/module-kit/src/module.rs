@@ -1,0 +1,152 @@
+//! The module contract: what a module implements, what it is given at startup
+//! and what it hands back.
+
+use std::{future::Future, pin::Pin, sync::Arc};
+
+use domain::{
+    authorization::ResourceKey,
+    capacity::CapacityKindSpec,
+    event_bus::{EventBus, EventHandler},
+    module::{ModuleKey, ModuleStatistics},
+    organization::OrganizationReader,
+    planning::PlanningProvider,
+    region::RegionReader,
+    sensor::SensorReadingReader,
+    sensor_model::AbilitySpec,
+    settings::SettingsResolver,
+    target::TargetCatalog,
+};
+use sqlx::PgPool;
+use utoipa_axum::router::OpenApiRouter;
+
+use crate::{
+    access::ModuleAccess,
+    config::ModuleConfig,
+    http::plugin::PluginAuthenticator,
+    ports::{Authorizer, CommentPort, PlanPort, SensorPort, UserDirectory},
+    seeds::{Seed, SeedSetupError},
+    sensor_parsers::SensorPayloadParser,
+};
+
+pub type BackgroundTask = Pin<Box<dyn Future<Output = ()> + Send + 'static>>;
+
+pub trait Module: Send + Sync {
+    fn key(&self) -> ModuleKey;
+    /// The root organization's switch where it stored none of its own; tenants
+    /// do not inherit it.
+    fn default_enabled(&self) -> bool;
+    /// Built from the same routes as the runtime router but without state, so
+    /// `dump-openapi` and the startup checks need no database.
+    fn openapi(&self) -> utoipa::openapi::OpenApi;
+    /// Resources this module adds to the permission catalog.
+    fn resources(&self) -> &'static [ResourceKey] {
+        &[]
+    }
+    fn migrations(&self) -> Vec<sqlx::migrate::Migration> {
+        Vec::new()
+    }
+    /// The tables this module owns and alone may write, wherever their
+    /// migration lives; the core and other modules do not query them.
+    fn owned_tables(&self) -> &'static [&'static str] {
+        &[]
+    }
+    /// Static like `resources`: vehicle and station services check against
+    /// the catalog before any module is built.
+    fn capacity_kinds(&self) -> Vec<CapacityKindSpec> {
+        Vec::new()
+    }
+    /// Static like `resources`: the sensor repository and service read the
+    /// plausibility rules before any module is built.
+    fn sensor_abilities(&self) -> Vec<AbilitySpec> {
+        Vec::new()
+    }
+    /// Demo and development data, applied by `migrate seed` in name order
+    /// together with the core's and the other modules' seeds.
+    fn seeds(&self) -> Result<Vec<Seed>, SeedSetupError> {
+        Ok(Vec::new())
+    }
+    fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError>;
+}
+
+#[derive(Clone)]
+pub struct ModuleContext {
+    pub pool: PgPool,
+    pub event_bus: Arc<dyn EventBus>,
+    pub authorization: Arc<dyn Authorizer>,
+    pub organizations: Arc<dyn OrganizationReader>,
+    pub settings: Arc<dyn SettingsResolver>,
+    pub access: ModuleAccess,
+    pub users: Arc<dyn UserDirectory>,
+    pub config: ModuleConfig,
+    /// An event handler must hold this as `Weak` (or not at all): the service owns the
+    /// event bus, so a strong reference keeps the whole graph alive.
+    pub sensors: Arc<dyn SensorPort>,
+    /// Same rule as `sensors`: hold as `Weak` in event handlers.
+    pub plans: Arc<dyn PlanPort>,
+    /// For handlers that read the readings an event points at.
+    pub sensor_readings: Arc<dyn SensorReadingReader>,
+    pub regions: Arc<dyn RegionReader>,
+    pub comments: Arc<dyn CommentPort>,
+    pub plugin_auth: PluginAuthenticator,
+}
+
+impl ModuleContext {
+    /// The module's own `modules.<key>` section, minus `default_enabled`.
+    pub fn module_config<T: serde::de::DeserializeOwned>(&self) -> Result<T, ModuleBuildError> {
+        self.config.deserialize().map_err(|e| ModuleBuildError {
+            module: self.config.key().clone(),
+            reason: format!("invalid modules.{} section: {e}", self.config.key()),
+        })
+    }
+}
+
+/// Routes relative to `/api/v1`. `protected` runs behind the same
+/// authentication layer as the core's protected routes. Both carry their
+/// state already (`.with_state(..)`), so module handlers cannot extract the
+/// core's `AppState`.
+pub struct ModuleRoutes {
+    pub public: OpenApiRouter,
+    pub protected: OpenApiRouter,
+}
+
+impl ModuleRoutes {
+    pub fn empty() -> Self {
+        Self {
+            public: OpenApiRouter::new(),
+            protected: OpenApiRouter::new(),
+        }
+    }
+}
+
+pub struct ModuleRuntime {
+    pub routes: ModuleRoutes,
+    pub event_handlers: Vec<Arc<dyn EventHandler>>,
+    /// Spawned once at startup, like the core's sweeps.
+    pub background_tasks: Vec<BackgroundTask>,
+    pub targets: Option<Arc<dyn TargetCatalog>>,
+    pub planning: Option<Arc<dyn PlanningProvider>>,
+    pub statistics: Option<Arc<dyn ModuleStatistics>>,
+    /// Decoders for the module's own sensor models, used by the MQTT ingestor.
+    pub sensor_parsers: Vec<Arc<dyn SensorPayloadParser>>,
+}
+
+impl ModuleRuntime {
+    pub fn new(routes: ModuleRoutes) -> Self {
+        Self {
+            routes,
+            event_handlers: Vec::new(),
+            background_tasks: Vec::new(),
+            targets: None,
+            planning: None,
+            statistics: None,
+            sensor_parsers: Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("module {module} failed to build: {reason}")]
+pub struct ModuleBuildError {
+    pub module: ModuleKey,
+    pub reason: String,
+}

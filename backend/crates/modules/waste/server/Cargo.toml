@@ -19,10 +19,10 @@ axum = { version = "0.8.9", features = ["json"] }
 chrono = { workspace = true }
 domain = { path = "../../../domain", features = ["sqlx"] }
 include_dir = "0.7"
+module-kit = { path = "../../../module-kit" }
 rust_decimal = { version = "1.42", default-features = false }
 serde = { workspace = true }
 serde_json = { workspace = true }
-server = { path = "../../../server" }
 sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json"] }
 thiserror = { workspace = true }
 tracing = "0.1"
@@ -33,8 +33,5 @@ waste-domain = { path = "../domain", features = ["sqlx"] }
 
 [dev-dependencies]
 config = "0.15.23"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
-secrecy = { workspace = true }
-testkit = { path = "../../../testkit" }
+module-kit = { path = "../../../module-kit", features = ["fakes"] }
 tokio = { version = "1.52.3", features = ["macros", "rt", "rt-multi-thread"] }
-wiremock = "0.6.5"

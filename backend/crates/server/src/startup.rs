@@ -8,8 +8,10 @@ use tokio::net::TcpListener;
 use crate::{
     configuration::{CorsSettings, DatabaseSettings, ModuleSettings, Settings},
     http::{
-        AppOrigins, AppState, FeatureFlags, OidcSwaggerSettings, auth::AuthLayer,
-        extractors::PluginAuthenticator, router,
+        AppOrigins, AppState, FeatureFlags, OidcSwaggerSettings,
+        auth::AuthLayer,
+        extractors::{PluginAuthenticator, StoredPluginKeys},
+        router,
     },
     infra::{
         self,
@@ -35,11 +37,11 @@ use crate::{
         system_info::DefaultSystemInfoProvider,
         update_checker::UpdateChecker,
     },
-    module::Module,
+    module::{Module, contributions::ModuleContributions},
     service::{
         authorization::AuthorizationService,
         comment_service::CommentService,
-        event_bus::{EventBus, EventHandler, InMemoryEventBus},
+        event_bus::{EventBus, InMemoryEventBus},
         operation_execution_service::OperationExecutionService,
         operation_plan_service::OperationPlanService,
         organization_service::OrganizationService,
@@ -113,7 +115,6 @@ impl Application {
                 tracing::warn!(module = %configured, "modules.{configured} is configured but no such module is registered");
             }
         }
-        let config = Arc::new(settings.clone());
         let AuthStack {
             user_repo,
             auth_layer,
@@ -224,21 +225,16 @@ impl Application {
             tracing::warn!(error = %e, "could not check the stored sensor abilities");
         }
 
-        let plugin_auth = PluginAuthenticator::new(
+        let plugin_auth = PluginAuthenticator(Arc::new(StoredPluginKeys::new(
             repos.plugin_reader.clone(),
             repos.plugin_writer.clone(),
             settings.plugins.enabled,
-        );
-        let mut handlers: Vec<Arc<dyn EventHandler>> = Vec::new();
-        let mut module_mounts = Vec::new();
-        let mut background_tasks = Vec::new();
-        let mut catalogs = std::collections::BTreeMap::new();
-        let mut providers = std::collections::BTreeMap::new();
-        let mut statistics_providers = std::collections::BTreeMap::new();
-        let mut sensor_parsers = Vec::new();
+        )));
+        let mut contributions = ModuleContributions::new(capacity_catalog.clone());
         for module in &modules {
+            let key = module.key();
             let access = crate::service::module_access::ModuleAccess::new(
-                module.key(),
+                key.clone(),
                 services.authorization.clone(),
                 module_activation_repo.clone(),
             );
@@ -250,7 +246,7 @@ impl Application {
                 settings: settings_repo.clone(),
                 access: access.clone(),
                 users: user_service.clone(),
-                config: config.clone(),
+                config: settings.module_config_for(&key),
                 sensors: services.sensor.clone(),
                 plans: services.operation_plan.clone(),
                 sensor_readings: repos.sensor_reading_reader.clone(),
@@ -261,37 +257,27 @@ impl Application {
             let runtime = module
                 .build(ctx)
                 .map_err(|err| std::io::Error::other(err.to_string()))?;
-            handlers.extend(runtime.event_handlers);
-            module_mounts.push(crate::module::ModuleMount {
-                access,
-                routes: runtime.routes,
-                openapi: module.openapi(),
-            });
-            background_tasks.extend(runtime.background_tasks);
-            sensor_parsers.extend(runtime.sensor_parsers);
-            if let Some(catalog) = runtime.targets {
-                catalogs.insert(module.key(), catalog);
-            }
-            if let Some(provider) = runtime.planning {
-                crate::module::check_planning_kind(
-                    &module.key(),
-                    provider.as_ref(),
-                    &capacity_catalog,
-                )
+            contributions
+                .absorb(&key, runtime, module.openapi(), access)
                 .map_err(|e| {
                     std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string())
                 })?;
-                providers.insert(module.key(), provider);
-            }
-            if let Some(provider) = runtime.statistics {
-                statistics_providers.insert(module.key(), provider);
-            }
         }
+        let ModuleContributions {
+            capacities: _,
+            mounts: module_mounts,
+            event_handlers,
+            background_tasks,
+            sensor_parsers,
+            targets: target_catalogs,
+            planning: planning_providers,
+            statistics: statistics_providers,
+        } = contributions;
         targets
-            .install(catalogs)
+            .install(target_catalogs)
             .map_err(|e| std::io::Error::other(e.to_string()))?;
         planning
-            .install(providers)
+            .install(planning_providers)
             .map_err(|e| std::io::Error::other(e.to_string()))?;
         statistics
             .install(statistics_providers)
@@ -301,7 +287,7 @@ impl Application {
                 .map_err(std::io::Error::other)?,
         );
         event_bus
-            .install(Arc::new(InMemoryEventBus::new(handlers)))
+            .install(Arc::new(InMemoryEventBus::new(event_handlers)))
             .map_err(std::io::Error::other)?;
         for task in background_tasks {
             tokio::spawn(task);
@@ -855,7 +841,7 @@ fn activation_defaults(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::module::{ModuleBuildError, ModuleContext, ModuleRuntime};
+    use module_kit::module::{ModuleBuildError, ModuleContext, ModuleRuntime};
 
     struct Fake {
         key: &'static str,

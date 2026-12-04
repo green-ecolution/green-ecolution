@@ -10,7 +10,7 @@ use irrigation_domain::{
     tree::{TreeError, TreeReader, TreeWriter},
     watering_status::WateringStatus,
 };
-use server::service::event_bus::{EventHandler, EventHandlerError};
+use module_kit::events::{EventHandler, EventHandlerError};
 
 /// Recomputes the volumetric watering status of every tree in a cluster
 /// when the cluster's `soil_condition` changes.

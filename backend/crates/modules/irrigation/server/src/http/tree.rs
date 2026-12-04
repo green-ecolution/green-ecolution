@@ -1,7 +1,5 @@
 use std::sync::Arc;
 
-use server::http::v1::error::ErrorBody;
-
 use axum::{extract::State, http::StatusCode};
 use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -26,16 +24,16 @@ use domain::{
 use irrigation_domain::tree::{
     PlantingYear, TreeMarker, TreeSearchQuery, TreeSort, TreeSortField, TreeView,
 };
-use server::{
+use module_kit::{
+    error::{Malformed, ServiceError},
     http::{
-        auth::extractor::AuthUserExtractor,
+        auth::AuthUserExtractor,
+        dto::{ListResponse, TransferRequest},
+        error::ErrorBody,
         extractors::{Json, Path, Query},
-        v1::{
-            dto::{ListResponse, TransferRequest, sensor::resolve_sensors_by_str_ids},
-            scope,
-        },
+        scope,
+        sensor::resolve_sensors_by_str_ids,
     },
-    service::{Malformed, ServiceError},
 };
 
 pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
@@ -132,7 +130,7 @@ pub async fn list_trees(
     let result = state.trees.search_view(query, pagination).await?;
 
     let sensor_map = resolve_sensors_by_str_ids(
-        &state.sensors,
+        &*state.sensors,
         result
             .page
             .items
@@ -204,8 +202,8 @@ pub async fn create_tree(
     Json(entity): Json<TreeCreateRequest>,
 ) -> Result<(StatusCode, Json<TreeResponse>), ServiceError> {
     let org = scope::resolve_target_org(
-        &state.users,
-        &state.authorization,
+        &*state.users,
+        &*state.authorization,
         user.caller(),
         entity.organization_id,
     )
@@ -374,7 +372,7 @@ pub async fn get_nearest_trees(
         .await?;
 
     let sensor_map = resolve_sensors_by_str_ids(
-        &state.sensors,
+        &*state.sensors,
         results.iter().filter_map(|t| t.tree.sensor_id.as_deref()),
     )
     .await?;

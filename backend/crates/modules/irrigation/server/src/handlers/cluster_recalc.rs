@@ -6,7 +6,7 @@ use irrigation_domain::{
     events::IrrigationEvent,
     tree::TreeReader,
 };
-use server::service::event_bus::{EventHandler, EventHandlerError};
+use module_kit::events::{EventHandler, EventHandlerError};
 
 pub struct ClusterRecalculationHandler {
     cluster_reader: Arc<dyn TreeClusterReader>,

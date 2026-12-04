@@ -376,7 +376,7 @@ mod tests {
 
     #[test]
     fn an_unknown_model_falls_back_to_the_module_parser() {
-        use crate::service::sensor_parsers::{PayloadError, SensorPayloadParser};
+        use module_kit::sensor_parsers::{PayloadError, SensorPayloadParser};
 
         struct Fixed;
         impl SensorPayloadParser for Fixed {

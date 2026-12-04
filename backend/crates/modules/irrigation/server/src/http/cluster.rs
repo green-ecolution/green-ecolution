@@ -1,7 +1,5 @@
 use std::{collections::HashMap, sync::Arc};
 
-use server::http::v1::error::ErrorBody;
-
 use axum::{extract::State, http::StatusCode};
 use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -32,16 +30,16 @@ use irrigation_domain::cluster::{
     ClusterAddress, ClusterName, ClusterSort, ClusterSortField, TreeClusterSearchQuery,
     TreeClusterUpdate, TreeClusterView,
 };
-use server::{
+use module_kit::{
+    error::ServiceError,
     http::{
-        auth::extractor::AuthUserExtractor,
+        auth::AuthUserExtractor,
+        dto::{ListResponse, TransferRequest},
+        error::ErrorBody,
         extractors::{Json, Path, Query},
-        v1::{
-            dto::{ListResponse, TransferRequest, sensor::resolve_sensors_by_str_ids},
-            scope,
-        },
+        scope,
+        sensor::resolve_sensors_by_str_ids,
     },
-    service::ServiceError,
 };
 
 pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
@@ -70,7 +68,7 @@ async fn build_cluster_response(
     let trees = state.trees.view_by_ids(&tree_ids).await?;
 
     let sensor_map = resolve_sensors_by_str_ids(
-        &state.sensors,
+        &*state.sensors,
         trees.iter().filter_map(|t| t.sensor_id.as_deref()),
     )
     .await?;
@@ -229,8 +227,8 @@ pub async fn create_cluster(
     Json(entity): Json<TreeClusterCreateRequest>,
 ) -> Result<(StatusCode, Json<TreeClusterResponse>), ServiceError> {
     let org = scope::resolve_target_org(
-        &state.users,
-        &state.authorization,
+        &*state.users,
+        &*state.authorization,
         user.caller(),
         entity.organization_id,
     )

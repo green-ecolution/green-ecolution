@@ -1,7 +1,5 @@
 use std::sync::Arc;
 
-use server::http::v1::error::ErrorBody;
-
 use axum::{Json, extract::State};
 use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -16,7 +14,10 @@ use domain::{
     shared::pagination::Pagination,
 };
 use irrigation_domain::{cluster::TreeClusterSearchQuery, tree::TreeSearchQuery};
-use server::{http::auth::extractor::AuthUserExtractor, service::ServiceError};
+use module_kit::{
+    error::ServiceError,
+    http::{auth::AuthUserExtractor, error::ErrorBody},
+};
 
 pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
     OpenApiRouter::new().routes(routes!(get_evaluation))

@@ -14,10 +14,12 @@ use irrigation_domain::tree::{
     PlantingYear, Species, TreeDraft, TreeMarker, TreeNumber, TreeSortField, TreeView,
 };
 
-use server::service::ServiceError;
+use module_kit::{
+    error::ServiceError,
+    http::{dto::SortOrderParam, sensor::SensorResponse},
+};
 
 use super::WateringStatus;
-use server::http::v1::dto::{SortOrderParam, sensor::SensorResponse};
 
 /// An individual tree managed by the system.
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -124,10 +126,10 @@ impl From<TreeSortParam> for TreeSortField {
 #[derive(Debug, serde::Deserialize, utoipa::IntoParams)]
 pub struct TreeListParams {
     #[param(default = 1, minimum = 1, example = 1)]
-    #[serde(default = "server::http::v1::pagination::default_page")]
+    #[serde(default = "module_kit::http::pagination::default_page")]
     pub page: u64,
     #[param(default = 25, minimum = 1, maximum = 100, example = 25)]
-    #[serde(default = "server::http::v1::pagination::default_per_page")]
+    #[serde(default = "module_kit::http::pagination::default_per_page")]
     pub per_page: u64,
     #[param(example = "Eiche")]
     pub q: Option<String>,

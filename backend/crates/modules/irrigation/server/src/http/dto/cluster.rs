@@ -15,10 +15,9 @@ use irrigation_domain::cluster::{
     ClusterStatistics, TreeCluster, TreeClusterDraft, TreeClusterView,
 };
 
-use server::service::ServiceError;
+use module_kit::{error::ServiceError, http::region::RegionResponse};
 
 use super::{SoilCondition, WateringStatus, tree::TreeResponse};
-use server::http::v1::dto::region::RegionResponse;
 
 /// Full representation of a tree cluster including its resolved tree relations.
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -237,10 +236,10 @@ impl From<SortOrderParam> for SortDirection {
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct ClusterListParams {
     #[param(default = 1, minimum = 1, example = 1)]
-    #[serde(default = "server::http::v1::pagination::default_page")]
+    #[serde(default = "module_kit::http::pagination::default_page")]
     pub page: u64,
     #[param(default = 25, minimum = 1, maximum = 100, example = 25)]
-    #[serde(default = "server::http::v1::pagination::default_per_page")]
+    #[serde(default = "module_kit::http::pagination::default_per_page")]
     pub per_page: u64,
     /// Repeatable: `?watering_status=good&watering_status=bad`.
     #[serde(default)]

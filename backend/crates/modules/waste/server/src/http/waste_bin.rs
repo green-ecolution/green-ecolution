@@ -9,17 +9,15 @@ use domain::{
     authorization::{Action, Caller, Permission},
     shared::pagination::Pagination,
 };
-use server::{
+use module_kit::{
+    error::ServiceError,
     http::{
-        auth::extractor::AuthUserExtractor,
+        auth::AuthUserExtractor,
+        dto::{ListResponse, TransferRequest},
+        error::ErrorBody,
         extractors::{Json, Path, Query},
-        v1::{
-            dto::{ListResponse, TransferRequest},
-            error::ErrorBody,
-            scope,
-        },
+        scope,
     },
-    service::ServiceError,
 };
 use waste_domain::waste_bin::WasteBinUpdate;
 
@@ -134,8 +132,8 @@ pub async fn create_waste_bin(
     Json(req): Json<WasteBinCreateRequest>,
 ) -> Result<(StatusCode, Json<WasteBinResponse>), ServiceError> {
     let org = scope::resolve_target_org(
-        &state.users,
-        &state.authorization,
+        &*state.users,
+        &*state.authorization,
         user.caller(),
         req.organization_id,
     )

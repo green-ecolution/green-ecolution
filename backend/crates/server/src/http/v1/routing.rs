@@ -84,8 +84,8 @@ pub async fn create_start_point(
 ) -> Result<(StatusCode, Json<StartPointResponse>), ServiceError> {
     ensure_routing(&state)?;
     let org = scope::resolve_target_org(
-        &state.user_service,
-        &state.authorization_service,
+        &*state.user_service,
+        &*state.authorization_service,
         user.caller(),
         req.organization_id,
     )

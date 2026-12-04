@@ -156,8 +156,8 @@ recalculation, watering status), parametrized over growing input sizes. They are
 fast and deterministic, and `just bench-check` executes each of them once without
 measuring, which is what backend PRs run to make sure they still compile.
 
-The large-data harness is a separate binary, `benchdb` in the `irrigation-bench`
-crate (`backend/crates/modules/irrigation/bench/`; it fills core and irrigation
+The large-data harness is a separate binary, `benchdb` in the `irrigation-tools`
+crate (`backend/crates/modules/irrigation/tools/`; it fills core and irrigation
 tables together and migrates through `server::migrations`), which seeds a dedicated
 Postgres database in steps and measures the real repository implementations
 against it. It never runs automatically and it never runs against your
@@ -393,7 +393,7 @@ Use the [Feature Request template](https://github.com/green-ecolution/green-ecol
 - Format with `cargo fmt --all` and lint with `cargo clippy --workspace --all-targets --all-features -- -D warnings` before pushing.
 - Build with `--locked` and rely on `SQLX_OFFLINE=true` for CI; refresh the cache with `just generate-sqlx` whenever a `query!` / `query_as!` invocation changes.
 - Domain code (`backend/crates/domain/` and every module domain crate such as `backend/crates/modules/irrigation/domain/`) must not depend on `sqlx` (except behind the optional `sqlx` feature), `axum`, `tokio`, `reqwest`, `rumqttc`, or `tracing-subscriber`. `just check-portable` builds `domain` and every module domain crate with `--no-default-features --locked` and must stay green so the crates remain portable to WASM / mobile targets.
-- `domain` and `server` never depend on a module crate, and module crates depend only on the core, never on each other. Only `app` (and `domain-wasm` for the domain crates) knows the modules.
+- `domain`, `module-kit` and `server` never depend on a module crate. A module crate depends only on `domain`, its own domain crate and `module-kit`, never on `server`, `testkit` or another module. Only `app` (and `domain-wasm` for the domain crates) knows the modules. `backend/crates/app/tests/crate_boundary.rs` checks the crate graph, and `module_sql.rs` checks that a module's SQL touches only its own tables and the published core tables (see [Modules](#modules)).
 - Aggregate invariants live in private fields with intent-named methods that return `Vec<DomainEvent>`. HTTP handlers return `*View` types, never raw aggregates.
 - Errors are typed: repository traits return `RepositoryError`; the HTTP layer maps to `ApiError`. Avoid `unwrap()` / `expect()` / `panic!` outside `reconstitute` paths and tests.
 - Write tests next to the code (`#[cfg(test)] mod tests`) for unit tests. Integration tests live in the crate that owns the behaviour; see [Backend tests and seeds](#backend-tests-and-seeds).
@@ -411,8 +411,9 @@ place a test goes follows from what it exercises:
   `TestModule` from `testkit::test_module` (a `thing` target kind, a `thing_load` capacity
   kind, its own sensor models and migrations), never a real module, and they name no
   module either, not even as data such as a permission string or a capacity kind.
-- A module's behaviour goes into `backend/crates/modules/<name>/server/tests/api/`, where
-  the tests mount that module alone.
+- A module's behaviour goes into `backend/crates/modules/<name>/tests/api/` (the harness crate
+  `<name>-tests`), where the tests mount that module alone. A module's own server crate keeps
+  only unit tests; they use the in-memory ports of `module_kit::fakes` instead of the server.
 - `backend/crates/app/tests/` holds only what needs all registered modules at once: the
   composed OpenAPI document, the permission catalog, the merged migration history and
   interactions between modules.
@@ -429,11 +430,14 @@ Run a single test with the crate's package name:
 ```bash
 cd backend
 SQLX_OFFLINE=true cargo test --locked -p server --test api -- <name> --nocapture
-SQLX_OFFLINE=true cargo test --locked -p irrigation-server --test api -- <name> --nocapture
+SQLX_OFFLINE=true cargo test --locked -p irrigation-tests --test api -- <name> --nocapture
+SQLX_OFFLINE=true cargo test --locked -p waste-tests --test api -- <name> --nocapture
 SQLX_OFFLINE=true cargo test --locked -p app --test api -- <name> --nocapture
 ```
 
-`backend/crates/app/tests/core_boundary.rs` scans `domain`, `server`, `testkit` and the
+`backend/crates/app/tests/crate_boundary.rs` and `module_sql.rs` guard the module boundary
+from the other side, see [Modules](#modules).
+`backend/crates/app/tests/core_boundary.rs` scans `domain`, `server`, `testkit`, `module-kit` and the
 core seeds for module names. It derives the forbidden terms from the registered modules,
 so a new module is covered automatically; an exception belongs into its `ALLOWED` list
 with a reason. `just test-core` runs the Rust core crates and the frontend without any
@@ -441,7 +445,7 @@ module, and CI does the same on every pull request.
 
 Seed data (`just seed-up`, `just seed-reset`) belongs to its owner as well: core rows in
 `backend/crates/server/seeds/`, a module's rows in `backend/crates/modules/<name>/seeds/`,
-which the module returns from `Module::seeds()` (usually `server::seeds::seeds_from_dir`
+which the module returns from `Module::seeds()` (usually `module_kit::seeds::seeds_from_dir`
 over an `include_dir!`). Each file is `NN_name.sql` with an optional
 `NN_name.down.sql`; all files are applied in one order sorted by name across the core and
 the modules, so the number prefix decides where a module's rows land, and a name used
@@ -490,7 +494,7 @@ copy); adding a sort option without extending that test leaves the contract unch
 update it in the same change.
 
 Finally, add an integration test per filter and per sort option in
-`backend/crates/server/tests/api/` (or the module's `tests/api/` for a module list), following the existing naming
+`backend/crates/server/tests/api/` (or the module's harness crate `tests/api/` for a module list), following the existing naming
 (`vehicle_list_searches_plate_model_and_description`,
 `vehicle_list_filters_by_derived_status`, `vehicle_list_sorts_by_the_capacity_of_one_kind`,
 `vehicle_list_can_include_and_isolate_archived_vehicles`). These are what actually catch a
@@ -588,6 +592,13 @@ backend/                  Cargo workspace (Rust API)
                              repository traits, domain events, EventBus port).
                              No dependency on sqlx, axum, tokio — reusable on
                              WASM / mobile targets.
+    module-kit/              the only part of the core a module crate uses: the
+                             `Module` contract and `ModuleContext`, ports for the
+                             core services (authorization, users, sensors, plans,
+                             comments), module configuration, HTTP and list
+                             helpers, the published core tables and in-memory
+                             fakes for unit tests. Contains no core service or
+                             route.
     server/                  server library (axum router, Postgres adapters,
                              Keycloak, MQTT, application services). Uses `domain`
                              with the `sqlx` feature enabled. `src/startup.rs`
@@ -610,13 +621,17 @@ backend/                  Cargo workspace (Rust API)
       irrigation/domain/     `irrigation-domain`: trees, clusters, soil physics;
                              portable like `domain`.
       irrigation/server/     `irrigation-server`: the irrigation module's
-                             services, Postgres adapters, routes, event handlers
-                             and the `import-kataster-fl` binary; integration
-                             tests in `tests/api/`.
+                             services, Postgres adapters, routes and event handlers;
+                             depends on the core only through `module-kit`.
       irrigation/seeds/      the irrigation module's seed data.
-      irrigation/bench/      `irrigation-bench`: the `benchdb` scaling
-                             benchmark.
-      waste/{domain,server}/ `waste-domain`, `waste-server`: the waste module,
+      irrigation/tests/      `irrigation-tests`: the irrigation module's
+                             integration tests (harness crate).
+      irrigation/import/     `irrigation-import`: the `import-kataster-fl`
+                             binary (target database from `DATABASE_URL`).
+      irrigation/tools/      `irrigation-tools`: the `benchdb` scaling
+                             benchmark (harness crate).
+      waste/{domain,server,tests}/ `waste-domain`, `waste-server`, `waste-tests`:
+                             the waste module,
                              laid out like irrigation; its migrations in
                              `waste/migrations/`, seeds in `waste/seeds/`.
     devcli/                  `geco` developer console (TUI + CLI); not part of
@@ -656,16 +671,20 @@ through a test-only database trigger; `set_module(..)` sets another state and
 A module is a pair of crates under `backend/crates/modules/<name>/`: `<name>-domain`
 for its aggregates and value objects (same portability rules as `domain`) and
 `<name>-server` for services, Postgres adapters, routes and event handlers. The
-server crate exports a type implementing `server::module::Module`, and
+server crate exports a type implementing `module_kit::module::Module`, and
 `backend/crates/app/src/modules.rs` lists it in `registered()`. The workspace and the CI
 find both crates by their path, so outside its own directory a new module needs only the
 dependency in `backend/crates/app/Cargo.toml` and that line in `registered()`. The reference
 implementation is the irrigation module (`irrigation-domain`, `irrigation-server`); a
 minimal one for tests is `TestModule` in `backend/crates/testkit/src/test_module/`
 (`ThingCatalog`, `ThingPlanning`, migrations in `backend/crates/testkit/test_module/`). Because the core does not depend on any module, the
-compiler rejects a module that reaches into core internals; everything a module may use
-is handed to `Module::build` in the `ModuleContext` (pool, event bus, authorization,
-`ModuleAccess`, core readers and the narrow core services). The routers a module returns
+compiler rejects a module that reaches into core internals; a module crate sees the core
+only through `module-kit`, and the `crate_boundary` test fails when it depends on `server`
+or `testkit` (only the harness crates such as `<name>-tests` and `irrigation-tools`, marked with
+`[package.metadata.geco] role = "harness"`, may). Everything a module may use
+is handed to `Module::build` in the `ModuleContext`: pool, event bus, `ModuleAccess`, core
+readers and narrow ports for the core services (`Authorizer`, `UserDirectory`, `SensorPort`,
+`PlanPort`, `CommentPort`). The routers a module returns
 already carry their own state, so a module handler cannot extract the core's
 `AppState`.
 
@@ -724,11 +743,21 @@ Long-running work such as a periodic sweep is returned as a `BackgroundTask`, wh
 composition root spawns at startup.
 
 A module reads its instance configuration from its own `modules.<key>` section of the
-YAML config through `ModuleContext::module_config`; `modules.<key>.default_enabled` is
+YAML config through `ctx.module_config::<T>()`; `modules.<key>.default_enabled` is
 the root organization's switch where it stored none of its own; tenants do not inherit
 it. The irrigation defaults live under `modules.irrigation` (`tree_demand_liters`, `just_watered_ttl_secs`,
 `just_watered_sweep_interval_secs`, `nearest_tree_max_radius`,
 `nearest_tree_default_limit`, `nearest_tree_max_limit`).
+
+A module declares in `Module::owned_tables()` the tables it owns and alone writes. Besides
+these it may read only the core tables listed in `module_kit::published::PUBLISHED_CORE_TABLES`
+(sensor attachments, regions, vehicles and the operation plan tables) and never writes
+one; anything else goes through a port. `backend/crates/app/tests/module_sql.rs` scans the
+SQL in every registered module's sources (harness crates excepted) and fails on a violation,
+so a new core table a module needs has to be published there with a reason, or reached
+through a port. Table names must appear literally in the SQL: the scan fails on a
+`format!` placeholder or a name appended at runtime after `FROM`, `JOIN`, `INTO`,
+`UPDATE`, `USING` or `TRUNCATE`.
 
 A module's migrations live in `backend/crates/modules/<name>/migrations` and are merged
 with the core's into one history and one `_sqlx_migrations` table. To take a module out

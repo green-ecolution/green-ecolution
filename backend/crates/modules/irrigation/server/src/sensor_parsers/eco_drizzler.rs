@@ -5,11 +5,8 @@ use domain::{
     sensor_model::SensorModel,
 };
 use irrigation_domain::sensor::SOIL_TENSION;
+use module_kit::sensor_parsers::{PayloadError, ReadingIngest, SensorPayloadParser, normalize};
 use serde_json::Value;
-use server::service::{
-    sensor_parsers::{PayloadError, SensorPayloadParser, normalize},
-    sensor_service::ReadingIngest,
-};
 
 use super::{
     payload::{EcoDrizzlerPayload, WatermarkPayload},

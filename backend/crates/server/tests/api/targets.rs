@@ -1,6 +1,6 @@
 use domain::sensor::SensorId;
+use module_kit::error::ServiceError;
 use serde_json::json;
-use server::service::ServiceError;
 use uuid::Uuid;
 
 use crate::helpers::{create_prepared_sensor, spawn_app, thing_target};

@@ -414,7 +414,7 @@ async fn transfer_with_target_of_an_unknown_sensor_is_not_found() {
 
     assert!(matches!(
         result,
-        Err(server::service::ServiceError::Repository(
+        Err(module_kit::error::ServiceError::Repository(
             domain::RepositoryError::NotFound
         ))
     ));

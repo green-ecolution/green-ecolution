@@ -181,8 +181,8 @@ pub async fn create_vehicle(
     Json(entity): Json<VehicleCreateRequest>,
 ) -> Result<(StatusCode, Json<VehicleResponse>), ServiceError> {
     let org = scope::resolve_target_org(
-        &state.user_service,
-        &state.authorization_service,
+        &*state.user_service,
+        &*state.authorization_service,
         user.caller(),
         entity.organization_id,
     )

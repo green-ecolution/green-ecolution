@@ -472,12 +472,12 @@ seed-reset: _migrate-build
     @echo "Resetting DB and applying seeds..."
     @cd {{ backend_dir }} && DATABASE_URL="{{ db_url }}" ./target/debug/migrate reset --with-seed
 
-# Import the Flensburg tree cadastre into Green Ecolution.
+# Import the Flensburg tree cadastre into Green Ecolution (the database of `db_url`).
 # Requires KATASTER_SOURCE_URL and the organization new trees belong to, e.g.
 # `just import-kataster-fl --organization <uuid> --dry-run`.
 [group('db')]
 import-kataster-fl *ARGS:
-    cd {{ backend_dir }} && SQLX_OFFLINE=true cargo run -p irrigation-server --bin import-kataster-fl -- {{ ARGS }}
+    cd {{ backend_dir }} && DATABASE_URL="{{ db_url }}" cargo run -p irrigation-import --bin import-kataster-fl -- {{ ARGS }}
 
 # Restore a staging pg_dump into the local DB and adapt it to the dev setup.
 # Destructive: drops schema public. Pass --yes to skip the prompt.
@@ -555,7 +555,7 @@ test:
 [group('check')]
 test-core: build-domain-wasm
     @echo "Rust core tests..."
-    cd {{ backend_dir }} && SQLX_OFFLINE=true cargo test --locked -p domain -p server -p testkit
+    cd {{ backend_dir }} && SQLX_OFFLINE=true cargo test --locked -p domain -p module-kit -p server -p testkit
     @echo "Frontend core tests and build..."
     cd {{ frontend_dir }} && pnpm --filter=!frontend --filter=!@green-ecolution/demo-plugin -r build
     cd {{ frontend_dir }} && GE_MODULES= pnpm --filter frontend run test:run
@@ -586,21 +586,21 @@ bench-check:
 [group('check')]
 bench-db-seed scale="s" history="730":
     @test -n "${BENCH_DATABASE_URL:-}" || (echo "BENCH_DATABASE_URL is required; never point this at your dev database" >&2; exit 1)
-    cd {{ backend_dir }} && cargo run --release --locked -p irrigation-bench --bin benchdb -- \
+    cd {{ backend_dir }} && cargo run --release --locked -p irrigation-tools --bin benchdb -- \
       seed --database-url "$BENCH_DATABASE_URL" --scale {{ scale }} --history-days {{ history }}
 
 # Measure the read paths against an already seeded benchmark database
 [group('check')]
 bench-db-run out="target/bench/manual":
     @test -n "${BENCH_DATABASE_URL:-}" || (echo "BENCH_DATABASE_URL is required" >&2; exit 1)
-    cd {{ backend_dir }} && cargo run --release --locked -p irrigation-bench --bin benchdb -- \
+    cd {{ backend_dir }} && cargo run --release --locked -p irrigation-tools --bin benchdb -- \
       run --database-url "$BENCH_DATABASE_URL" --out {{ out }}
 
 # Grow through every scale and measure after each
 [group('check')]
 bench-db-campaign out="target/bench/campaign" history="730":
     @test -n "${BENCH_DATABASE_URL:-}" || (echo "BENCH_DATABASE_URL is required" >&2; exit 1)
-    cd {{ backend_dir }} && cargo run --release --locked -p irrigation-bench --bin benchdb -- \
+    cd {{ backend_dir }} && cargo run --release --locked -p irrigation-tools --bin benchdb -- \
       campaign --database-url "$BENCH_DATABASE_URL" --out {{ out }} --history-days {{ history }}
 
 # Run Rust tests with verbose output

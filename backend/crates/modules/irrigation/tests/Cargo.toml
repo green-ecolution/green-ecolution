@@ -1,0 +1,35 @@
+[package]
+name = "irrigation-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Green Ecolution irrigation module: integration tests against the full server"
+publish = false
+
+[package.metadata.geco]
+role = "harness"
+
+[[test]]
+name = "api"
+path = "tests/api/main.rs"
+
+[dev-dependencies]
+chrono = { workspace = true }
+domain = { path = "../../../domain", features = ["sqlx"] }
+irrigation-domain = { path = "../domain", features = ["sqlx"] }
+irrigation-server = { path = "../server" }
+module-kit = { path = "../../../module-kit" }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+rust_decimal = { version = "1.42", default-features = false }
+serde_json = { workspace = true }
+server = { path = "../../../server" }
+sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json", "rust_decimal"] }
+testkit = { path = "../../../testkit" }
+tokio = { version = "1.52.3", features = ["full"] }
+urlencoding = "2"
+uuid = { workspace = true }
+wiremock = "0.6.5"

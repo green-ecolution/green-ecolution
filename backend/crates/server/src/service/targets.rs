@@ -6,13 +6,15 @@ use std::{
 use domain::{
     Id, RepositoryError,
     authorization::ResourceKey,
-    module::{ModuleActivationReader, ModuleKey},
+    module::ModuleKey,
     organization::Organization,
     shared::coordinates::Coordinate,
     target::{TargetCatalog, TargetError, TargetPurpose, TargetRef},
 };
 
 use crate::service::ServiceError;
+
+pub(crate) use module_kit::access::ensure_module_active;
 
 #[derive(Debug, thiserror::Error)]
 #[error("the target registry is already installed")]
@@ -112,25 +114,6 @@ impl TargetRegistry {
             }
         }
         Ok(out)
-    }
-}
-
-pub async fn ensure_module_active(
-    activation: &dyn ModuleActivationReader,
-    module: &ModuleKey,
-    org: Id<Organization>,
-) -> Result<(), ServiceError> {
-    let active = activation
-        .resolve(org)
-        .await?
-        .get(module)
-        .is_some_and(|state| state.active());
-    if active {
-        Ok(())
-    } else {
-        Err(ServiceError::ModuleDisabled {
-            module: module.to_string(),
-        })
     }
 }
 

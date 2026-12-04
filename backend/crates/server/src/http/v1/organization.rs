@@ -56,8 +56,8 @@ pub async fn list_organizations(
 ) -> Result<Json<Vec<OrganizationResponse>>, ServiceError> {
     let read = Permission::new(ResourceKey::ORGANIZATION, Action::Read);
     let scope = resolve_target_org(
-        &state.user_service,
-        &state.authorization_service,
+        &*state.user_service,
+        &*state.authorization_service,
         user.caller(),
         None,
     )
@@ -101,8 +101,8 @@ pub async fn list_organization_resource_counts(
 ) -> Result<Json<Vec<OrganizationResourceCountsResponse>>, ServiceError> {
     let read = Permission::new(ResourceKey::ORGANIZATION, Action::Read);
     let scope = resolve_target_org(
-        &state.user_service,
-        &state.authorization_service,
+        &*state.user_service,
+        &*state.authorization_service,
         user.caller(),
         None,
     )

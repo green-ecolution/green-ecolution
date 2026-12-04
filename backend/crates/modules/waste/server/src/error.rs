@@ -1,5 +1,5 @@
 use domain::{RepositoryError, shared::error::ValidationError};
-use server::service::{ModuleErrorKind, ServiceError};
+use module_kit::error::{ModuleErrorKind, ServiceError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum WasteError {

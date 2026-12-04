@@ -8,6 +8,7 @@ use domain::{
     organization::{Organization, OrganizationReader},
 };
 use irrigation_domain::settings::{JustWateredTtl, WaterDemand};
+use module_kit::settings_history::{SettingChange, record_setting_change};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -50,12 +51,8 @@ impl PgIrrigationSettings {
         let ids: Vec<Uuid> = ancestors.iter().map(|id| id.value()).collect();
 
         let rows = sqlx::query!(
-            r#"SELECT o.id AS organization_id,
-                      i.water_demand_liters AS "water_demand_liters?",
-                      i.just_watered_ttl_secs AS "just_watered_ttl_secs?"
-               FROM organizations o
-               LEFT JOIN irrigation_settings i ON i.organization_id = o.id
-               WHERE o.id = ANY($1)"#,
+            r#"SELECT organization_id, water_demand_liters, just_watered_ttl_secs
+               FROM irrigation_settings WHERE organization_id = ANY($1)"#,
             &ids
         )
         .fetch_all(&self.pool)
@@ -166,21 +163,16 @@ impl PgIrrigationSettings {
             ),
         ];
         for (key, previous, new) in changes {
-            if previous == new {
-                continue;
-            }
-            sqlx::query!(
-                r#"INSERT INTO organization_settings_history
-                       (id, organization_id, setting_key, previous_value, new_value, changed_by)
-                   VALUES ($1, $2, $3, $4, $5, $6)"#,
-                Uuid::now_v7(),
-                org.value(),
-                key,
-                previous,
-                new,
-                actor,
+            record_setting_change(
+                &mut tx,
+                SettingChange {
+                    organization: org,
+                    key,
+                    previous,
+                    new,
+                    actor,
+                },
             )
-            .execute(&mut *tx)
             .await?;
         }
 

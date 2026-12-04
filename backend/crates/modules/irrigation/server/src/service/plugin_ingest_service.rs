@@ -25,9 +25,11 @@ use irrigation_domain::{
 };
 
 use super::tree_service::TreeDeletion;
-use server::service::{
-    AuthError, ServiceError, authorization::AuthorizationService, event_bus::EventBus,
-    module_access::ModuleAccess, plugin_service::plugin_access_context,
+use domain::event_bus::EventBus;
+use module_kit::{
+    access::{ModuleAccess, plugin_access_context},
+    error::{AuthError, ServiceError},
+    ports::Authorizer,
 };
 
 /// Batch size cap for [`PluginIngestService::upsert_trees`]. Enforced by the
@@ -77,7 +79,7 @@ pub struct PluginIngestService {
     /// status recalculated) instead of a second, drifting copy of it.
     tree_deletion: Arc<dyn TreeDeletion>,
     event_bus: Arc<dyn EventBus>,
-    authorization: Arc<AuthorizationService>,
+    authorization: Arc<dyn Authorizer>,
     /// The key check is state-independent, so activation has to be enforced
     /// here: a plugin must not keep writing into an organization that
     /// switched the module off.
@@ -91,7 +93,7 @@ impl PluginIngestService {
         tree_refs: Arc<dyn PluginTreeRefs>,
         tree_deletion: Arc<dyn TreeDeletion>,
         event_bus: Arc<dyn EventBus>,
-        authorization: Arc<AuthorizationService>,
+        authorization: Arc<dyn Authorizer>,
         access: ModuleAccess,
     ) -> Self {
         Self {
@@ -106,7 +108,7 @@ impl PluginIngestService {
     }
 
     async fn context_for(&self, plugin: &Plugin) -> Result<AccessContext, ServiceError> {
-        plugin_access_context(plugin, &self.authorization).await
+        plugin_access_context(plugin, &*self.authorization).await
     }
 
     #[tracing::instrument(level = "debug", skip_all, fields(plugin.id = %plugin.id))]
@@ -381,63 +383,17 @@ mod tests {
     use std::collections::{BTreeSet, HashMap};
     use std::sync::Mutex;
 
-    use domain::authorization::{OrgHierarchy, Permission};
-    use domain::organization::{Organization, OrganizationReader};
+    use domain::authorization::{EffectivePermissions, OrgHierarchy, Permission};
+    use domain::organization::Organization;
     use domain::plugin::PluginSnapshot;
-    use domain::role::{Role, RoleReader};
     use domain::sensor::SensorId;
     use irrigation_domain::plugin_refs::TreeRef;
     use irrigation_domain::tree::TreeSnapshot;
     use irrigation_domain::watering_status::WateringStatus;
+    use module_kit::events::NoopEventBus;
+    use module_kit::fakes::{AlwaysActive, FakeAuthorizer};
     use serde_json::json;
     use uuid::Uuid;
-
-    use domain::module::{ModuleActivationReader, ModuleKey, ModuleState};
-    use server::service::event_bus::NoopEventBus;
-
-    struct AlwaysActive;
-
-    #[async_trait::async_trait]
-    impl ModuleActivationReader for AlwaysActive {
-        async fn resolve(
-            &self,
-            _org: Id<Organization>,
-        ) -> Result<std::collections::BTreeMap<ModuleKey, ModuleState>, RepositoryError> {
-            Ok(std::collections::BTreeMap::from([(
-                crate::key(),
-                ModuleState {
-                    released: true,
-                    enabled: true,
-                },
-            )]))
-        }
-
-        async fn active_orgs(
-            &self,
-            _key: &ModuleKey,
-        ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
-            Ok(BTreeSet::new())
-        }
-
-        async fn released_orgs(
-            &self,
-            _key: &ModuleKey,
-        ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
-            Ok(BTreeSet::new())
-        }
-
-        async fn tenants(
-            &self,
-        ) -> Result<
-            std::collections::BTreeMap<
-                Id<Organization>,
-                std::collections::BTreeMap<ModuleKey, ModuleState>,
-            >,
-            RepositoryError,
-        > {
-            Ok(Default::default())
-        }
-    }
 
     #[derive(Default)]
     struct FakeTreeRepo {
@@ -722,71 +678,6 @@ mod tests {
         }
     }
 
-    struct UnrestrictedOrgs;
-
-    #[async_trait::async_trait]
-    impl OrganizationReader for UnrestrictedOrgs {
-        async fn all(&self) -> Result<Vec<Organization>, RepositoryError> {
-            Ok(Vec::new())
-        }
-        async fn by_id(&self, _id: Id<Organization>) -> Result<Organization, RepositoryError> {
-            Err(RepositoryError::NotFound)
-        }
-        async fn hierarchy(&self) -> Result<OrgHierarchy, RepositoryError> {
-            Ok(OrgHierarchy::from_pairs(Vec::new()))
-        }
-        async fn member_counts(&self) -> Result<HashMap<Id<Organization>, i64>, RepositoryError> {
-            Ok(HashMap::new())
-        }
-        async fn resource_counts(
-            &self,
-        ) -> Result<
-            HashMap<Id<Organization>, domain::organization::OrganizationResourceCounts>,
-            RepositoryError,
-        > {
-            Ok(HashMap::new())
-        }
-    }
-
-    struct NoRoles;
-
-    #[async_trait::async_trait]
-    impl RoleReader for NoRoles {
-        async fn by_id(&self, _id: Id<Role>) -> Result<Role, RepositoryError> {
-            Err(RepositoryError::NotFound)
-        }
-        async fn by_organization(
-            &self,
-            _org: Id<Organization>,
-        ) -> Result<Vec<Role>, RepositoryError> {
-            Ok(Vec::new())
-        }
-        async fn by_organizations(
-            &self,
-            _orgs: &[Id<Organization>],
-        ) -> Result<Vec<Role>, RepositoryError> {
-            Ok(Vec::new())
-        }
-        async fn templates(&self) -> Result<Vec<Role>, RepositoryError> {
-            Ok(Vec::new())
-        }
-        async fn roles_for_user(&self, _user_id: Uuid) -> Result<Vec<Role>, RepositoryError> {
-            Ok(Vec::new())
-        }
-        async fn roles_for_users(
-            &self,
-            _ids: &[Uuid],
-        ) -> Result<Vec<(Uuid, Role)>, RepositoryError> {
-            Ok(Vec::new())
-        }
-        async fn user_ids_with_role(
-            &self,
-            _role_id: Id<Role>,
-        ) -> Result<Vec<Uuid>, RepositoryError> {
-            Ok(Vec::new())
-        }
-    }
-
     fn plugin_fixture(permissions: BTreeSet<Permission>) -> Plugin {
         Plugin::reconstitute(
             PluginSnapshot {
@@ -822,12 +713,16 @@ mod tests {
         let tree_repo = Arc::new(FakeTreeRepo::default());
         let plugin_repo: Arc<dyn PluginTreeRefs> = Arc::new(plugin_repo);
         let event_bus = Arc::new(NoopEventBus);
-        let authorization = Arc::new(AuthorizationService::new(
-            Arc::new(UnrestrictedOrgs),
-            Arc::new(NoRoles),
-            true,
-        ));
-        let access = ModuleAccess::new(crate::key(), authorization.clone(), Arc::new(AlwaysActive));
+        let authorization: Arc<dyn Authorizer> = Arc::new(FakeAuthorizer::with(AccessContext {
+            permissions: EffectivePermissions::from_grants(Vec::new()),
+            hierarchy: OrgHierarchy::from_pairs(Vec::new()),
+            scope: None,
+        }));
+        let access = ModuleAccess::new(
+            crate::key(),
+            authorization.clone(),
+            Arc::new(AlwaysActive::new(crate::key(), [])),
+        );
         let svc = PluginIngestService::new(
             tree_repo.clone(),
             tree_repo.clone(),

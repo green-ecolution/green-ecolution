@@ -1,3 +1,5 @@
+use std::ops::RangeInclusive;
+
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 
@@ -104,6 +106,22 @@ pub trait SensorReadingReader: Send + Sync {
         &self,
         sensor_id: &SensorId,
         ability: &AbilityKey,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+        bucket: SeriesBucket,
+    ) -> Result<Vec<DepthSeries>, RepositoryError>;
+
+    /// Bucketed values of `ability` (mean/min/max per depth) pooled over the
+    /// sensors attached to the given targets. Attachments and readings are read
+    /// in one statement, so a concurrent attach or detach cannot mix states;
+    /// `targets` is the caller's snapshot and is not re-checked.
+    /// Pools raw values: the plausibility flag is ignored, only values within
+    /// `accept` count.
+    async fn pooled_series(
+        &self,
+        targets: &[TargetRef],
+        ability: &AbilityKey,
+        accept: RangeInclusive<f64>,
         from: DateTime<Utc>,
         to: DateTime<Utc>,
         bucket: SeriesBucket,

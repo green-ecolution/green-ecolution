@@ -1,10 +1,7 @@
 //! Wire format of the simulated distance sensor.
 
 use domain::{sensor::SensorId, sensor_model::SensorModel};
-use server::service::{
-    sensor_parsers::{PayloadError, SensorPayloadParser, normalize},
-    sensor_service::ReadingIngest,
-};
+use module_kit::sensor_parsers::{PayloadError, ReadingIngest, SensorPayloadParser, normalize};
 use waste_domain::sensor::DISTANCE;
 
 pub const DISTANCE_MODEL: &str = "GE Distance (simuliert)";

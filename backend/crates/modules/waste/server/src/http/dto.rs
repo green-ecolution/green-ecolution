@@ -170,10 +170,10 @@ impl TryFrom<WasteBinUpdateRequest> for WasteBinUpdate {
 #[into_params(parameter_in = Query)]
 pub struct WasteBinListParams {
     #[param(default = 1, minimum = 1, example = 1)]
-    #[serde(default = "server::http::v1::pagination::default_page")]
+    #[serde(default = "module_kit::http::pagination::default_page")]
     pub page: u64,
     #[param(default = 25, minimum = 1, maximum = 100, example = 25)]
-    #[serde(default = "server::http::v1::pagination::default_per_page")]
+    #[serde(default = "module_kit::http::pagination::default_per_page")]
     pub per_page: u64,
     /// Case-insensitive substring of the bin number.
     #[param(example = "K-1")]

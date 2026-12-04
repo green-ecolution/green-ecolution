@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use chrono::{DateTime, NaiveDateTime, Utc};
 use domain::{IdSliceExt, RawId};
 use serde_json::Value;
@@ -7,7 +9,10 @@ use domain::{
     Id, RepositoryError,
     authorization::Visibility,
     organization::Organization,
-    sensor::data::{DepthSeries, SeriesBucket, SeriesPoint},
+    sensor::{
+        SensorReadingReader,
+        data::{DepthSeries, SeriesBucket},
+    },
     shared::{
         coordinates::Coordinate,
         pagination::{Page, Pagination, SearchPage},
@@ -22,7 +27,9 @@ use irrigation_domain::{
     },
     watering_status::WateringStatus,
 };
-use server::infra::list::{ListSpec, Predicate, SortColumns};
+use module_kit::list::{ListSpec, Predicate, SortColumns};
+
+use crate::targets::tree_target;
 
 /// Boundary buffer applied to a cluster's convex hull, in meters. Keeps the
 /// outermost trees inside the drawn area and rounds off the corners. A buffer
@@ -34,11 +41,12 @@ const CLUSTER_BOUNDARY_BUFFER_METERS: f64 = 10.0;
 
 pub struct PgTreeClusterRepository {
     pool: PgPool,
+    readings: Arc<dyn SensorReadingReader>,
 }
 
 impl PgTreeClusterRepository {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub fn new(pool: PgPool, readings: Arc<dyn SensorReadingReader>) -> Self {
+        Self { pool, readings }
     }
 }
 
@@ -436,59 +444,29 @@ impl TreeClusterReader for PgTreeClusterRepository {
         to: DateTime<Utc>,
         bucket: SeriesBucket,
     ) -> Result<Vec<DepthSeries>, RepositoryError> {
-        let bucket_kind = match bucket {
-            SeriesBucket::Hour => "hour",
-            SeriesBucket::Day => "day",
-        };
-        // Sentinel guard: disconnected Dragino probes report ~6553.5, so
-        // anything outside 0–100 Vol.-% is a sensor error, not a reading.
-        let rows = sqlx::query!(
-            r#"SELECT sma.depth_cm AS "depth_cm!",
-                      date_trunc($4, sd.updated_at) AS "bucket_start!",
-                      AVG(dav.value)::float8 AS "mean!",
-                      MIN(dav.value)::float8 AS "min!",
-                      MAX(dav.value)::float8 AS "max!",
-                      COUNT(*) AS "sample_count!"
-               FROM trees t
-               JOIN sensor_attachments att
-                 ON att.module_key = 'irrigation' AND att.target_kind = 'tree' AND att.target_id = t.id
-               JOIN sensor_data sd ON sd.sensor_id = att.sensor_id
-               JOIN sensor_data_ability_values dav ON dav.sensor_data_id = sd.id
-               JOIN sensor_model_abilities sma ON sma.id = dav.sensor_model_ability_id
-               JOIN sensor_abilities sa ON sa.id = sma.sensor_ability_id
-               WHERE t.tree_cluster_id = $1
-                 AND sa.ability = 'soil_moisture'
-                 AND dav.value >= 0 AND dav.value <= 100
-                 AND sd.updated_at >= $2
-                 AND sd.updated_at <= $3
-               GROUP BY sma.depth_cm, date_trunc($4, sd.updated_at)
-               ORDER BY sma.depth_cm, date_trunc($4, sd.updated_at)"#,
+        // Membership is read before the readings, not with them: a tree moved
+        // in between is counted by the old cluster for this one chart.
+        let trees = sqlx::query_scalar!(
+            r#"SELECT id FROM trees WHERE tree_cluster_id = $1"#,
             id.value(),
-            from.naive_utc(),
-            to.naive_utc(),
-            bucket_kind,
         )
         .fetch_all(&self.pool)
-        .await?;
-
-        let mut series: Vec<DepthSeries> = Vec::new();
-        for r in rows {
-            let point = SeriesPoint {
-                bucket_start: r.bucket_start.and_utc(),
-                mean: r.mean,
-                min: r.min,
-                max: r.max,
-                sample_count: r.sample_count,
-            };
-            match series.last_mut() {
-                Some(s) if s.depth_cm == r.depth_cm => s.points.push(point),
-                _ => series.push(DepthSeries {
-                    depth_cm: r.depth_cm,
-                    points: vec![point],
-                }),
-            }
-        }
-        Ok(series)
+        .await?
+        .into_iter()
+        .map(|tree| tree_target(Id::new(tree)))
+        .collect::<Vec<_>>();
+        // Sentinel guard: disconnected Dragino probes report ~6553.5, so
+        // anything outside 0–100 Vol.-% is a sensor error, not a reading.
+        self.readings
+            .pooled_series(
+                &trees,
+                &irrigation_domain::sensor::soil_moisture(),
+                0.0..=100.0,
+                from,
+                to,
+                bucket,
+            )
+            .await
     }
 
     #[tracing::instrument(level = "trace", skip_all)]

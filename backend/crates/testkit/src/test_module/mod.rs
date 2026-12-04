@@ -20,21 +20,18 @@ use domain::{
     shared::coordinates::Coordinate,
     target::{TargetCatalog, TargetError, TargetKindSpec, TargetPurpose, TargetRef},
 };
-use serde::{Deserialize, Serialize};
-use server::{
+use module_kit::{
+    access::ModuleAccess,
+    error::ServiceError,
     http::{
-        auth::extractor::AuthUserExtractor,
+        auth::AuthUserExtractor,
         extractors::{Json, Path},
     },
     module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime},
-    service::{
-        ServiceError,
-        module_access::ModuleAccess,
-        operation_plan_service::OperationPlanService,
-        sensor_parsers::{PayloadError, SensorPayloadParser, normalize},
-        sensor_service::ReadingIngest,
-    },
+    ports::PlanPort,
+    sensor_parsers::{PayloadError, ReadingIngest, SensorPayloadParser, normalize},
 };
+use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, migrate::Migrator};
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
@@ -73,7 +70,7 @@ impl TestModule {
 struct TestState {
     pool: PgPool,
     access: ModuleAccess,
-    plans: Arc<OperationPlanService>,
+    plans: Arc<dyn PlanPort>,
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]

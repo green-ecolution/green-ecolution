@@ -14,7 +14,7 @@ use irrigation_domain::{
     tree::{TreeError, TreeReader, TreeWriter},
     watering_status::WateringStatus,
 };
-use server::service::event_bus::{EventHandler, EventHandlerError};
+use module_kit::events::{EventHandler, EventHandlerError};
 
 /// Turns each `SensorDataReceived` event into a fresh watering-status decision
 /// on the tree the sensor is attached to.

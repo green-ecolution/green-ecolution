@@ -10,13 +10,10 @@ use crate::{
     },
     settings::service::IrrigationSettingsService,
 };
-use server::{
-    http::extractors::PluginAuthenticator,
-    service::{
-        authorization::AuthorizationService, module_access::ModuleAccess,
-        operation_plan_service::OperationPlanService, sensor_service::SensorService,
-        user_service::UserService,
-    },
+use module_kit::{
+    access::ModuleAccess,
+    http::plugin::PluginAuthenticator,
+    ports::{Authorizer, PlanPort, SensorPort, UserDirectory},
 };
 
 #[derive(Debug, Clone, Copy)]
@@ -33,13 +30,13 @@ pub struct IrrigationHttpState {
     pub plugin_ingest: Arc<PluginIngestService>,
     pub sensor_overview: Arc<IrrigationSensorService>,
     pub settings: Arc<IrrigationSettingsService>,
-    pub sensors: Arc<SensorService>,
-    pub plans: Arc<OperationPlanService>,
+    pub sensors: Arc<dyn SensorPort>,
+    pub plans: Arc<dyn PlanPort>,
     pub regions: Arc<dyn RegionReader>,
     pub access: ModuleAccess,
-    pub authorization: Arc<AuthorizationService>,
+    pub authorization: Arc<dyn Authorizer>,
     pub organizations: Arc<dyn OrganizationReader>,
-    pub users: Arc<UserService>,
+    pub users: Arc<dyn UserDirectory>,
     pub plugin_auth: PluginAuthenticator,
     pub nearest_tree_limits: NearestTreeLimits,
 }

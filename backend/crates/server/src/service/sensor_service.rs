@@ -8,7 +8,7 @@ use domain::{
     organization::Organization,
     sensor::{
         AcknowledgementNote, DataHealth, DataQualityAcknowledgement, ReadingQualityIssue, Sensor,
-        SensorDraft, SensorError, SensorId, SensorReader, SensorReadingReader, SensorReadingWriter,
+        SensorDraft, SensorId, SensorReader, SensorReadingReader, SensorReadingWriter,
         SensorSearchQuery, SensorView, SensorWriter,
         data::{DepthSeries, Measurement, SensorReadingView, SeriesBucket},
         plausibility::{self, ReadingContext},
@@ -52,16 +52,7 @@ pub struct SensorDataQuality {
 
 const QUALITY_ISSUE_LIMIT: i64 = 50;
 
-/// Input for [`SensorService::ingest_reading`]. A payload parser builds this
-/// from the raw bytes plus the looked-up model so the service stays agnostic
-/// of any wire format.
-#[derive(Debug)]
-pub struct ReadingIngest {
-    pub sensor_id: SensorId,
-    pub raw_payload: serde_json::Value,
-    /// One value per model ability the uplink carried.
-    pub normalized: Vec<NormalizedValue>,
-}
+pub(crate) use module_kit::sensor_parsers::ReadingIngest;
 
 impl SensorService {
     #[allow(clippy::too_many_arguments)]
@@ -482,17 +473,6 @@ impl SensorService {
             }
         }
         Ok(())
-    }
-}
-
-impl From<SensorError> for ServiceError {
-    fn from(err: SensorError) -> Self {
-        match err {
-            SensorError::AlreadyActivated => ServiceError::AlreadyActivated,
-            SensorError::NotActivated => ServiceError::NotActivated,
-            SensorError::AlreadyAttached => ServiceError::SensorAlreadyAttached,
-            SensorError::Validation(e) => ServiceError::Validation(e),
-        }
     }
 }
 

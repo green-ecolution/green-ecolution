@@ -58,8 +58,9 @@ jobs:
         working-directory: ./backend
         run: cargo test --workspace --locked
 
-  # Proves the core compiles and passes its own tests with no module crate in
-  # its dependency tree; the boundary steps fail if a module name shows up.
+  # Proves the core compiles and passes its own tests on its own. That no core
+  # crate depends on a module is checked by `app`'s crate_boundary test, which
+  # runs with the workspace tests.
   core_without_modules:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
@@ -80,18 +81,7 @@ jobs:
 
       - name: Test the core
         working-directory: ./backend
-        run: cargo test -p domain -p server -p testkit --locked
-
-      - name: Check that the core crates depend on no module
-        working-directory: ./backend
-        run: |
-          for pkg in domain server testkit; do
-            tree="$(cargo tree -p "$pkg" --edges normal,dev --prefix none --format '{p}' --locked)"
-            if grep -E '^(irrigation|waste)' <<<"$tree"; then
-              echo "::error::$pkg depends on a module crate"
-              exit 1
-            fi
-          done
+        run: cargo test -p domain -p module-kit -p server -p testkit --locked
 
   # Runs each benchmark once without measuring: proves they still compile and
   # execute. Timing is not gated here, shared runners are too noisy. Its own job

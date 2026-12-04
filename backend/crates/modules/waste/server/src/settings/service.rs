@@ -4,7 +4,7 @@ use domain::{Id, organization::Organization};
 use uuid::Uuid;
 
 use super::{WasteResolution, WasteSettings, WasteSettingsUpdate, repository::PgWasteSettings};
-use server::service::ServiceError;
+use module_kit::error::ServiceError;
 
 pub struct WasteSettingsService {
     repo: Arc<PgWasteSettings>,

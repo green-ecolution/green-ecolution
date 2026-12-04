@@ -1,7 +1,7 @@
 pub mod health;
 pub mod initial_password;
 pub mod keycloak;
-pub mod list;
+pub(crate) use module_kit::list;
 pub mod mqtt;
 pub mod pg_comment;
 pub mod pg_module_activation;
@@ -21,7 +21,6 @@ pub mod pg_vehicle;
 pub mod plugin_key;
 pub mod plugin_proxy_session;
 pub mod plugin_view_ticket;
-pub(crate) mod sql;
 pub mod statistics_repo;
 pub mod streamlet;
 pub mod system_info;

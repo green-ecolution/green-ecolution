@@ -2,11 +2,8 @@
 
 use domain::{sensor::SensorId, sensor_model::SensorModel};
 use irrigation_domain::sensor::SOIL_MOISTURE;
+use module_kit::sensor_parsers::{PayloadError, ReadingIngest, SensorPayloadParser, normalize};
 use serde_json::Value;
-use server::service::{
-    sensor_parsers::{PayloadError, SensorPayloadParser, normalize},
-    sensor_service::ReadingIngest,
-};
 
 use super::payload::{GenericReadingPayload, PayloadReading};
 

@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use module_kit::module::Module;
 use server::{
     configuration::{AuthSettings, PluginProxySettings, Settings},
     http::AppState,
-    module::Module,
     service::event_bus::EventBus,
     startup::Application,
 };

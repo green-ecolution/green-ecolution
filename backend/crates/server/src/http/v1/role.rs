@@ -53,8 +53,8 @@ pub async fn list_roles(
 ) -> Result<Json<Vec<RoleResponse>>, ServiceError> {
     let read = Permission::new(ResourceKey::ROLE, Action::Read);
     let scope = resolve_target_org(
-        &state.user_service,
-        &state.authorization_service,
+        &*state.user_service,
+        &*state.authorization_service,
         user.caller(),
         None,
     )

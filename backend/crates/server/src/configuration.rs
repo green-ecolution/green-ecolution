@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+use domain::module::ModuleKey;
+use module_kit::config::ModuleConfig;
 use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 use serde_aux::field_attributes::deserialize_number_from_string;
@@ -44,14 +46,6 @@ pub struct ModuleSettings {
     /// config crate's deserializer coerces them into the module's number fields.
     #[serde(flatten)]
     pub extra: config::Map<String, config::Value>,
-}
-
-impl ModuleSettings {
-    pub fn deserialize_extra<T: serde::de::DeserializeOwned>(
-        &self,
-    ) -> Result<T, config::ConfigError> {
-        config::Value::new(None, config::ValueKind::Table(self.extra.clone())).try_deserialize()
-    }
 }
 
 #[derive(serde::Deserialize, Clone)]
@@ -466,17 +460,15 @@ pub enum InsecureConfiguration {
 }
 
 impl Settings {
-    /// The `modules.<key>` section minus `default_enabled`. An absent section
-    /// deserializes like an empty one, so every field falls back to its default.
-    pub fn module_config<T: serde::de::DeserializeOwned>(
-        &self,
-        key: &str,
-    ) -> Result<T, config::ConfigError> {
-        match self.modules.get(key) {
-            Some(section) => section.deserialize_extra(),
-            None => config::Value::new(None, config::ValueKind::Table(config::Map::new()))
-                .try_deserialize(),
-        }
+    /// The `modules.<key>` section minus `default_enabled`; an absent section
+    /// is an empty one.
+    pub fn module_config_for(&self, key: &ModuleKey) -> ModuleConfig {
+        let section = self
+            .modules
+            .get(key.as_str())
+            .map(|section| section.extra.clone())
+            .unwrap_or_default();
+        ModuleConfig::new(key.clone(), section)
     }
 
     /// Startup gate: refuses configurations an environment must not run with.
@@ -673,6 +665,48 @@ mod tests {
         assert_eq!(
             alpha.extra["demand_liters"].clone().into_float().unwrap(),
             80.0
+        );
+    }
+
+    #[derive(serde::Deserialize, Debug, PartialEq)]
+    #[serde(deny_unknown_fields)]
+    struct AlphaConfig {
+        #[serde(default)]
+        demand_liters: f64,
+    }
+
+    #[test]
+    fn module_config_for_hands_over_the_section_without_default_enabled() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        let mut settings = Settings::for_test(auth(false, None));
+        settings.modules = config::Config::builder()
+            .add_source(config::File::from_str(
+                "modules:\n  alpha:\n    default_enabled: true\n    demand_liters: \"80\"\n",
+                config::FileFormat::Yaml,
+            ))
+            .build()
+            .unwrap()
+            .get("modules")
+            .unwrap();
+
+        let config = settings.module_config_for(&alpha);
+
+        assert_eq!(config.key(), &alpha);
+        assert_eq!(
+            config.deserialize::<AlphaConfig>().unwrap(),
+            AlphaConfig {
+                demand_liters: 80.0
+            }
+        );
+    }
+
+    #[test]
+    fn module_config_for_an_absent_section_is_empty() {
+        let settings = Settings::for_test(auth(false, None));
+        let config = settings.module_config_for(&ModuleKey::new("alpha").unwrap());
+        assert_eq!(
+            config.deserialize::<AlphaConfig>().unwrap(),
+            AlphaConfig { demand_liters: 0.0 }
         );
     }
 

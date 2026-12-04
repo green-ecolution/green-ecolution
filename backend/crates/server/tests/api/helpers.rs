@@ -1,12 +1,9 @@
 use std::sync::Arc;
 
 use domain::{authorization::ResourceCatalog, sensor::SensorId, sensor_model::SensorModel};
+use module_kit::{error::ServiceError, module::Module, sensor_parsers::SensorPayloadParser};
 use serde_json::{Value, json};
-use server::{
-    configuration::{AuthSettings, PluginProxySettings},
-    module::Module,
-    service::{ServiceError, sensor_parsers::SensorPayloadParser},
-};
+use server::configuration::{AuthSettings, PluginProxySettings};
 use testkit::test_module::{
     KEY, LEVEL_MODEL, PROBE_MODEL, THING_KIND, THING_LOAD, TestLevelParser, TestModule,
 };

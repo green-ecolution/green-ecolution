@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use domain::{Id, events::DomainEvent};
-use server::service::event_bus::{EventHandler, EventHandlerError};
+use module_kit::events::{EventHandler, EventHandlerError};
 use waste_domain::waste_bin::{WasteBinReader, WasteBinWriter};
 
 /// Marks the bins a finished collection tour completed as emptied at the tour's finish time.

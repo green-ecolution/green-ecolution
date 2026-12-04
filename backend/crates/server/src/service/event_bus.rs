@@ -67,16 +67,10 @@ impl EventBus for DeferredEventBus {
     }
 }
 
-pub struct NoopEventBus;
-
-#[async_trait::async_trait]
-impl EventBus for NoopEventBus {
-    async fn publish(&self, _event: DomainEvent) {}
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use module_kit::events::NoopEventBus;
     use std::sync::Mutex;
 
     struct Recording(Mutex<Vec<String>>);

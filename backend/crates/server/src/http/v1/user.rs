@@ -180,8 +180,8 @@ pub async fn list_users(
 ) -> Result<Json<ListResponse<UserResponse>>, ServiceError> {
     let read = Permission::new(ResourceKey::USER, Action::Read);
     let scope = resolve_target_org(
-        &state.user_service,
-        &state.authorization_service,
+        &*state.user_service,
+        &*state.authorization_service,
         user.caller(),
         None,
     )

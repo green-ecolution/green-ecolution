@@ -11,8 +11,8 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 use domain::plugin::{
     PluginDraft, PluginFrontend, PluginName, PluginSlug, PluginWriter, ServiceEndpoint,
 };
+use module_kit::error::ServiceError;
 use server::infra::pg_plugin::PgPluginRepository;
-use server::service::ServiceError;
 use server::service::plugin_proxy_service::PluginProxyService;
 
 use crate::helpers::{
