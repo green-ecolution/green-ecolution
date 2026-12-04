@@ -64,6 +64,8 @@ export interface ModuleMap {
   Overview: ComponentType
   Toolbar?: ComponentType
   Overlay?: ComponentType
+  /** Layer of the start page's map preview. */
+  PreviewLayer?: ComponentType
 }
 
 export interface OutcomeInputProps {
@@ -286,6 +288,40 @@ export interface SensorAbility {
   depthColor?: (depthCm: number, index: number) => string
 }
 
+/** A router link as data: the start page renders it, the module only names the target. */
+export interface DashboardLink {
+  to: string
+  params?: Record<string, string>
+  search?: Record<string, unknown>
+}
+
+export interface DashboardFigureSlot {
+  labelKey: I18nKey
+  icon: ComponentType<{ className?: string }>
+  link: DashboardLink
+}
+
+export interface AttentionSlot {
+  icon: ComponentType<{ className?: string }>
+  kindLabelKey: I18nKey
+  /** Interpolates the row's `reasonValues`. */
+  reasonKey: I18nKey
+  link: (targetId: string) => DashboardLink
+}
+
+export interface ModuleDashboard {
+  figures?: Readonly<Record<string, DashboardFigureSlot>>
+  /** Keyed by the reason code of the row. */
+  attention?: Readonly<Record<string, AttentionSlot>>
+  setupStep?: {
+    titleKey: I18nKey
+    textKey: I18nKey
+    actionKey: I18nKey
+    link: DashboardLink
+    totalKind: string
+  }
+}
+
 export interface ModuleManifest {
   key: string
   /** Sorts the modules wherever their order shows: error lookup, dashboard texts, chart colors. Ties fall back to the key. */
@@ -303,6 +339,8 @@ export interface ModuleManifest {
   roleTemplates?: readonly ModuleRoleTemplate[]
   /** Figures for the dashboard's overview; each renders one `<li>` or nothing. */
   dashboardTiles?: readonly ComponentType[]
+  /** What the module contributes to the start page: figure and attention slots, and its setup step. */
+  dashboard?: ModuleDashboard
   statistics?: Readonly<Record<string, ModuleStatistic>>
   map?: ModuleMap
   planning?: ModulePlanning

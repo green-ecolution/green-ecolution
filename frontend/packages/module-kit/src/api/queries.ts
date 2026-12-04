@@ -15,6 +15,8 @@ import {
   MapInfoResponse,
   ReachableOrganizationResponse,
   moduleApi,
+  dashboardApi,
+  DashboardResponse,
   ModuleListResponse,
   ModuleReleasesResponse,
   organizationApi,
@@ -169,6 +171,12 @@ export const sensorQueries = {
     }),
 }
 
+export const dashboardQuery = () =>
+  queryOptions<DashboardResponse>({
+    queryKey: ['dashboard'],
+    queryFn: () => dashboardApi.getDashboard(),
+  })
+
 export const planQueries = {
   detail: (id: string) =>
     queryOptions<PlanResponse>({
@@ -191,6 +199,12 @@ export const planQueries = {
         }
       },
       enabled: isValidUuid(id),
+    }),
+
+  listForDate: (module: string, date: Date, statuses?: PlanStatus[]) =>
+    queryOptions<ListResponsePlanInListResponse>({
+      queryKey: ['plans', 'date', module, date.toISOString().slice(0, 10), statuses ?? null],
+      queryFn: () => planApi.listPlans({ module, date, status: statuses, page: 1, perPage: 100 }),
     }),
 
   boardColumn: (module: string, statuses: PlanStatus[]) =>

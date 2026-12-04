@@ -36,5 +36,13 @@
       "headline": "Your profile",
       "description": "View and change your details."
     }
+  },
+  "figures": {
+    "sensorOffline": "Sensors offline"
+  },
+  "attention": {
+    "sensor": "Sensor",
+    "sensorOffline": "No reading for {hours} hours",
+    "sensorSuspect": "Readings look implausible"
   }
 }

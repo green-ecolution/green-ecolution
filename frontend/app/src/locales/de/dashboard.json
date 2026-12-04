@@ -36,5 +36,13 @@
       "headline": "Eigenes Profil",
       "description": "Persönliche Angaben ansehen und ändern."
     }
+  },
+  "figures": {
+    "sensorOffline": "Sensoren offline"
+  },
+  "attention": {
+    "sensor": "Sensor",
+    "sensorOffline": "Seit {hours} Stunden ohne Messwert",
+    "sensorSuspect": "Messwerte wirken unplausibel"
   }
 }
