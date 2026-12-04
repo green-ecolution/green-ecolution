@@ -78,17 +78,15 @@ pub fn settle(
             continue;
         };
         let value = field.normalize(raw)?;
-        let same_as_inherited = inherited
-            .iter()
-            .any(|f| f.key == field.key && f.inherited == value);
-        patches.push((
-            field.key,
-            if same_as_inherited {
-                Patch::Clear
-            } else {
-                Patch::Set(value)
-            },
-        ));
+        let current = inherited.iter().find(|f| f.key == field.key);
+        let patch = match current {
+            Some(f) if f.inherited == value => Patch::Clear,
+            // Effective but not inherited means it is the own value; the store holds it
+            // raw (a migrated 55 for 55.0), so only this normalized comparison sees no change.
+            Some(f) if f.value == value => continue,
+            _ => Patch::Set(value),
+        };
+        patches.push((field.key, patch));
     }
     Ok(patches)
 }
@@ -237,6 +235,15 @@ mod tests {
         let inherited = resolve(&decl, &[level(root, &[])], root).unwrap();
         let patches = settle(&decl, &inherited, submitted(&[("demand", Some(json!(60)))])).unwrap();
         assert_eq!(patches, vec![("demand", Patch::Set(json!(60.0)))]);
+    }
+
+    #[test]
+    fn resubmitting_the_own_value_changes_nothing() {
+        let root = Id::new_v7();
+        let decl = declaration();
+        let current = resolve(&decl, &[level(root, &[("demand", json!(55))])], root).unwrap();
+        let patches = settle(&decl, &current, submitted(&[("demand", Some(json!(55.0)))])).unwrap();
+        assert!(patches.is_empty());
     }
 
     #[test]

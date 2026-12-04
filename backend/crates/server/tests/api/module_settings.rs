@@ -92,6 +92,34 @@ async fn sending_the_inherited_value_drops_the_own_one() {
 }
 
 #[tokio::test]
+async fn resubmitting_a_migrated_whole_number_writes_no_history() {
+    let app = spawn_active().await;
+    let tenant = child_org(&app, "Migriert", ROOT_ORG_ID).await;
+    // The data migration stores whole liters through to_jsonb(float8), which yields 55, not 55.0.
+    sqlx::query(
+        "INSERT INTO module_settings (organization_id, module_key, key, value)
+         VALUES ($1, $2, 'demand', '55'::jsonb)",
+    )
+    .bind(tenant)
+    .bind(KEY)
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+
+    let resp = put(&app, tenant, json!({ "demand": 55.0 })).await;
+    assert_eq!(resp.status(), 200);
+
+    let history: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM organization_settings_history WHERE organization_id = $1",
+    )
+    .bind(tenant)
+    .fetch_one(&app.db_pool)
+    .await
+    .unwrap();
+    assert_eq!(history, 0);
+}
+
+#[tokio::test]
 async fn null_counts_as_omitted() {
     let app = spawn_active().await;
     let tenant = child_org(&app, "Null", ROOT_ORG_ID).await;
