@@ -15,4 +15,5 @@ pub mod ports;
 pub mod published;
 pub mod seeds;
 pub mod sensor_parsers;
+pub mod settings;
 pub mod settings_history;
