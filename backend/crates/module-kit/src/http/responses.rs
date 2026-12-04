@@ -13,7 +13,9 @@ use utoipa::{
 
 use crate::http::error::ErrorBody;
 
-const INVALID_QUERY: &str = "Invalid query parameter";
+const INVALID_QUERY: &str = "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)";
+const INVALID_SCOPE: &str =
+    "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`)";
 const UNAUTHORIZED: &str = "Unauthorized";
 const GUARD: &str =
     "The module is released in no organization the caller reaches (code `module.disabled`)";
@@ -60,6 +62,7 @@ pub struct ReadResponses;
 impl IntoResponses for ReadResponses {
     fn responses() -> BTreeMap<String, RefOr<Response>> {
         set(&[
+            ("400", INVALID_SCOPE),
             ("401", UNAUTHORIZED),
             ("403", GUARD),
             (
@@ -111,6 +114,7 @@ pub struct DeleteResponses;
 impl IntoResponses for DeleteResponses {
     fn responses() -> BTreeMap<String, RefOr<Response>> {
         set(&[
+            ("400", INVALID_SCOPE),
             ("401", UNAUTHORIZED),
             (
                 "403",
@@ -127,6 +131,7 @@ pub struct TransferResponses;
 impl IntoResponses for TransferResponses {
     fn responses() -> BTreeMap<String, RefOr<Response>> {
         set(&[
+            ("400", INVALID_SCOPE),
             ("401", UNAUTHORIZED),
             (
                 "403",
@@ -193,6 +198,33 @@ mod tests {
         assert_eq!(
             responses["403"]["content"]["application/json"]["schema"]["$ref"],
             "#/components/schemas/ErrorBody"
+        );
+    }
+
+    #[test]
+    fn every_set_documents_the_scope_header() {
+        use utoipa::IntoResponses;
+
+        use super::{
+            CreateResponses, DeleteResponses, ListResponses, ReadResponses, TransferResponses,
+        };
+
+        for responses in [
+            ListResponses::responses(),
+            ReadResponses::responses(),
+            CreateResponses::responses(),
+            UpdateResponses::responses(),
+            DeleteResponses::responses(),
+            TransferResponses::responses(),
+        ] {
+            assert!(responses.contains_key("400"));
+        }
+        let read = serde_json::to_value(ReadResponses::responses()).unwrap();
+        assert!(
+            read["400"]["description"]
+                .as_str()
+                .unwrap()
+                .contains("organization_scope.invalid")
         );
     }
 

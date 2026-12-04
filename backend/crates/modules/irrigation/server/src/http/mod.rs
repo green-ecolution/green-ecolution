@@ -8,7 +8,6 @@ pub mod tree;
 
 use std::sync::Arc;
 
-use utoipa::openapi::tag::{Tag, TagBuilder};
 use utoipa_axum::router::OpenApiRouter;
 
 use state::IrrigationHttpState;
@@ -26,31 +25,21 @@ pub fn protected_routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
         .merge(tree::routes())
 }
 
-pub fn tags() -> Vec<Tag> {
-    [
-        (
-            "Tree Clusters",
-            "Manage tree clusters — logical groupings of trees that share soil conditions and watering schedules. Clusters are the primary unit for watering plan assignments.",
-        ),
-        (
-            "Trees",
-            "Manage individual trees including their species, location, planting year, and associated sensors. Trees can be assigned to clusters for grouped watering management.",
-        ),
-        (
-            "Evaluation",
-            "Aggregated statistics and evaluation data across all managed resources. Provides insights on watering plan coverage by region and vehicle usage.",
-        ),
-        (
-            "Irrigation",
-            "Per-organization irrigation defaults — water demand and just-watered duration — resolved along the organization tree.",
-        ),
-    ]
-    .into_iter()
-    .map(|(name, description)| {
-        TagBuilder::new()
-            .name(name)
-            .description(Some(description))
-            .build()
-    })
-    .collect()
-}
+pub const TAGS: &[(&str, &str)] = &[
+    (
+        "Tree Clusters",
+        "Manage tree clusters — logical groupings of trees that share soil conditions and watering schedules. Clusters are the primary unit for watering plan assignments.",
+    ),
+    (
+        "Trees",
+        "Manage individual trees including their species, location, planting year, and associated sensors. Trees can be assigned to clusters for grouped watering management.",
+    ),
+    (
+        "Evaluation",
+        "Aggregated statistics and evaluation data across all managed resources. Provides insights on watering plan coverage by region and vehicle usage.",
+    ),
+    (
+        "Irrigation",
+        "Per-organization irrigation defaults — water demand and just-watered duration — resolved along the organization tree.",
+    ),
+];

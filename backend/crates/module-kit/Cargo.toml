@@ -21,7 +21,7 @@ async-trait = { workspace = true }
 axum = { workspace = true }
 axum-extra = { workspace = true, features = ["query"] }
 chrono = { workspace = true }
-config = { workspace = true }
+config = { workspace = true, features = ["yaml"] }
 domain = { path = "../domain", features = ["sqlx"] }
 include_dir = { workspace = true }
 rust_decimal = { workspace = true }

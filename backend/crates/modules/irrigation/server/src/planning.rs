@@ -9,7 +9,7 @@ use domain::{
 };
 use irrigation_domain::cluster::{TreeCluster, TreeClusterReader};
 
-use module_kit::settings::ModuleSettingsReader;
+use module_kit::{planning::resolve_in_order, settings::ModuleSettingsReader};
 
 use super::{resources, settings::WATER_DEMAND};
 
@@ -62,24 +62,20 @@ impl PlanningProvider for IrrigationPlanning {
             .await?
             .get(&WATER_DEMAND)?
             .liters();
-        stops
-            .iter()
-            .map(|stop| {
-                let cluster = clusters
-                    .iter()
-                    .find(|c| c.id.value() == stop.value())
-                    .ok_or(PlanningError::UnknownStop(*stop))?;
-                if !hierarchy.is_descendant_or_self(cluster.organization_id(), org) {
-                    return Err(PlanningError::OrganizationMismatch);
-                }
-                Ok(ResolvedStop {
-                    stop: *stop,
-                    label: cluster.name.as_str().to_owned(),
-                    location: cluster.coordinates(),
-                    demand: cluster.tree_ids.len() as f64 * liters_per_tree,
-                })
-            })
-            .collect()
+        resolve_in_order(
+            stops,
+            org,
+            &hierarchy,
+            &clusters,
+            |c| c.id.value(),
+            |c| c.organization_id(),
+            |stop, cluster| ResolvedStop {
+                stop: *stop,
+                label: cluster.name.as_str().to_owned(),
+                location: cluster.coordinates(),
+                demand: cluster.tree_ids.len() as f64 * liters_per_tree,
+            },
+        )
     }
 }
 

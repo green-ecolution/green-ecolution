@@ -16,6 +16,8 @@ use waste_domain::{
     waste_bin::{WasteBin, WasteBinReader},
 };
 
+use module_kit::planning::resolve_in_order;
+
 use super::{resources, service::fill_rules::FillRulesResolver};
 
 /// Collection tours visit waste bins and carry away what they hold, so a stop's
@@ -69,16 +71,14 @@ impl PlanningProvider for WastePlanning {
             }
         }
         let now = Utc::now();
-        stops
-            .iter()
-            .map(|stop| {
-                let bin = bins
-                    .iter()
-                    .find(|b| b.id.value() == stop.value())
-                    .ok_or(PlanningError::UnknownStop(*stop))?;
-                if !hierarchy.is_descendant_or_self(bin.organization_id(), org) {
-                    return Err(PlanningError::OrganizationMismatch);
-                }
+        resolve_in_order(
+            stops,
+            org,
+            &hierarchy,
+            &bins,
+            |b| b.id.value(),
+            |b| b.organization_id(),
+            |stop, bin| {
                 let rules = rules[&bin.organization_id()];
                 let volume = bin.volume.liters();
                 let demand = match (
@@ -89,14 +89,14 @@ impl PlanningProvider for WastePlanning {
                     (FillState::Full | FillState::Normal, Some(fill)) => volume * fill.fraction,
                     _ => volume,
                 };
-                Ok(ResolvedStop {
+                ResolvedStop {
                     stop: *stop,
                     label: bin.number.as_str().to_owned(),
                     location: Some(bin.coordinate),
                     demand,
-                })
-            })
-            .collect()
+                }
+            },
+        )
     }
 }
 

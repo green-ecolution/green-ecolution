@@ -66,9 +66,7 @@ impl Module for WasteModule {
     }
 
     fn openapi(&self) -> utoipa::openapi::OpenApi {
-        let mut api = http::protected_routes().into_openapi();
-        api.tags = Some(http::tags());
-        api
+        module_kit::module::openapi_of(http::protected_routes(), http::TAGS)
     }
 
     fn resources(&self) -> &'static [ResourceKey] {
@@ -99,14 +97,11 @@ impl Module for WasteModule {
         &self,
         config: &module_kit::config::ModuleConfig,
     ) -> Result<module_kit::settings::SettingsDeclaration, ModuleBuildError> {
-        let invalid = |reason: String| ModuleBuildError {
+        let config: WasteConfig = config.parse()?;
+        settings::declaration(&config).map_err(|e| ModuleBuildError {
             module: key(),
-            reason,
-        };
-        let config: WasteConfig = config
-            .deserialize()
-            .map_err(|e| invalid(format!("invalid modules.{KEY} section: {e}")))?;
-        settings::declaration(&config).map_err(|e| invalid(e.to_string()))
+            reason: e.to_string(),
+        })
     }
 
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
@@ -149,19 +144,13 @@ impl Module for WasteModule {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use module_kit::config::ModuleConfig;
+    use module_kit::config::{
+        ModuleConfig,
+        testing::{check_contract, section},
+    };
 
     fn config_with(overrides: &[(&str, &str)]) -> ModuleConfig {
-        let mut builder = config::Config::builder();
-        for (k, v) in overrides {
-            builder = builder.set_override(*k, *v).unwrap();
-        }
-        let section = builder
-            .build()
-            .unwrap()
-            .get("modules.waste")
-            .unwrap_or_default();
-        ModuleConfig::new(key(), section)
+        section(&key(), overrides)
     }
 
     #[test]
@@ -179,34 +168,12 @@ mod tests {
     }
 
     #[test]
-    fn a_misspelled_key_is_rejected_at_load() {
-        let err = config_with(&[("modules.waste.full_treshold_percent", "90")])
-            .deserialize::<WasteConfig>()
-            .unwrap_err()
-            .to_string();
-        assert!(err.contains("unknown field"), "{err}");
-        assert!(err.contains("full_treshold_percent"), "{err}");
-    }
-
-    #[test]
-    fn default_enabled_does_not_reach_the_module_config() {
-        let config: WasteConfig = config_with(&[("modules.waste.default_enabled", "true")])
-            .deserialize()
-            .unwrap();
-        assert_eq!(config, config_with(&[]).deserialize().unwrap());
-    }
-
-    #[test]
-    fn base_yaml_matches_the_code_defaults() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../config/base.yaml");
-        let file = config::Config::builder()
-            .add_source(config::File::new(path, config::FileFormat::Yaml))
-            .build()
-            .unwrap();
-        let section: config::Value = file.get("modules.waste").unwrap();
-        let from_yaml: WasteConfig = section.try_deserialize().unwrap();
-        let defaults: WasteConfig = config_with(&[]).deserialize().unwrap();
-        assert_eq!(from_yaml, defaults);
+    fn the_config_section_meets_the_contract() {
+        check_contract::<WasteConfig>(
+            &key(),
+            ("full_treshold_percent", "90"),
+            include_str!("../../../../../config/base.yaml"),
+        );
     }
 
     #[test]
