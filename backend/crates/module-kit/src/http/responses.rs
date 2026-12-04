@@ -152,13 +152,28 @@ mod tests {
             (status = 200, description = "updated"),
             UpdateResponses,
             (status = 409, description = "own"),
+            (status = 422, description = "own 422"),
         )
     )]
     async fn update_thing() {}
 
-    fn responses_of(spec: &utoipa::openapi::OpenApi) -> serde_json::Map<String, Value> {
+    #[utoipa::path(put, path = "/others/{id}",
+        params(("id" = uuid::Uuid, Path)),
+        responses(
+            (status = 200, description = "updated"),
+            (status = 422, description = "early 422"),
+            UpdateResponses,
+        )
+    )]
+    async fn update_other() {}
+
+    fn responses_of(path: &str) -> serde_json::Map<String, Value> {
+        let spec = OpenApiRouter::<()>::new()
+            .routes(routes!(update_thing))
+            .routes(routes!(update_other))
+            .into_openapi();
         let spec = serde_json::to_value(spec).unwrap();
-        spec["paths"]["/things/{id}"]["put"]["responses"]
+        spec["paths"][path]["put"]["responses"]
             .as_object()
             .unwrap()
             .clone()
@@ -166,11 +181,7 @@ mod tests {
 
     #[test]
     fn a_later_tuple_replaces_the_sets_status() {
-        let spec = OpenApiRouter::<()>::new()
-            .routes(routes!(update_thing))
-            .into_openapi();
-
-        let responses = responses_of(&spec);
+        let responses = responses_of("/things/{id}");
 
         let statuses: Vec<&str> = responses.keys().map(String::as_str).collect();
         assert_eq!(
@@ -178,9 +189,17 @@ mod tests {
             ["200", "400", "401", "403", "404", "409", "422", "500"]
         );
         assert_eq!(responses["409"]["description"], "own");
+        assert_eq!(responses["422"]["description"], "own 422");
         assert_eq!(
             responses["403"]["content"]["application/json"]["schema"]["$ref"],
             "#/components/schemas/ErrorBody"
         );
+    }
+
+    #[test]
+    fn the_set_replaces_an_earlier_tuple() {
+        let responses = responses_of("/others/{id}");
+
+        assert_eq!(responses["422"]["description"], "Malformed request body");
     }
 }

@@ -99,9 +99,10 @@ impl ModuleAccess {
 }
 
 /// The access rule for a module's objects of one resource. Without the read
-/// right in the object's organization every call answers 404, so existence
-/// cannot be probed; with it, a write where the module is off answers 403
-/// `module.disabled`, a missing write right 403.
+/// right in an existing object's organization, read, update, delete and
+/// transfer answer 404 before any 403, so existence cannot be probed; with
+/// it, a write where the module is off answers 403 `module.disabled`, a
+/// missing write right 403. Create and a transfer's target answer 403 only.
 #[derive(Clone)]
 pub struct ObjectAccess {
     access: ModuleAccess,
@@ -422,6 +423,43 @@ mod object_access_tests {
         );
 
         let result = access.update(caller(), orgs.c).await;
+
+        assert!(
+            matches!(
+                result,
+                Err(ServiceError::Repository(RepositoryError::NotFound))
+            ),
+            "{result:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn update_without_read_is_not_found_even_where_the_module_is_off() {
+        let orgs = orgs();
+        let only_a = context(&orgs, &[(orgs.a, &[Action::Read, Action::Update])]);
+        let access = object_access(&orgs, FakeAuthorizer::with(only_a), FakeUsers::default());
+
+        let result = access.update(caller(), orgs.b).await;
+
+        assert!(
+            matches!(
+                result,
+                Err(ServiceError::Repository(RepositoryError::NotFound))
+            ),
+            "{result:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn transfer_checks_the_source_before_the_target() {
+        let orgs = orgs();
+        let access = object_access(
+            &orgs,
+            FakeAuthorizer::with(default_context(&orgs)),
+            FakeUsers::default(),
+        );
+
+        let result = access.transfer(caller(), orgs.c, orgs.b).await;
 
         assert!(
             matches!(
