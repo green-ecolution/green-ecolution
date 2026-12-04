@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react'
-import type { ModuleManifest } from '@/modules/types'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 import { wasteMap } from './map'
 import { wastePlanning } from './planning'
 import { cargoVolumeCapacity } from './capacity'

@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react'
 import { expect, it } from 'vitest'
-import { roleTemplateOf } from '@/modules/roleTemplates'
+import { roleTemplateOf } from '@green-ecolution/module-kit/modules/roleTemplates'
 import de from './locales/de/waste.json'
 import en from './locales/en/waste.json'
 import manifest from './manifest'

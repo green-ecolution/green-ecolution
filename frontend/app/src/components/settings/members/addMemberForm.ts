@@ -6,7 +6,7 @@ import {
   validateUsername,
   type ValidationIssue,
 } from '@green-ecolution/domain-wasm'
-import { useIssueTranslator } from '@/lib/i18n/validation'
+import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validation'
 
 const USERNAME_MAX_LENGTH = 64
 

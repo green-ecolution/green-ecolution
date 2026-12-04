@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import MapBackgroundClick from '@/components/map-gl/MapBackgroundClick'
+import MapBackgroundClick from '@green-ecolution/module-kit/components/map-gl/MapBackgroundClick'
 import useClusterBoundaryLayer from '../map-gl/layers/useClusterBoundaryLayer'
 import useClusterMarkerLayer from '../map-gl/layers/useClusterMarkerLayer'
 import useTreeLayers from '../map-gl/layers/useTreeLayers'

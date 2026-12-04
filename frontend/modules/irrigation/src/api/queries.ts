@@ -17,8 +17,8 @@ import {
   TreeResponse,
   WateringStatus,
 } from '@green-ecolution/backend-client'
-import { sensorApi } from '@/api/backendApi'
-import { isValidUuid, type BoundingBox } from '@/api/queries'
+import { sensorApi } from '@green-ecolution/module-kit/api/backendApi'
+import { isValidUuid, type BoundingBox } from '@green-ecolution/module-kit/api/queries'
 import { clusterApi, evaluationApi, treeApi } from './client'
 import { loadStopClusters } from './plans'
 

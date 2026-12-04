@@ -2,7 +2,11 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { getI18n } from 'react-i18next'
 import { HelpCircle, Thermometer } from 'lucide-react'
-import type { I18nKey, ModuleManifest, SensorAbility } from '@/modules/types'
+import type {
+  I18nKey,
+  ModuleManifest,
+  SensorAbility,
+} from '@green-ecolution/module-kit/modules/types'
 import { getUnitSymbol, sensorAbilityOf, useAbilityMeta } from './abilityMapping'
 
 const { level, probe } = vi.hoisted(() => {
@@ -15,10 +19,10 @@ const { level, probe } = vi.hoisted(() => {
   return { level, probe }
 })
 
-vi.mock('@/modules/registry', () => ({ moduleManifests: [probe] }))
+vi.mock('@green-ecolution/module-kit/modules/registry', () => ({ moduleManifests: [probe] }))
 
 // Activation must not matter: no module is active anywhere.
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: [], isActive: () => false }),
   useActiveModulesOptional: () => ({ manifests: [], isActive: () => false }),
 }))

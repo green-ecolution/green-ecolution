@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, userEvent } from '@/test/utils'
+import { render, screen, cleanup, userEvent } from '@green-ecolution/module-kit/testing/utils'
 import { WateringStatus } from '@green-ecolution/backend-client'
 import MapFilterToolbar from './MapFilterToolbar'
 

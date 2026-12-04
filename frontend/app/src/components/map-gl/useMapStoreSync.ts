@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import useMapViewStore from '@/store/mapViewStore'
-import { useMaplibreMap } from './MapContext'
+import useMapViewStore from '@green-ecolution/module-kit/store/mapViewStore'
+import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 
 // The store updates on every move/zoom end (layers + the group↔tree threshold
 // depend on it), but the URL search params only sync once the user has stopped

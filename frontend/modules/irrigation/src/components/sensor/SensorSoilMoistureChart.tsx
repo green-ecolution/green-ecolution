@@ -13,19 +13,19 @@ import {
   cn,
   type ChartConfig,
 } from '@green-ecolution/ui'
-import { sensorQueries } from '@/api/queries'
+import { sensorQueries } from '@green-ecolution/module-kit/api/queries'
 import {
   compactCardContent,
   compactCardHeader,
   compactCardTitle,
-} from '@/components/sensor/detail/cardDensity'
-import TimeSeriesFrame from '@/components/general/charts/TimeSeriesFrame'
+} from '@green-ecolution/module-kit/components/sensor/detail/cardDensity'
+import TimeSeriesFrame from '@green-ecolution/module-kit/components/general/charts/TimeSeriesFrame'
 import {
   timeWindowOptions,
   windowStart,
   type TimeWindowKey,
-} from '@/components/general/charts/timeWindows'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
+} from '@green-ecolution/module-kit/components/general/charts/timeWindows'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 import type { SensorResponse } from '@green-ecolution/backend-client'
 import { sensorSoilMoistureQuery } from '../../api/queries'
 import { depthColor, toChartRows, wateringEventMarkers } from '../../lib/soilMoistureChart'

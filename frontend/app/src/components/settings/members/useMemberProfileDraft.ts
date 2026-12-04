@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import type { DrivingLicense, UserStatus } from '@green-ecolution/backend-client'
-import type { UserResponse } from '@/api/backendApi'
+import type { UserResponse } from '@green-ecolution/module-kit/api/backendApi'
 
 export interface MemberProfileDraft {
   userId: string

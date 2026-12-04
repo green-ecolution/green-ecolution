@@ -10,7 +10,7 @@ import {
 } from '@green-ecolution/ui'
 import { buildOrganizationRows } from '@/lib/auth/scope/organizationRows'
 import { useScopeOrganizations } from '@/lib/auth/scope/useScopeOrganizations'
-import { useSwitchOrganizationScope } from '@/lib/auth/scope/useSwitchOrganizationScope'
+import { useSwitchOrganizationScope } from '@green-ecolution/module-kit/lib/auth/scope/useSwitchOrganizationScope'
 import { menuItemClasses } from './menuItemStyles'
 
 const SEARCH_THRESHOLD = 8

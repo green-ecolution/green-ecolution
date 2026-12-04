@@ -1,19 +1,24 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { VehicleType, PlanStatus } from '@/api/backendApi'
+import { VehicleType, PlanStatus } from '@green-ecolution/module-kit/api/backendApi'
 import { DefaultValues, FormProvider } from 'react-hook-form'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useTranslation } from 'react-i18next'
-import BackLink from '@/components/general/links/BackLink'
-import { userQueries, vehicleQueries } from '@/api/queries'
-import { PlanForm } from '@/schema/planSchema'
+import BackLink from '@green-ecolution/module-kit/components/general/links/BackLink'
+import { userQueries, vehicleQueries } from '@green-ecolution/module-kit/api/queries'
+import { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
 import FormForPlan from '@/components/general/form/FormForPlan'
 import { usePlanForm } from '@/hooks/form/usePlanForm'
-import { usePlanDraft } from '@/store/form/useFormDraft'
-import UnsavedChangesDialog from '@/components/general/form/UnsavedChangesDialog'
-import ModuleInactive from '@/modules/ModuleInactive'
-import { draftForModule, planModule, planTextKey, type PlanningManifest } from '@/modules/planning'
-import { useActiveModules } from '@/modules/useActiveModules'
+import { usePlanDraft } from '@green-ecolution/module-kit/store/form/useFormDraft'
+import UnsavedChangesDialog from '@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog'
+import ModuleInactive from '@green-ecolution/module-kit/modules/ModuleInactive'
+import {
+  draftForModule,
+  planModule,
+  planTextKey,
+  type PlanningManifest,
+} from '@green-ecolution/module-kit/modules/planning'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 
 export const Route = createFileRoute('/_protected/plans/_formular/new/')({
   component: NewPlan,

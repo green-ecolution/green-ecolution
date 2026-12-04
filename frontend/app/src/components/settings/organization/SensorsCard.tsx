@@ -8,9 +8,9 @@ import {
   translateIssue,
   type ValidationIssue,
 } from '@green-ecolution/domain-wasm'
-import { useIssueTranslator } from '@/lib/i18n/validation'
+import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validation'
 import ModuleAreaCard from './ModuleAreaCard'
-import SettingValueField from './SettingValueField'
+import SettingValueField from '@green-ecolution/module-kit/components/settings/organization/SettingValueField'
 import { hoursOf, type SensorSettingsDraft } from './useSensorSettingsDraft'
 
 const SensorsCard = ({ draft: state, locked }: { draft: SensorSettingsDraft; locked: boolean }) => {

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactNode } from 'react'
 import { useTreeForm } from './useTreeForm'
 import { Toaster } from '@green-ecolution/ui'
-import useFormDraftStore from '@/store/form/formDraftStore'
+import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
 
 vi.mock('../../api/client', () => ({
   treeApi: {

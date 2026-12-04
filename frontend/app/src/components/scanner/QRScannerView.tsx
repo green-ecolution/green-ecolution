@@ -1,4 +1,4 @@
-import createToast from '@/hooks/createToast'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import useQRScanner, { type ScannerStatus } from '@/hooks/useQRScanner'
 import { CameraViewport, Loading, type CameraViewportState } from '@green-ecolution/ui'
 import { CameraOff, CircleAlert, ShieldAlert } from 'lucide-react'

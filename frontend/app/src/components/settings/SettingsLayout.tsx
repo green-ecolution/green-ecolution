@@ -14,12 +14,16 @@ import {
   Users,
 } from 'lucide-react'
 import { Badge } from '@green-ecolution/ui'
-import { infoQueries } from '@/api/queries'
+import { infoQueries } from '@green-ecolution/module-kit/api/queries'
 import { useAdminMode } from '@/lib/auth/scope/adminMode'
 import { useSettingsHomeOrganizationId } from '@/lib/auth/scope/settingsOrganization'
-import { NO_PERMISSIONS, satisfies } from '@/lib/auth/permissions'
+import { NO_PERMISSIONS, satisfies } from '@green-ecolution/module-kit/lib/auth/permissions'
 import { usePermissionsResolver } from '@/lib/auth/usePermissionsIn'
-import { buildTree, flatten, subtreeMemberCount } from './organization/organizationTree'
+import {
+  buildTree,
+  flatten,
+  subtreeMemberCount,
+} from '@green-ecolution/module-kit/components/settings/organization/organizationTree'
 import { useSettingsOrganizations } from './organization/useSettingsOrganizations'
 import SettingsOrganizationPicker from './SettingsOrganizationPicker'
 import {

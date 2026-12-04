@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 const getPluginView = vi.fn()
-vi.mock('@/api/backendApi', () => ({ pluginApi: { getPluginView } }))
+vi.mock('@green-ecolution/module-kit/api/backendApi', () => ({ pluginApi: { getPluginView } }))
 
 const { pluginContextFactory } = await import('./pluginContext')
 

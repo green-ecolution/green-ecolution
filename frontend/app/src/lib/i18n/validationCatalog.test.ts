@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ModuleManifest } from '@/modules/types'
-import { validationCatalogKeys } from './validation'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
+import { validationCatalogKeys } from '@green-ecolution/module-kit/lib/i18n/validation'
 
 const withCatalog = (key: string, order: number, validation: object) =>
   ({
@@ -9,7 +9,7 @@ const withCatalog = (key: string, order: number, validation: object) =>
     i18n: { namespaces: [key], load: () => Promise.resolve({ [key]: { validation } }) },
   }) as unknown as ModuleManifest
 
-vi.mock('@/modules/registry', () => ({
+vi.mock('@green-ecolution/module-kit/modules/registry', () => ({
   get moduleManifests() {
     return [
       withCatalog('alpha', 1, {
@@ -30,7 +30,7 @@ beforeEach(() => {
 async function translatorWithMockedCatalogs() {
   vi.resetModules()
   const { createI18n } = await import('./index')
-  const { translateIssueNow } = await import('./validation')
+  const { translateIssueNow } = await import('@green-ecolution/module-kit/lib/i18n/validation')
   await createI18n()
   return translateIssueNow
 }

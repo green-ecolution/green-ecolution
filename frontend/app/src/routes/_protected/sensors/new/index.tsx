@@ -1,8 +1,11 @@
-import { queryRoots } from '@/api/queries'
-import { sensorApi } from '@/api/backendApi'
-import { sensorQueries } from '@/api/queries'
-import { useInvalidateQueryRoots } from '@/lib/queryInvalidation'
-import { mapActivateError, resolveResponseStatus } from '@/api/sensorErrors'
+import { queryRoots } from '@green-ecolution/module-kit/api/queries'
+import { sensorApi } from '@green-ecolution/module-kit/api/backendApi'
+import { sensorQueries } from '@green-ecolution/module-kit/api/queries'
+import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
+import {
+  mapActivateError,
+  resolveResponseStatus,
+} from '@green-ecolution/module-kit/api/sensorErrors'
 import SensorReviewStep from '@/components/sensor/wizard/SensorReviewStep'
 import SensorScanStep from '@/components/sensor/wizard/SensorScanStep'
 import SensorTargetStep from '@/components/sensor/wizard/SensorTargetStep'
@@ -14,14 +17,18 @@ import {
   wizardReducer,
   type WizardStep,
 } from '@/components/sensor/wizard/state'
-import useGeolocation from '@/hooks/useGeolocation'
+import useGeolocation from '@green-ecolution/module-kit/hooks/useGeolocation'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useReducer } from 'react'
 import { useTranslation } from 'react-i18next'
-import { sensorTargetKinds, targetDescriptor, type SensorTargetKind } from '@/lib/targets'
-import type { SelectedTarget } from '@/modules/types'
-import { useActiveModules } from '@/modules/useActiveModules'
+import {
+  sensorTargetKinds,
+  targetDescriptor,
+  type SensorTargetKind,
+} from '@green-ecolution/module-kit/lib/targets'
+import type { SelectedTarget } from '@green-ecolution/module-kit/modules/types'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 
 export const Route = createFileRoute('/_protected/sensors/new/')({
   component: NewSensor,

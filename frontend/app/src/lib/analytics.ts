@@ -1,4 +1,4 @@
-import { readAnalyticsScriptUrl } from '@/lib/auth/runtimeConfig'
+import { readAnalyticsScriptUrl } from '@green-ecolution/module-kit/lib/auth/runtimeConfig'
 
 interface AnalyticsApi {
   pageView: () => void

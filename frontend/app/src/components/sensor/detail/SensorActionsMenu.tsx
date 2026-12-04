@@ -1,4 +1,4 @@
-import { queryRoots } from '@/api/queries'
+import { queryRoots } from '@green-ecolution/module-kit/api/queries'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
@@ -21,13 +21,13 @@ import {
   DropdownMenuTrigger,
   toast,
 } from '@green-ecolution/ui'
-import type { Sensor } from '@/api/backendApi'
-import { sensorApi } from '@/api/backendApi'
-import TransferOrganizationDialog from '@/components/general/transfer/TransferOrganizationDialog'
-import { useTransferTargets } from '@/components/general/transfer/useTransferTargets'
-import { useInvalidateQueryRoots } from '@/lib/queryInvalidation'
-import { useHasPermission } from '@/lib/auth/useHasPermission'
-import { targetTextKey } from '@/lib/targets'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
+import { sensorApi } from '@green-ecolution/module-kit/api/backendApi'
+import TransferOrganizationDialog from '@green-ecolution/module-kit/components/general/transfer/TransferOrganizationDialog'
+import { useTransferTargets } from '@green-ecolution/module-kit/components/general/transfer/useTransferTargets'
+import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
+import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
+import { targetTextKey } from '@green-ecolution/module-kit/lib/targets'
 import { useSensorActions } from './SensorActionsContext'
 
 interface SensorActionsMenuProps {

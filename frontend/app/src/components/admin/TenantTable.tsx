@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@green-ecolution/ui'
-import { moduleManifests } from '@/modules/registry'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
 import ModuleReleaseSwitch from './ModuleReleaseSwitch'
 import type { TenantModuleCell, TenantRow } from './tenantRows'
 

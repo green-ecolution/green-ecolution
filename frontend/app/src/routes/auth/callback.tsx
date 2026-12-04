@@ -1,4 +1,4 @@
-import { getAuthSession } from '@/lib/auth/session'
+import { getAuthSession } from '@green-ecolution/module-kit/lib/auth/session'
 import { createFileRoute, redirect as routerRedirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/auth/callback')({

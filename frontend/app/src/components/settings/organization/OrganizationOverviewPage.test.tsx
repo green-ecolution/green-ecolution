@@ -1,20 +1,20 @@
 import type { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { render, screen, userEvent, waitFor } from '@/test/utils'
-import type { Permissions } from '@/lib/auth/permissions'
+import { render, screen, userEvent, waitFor } from '@green-ecolution/module-kit/testing/utils'
+import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 import type {
   OrganizationDetailResponse,
   OrganizationResponse,
   OrganizationSettingsResponse,
   UserResponse,
-} from '@/api/backendApi'
+} from '@green-ecolution/module-kit/api/backendApi'
 import type {
   DeleteOrganizationVariables,
   UpdateOrganizationVariables,
 } from '@/hooks/useOrganizationMutations'
 import type { UpdateSettingsVariables } from '@/hooks/useSettingsMutations'
-import { getI18n } from '@/lib/i18n/instance'
-import type { ModuleManifest } from '@/modules/types'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 const BASE_ORGS: OrganizationResponse[] = [
   { id: 'root', name: 'Stadt Flensburg', memberCount: 1 },
@@ -106,7 +106,7 @@ const probeManifest = (key: string): ModuleManifest => ({
 })
 
 const registry = vi.hoisted(() => ({ manifests: [] as ModuleManifest[] }))
-vi.mock('@/modules/registry', () => ({
+vi.mock('@green-ecolution/module-kit/modules/registry', () => ({
   get moduleManifests() {
     return registry.manifests
   },
@@ -141,7 +141,7 @@ vi.mock('@/hooks/useSettingsMutations', async () => ({
 }))
 
 const showToast = vi.fn()
-vi.mock('@/hooks/createToast', () => ({ default: () => showToast }))
+vi.mock('@green-ecolution/module-kit/hooks/createToast', () => ({ default: () => showToast }))
 
 const navigate = vi.fn()
 const blockerStatus = vi.fn((): string => 'idle')
@@ -206,7 +206,7 @@ vi.mock('@tanstack/react-query', async () => {
 })
 
 // MapLibre needs a WebGL context, which jsdom does not provide.
-vi.mock('@/components/map-gl/MapPreview', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/MapPreview', () => ({
   default: () => <div data-testid="map-preview" />,
 }))
 

@@ -1,8 +1,8 @@
 import type { TargetRefDto } from '@green-ecolution/backend-client'
 import { useMutation, type QueryKey } from '@tanstack/react-query'
-import { queryRoots } from '@/api/queries'
-import { sensorApi } from '@/api/backendApi'
-import { useInvalidateQueryRoots } from '@/lib/queryInvalidation'
+import { queryRoots } from '@green-ecolution/module-kit/api/queries'
+import { sensorApi } from '@green-ecolution/module-kit/api/backendApi'
+import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
 
 /** Key prefixes of the modules whose objects gain or lose the sensor. */
 interface LinkChange {

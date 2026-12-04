@@ -9,7 +9,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { getI18n } from '@/lib/i18n/instance'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import ChapterPager from './ChapterPager'
 
 const visible = vi.hoisted(() => ({

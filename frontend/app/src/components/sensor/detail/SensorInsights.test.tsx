@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import type { Sensor } from '@/api/backendApi'
-import type { ModuleManifest } from '@/modules/types'
-import { probeTargetManifest } from '@/test/targetManifest'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
+import { probeTargetManifest } from '@green-ecolution/module-kit/testing/targetManifest'
 import SensorInsights from './SensorInsights'
 
 const { activeManifests } = vi.hoisted(() => ({
   activeManifests: { current: [] as ModuleManifest[] },
 }))
 
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests.current, isActive: () => true }),
 }))
 

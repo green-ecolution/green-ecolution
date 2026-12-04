@@ -4,9 +4,9 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { PlanStatus } from '@green-ecolution/backend-client'
 import type { StopOutcomeDto } from '@green-ecolution/backend-client'
-import type { OutcomeInputProps } from '@/modules/types'
-import { probePlanning } from '@/test/planningManifest'
-import { planInList } from '@/test/plans'
+import type { OutcomeInputProps } from '@green-ecolution/module-kit/modules/types'
+import { probePlanning } from '@green-ecolution/module-kit/testing/planningManifest'
+import { planInList } from '@green-ecolution/module-kit/testing/plans'
 
 const finishPlan = vi.fn()
 const cancelPlan = vi.fn()

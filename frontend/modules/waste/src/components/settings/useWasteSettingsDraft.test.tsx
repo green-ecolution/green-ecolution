@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
-import { renderHookWithClient } from '@/test/utils'
-import { settingsApi } from '@/api/backendApi'
+import { renderHookWithClient } from '@green-ecolution/module-kit/testing/utils'
+import { settingsApi } from '@green-ecolution/module-kit/api/backendApi'
 import { type WasteSettings, wasteSettingsQueries } from '../../api/settings'
 import { useWasteSettingsDraft } from './useWasteSettingsDraft'
 

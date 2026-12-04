@@ -4,7 +4,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from '@green-ecolution/ui'
 import { ResponseError } from '@green-ecolution/backend-client'
-import useFormDraftStore from '@/store/form/formDraftStore'
+import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
 import { wasteBinApi } from '../api/client'
 import { wasteBinFixtures } from '../test/handlers'
 

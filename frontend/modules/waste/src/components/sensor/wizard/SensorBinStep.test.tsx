@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, userEvent } from '@/test/utils'
-import type { GeolocationFix } from '@/hooks/useGeolocation'
+import { render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
+import type { GeolocationFix } from '@green-ecolution/module-kit/hooks/useGeolocation'
 import { wasteBinApi } from '../../../api/client'
 import { wasteBinFixtures } from '../../../test/handlers'
 import SensorBinStep from './SensorBinStep'
 
-vi.mock('@/components/geolocation/LocationMapPreview', () => ({
+vi.mock('@green-ecolution/module-kit/components/geolocation/LocationMapPreview', () => ({
   default: () => <div data-testid="location-map-preview" />,
 }))
 

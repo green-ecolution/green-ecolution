@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import type { ModuleMap } from '@/modules/types'
+import type { ModuleMap } from '@green-ecolution/module-kit/modules/types'
 import { INTERACTIVE_LAYERS } from './lib/mapStyle'
 import { wasteMapSearchSchema } from './lib/mapSearch'
 

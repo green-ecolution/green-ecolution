@@ -1,7 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ModuleReleasesResponse } from '@green-ecolution/backend-client'
-import { moduleApi } from '@/api/backendApi'
-import { isOrganizationModulesQuery, modulesQuery, moduleReleasesQuery } from '@/api/queries'
+import { moduleApi } from '@green-ecolution/module-kit/api/backendApi'
+import {
+  isOrganizationModulesQuery,
+  modulesQuery,
+  moduleReleasesQuery,
+} from '@green-ecolution/module-kit/api/queries'
 
 export interface UpdateModuleReleaseVariables {
   orgId: string

@@ -4,8 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@green-ecolution/ui'
 import type { ReachableOrganizationResponse, UserResponse } from '@green-ecolution/backend-client'
-import { userQueries } from '@/api/queries'
-import { getOrganizationScope, setOrganizationScope } from '@/lib/auth/scope/organizationScopeStore'
+import { userQueries } from '@green-ecolution/module-kit/api/queries'
+import {
+  getOrganizationScope,
+  setOrganizationScope,
+} from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
 import OrganizationScopeMenu from './OrganizationScopeMenu'
 
 const invalidate = vi.fn().mockResolvedValue(undefined)

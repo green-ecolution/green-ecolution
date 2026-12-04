@@ -13,11 +13,11 @@ import {
   TableHeader,
   TableRow,
 } from '@green-ecolution/ui'
-import { modulesQuery, userQueries } from '@/api/queries'
+import { modulesQuery, userQueries } from '@green-ecolution/module-kit/api/queries'
 import { useOrganizationMutations } from '@/hooks/useOrganizationMutations'
 import { statusOf } from '@/lib/httpError'
 import { initialsOfName } from '@/lib/initials'
-import { moduleManifests } from '@/modules/registry'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
 import { CARD } from '../cardStyles'
 import CreateOrganizationDialog from './CreateOrganizationDialog'
 import StructureEmptyState from './StructureEmptyState'

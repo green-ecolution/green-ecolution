@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import type { TreeClusterInListResponse } from '@green-ecolution/backend-client'
-import { render, screen } from '@/test/utils'
-import type { StopPickerProps } from '@/modules/types'
+import { render, screen } from '@green-ecolution/module-kit/testing/utils'
+import type { StopPickerProps } from '@green-ecolution/module-kit/modules/types'
 import ClusterStopPicker from './ClusterStopPicker'
 
 const navigate = vi.fn().mockResolvedValue(undefined)
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
-vi.mock('@/components/map-gl/useMapView', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/useMapView', () => ({
   useMapCenter: () => [54.78, 9.43],
   useMapZoom: () => 14,
 }))

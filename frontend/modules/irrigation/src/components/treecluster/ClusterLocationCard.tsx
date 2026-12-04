@@ -2,10 +2,10 @@ import { Suspense } from 'react'
 import type { LngLatBoundsLike } from 'maplibre-gl'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from '@green-ecolution/ui'
-import MapPreview from '@/components/map-gl/MapPreview'
+import MapPreview from '@green-ecolution/module-kit/components/map-gl/MapPreview'
 import useClusterBoundaryLayer from '../map-gl/layers/useClusterBoundaryLayer'
 import useTreeMarkerLayer from '../map-gl/layers/useTreeMarkerLayer'
-import GeneralLink from '@/components/general/links/GeneralLink'
+import GeneralLink from '@green-ecolution/module-kit/components/general/links/GeneralLink'
 import type { Tree, TreeCluster } from '../../api/client'
 
 interface ClusterLocationCardProps {

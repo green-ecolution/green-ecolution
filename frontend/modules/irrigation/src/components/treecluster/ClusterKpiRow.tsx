@@ -1,10 +1,10 @@
 import { format, formatDistanceToNow } from 'date-fns'
 import { useTranslation } from 'react-i18next'
 import { StatusCard } from '@green-ecolution/ui'
-import StatusCardGrid from '@/components/general/StatusCardGrid'
+import StatusCardGrid from '@green-ecolution/module-kit/components/general/StatusCardGrid'
 import { useWateringStatusDetails } from '../../hooks/details/useDetailsForWateringStatus'
-import { roundTo } from '@/lib/utils'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
+import { roundTo } from '@green-ecolution/module-kit/lib/utils'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 import { latestClusterReading } from './clusterLatestReading'
 import type { TreeCluster } from '../../api/client'
 

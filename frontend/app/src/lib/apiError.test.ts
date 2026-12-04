@@ -1,7 +1,7 @@
 import { beforeAll, describe, it, expect, vi } from 'vitest'
 import { FetchError, ResponseError } from '@green-ecolution/backend-client'
-import { getI18n } from '@/lib/i18n/instance'
-import { resolveApiError } from './apiError'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
+import { resolveApiError } from '@green-ecolution/module-kit/lib/apiError'
 import errors from '@/locales/de/errors.json'
 
 const alphaDe = {
@@ -14,9 +14,9 @@ const alphaDe = {
   validation: { thing: { name: { tooLong: 'Name darf maximal {max} Zeichen lang sein.' } } },
 }
 
-vi.mock('@/modules/registry', async () => ({
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => ({
   moduleManifests: [
-    (await import('@/test/probeManifest')).probeModule('alpha', {
+    (await import('@green-ecolution/module-kit/testing/probeManifest')).probeModule('alpha', {
       i18n: { namespaces: ['alpha'], load: () => Promise.resolve({}) },
     }),
   ],

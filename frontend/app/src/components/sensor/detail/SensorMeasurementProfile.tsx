@@ -2,10 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle, cn } from '@green-ecolution/ui'
 import type { SensorModelAbilityResponse } from '@green-ecolution/backend-client'
-import { sensorQueries } from '@/api/queries'
+import { sensorQueries } from '@green-ecolution/module-kit/api/queries'
 import { useAbilityMeta, getUnitSymbol, type AbilityMeta } from './abilityMapping'
-import { compactCardContent, compactCardHeader, compactCardTitle } from './cardDensity'
-import type { Sensor } from '@/api/backendApi'
+import {
+  compactCardContent,
+  compactCardHeader,
+  compactCardTitle,
+} from '@green-ecolution/module-kit/components/sensor/detail/cardDensity'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 
 interface SensorMeasurementProfileProps {
   sensor: Sensor

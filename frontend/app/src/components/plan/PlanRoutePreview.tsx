@@ -3,18 +3,18 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Loading } from '@green-ecolution/ui'
 import { useTranslation } from 'react-i18next'
 import type { PlanResponse } from '@green-ecolution/backend-client'
-import { routingStartPointsQuery, planQueries } from '@/api/queries'
+import { routingStartPointsQuery, planQueries } from '@green-ecolution/module-kit/api/queries'
 import RoutePointMarkers, {
   buildRoutePoints,
   type RoutePointMarkerData,
-} from '@/components/map-gl/RoutePointMarkers'
-import { useMapCenter } from '@/components/map-gl/useMapView'
-import MapPreview from '@/components/map-gl/MapPreview'
-import { useMaplibreMap } from '@/components/map-gl/MapContext'
-import useRouteLayer from '@/components/map-gl/layers/useRouteLayer'
-import { isMapAlive } from '@/components/map-gl/mapReady'
-import { planTextKey } from '@/modules/planning'
-import type { ModulePlanning } from '@/modules/types'
+} from '@green-ecolution/module-kit/components/map-gl/RoutePointMarkers'
+import { useMapCenter } from '@green-ecolution/module-kit/components/map-gl/useMapView'
+import MapPreview from '@green-ecolution/module-kit/components/map-gl/MapPreview'
+import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
+import useRouteLayer from '@green-ecolution/module-kit/components/map-gl/layers/useRouteLayer'
+import { isMapAlive } from '@green-ecolution/module-kit/components/map-gl/mapReady'
+import { planTextKey } from '@green-ecolution/module-kit/modules/planning'
+import type { ModulePlanning } from '@green-ecolution/module-kit/modules/types'
 
 interface PlanPreviewRouteProps {
   plan: PlanResponse

@@ -3,8 +3,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { probeKey } from '@/test/probeManifest'
-import { probeTarget } from '@/test/targetManifest'
+import { probeKey } from '@green-ecolution/module-kit/testing/probeManifest'
+import { probeTarget } from '@green-ecolution/module-kit/testing/targetManifest'
 import {
   createRootRoute,
   createRoute,
@@ -14,24 +14,24 @@ import {
   Outlet,
 } from '@tanstack/react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { type Permissions } from '@/lib/auth/permissions'
+import { type Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 
 const permissions = vi.fn((): Permissions => new Set<string>())
 const textTarget = vi.fn(() => undefined as unknown)
 
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => permissions(),
 }))
 
 const getMe = vi.fn()
 const listOrganizations = vi.fn()
-vi.mock('@/api/backendApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/backendApi')>()),
+vi.mock('@green-ecolution/module-kit/api/backendApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@green-ecolution/module-kit/api/backendApi')>()),
   userApi: { getMe: () => getMe() as unknown, listMyOrganizations: () => [] },
   organizationApi: { listOrganizations: () => listOrganizations() as unknown },
 }))
 
-vi.mock('@/lib/auth/authSessionContext', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/authSessionContext', () => ({
   useAuthSession: () => ({ isAuthenticated: true, accessToken: null }),
 }))
 
@@ -53,7 +53,7 @@ const sensor = {
   status: 'active',
   organizationId: 'tbz',
   target: null,
-} as unknown as import('@/api/backendApi').Sensor
+} as unknown as import('@green-ecolution/module-kit/api/backendApi').Sensor
 
 const renderMenu = async (subject = sensor) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -149,7 +149,7 @@ describe('SensorActionsMenu transfer', () => {
   })
 
   it('moves an unlinked sensor to the chosen organization', async () => {
-    const { sensorApi } = await import('@/api/backendApi')
+    const { sensorApi } = await import('@green-ecolution/module-kit/api/backendApi')
     const transfer = vi.spyOn(sensorApi, 'transferSensor').mockResolvedValue(undefined)
     const user = userEvent.setup()
     await renderMenu()

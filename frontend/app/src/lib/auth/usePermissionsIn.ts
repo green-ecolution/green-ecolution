@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { userQueries } from '@/api/queries'
-import { permissionsIn } from './organizationScope'
-import { NO_PERMISSIONS, UNRESTRICTED, type Permissions } from './permissions'
-import { readAuthBypass } from './runtimeConfig'
-import { useEffectiveRoles } from './scope/effectiveRoles'
+import { userQueries } from '@green-ecolution/module-kit/api/queries'
+import { permissionsIn } from '@green-ecolution/module-kit/lib/auth/organizationScope'
+import {
+  NO_PERMISSIONS,
+  UNRESTRICTED,
+  type Permissions,
+} from '@green-ecolution/module-kit/lib/auth/permissions'
+import { readAuthBypass } from '@green-ecolution/module-kit/lib/auth/runtimeConfig'
+import { useEffectiveRoles } from '@green-ecolution/module-kit/lib/auth/scope/effectiveRoles'
 
 export type PermissionsResolver = (orgId: string | null) => Permissions
 

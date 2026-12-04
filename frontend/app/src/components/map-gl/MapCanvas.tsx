@@ -1,11 +1,11 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { MaplibreMap } from './maplibre'
+import { MaplibreMap } from '@green-ecolution/module-kit/components/map-gl/maplibre'
 import React, { useEffect, useRef, useState } from 'react'
-import useMapViewStore from '@/store/mapViewStore'
-import { DEFAULT_OPEN_ZOOM } from '@/lib/mapConfig'
-import { MapContext } from './MapContext'
-import { OPENFREEMAP_STYLE_URL } from './mapStyle'
-import useMapView from './useMapView'
+import useMapViewStore from '@green-ecolution/module-kit/store/mapViewStore'
+import { DEFAULT_OPEN_ZOOM } from '@green-ecolution/module-kit/lib/mapConfig'
+import { MapContext } from '@green-ecolution/module-kit/components/map-gl/MapContext'
+import { OPENFREEMAP_STYLE_URL } from '@green-ecolution/module-kit/components/map-gl/mapStyle'
+import useMapView from '@green-ecolution/module-kit/components/map-gl/useMapView'
 
 const MapCanvas = ({ children }: React.PropsWithChildren) => {
   const mapView = useMapView()

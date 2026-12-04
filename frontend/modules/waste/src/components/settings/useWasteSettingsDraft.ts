@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { wasteValidateFullThreshold, type ValidationIssue } from '@green-ecolution/domain-wasm'
-import type { ModuleSettingsDraft } from '@/modules/types'
+import type { ModuleSettingsDraft } from '@green-ecolution/module-kit/modules/types'
 import {
   type WasteSettings,
   type WasteSettingsUpdate,

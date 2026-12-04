@@ -1,5 +1,5 @@
 import PlanDashboard from '@/components/plan/PlanDashboard'
-import { pendingLoading } from '@/lib/router'
+import { pendingLoading } from '@green-ecolution/module-kit/lib/router'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 
 const planRoute = getRouteApi('/_protected/plans/$planId')

@@ -3,20 +3,25 @@ import { Link2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { DataHealth, ListSensorsSortEnum } from '@green-ecolution/backend-client'
-import ListToolbar from '@/components/general/list/ListToolbar'
-import ListSearchInput from '@/components/general/list/ListSearchInput'
-import ListFilterDropdown from '@/components/general/list/ListFilterDropdown'
-import ListSortMenu from '@/components/general/list/ListSortMenu'
+import ListToolbar from '@green-ecolution/module-kit/components/general/list/ListToolbar'
+import ListSearchInput from '@green-ecolution/module-kit/components/general/list/ListSearchInput'
+import ListFilterDropdown from '@green-ecolution/module-kit/components/general/list/ListFilterDropdown'
+import ListSortMenu from '@green-ecolution/module-kit/components/general/list/ListSortMenu'
 import ActiveFilterChips, {
   type FilterChipDescriptor,
-} from '@/components/general/list/ActiveFilterChips'
-import { sensorQueries } from '@/api/queries'
-import { listFilterValue, sensorListFiltersOf, soleTargetKind, targetTextKey } from '@/lib/targets'
-import { useActiveModules } from '@/modules/useActiveModules'
-import { useSensorStatusDetails } from '@/hooks/details/useDetailsForSensorStatus'
-import { useDataQualityDetails } from '@/hooks/details/useDetailsForDataHealth'
+} from '@green-ecolution/module-kit/components/general/list/ActiveFilterChips'
+import { sensorQueries } from '@green-ecolution/module-kit/api/queries'
+import {
+  listFilterValue,
+  sensorListFiltersOf,
+  soleTargetKind,
+  targetTextKey,
+} from '@green-ecolution/module-kit/lib/targets'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
+import { useSensorStatusDetails } from '@green-ecolution/module-kit/hooks/details/useDetailsForSensorStatus'
+import { useDataQualityDetails } from '@green-ecolution/module-kit/hooks/details/useDetailsForDataHealth'
 import { useSensorListSearch } from './useSensorListSearch'
-import { ACTIVATED_STATUSES } from './sensorListView'
+import { ACTIVATED_STATUSES } from '@green-ecolution/module-kit/components/sensor/list/sensorListView'
 
 interface SensorListToolbarProps {
   filteredRecords: number

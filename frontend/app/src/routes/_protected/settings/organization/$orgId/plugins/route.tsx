@@ -1,6 +1,10 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { infoQueries } from '@/api/queries'
-import { crumbRoute, forbiddenErrorComponent, requirePermission } from '@/lib/router'
+import { infoQueries } from '@green-ecolution/module-kit/api/queries'
+import {
+  crumbRoute,
+  forbiddenErrorComponent,
+  requirePermission,
+} from '@green-ecolution/module-kit/lib/router'
 
 export const Route = createFileRoute('/_protected/settings/organization/$orgId/plugins')({
   ...crumbRoute('plugins'),

@@ -1,6 +1,10 @@
 import { getRouteApi } from '@tanstack/react-router'
-import type { OrganizationResponse } from '@/api/backendApi'
-import { satisfies, type PermissionRequirement, type Permissions } from '@/lib/auth/permissions'
+import type { OrganizationResponse } from '@green-ecolution/module-kit/api/backendApi'
+import {
+  satisfies,
+  type PermissionRequirement,
+  type Permissions,
+} from '@green-ecolution/module-kit/lib/auth/permissions'
 import { usePermissionsIn } from '@/lib/auth/usePermissionsIn'
 import { useSettingsOrganizations } from './useSettingsOrganizations'
 

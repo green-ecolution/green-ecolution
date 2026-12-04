@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getI18n } from '@/lib/i18n/instance'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import { wasteManifest } from './manifest'
 
 describe('waste capacity kind', () => {

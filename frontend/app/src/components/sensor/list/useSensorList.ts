@@ -1,9 +1,12 @@
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import type { ListResponseSensorResponse } from '@green-ecolution/backend-client'
-import { sensorQueries } from '@/api/queries'
-import { listFilterValue, sensorListFiltersOf } from '@/lib/targets'
-import { useActiveModules } from '@/modules/useActiveModules'
-import { sensorListParams, type SensorListSearch } from './sensorListView'
+import { sensorQueries } from '@green-ecolution/module-kit/api/queries'
+import { listFilterValue, sensorListFiltersOf } from '@green-ecolution/module-kit/lib/targets'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
+import {
+  sensorListParams,
+  type SensorListSearch,
+} from '@green-ecolution/module-kit/components/sensor/list/sensorListView'
 
 type SensorListResult = Pick<ListResponseSensorResponse, 'data'> &
   Partial<Pick<ListResponseSensorResponse, 'pagination'>>

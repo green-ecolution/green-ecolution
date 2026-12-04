@@ -2,9 +2,9 @@ import { expect, it } from 'vitest'
 import de from '@/locales/de'
 import en from '@/locales/en'
 import { uiDe, uiEn } from '@green-ecolution/ui'
-import { NAMESPACES } from './languages'
+import { NAMESPACES } from '@green-ecolution/module-kit/lib/i18n/languages'
 import { ALL_NAMESPACES } from './index'
-import { moduleManifests } from '@/modules/registry'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
 
 function flatten(value: unknown, prefix = ''): string[] {
   if (typeof value === 'string') return [prefix]

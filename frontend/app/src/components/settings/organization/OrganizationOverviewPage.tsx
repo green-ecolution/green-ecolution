@@ -17,18 +17,23 @@ import type {
   AddressDto,
   OrganizationDetailResponse,
   OrganizationSettingsResponse,
-} from '@/api/backendApi'
-import { modulesQuery, organizationQueries, settingsQueries, userQueries } from '@/api/queries'
+} from '@green-ecolution/module-kit/api/backendApi'
+import {
+  modulesQuery,
+  organizationQueries,
+  settingsQueries,
+  userQueries,
+} from '@green-ecolution/module-kit/api/queries'
 import { useOrganizationMutations } from '@/hooks/useOrganizationMutations'
 import { useSettingsMutations, useSettingsSave } from '@/hooks/useSettingsMutations'
 import { statusOf } from '@/lib/httpError'
-import { moduleManifests } from '@/modules/registry'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
 import { CARD, CARD_TITLE } from '../cardStyles'
 import ContactPersonPicker from './ContactPersonPicker'
 import MapViewSettingRow from './MapViewSettingRow'
 import OrganizationOverview, { type OverviewLink } from './OrganizationOverview'
 import { directChildrenLine, memberSummary } from './organizationLabels'
-import { buildTree } from './organizationTree'
+import { buildTree } from '@green-ecolution/module-kit/components/settings/organization/organizationTree'
 import { useOrganizationDraft } from './useOrganizationDraft'
 import { useOrganizationSettingsDraft } from './useOrganizationSettingsDraft'
 import { useSettingsOrganization } from './useSettingsOrganization'

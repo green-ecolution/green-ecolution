@@ -1,6 +1,6 @@
 import TreeClusterDashboard from '../../../../components/treecluster/TreeClusterDashboard'
 import { clusterQueries } from '../../../../api/queries'
-import { pendingLoading } from '@/lib/router'
+import { pendingLoading } from '@green-ecolution/module-kit/lib/router'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 

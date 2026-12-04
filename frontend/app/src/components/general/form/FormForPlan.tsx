@@ -9,19 +9,19 @@ import {
   Checkbox,
 } from '@green-ecolution/ui'
 import { useTranslation } from 'react-i18next'
-import FormError from './FormError'
-import FormSubmitButton from './FormSubmitButton'
-import { PlanForm } from '@/schema/planSchema'
-import type { User, Vehicle } from '@/api/backendApi'
+import FormError from '@green-ecolution/module-kit/components/general/form/FormError'
+import FormSubmitButton from '@green-ecolution/module-kit/components/general/form/FormSubmitButton'
+import { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
+import type { User, Vehicle } from '@green-ecolution/module-kit/api/backendApi'
 import type { DrivingLicense } from '@green-ecolution/backend-client'
-import { useDrivingLicenseDetails } from '@/hooks/details/useDetailsForDrivingLicense'
+import { useDrivingLicenseDetails } from '@green-ecolution/module-kit/hooks/details/useDetailsForDrivingLicense'
 import { validateDriverLicenses } from '@/lib/licenseValidation'
 import { Controller, SubmitHandler, useFormContext, useFormState, useWatch } from 'react-hook-form'
 import { useQuery } from '@tanstack/react-query'
-import { routingStartPointsQuery } from '@/api/queries'
-import { planningManifests } from '@/modules/planning'
-import type { PlanFormContext } from '@/modules/types'
-import { useActiveModules } from '@/modules/useActiveModules'
+import { routingStartPointsQuery } from '@green-ecolution/module-kit/api/queries'
+import { planningManifests } from '@green-ecolution/module-kit/modules/planning'
+import type { PlanFormContext } from '@green-ecolution/module-kit/modules/types'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 
 interface FormForPlanProps {
   displayError: boolean

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
-import { UNKNOWN_USER_STATUS } from '@/hooks/details/useDetailsForUserStatus'
+import { UNKNOWN_USER_STATUS } from '@green-ecolution/module-kit/hooks/details/useDetailsForUserStatus'
 import { AuthSessionProvider } from './AuthSessionProvider'
-import { AuthSessionContext } from './authSessionContext'
-import { DemoAuthSession } from './session'
-import { useCurrentUser } from './useCurrentUser'
+import { AuthSessionContext } from '@green-ecolution/module-kit/lib/auth/authSessionContext'
+import { DemoAuthSession } from '@green-ecolution/module-kit/lib/auth/session'
+import { useCurrentUser } from '@green-ecolution/module-kit/lib/auth/useCurrentUser'
 
 beforeEach(() => {
   vi.stubEnv('VITE_AUTH_BYPASS', 'true')

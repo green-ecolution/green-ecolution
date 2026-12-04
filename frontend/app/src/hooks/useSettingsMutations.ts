@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { OrganizationSettingsUpdateRequest } from '@green-ecolution/backend-client'
-import { moduleApi, settingsApi } from '@/api/backendApi'
-import { isOrganizationModulesQuery, modulesQuery } from '@/api/queries'
-import createToast from '@/hooks/createToast'
+import { moduleApi, settingsApi } from '@green-ecolution/module-kit/api/backendApi'
+import { isOrganizationModulesQuery, modulesQuery } from '@green-ecolution/module-kit/api/queries'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 
 export interface UpdateSettingsVariables {
   orgId: string

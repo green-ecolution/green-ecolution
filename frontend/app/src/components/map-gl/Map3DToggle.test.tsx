@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { act, cleanup, render, screen, userEvent } from '@/test/utils'
+import { act, cleanup, render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
 import type { Map as MaplibreMap } from 'maplibre-gl'
 import { createFakeMap } from '@/test/mocks/fakeMaplibreMap'
-import { MapContext } from './MapContext'
+import { MapContext } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 import Map3DToggle from './Map3DToggle'
 
 afterEach(cleanup)

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import DeleteSection from './DeleteSection'
-import { queryRoots } from '@/api/queries'
+import { queryRoots } from '@green-ecolution/module-kit/api/queries'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from '@green-ecolution/ui'
 import { ReactNode } from 'react'
@@ -13,7 +13,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 const showToast = vi.fn()
-vi.mock('@/hooks/createToast', () => ({ default: () => showToast }))
+vi.mock('@green-ecolution/module-kit/hooks/createToast', () => ({ default: () => showToast }))
 
 function createWrapper() {
   const queryClient = new QueryClient({

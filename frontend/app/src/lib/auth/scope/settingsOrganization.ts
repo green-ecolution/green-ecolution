@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReachableOrganizationResponse } from '@green-ecolution/backend-client'
-import { userQueries } from '@/api/queries'
-import { readAuthBypass } from '../runtimeConfig'
+import { userQueries } from '@green-ecolution/module-kit/api/queries'
+import { readAuthBypass } from '@green-ecolution/module-kit/lib/auth/runtimeConfig'
 import { buildOrganizationRows } from './organizationRows'
-import { useOrganizationScope } from './organizationScopeStore'
+import { useOrganizationScope } from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
 
 /**
  * The organization the settings open for: the scope, else the user's own, else

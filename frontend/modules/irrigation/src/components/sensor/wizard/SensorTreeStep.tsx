@@ -1,6 +1,6 @@
-import GeolocationPermissionNotice from '@/components/geolocation/GeolocationPermissionNotice'
-import LocationMapPreview from '@/components/geolocation/LocationMapPreview'
-import type { TargetWizardStepProps } from '@/modules/types'
+import GeolocationPermissionNotice from '@green-ecolution/module-kit/components/geolocation/GeolocationPermissionNotice'
+import LocationMapPreview from '@green-ecolution/module-kit/components/geolocation/LocationMapPreview'
+import type { TargetWizardStepProps } from '@green-ecolution/module-kit/modules/types'
 import {
   AccuracyBadge,
   Alert,

@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import { Trash2 } from 'lucide-react'
-import type { ModulePlanning } from '@/modules/types'
+import type { ModulePlanning } from '@green-ecolution/module-kit/modules/types'
 import { CARGO_VOLUME } from './capacity'
 import { wasteRoots } from './api/roots'
 

@@ -10,7 +10,7 @@ import {
   createMemoryHistory,
   RouterProvider,
 } from '@tanstack/react-router'
-import { setOrganizationScope } from '@/lib/auth/scope/organizationScopeStore'
+import { setOrganizationScope } from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
 import ScopedOutlet from './ScopedOutlet'
 
 const renderScoped = () => {

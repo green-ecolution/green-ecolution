@@ -5,7 +5,7 @@ import { ReactNode } from 'react'
 import { useTreeClusterForm } from './useTreeClusterForm'
 import { Toaster } from '@green-ecolution/ui'
 import { SoilCondition, WateringStatus } from '@green-ecolution/backend-client'
-import useFormDraftStore from '@/store/form/formDraftStore'
+import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
 
 vi.mock('../../api/client', () => ({
   clusterApi: {

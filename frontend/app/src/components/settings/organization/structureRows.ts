@@ -1,4 +1,4 @@
-import type { OrganizationResponse } from '@/api/backendApi'
+import type { OrganizationResponse } from '@green-ecolution/module-kit/api/backendApi'
 import { buildOrganizationRows } from '@/lib/auth/scope/organizationRows'
 
 export interface StructureRow {

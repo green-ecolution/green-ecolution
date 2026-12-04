@@ -2,8 +2,11 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ModuleManifest } from '@/modules/types'
-import { probeTarget, probeTargetManifest } from '@/test/targetManifest'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
+import {
+  probeTarget,
+  probeTargetManifest,
+} from '@green-ecolution/module-kit/testing/targetManifest'
 
 const { listSensors, probeSensorIds, activeManifests } = vi.hoisted(() => ({
   listSensors: vi.fn(),
@@ -11,12 +14,12 @@ const { listSensors, probeSensorIds, activeManifests } = vi.hoisted(() => ({
   activeManifests: { current: [] as ModuleManifest[] },
 }))
 
-vi.mock('@/api/backendApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/backendApi')>()),
+vi.mock('@green-ecolution/module-kit/api/backendApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@green-ecolution/module-kit/api/backendApi')>()),
   sensorApi: { listSensors },
 }))
 
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests.current, isActive: () => true }),
 }))
 

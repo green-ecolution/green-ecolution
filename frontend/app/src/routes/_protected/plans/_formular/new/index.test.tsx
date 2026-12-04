@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { probeManifest } from '@/test/planningManifest'
-import useFormDraftStore from '@/store/form/formDraftStore'
+import { probeManifest } from '@green-ecolution/module-kit/testing/planningManifest'
+import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
 
 const search = vi.hoisted(() => ({ value: {} }))
 interface FormArgs {
@@ -20,11 +20,11 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@tanstack/react-query', () => ({
   useSuspenseQuery: () => ({ data: { data: [] } }),
 }))
-vi.mock('@/api/queries', () => ({
+vi.mock('@green-ecolution/module-kit/api/queries', () => ({
   userQueries: { list: () => ({}) },
   vehicleQueries: { list: vehicleListSpy },
 }))
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: [probeManifest('alpha'), probeManifest('beta')] }),
 }))
 vi.mock('@/hooks/form/usePlanForm', () => ({
@@ -48,8 +48,12 @@ vi.mock('react-hook-form', async (orig) => ({
   FormProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 vi.mock('@/components/general/form/FormForPlan', () => ({ default: () => null }))
-vi.mock('@/components/general/form/UnsavedChangesDialog', () => ({ default: () => null }))
-vi.mock('@/components/general/links/BackLink', () => ({ default: () => null }))
+vi.mock('@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog', () => ({
+  default: () => null,
+}))
+vi.mock('@green-ecolution/module-kit/components/general/links/BackLink', () => ({
+  default: () => null,
+}))
 
 import { Route } from './index'
 

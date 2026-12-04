@@ -1,14 +1,17 @@
 import { VehicleType, DrivingLicense, VehicleAvailability } from '@green-ecolution/backend-client'
-import { VEHICLE_FORM } from '@/store/form/formDraftSlice'
-import { queryRoots } from '@/api/queries'
-import type { Vehicle } from '@/api/backendApi'
-import { vehicleApi } from '@/api/backendApi'
-import { useIssueTranslator } from '@/lib/i18n/validation'
+import { VEHICLE_FORM } from '@green-ecolution/module-kit/store/form/formDraftSlice'
+import { queryRoots } from '@green-ecolution/module-kit/api/queries'
+import type { Vehicle } from '@green-ecolution/module-kit/api/backendApi'
+import { vehicleApi } from '@green-ecolution/module-kit/api/backendApi'
+import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validation'
 import { vehicleDraftResolver, type VehicleForm } from '@/schema/vehicleSchema'
 import { DefaultValues } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { EntityFormConfig, useEntityForm } from './useEntityForm'
-import type { ModuleCapacityKind } from '@/modules/types'
+import {
+  EntityFormConfig,
+  useEntityForm,
+} from '@green-ecolution/module-kit/hooks/form/useEntityForm'
+import type { ModuleCapacityKind } from '@green-ecolution/module-kit/modules/types'
 
 // Every field the form can register needs a key here, the optional ones included
 // (capacities through `vehicleCapacityDefaults`): a registered field missing from

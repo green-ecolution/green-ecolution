@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, userEvent } from '@/test/utils'
-import type { UserResponse } from '@/api/backendApi'
+import { render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
+import type { UserResponse } from '@green-ecolution/module-kit/api/backendApi'
 import ContactPersonPicker from './ContactPersonPicker'
 
 const members = [

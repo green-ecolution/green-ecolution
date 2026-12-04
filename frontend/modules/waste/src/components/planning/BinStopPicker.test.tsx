@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import type { WasteBinResponse } from '@green-ecolution/backend-client'
-import { render, screen, within } from '@/test/utils'
-import type { StopPickerProps } from '@/modules/types'
+import { render, screen, within } from '@green-ecolution/module-kit/testing/utils'
+import type { StopPickerProps } from '@green-ecolution/module-kit/modules/types'
 import BinStopPicker from './BinStopPicker'
 
 const listWasteBins = vi.fn<(params: unknown) => Promise<unknown>>()

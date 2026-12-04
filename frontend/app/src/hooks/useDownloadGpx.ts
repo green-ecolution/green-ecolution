@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
-import { basePath } from '@/api/backendApi'
-import { useAuthSession } from '@/lib/auth/authSessionContext'
-import createToast from '@/hooks/createToast'
-import { resolveApiError } from '@/lib/apiError'
+import { basePath } from '@green-ecolution/module-kit/api/backendApi'
+import { useAuthSession } from '@green-ecolution/module-kit/lib/auth/authSessionContext'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
+import { resolveApiError } from '@green-ecolution/module-kit/lib/apiError'
 import { ResponseError } from '@green-ecolution/backend-client'
 import { useTranslation } from 'react-i18next'
 

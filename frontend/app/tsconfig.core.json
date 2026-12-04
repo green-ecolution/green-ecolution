@@ -8,6 +8,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "globals.d.ts"],
+  "include": ["src", "../packages/module-kit/src", "globals.d.ts"],
   "exclude": ["src/routeTree.gen.ts"]
 }

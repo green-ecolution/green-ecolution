@@ -3,7 +3,7 @@ import type {
   PlanInListResponse,
   PlanUpdateRequest,
 } from '@green-ecolution/backend-client'
-import type { PlanForm } from '@/schema/planSchema'
+import type { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
 
 const trailerOf = (trailerId: string | undefined) =>
   trailerId && trailerId !== '-1' ? trailerId : undefined

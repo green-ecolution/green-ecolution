@@ -12,13 +12,16 @@ import {
   AlertDialogCancel,
   Button,
 } from '@green-ecolution/ui'
-import createToast from '@/hooks/createToast'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import { LinkProps, useNavigate } from '@tanstack/react-router'
 import type { QueryKey } from '@tanstack/react-query'
-import { useInvalidateQueryRoots } from '@/lib/queryInvalidation'
+import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
 import { useTranslation } from 'react-i18next'
-import { resolveApiError } from '@/lib/apiError'
-import { useLocalizedText, type LocalizedText } from '@/lib/i18n/localizedText'
+import { resolveApiError } from '@green-ecolution/module-kit/lib/apiError'
+import {
+  useLocalizedText,
+  type LocalizedText,
+} from '@green-ecolution/module-kit/lib/i18n/localizedText'
 
 interface DeleteSectionProps {
   mutationFn: () => Promise<unknown>

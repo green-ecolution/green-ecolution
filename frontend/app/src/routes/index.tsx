@@ -1,4 +1,4 @@
-import ButtonLink from '@/components/general/links/ButtonLink'
+import ButtonLink from '@green-ecolution/module-kit/components/general/links/ButtonLink'
 import IntroductionSlider from '@/components/startpage/IntroductionSlider'
 import KeyFacts from '@/components/startpage/KeyFacts'
 import { createFileRoute } from '@tanstack/react-router'
@@ -7,7 +7,7 @@ import { Button } from '@green-ecolution/ui'
 import { LottieLight } from 'lottie-react'
 import dashboardAnimation from '../../src/animations/dashboardAnimation.json'
 import QuickLinks from '@/components/startpage/QuickLinks'
-import { useAuthSession } from '@/lib/auth/authSessionContext'
+import { useAuthSession } from '@green-ecolution/module-kit/lib/auth/authSessionContext'
 import { useTranslation } from 'react-i18next'
 
 export const Route = createFileRoute('/')({

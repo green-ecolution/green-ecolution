@@ -2,13 +2,16 @@ import { CLUSTER_FORM } from './formTypes'
 import { irrigationRoots } from '../../api/queries'
 import type { TreeCluster, TreeClusterCreate, TreeClusterUpdate } from '../../api/client'
 import { clusterApi } from '../../api/client'
-import { useIssueTranslator } from '@/lib/i18n/validation'
+import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validation'
 import { IRRIGATION } from '../../lib/targets'
 import { TreeclusterForm } from '../../schema/treeclusterSchema'
 import { clusterDraftResolver } from '../../lib/drafts'
 import { DefaultValues } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { EntityFormConfig, useEntityForm } from '@/hooks/form/useEntityForm'
+import {
+  EntityFormConfig,
+  useEntityForm,
+} from '@green-ecolution/module-kit/hooks/form/useEntityForm'
 
 export const useTreeClusterForm = (
   mutationType: 'create' | 'update',

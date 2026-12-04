@@ -1,8 +1,8 @@
 import i18next, { type i18n as I18n } from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
-import { moduleManifests } from '@/modules/registry'
-import { installI18n } from './instance'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
+import { installI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import { ensureLanguage } from './load'
 import {
   DEFAULT_NAMESPACE,
@@ -10,7 +10,7 @@ import {
   NAMESPACES,
   SUPPORTED_LANGUAGES,
   languageOf,
-} from './languages'
+} from '@green-ecolution/module-kit/lib/i18n/languages'
 
 export const ALL_NAMESPACES: readonly string[] = [
   ...NAMESPACES,

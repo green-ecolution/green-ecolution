@@ -1,8 +1,12 @@
 import { useCallback } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ListSensorsSortEnum } from '@green-ecolution/backend-client'
-import type { SortDirection } from '@/components/general/list/ListSortMenu'
-import { ACTIVATED_ONLY_FILTERS, MODULE_FILTER_PARAMS, type SensorListView } from './sensorListView'
+import type { SortDirection } from '@green-ecolution/module-kit/components/general/list/ListSortMenu'
+import {
+  ACTIVATED_ONLY_FILTERS,
+  MODULE_FILTER_PARAMS,
+  type SensorListView,
+} from '@green-ecolution/module-kit/components/sensor/list/sensorListView'
 
 // getRouteApi instead of importing Route: the route module imports this hook,
 // so a direct import would close a cycle.

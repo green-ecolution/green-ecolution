@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createI18n } from './index'
-import { getI18n, switchLanguage } from './instance'
+import { getI18n, switchLanguage } from '@green-ecolution/module-kit/lib/i18n/instance'
 
 describe('i18n instance', () => {
   beforeEach(() => {

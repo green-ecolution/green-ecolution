@@ -1,8 +1,11 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query'
 import type { UserResponse } from '@green-ecolution/backend-client'
-import { userQueries } from '@/api/queries'
-import { readAuthBypass } from '../runtimeConfig'
-import { getOrganizationScope, useOrganizationScope } from './organizationScopeStore'
+import { userQueries } from '@green-ecolution/module-kit/api/queries'
+import { readAuthBypass } from '@green-ecolution/module-kit/lib/auth/runtimeConfig'
+import {
+  getOrganizationScope,
+  useOrganizationScope,
+} from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
 
 /** The root is the only organization without a parent. */
 export const isRootMember = (me: UserResponse | undefined): boolean =>

@@ -1,6 +1,6 @@
 import FormForVehicle from '@/components/general/form/FormForVehicle'
-import UnsavedChangesDialog from '@/components/general/form/UnsavedChangesDialog'
-import BackLink from '@/components/general/links/BackLink'
+import UnsavedChangesDialog from '@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog'
+import BackLink from '@green-ecolution/module-kit/components/general/links/BackLink'
 import { VehicleForm } from '@/schema/vehicleSchema'
 import { createFileRoute } from '@tanstack/react-router'
 import {

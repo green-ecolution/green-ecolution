@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { SelectedTarget } from '@/modules/types'
+import type { SelectedTarget } from '@green-ecolution/module-kit/modules/types'
 import { treeTarget } from '../../lib/targets'
 
 interface SelectableTree {

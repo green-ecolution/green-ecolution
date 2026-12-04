@@ -2,18 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const bypass = vi.hoisted(() => ({ value: false }))
 
-vi.mock('@/lib/auth/runtimeConfig', () => ({ readAuthBypass: () => bypass.value }))
-vi.mock('@/lib/auth/session', () => ({ getAuthSession: () => ({}) }))
+vi.mock('@green-ecolution/module-kit/lib/auth/runtimeConfig', () => ({
+  readAuthBypass: () => bypass.value,
+}))
+vi.mock('@green-ecolution/module-kit/lib/auth/session', () => ({ getAuthSession: () => ({}) }))
 vi.mock('@/lib/auth/handover', () => ({ startSigninHandover: vi.fn() }))
-vi.mock('@/lib/router', () => ({ prefetch: vi.fn() }))
-vi.mock('@/api/queries', () => ({
+vi.mock('@green-ecolution/module-kit/lib/router', () => ({ prefetch: vi.fn() }))
+vi.mock('@green-ecolution/module-kit/api/queries', () => ({
   userQueries: { me: () => ({ queryKey: ['me'] }), mapView: () => ({ queryKey: ['mv'] }) },
   modulesQuery: () => ({ queryKey: ['modules'] }),
 }))
 
 const { Route } = await import('./_protected')
 const { getOrganizationScope, DEMO_USER_ID, setOrganizationScope, loadOrganizationScope } =
-  await import('@/lib/auth/scope/organizationScopeStore')
+  await import('@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore')
 
 const ORG = '0190a1b2-0000-7000-8000-000000000001'
 

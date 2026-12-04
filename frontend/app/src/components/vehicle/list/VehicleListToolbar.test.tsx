@@ -32,7 +32,7 @@ vi.mock('./useVehicleListSearch', async () => {
 })
 
 vi.mock('@/modules/capacities', async (importOriginal) => {
-  const { probeCapacity } = await import('@/test/probeManifest')
+  const { probeCapacity } = await import('@green-ecolution/module-kit/testing/probeManifest')
   return {
     ...(await importOriginal<typeof import('@/modules/capacities')>()),
     useCapacityKinds: () => [probeCapacity('liquid'), probeCapacity('bulk')],

@@ -1,11 +1,14 @@
-import { queryRoots } from '@/api/queries'
+import { queryRoots } from '@green-ecolution/module-kit/api/queries'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import type { PluginCreateRequest, PluginUpdateRequest } from '@/api/backendApi'
-import { pluginApi } from '@/api/backendApi'
-import createToast from '@/hooks/createToast'
-import { resolveApiError } from '@/lib/apiError'
-import { useInvalidateQueryRoots } from '@/lib/queryInvalidation'
+import type {
+  PluginCreateRequest,
+  PluginUpdateRequest,
+} from '@green-ecolution/module-kit/api/backendApi'
+import { pluginApi } from '@green-ecolution/module-kit/api/backendApi'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
+import { resolveApiError } from '@green-ecolution/module-kit/lib/apiError'
+import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
 
 export interface UpdatePluginVariables {
   slug: string

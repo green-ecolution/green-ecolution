@@ -6,11 +6,15 @@ const kitRoot = path.resolve(import.meta.dirname, '..')
 const frontend = path.resolve(kitRoot, '../..')
 const forbidden = [path.join(frontend, 'app') + path.sep, path.join(frontend, 'modules') + path.sep]
 
-const files = execFileSync('pnpm', ['exec', 'tsc', '-p', 'tsconfig.json', '--listFilesOnly'], {
-  cwd: kitRoot,
-  encoding: 'utf8',
-  maxBuffer: 64 * 1024 * 1024,
-})
+const files = execFileSync(
+  'pnpm',
+  ['exec', 'tsc', '-p', 'tsconfig.standalone.json', '--listFilesOnly'],
+  {
+    cwd: kitRoot,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  },
+)
   .split('\n')
   .map((line) => line.trim())
   .filter((line) => line !== '')

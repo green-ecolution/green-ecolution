@@ -12,9 +12,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@green-ecolution/ui'
-import EntityDetailHeader from '@/components/general/EntityDetailHeader'
-import TransferOrganizationDialog from '@/components/general/transfer/TransferOrganizationDialog'
-import { useTransferTargets } from '@/components/general/transfer/useTransferTargets'
+import EntityDetailHeader from '@green-ecolution/module-kit/components/general/EntityDetailHeader'
+import TransferOrganizationDialog from '@green-ecolution/module-kit/components/general/transfer/TransferOrganizationDialog'
+import { useTransferTargets } from '@green-ecolution/module-kit/components/general/transfer/useTransferTargets'
 import TreeKpiRow from './TreeKpiRow'
 import TreeLocationCard from './TreeLocationCard'
 import TreeClusterCard from './TreeClusterCard'
@@ -23,10 +23,10 @@ import TreeMasterDataCard from './TreeMasterDataCard'
 import { useWateringStatusDetails } from '../../hooks/details/useDetailsForWateringStatus'
 import { treeApi, type Tree, type TreeCluster } from '../../api/client'
 import { irrigationRoots } from '../../api/queries'
-import { queryRoots } from '@/api/queries'
-import createToast from '@/hooks/createToast'
-import { useHasPermission } from '@/lib/auth/useHasPermission'
-import { useInvalidateQueryRoots } from '@/lib/queryInvalidation'
+import { queryRoots } from '@green-ecolution/module-kit/api/queries'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
+import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
+import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
 
 interface TreeDashboardProps {
   tree: Tree

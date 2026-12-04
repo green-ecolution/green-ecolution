@@ -18,20 +18,23 @@ import {
   DrawerContent,
   DrawerFooter,
 } from '@green-ecolution/ui'
-import type { UserResponse } from '@/api/backendApi'
-import { roleQueries, userQueries } from '@/api/queries'
+import type { UserResponse } from '@green-ecolution/module-kit/api/backendApi'
+import { roleQueries, userQueries } from '@green-ecolution/module-kit/api/queries'
 import { buildOrganizationRows } from '@/lib/auth/scope/organizationRows'
 import { useUserMutations } from '@/hooks/useUserMutations'
 import { useContainerWiderThan } from '@/hooks/useContainerWiderThan'
 import { TWO_PANE_MIN_WIDTH } from '../twoPaneWidth'
 import { statusOf } from '@/lib/httpError'
-import { readAuthBypass } from '@/lib/auth/runtimeConfig'
+import { readAuthBypass } from '@green-ecolution/module-kit/lib/auth/runtimeConfig'
 import AddMemberDialog from './AddMemberDialog'
 import MemberActionButtons from './MemberActionButtons'
 import MemberDetail from './MemberDetail'
 import MemberList from './MemberList'
 import MembersEmptyState from './MembersEmptyState'
-import { buildTree, flatten } from '../organization/organizationTree'
+import {
+  buildTree,
+  flatten,
+} from '@green-ecolution/module-kit/components/settings/organization/organizationTree'
 import { useSettingsOrganization } from '../organization/useSettingsOrganization'
 import { fullNameOf, isFiltered, phoneNumberIssue } from './memberList'
 import { useMemberProfileDraft } from './useMemberProfileDraft'

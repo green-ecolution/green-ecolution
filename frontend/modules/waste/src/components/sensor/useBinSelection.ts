@@ -1,4 +1,4 @@
-import type { SelectedTarget } from '@/modules/types'
+import type { SelectedTarget } from '@green-ecolution/module-kit/modules/types'
 import { binTarget } from '../../lib/targets'
 
 export const binSelection = (bin: { id: string; number: string }): SelectedTarget => ({

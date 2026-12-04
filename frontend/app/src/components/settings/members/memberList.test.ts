@@ -1,7 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import type { TFunction } from 'i18next'
-import { getI18n } from '@/lib/i18n/instance'
-import type { OrganizationResponse, RoleResponse, UserResponse } from '@/api/backendApi'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
+import type {
+  OrganizationResponse,
+  RoleResponse,
+  UserResponse,
+} from '@green-ecolution/module-kit/api/backendApi'
 import {
   emptyMessageOf,
   fullNameOf,

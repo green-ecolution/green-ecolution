@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { organizationQueries } from '@/api/queries'
+import { organizationQueries } from '@green-ecolution/module-kit/api/queries'
 import TenantOverview from '@/components/admin/TenantOverview'
-import { pendingLoading, prefetch } from '@/lib/router'
+import { pendingLoading, prefetch } from '@green-ecolution/module-kit/lib/router'
 
 export const Route = createFileRoute('/_protected/admin/')({
   component: TenantOverview,

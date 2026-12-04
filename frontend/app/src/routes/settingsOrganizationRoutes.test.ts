@@ -3,17 +3,20 @@ import { isRedirect } from '@tanstack/react-router'
 import { isValidElement } from 'react'
 import { QueryClient } from '@tanstack/react-query'
 import type { ReachableOrganizationResponse, UserResponse } from '@green-ecolution/backend-client'
-import { userApi } from '@/api/backendApi'
-import { infoQueries, userQueries } from '@/api/queries'
-import { ForbiddenError } from '@/lib/router'
-import { setOrganizationScope } from '@/lib/auth/scope/organizationScopeStore'
+import { userApi } from '@green-ecolution/module-kit/api/backendApi'
+import { infoQueries, userQueries } from '@green-ecolution/module-kit/api/queries'
+import { ForbiddenError } from '@green-ecolution/module-kit/lib/router'
+import { setOrganizationScope } from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
 
 const bypass = vi.hoisted(() => ({ value: false }))
-vi.mock('@/lib/auth/runtimeConfig', () => ({ readAuthBypass: () => bypass.value }))
+vi.mock('@green-ecolution/module-kit/lib/auth/runtimeConfig', () => ({
+  readAuthBypass: () => bypass.value,
+}))
 
 const { Route: Entry } = await import('./_protected/settings/organization/index')
 const { Route: Layout } = await import('./_protected/settings/organization/$orgId/route')
-const { default: EntityNotFound } = await import('@/components/layout/EntityNotFound')
+const { default: EntityNotFound } =
+  await import('@green-ecolution/module-kit/components/layout/EntityNotFound')
 
 const REACHABLE: ReachableOrganizationResponse[] = [
   { id: 'amt', name: 'Grünflächenamt', parentId: 'root' },

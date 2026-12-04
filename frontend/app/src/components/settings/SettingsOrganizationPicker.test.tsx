@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, userEvent } from '@/test/utils'
-import type { OrganizationResponse } from '@/api/backendApi'
+import { render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
+import type { OrganizationResponse } from '@green-ecolution/module-kit/api/backendApi'
 import SettingsOrganizationPicker from './SettingsOrganizationPicker'
 
 vi.mock('@tanstack/react-router', () => ({

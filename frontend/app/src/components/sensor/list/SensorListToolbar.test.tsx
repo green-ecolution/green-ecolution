@@ -13,11 +13,13 @@ const { searchMock, setQuery, setSort, setFilter, setAttached, resetFilters, act
       setFilter: vi.fn(),
       setAttached: vi.fn(),
       resetFilters: vi.fn(),
-      activeManifests: { current: [] as import('@/modules/types').ModuleManifest[] },
+      activeManifests: {
+        current: [] as import('@green-ecolution/module-kit/modules/types').ModuleManifest[],
+      },
     }
   })
 
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests.current, isActive: () => true }),
 }))
 
@@ -37,8 +39,10 @@ vi.mock('./useSensorListSearch', async () => {
   }
 })
 
-vi.mock('@/api/queries', async () => {
-  const actual = await vi.importActual<typeof import('@/api/queries')>('@/api/queries')
+vi.mock('@green-ecolution/module-kit/api/queries', async () => {
+  const actual = await vi.importActual<typeof import('@green-ecolution/module-kit/api/queries')>(
+    '@green-ecolution/module-kit/api/queries',
+  )
   return {
     ...actual,
     sensorQueries: {
@@ -56,7 +60,8 @@ vi.mock('@/api/queries', async () => {
 })
 
 const { default: SensorListToolbar } = await import('./SensorListToolbar')
-const { probeTarget, probeTargetManifest } = await import('@/test/targetManifest')
+const { probeTarget, probeTargetManifest } =
+  await import('@green-ecolution/module-kit/testing/targetManifest')
 
 const probeFilter = {
   param: 'probeIds',

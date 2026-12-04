@@ -1,6 +1,8 @@
 import GPSStatusCard from '@/components/geolocation/GPSStatusCard'
-import LocationMapPreview from '@/components/geolocation/LocationMapPreview'
-import useGeolocation, { type GeolocationStatus } from '@/hooks/useGeolocation'
+import LocationMapPreview from '@green-ecolution/module-kit/components/geolocation/LocationMapPreview'
+import useGeolocation, {
+  type GeolocationStatus,
+} from '@green-ecolution/module-kit/hooks/useGeolocation'
 import KV from './KV'
 import { boolBadge, formatTime, permissionBadge, type PermissionLabel } from './debugHelpers'
 import {

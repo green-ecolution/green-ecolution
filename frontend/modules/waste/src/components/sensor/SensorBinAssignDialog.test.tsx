@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, userEvent } from '@/test/utils'
+import { render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
 import type { SensorResponse } from '@green-ecolution/backend-client'
 import { wasteBinApi } from '../../api/client'
 import { wasteBinFixtures } from '../../test/handlers'

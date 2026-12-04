@@ -1,13 +1,19 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { http, HttpResponse, delay } from 'msw'
-import { server } from '@/test/mocks/server'
-import { fireEvent, render, screen, userEvent, waitFor } from '@/test/utils'
-import type { RoleResponse } from '@/api/backendApi'
+import { server } from '@green-ecolution/module-kit/testing/mocks/server'
+import {
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from '@green-ecolution/module-kit/testing/utils'
+import type { RoleResponse } from '@green-ecolution/module-kit/api/backendApi'
 
 // Sonner keeps its toasts in a module-wide store, so a toast of one test would
 // still be on screen in the next.
 const showToast = vi.fn()
-vi.mock('@/hooks/createToast', () => ({ default: () => showToast }))
+vi.mock('@green-ecolution/module-kit/hooks/createToast', () => ({ default: () => showToast }))
 
 const { default: AddMemberDialog } = await import('./AddMemberDialog')
 

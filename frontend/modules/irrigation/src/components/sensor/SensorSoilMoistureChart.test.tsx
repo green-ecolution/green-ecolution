@@ -5,8 +5,8 @@ import type { SensorResponse } from '@green-ecolution/backend-client'
 
 const { abilities } = vi.hoisted(() => ({ abilities: { current: [] as string[] } }))
 
-vi.mock('@/api/queries', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/api/queries')>()
+vi.mock('@green-ecolution/module-kit/api/queries', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@green-ecolution/module-kit/api/queries')>()
   return {
     ...actual,
     sensorQueries: {

@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Badge, Card, CardContent, CardHeader, CardTitle } from '@green-ecolution/ui'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import TreeIcon from '@/components/icons/Tree'
-import SensorIcon from '@/components/icons/Sensor'
+import TreeIcon from '@green-ecolution/module-kit/components/icons/Tree'
+import SensorIcon from '@green-ecolution/module-kit/components/icons/Sensor'
 import type { Tree } from '../../api/client'
 
 interface ClusterTreeListProps {

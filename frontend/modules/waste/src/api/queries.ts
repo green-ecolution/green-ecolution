@@ -4,7 +4,7 @@ import type {
   ListWasteBinsRequest,
   WasteBinResponse,
 } from '@green-ecolution/backend-client'
-import { isValidUuid } from '@/api/queries'
+import { isValidUuid } from '@green-ecolution/module-kit/api/queries'
 import { wasteBinApi } from './client'
 
 export { wasteRoots } from './roots'

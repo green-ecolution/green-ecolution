@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
-import { renderHookWithClient } from '@/test/utils'
+import { renderHookWithClient } from '@green-ecolution/module-kit/testing/utils'
 import {
   moduleApi,
   type OrganizationModuleResponse,
   type OrganizationModulesResponse,
-} from '@/api/backendApi'
+} from '@green-ecolution/module-kit/api/backendApi'
 import { useModuleActivationDraft } from './useModuleActivationDraft'
 
 const getOrganizationModules = vi.spyOn(moduleApi, 'getOrganizationModules')

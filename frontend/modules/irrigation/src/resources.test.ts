@@ -1,13 +1,20 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { TFunction } from 'i18next'
-import { getI18n, loadLanguage } from '@/lib/i18n/instance'
-import { CORE_RESOURCES, readPermissionsOf, resourcesFor } from '@/lib/auth/permissions'
+import { getI18n, loadLanguage } from '@green-ecolution/module-kit/lib/i18n/instance'
+import {
+  CORE_RESOURCES,
+  readPermissionsOf,
+  resourcesFor,
+} from '@green-ecolution/module-kit/lib/auth/permissions'
 import {
   areaDefinitionsFor,
   permissionAreasFor,
   unknownPermissions,
-} from '@/lib/auth/permissionAreas'
-import { canAccessRoute, routePermissionsFor } from '@/lib/auth/routePermissions'
+} from '@green-ecolution/module-kit/lib/auth/permissionAreas'
+import {
+  canAccessRoute,
+  routePermissionsFor,
+} from '@green-ecolution/module-kit/lib/auth/routePermissions'
 import { irrigationManifest } from './manifest'
 
 let t: TFunction<'settings'>

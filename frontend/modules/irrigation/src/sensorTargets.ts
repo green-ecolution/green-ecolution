@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import { queryOptions } from '@tanstack/react-query'
-import type { ModuleTarget } from '@/modules/types'
+import type { ModuleTarget } from '@green-ecolution/module-kit/modules/types'
 import { irrigationRoots } from './api/roots'
 import { TREE_KIND } from './lib/targets'
 

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import DraggableMarker from '@/components/map-gl/DraggableMarker'
-import MapPreview from '@/components/map-gl/MapPreview'
-import { useMapClick } from '@/components/map-gl/useMapClick'
+import DraggableMarker from '@green-ecolution/module-kit/components/map-gl/DraggableMarker'
+import MapPreview from '@green-ecolution/module-kit/components/map-gl/MapPreview'
+import { useMapClick } from '@green-ecolution/module-kit/components/map-gl/useMapClick'
 
 export interface WasteBinPosition {
   lat: number

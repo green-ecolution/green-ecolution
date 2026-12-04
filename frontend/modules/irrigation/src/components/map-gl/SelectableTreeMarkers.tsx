@@ -3,7 +3,7 @@ import { Marker } from 'maplibre-gl'
 import { WateringStatus } from '@green-ecolution/backend-client'
 import type { SensorResponse } from '@green-ecolution/backend-client'
 import { useWateringStatusDetails } from '../../hooks/details/useDetailsForWateringStatus'
-import { useMaplibreMap } from '@/components/map-gl/MapContext'
+import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 
 export interface SelectableTree {
   id: string

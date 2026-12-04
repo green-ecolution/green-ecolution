@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import type { ModuleTarget } from '@/modules/types'
+import type { ModuleTarget } from '@green-ecolution/module-kit/modules/types'
 import { wasteRoots } from './api/roots'
 import { BIN_KIND } from './lib/targets'
 

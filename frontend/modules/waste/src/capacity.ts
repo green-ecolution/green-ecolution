@@ -1,6 +1,6 @@
 import { Package } from 'lucide-react'
 import { validateCapacityAmount, type ValidationIssue } from '@green-ecolution/domain-wasm'
-import type { ModuleCapacityKind } from '@/modules/types'
+import type { ModuleCapacityKind } from '@green-ecolution/module-kit/modules/types'
 
 export const CARGO_VOLUME = 'cargo_volume'
 

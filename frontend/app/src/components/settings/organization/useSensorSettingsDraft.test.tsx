@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
-import { renderHookWithClient } from '@/test/utils'
-import { settingsApi, type OrganizationSettingsResponse } from '@/api/backendApi'
+import { renderHookWithClient } from '@green-ecolution/module-kit/testing/utils'
+import {
+  settingsApi,
+  type OrganizationSettingsResponse,
+} from '@green-ecolution/module-kit/api/backendApi'
 import { useSensorSettingsDraft } from './useSensorSettingsDraft'
 
 const getOrganizationSettings = vi.spyOn(settingsApi, 'getOrganizationSettings')

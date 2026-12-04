@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { DataStatisticsResponse } from '@green-ecolution/backend-client'
-import { probeManifest } from '@/test/planningManifest'
-import { probeKey, probeModule } from '@/test/probeManifest'
-import { render, screen } from '@/test/utils'
-import type { ModuleManifest } from '@/modules/types'
+import { probeManifest } from '@green-ecolution/module-kit/testing/planningManifest'
+import { probeKey, probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
+import { render, screen } from '@green-ecolution/module-kit/testing/utils'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 const alpha: ModuleManifest = {
   ...probeManifest('alpha', { plansLabelKey: probeKey('planning.plansLabel') }),
@@ -41,7 +41,7 @@ vi.mock('@green-ecolution/ui', async () => {
 })
 
 const activeManifests = vi.fn((): ModuleManifest[] => [alpha])
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests(), isActive: () => true }),
 }))
 

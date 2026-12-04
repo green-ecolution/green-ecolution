@@ -13,9 +13,9 @@ import {
   Label,
   MultiSelectCombobox,
 } from '@green-ecolution/ui'
-import type { RoleResponse, UserResponse } from '@/api/backendApi'
-import { resolveApiError, type ApiErrorInfo } from '@/lib/apiError'
-import createToast from '@/hooks/createToast'
+import type { RoleResponse, UserResponse } from '@green-ecolution/module-kit/api/backendApi'
+import { resolveApiError, type ApiErrorInfo } from '@green-ecolution/module-kit/lib/apiError'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import { useUserMutations } from '@/hooks/useUserMutations'
 import { useAddMemberForm } from './addMemberForm'
 import { fullNameOf } from './memberList'

@@ -11,7 +11,10 @@ import {
   DialogTitle,
   InlineAlert,
 } from '@green-ecolution/ui'
-import type { SelectedTarget, TargetAssignDialogProps } from '@/modules/types'
+import type {
+  SelectedTarget,
+  TargetAssignDialogProps,
+} from '@green-ecolution/module-kit/modules/types'
 import { wasteBinQueries } from '../../api/queries'
 import BinPickList from './BinPickList'
 import { binSelection } from './useBinSelection'

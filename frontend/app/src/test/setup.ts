@@ -2,8 +2,8 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeAll, afterAll, vi } from 'vitest'
 import { createI18n } from '@/lib/i18n'
-import { server } from './mocks/server'
-import { registerProbeCatalog } from './probeManifest'
+import { server } from '@green-ecolution/module-kit/testing/mocks/server'
+import { registerProbeCatalog } from '@green-ecolution/module-kit/testing/probeManifest'
 
 // The lottie player touches a real canvas on import, which jsdom does not provide
 vi.mock('lottie-react', () => ({ LottieLight: () => null }))

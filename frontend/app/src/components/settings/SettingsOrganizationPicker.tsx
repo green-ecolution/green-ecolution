@@ -12,7 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@green-ecolution/ui'
-import type { OrganizationResponse } from '@/api/backendApi'
+import type { OrganizationResponse } from '@green-ecolution/module-kit/api/backendApi'
 import { buildOrganizationRows } from '@/lib/auth/scope/organizationRows'
 import { initialsOfName } from '@/lib/initials'
 import { SECTION_ROUTES } from './settingsSections'

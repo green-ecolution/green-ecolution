@@ -16,8 +16,8 @@ import {
   ListCardActions,
   ListCardContent,
 } from '@green-ecolution/ui'
-import type { StopPickerProps } from '@/modules/types'
-import { keepUnresolvedStops } from '@/modules/planning'
+import type { StopPickerProps } from '@green-ecolution/module-kit/modules/types'
+import { keepUnresolvedStops } from '@green-ecolution/module-kit/modules/planning'
 import { wasteBinQueries } from '../../api/queries'
 import type { WasteBin } from '../../api/client'
 import FillStateBadge from '../FillStateBadge'

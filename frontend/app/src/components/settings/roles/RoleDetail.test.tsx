@@ -1,13 +1,15 @@
 import type { ComponentProps } from 'react'
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, userEvent } from '@/test/utils'
-import { UNRESTRICTED } from '@/lib/auth/permissions'
-import type { Role } from '@/api/backendApi'
-import { probeResourcesModule } from '@/test/probeManifest'
+import { render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
+import { UNRESTRICTED } from '@green-ecolution/module-kit/lib/auth/permissions'
+import type { Role } from '@green-ecolution/module-kit/api/backendApi'
+import { probeResourcesModule } from '@green-ecolution/module-kit/testing/probeManifest'
 import RoleDetail from './RoleDetail'
 
-vi.mock('@/modules/registry', async () => ({
-  moduleManifests: [(await import('@/test/probeManifest')).probeResourcesModule()],
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => ({
+  moduleManifests: [
+    (await import('@green-ecolution/module-kit/testing/probeManifest')).probeResourcesModule(),
+  ],
 }))
 
 const template: Role = {

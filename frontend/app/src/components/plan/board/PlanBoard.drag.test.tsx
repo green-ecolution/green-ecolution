@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => new Set(['probe_plan:update']),
 }))
 
@@ -13,8 +13,8 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
 }))
 
-vi.mock('@/modules/useActiveModules', async () => {
-  const { probeManifest } = await import('@/test/planningManifest')
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', async () => {
+  const { probeManifest } = await import('@green-ecolution/module-kit/testing/planningManifest')
   return {
     useActiveModules: () => ({ manifests: [probeManifest('alpha')], isActive: () => true }),
   }

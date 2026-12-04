@@ -1,5 +1,5 @@
-import { sensorQueries } from '@/api/queries'
-import { entityRoute } from '@/lib/router'
+import { sensorQueries } from '@green-ecolution/module-kit/api/queries'
+import { entityRoute } from '@green-ecolution/module-kit/lib/router'
 import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_protected/sensors/$sensorId')(

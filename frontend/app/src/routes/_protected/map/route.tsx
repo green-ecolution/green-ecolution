@@ -1,15 +1,19 @@
-import useMapViewStore from '@/store/mapViewStore'
+import useMapViewStore from '@green-ecolution/module-kit/store/mapViewStore'
 import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import MapCanvas from '@/components/map-gl/MapCanvas'
 import MapControls from '@/components/map-gl/MapControls'
 import { MapOverlays, MapToolbars } from '@/components/map/MapModuleSlots'
-import { modulesQuery } from '@/api/queries'
-import { mapPermissionsFor } from '@/lib/auth/routePermissions'
-import { forbiddenErrorComponent, pendingLoading, requirePermission } from '@/lib/router'
-import { activeManifestsFrom } from '@/modules/activeModules'
-import { mapSearchSchemaFor, type MapSearch } from '@/modules/map'
-import { moduleManifests } from '@/modules/registry'
+import { modulesQuery } from '@green-ecolution/module-kit/api/queries'
+import { mapPermissionsFor } from '@green-ecolution/module-kit/lib/auth/routePermissions'
+import {
+  forbiddenErrorComponent,
+  pendingLoading,
+  requirePermission,
+} from '@green-ecolution/module-kit/lib/router'
+import { activeManifestsFrom } from '@green-ecolution/module-kit/modules/activeModules'
+import { mapSearchSchemaFor, type MapSearch } from '@green-ecolution/module-kit/modules/map'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
 import { Loading } from '@green-ecolution/ui'
 import { Suspense } from 'react'
 

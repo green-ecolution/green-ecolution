@@ -1,5 +1,5 @@
 import VehicleDashboard from '@/components/vehicle/VehicleDashboard'
-import { pendingLoading } from '@/lib/router'
+import { pendingLoading } from '@green-ecolution/module-kit/lib/router'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 
 const vehicleRoute = getRouteApi('/_protected/vehicles/$vehicleId')

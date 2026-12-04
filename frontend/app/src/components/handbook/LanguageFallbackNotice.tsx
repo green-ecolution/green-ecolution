@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertContent, AlertIcon } from '@green-ecolution/ui'
 import { handbookIndex } from '@/lib/handbook'
-import { languageOf } from '@/lib/i18n/languages'
+import { languageOf } from '@green-ecolution/module-kit/lib/i18n/languages'
 
 function LanguageFallbackNotice({ className = '' }: { className?: string }) {
   const { t, i18n } = useTranslation('help')

@@ -1,8 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { SignalBars, StatusCard, cn } from '@green-ecolution/ui'
-import { useSensorStatusDetails } from '@/hooks/details/useDetailsForSensorStatus'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
-import { formatBatteryVoltage, formatLastSeen, parseBatteryVoltage } from './latestDataParsing'
+import { useSensorStatusDetails } from '@green-ecolution/module-kit/hooks/details/useDetailsForSensorStatus'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
+import {
+  formatBatteryVoltage,
+  formatLastSeen,
+  parseBatteryVoltage,
+} from '@green-ecolution/module-kit/components/sensor/detail/latestDataParsing'
 import { formatSendInterval } from './configParsing'
 import {
   parseSignal,
@@ -10,8 +14,8 @@ import {
   signalLevelFromRssi,
   useSignalLevelLabel,
   SIGNAL_LEVEL_TEXT_COLOR,
-} from './signalParsing'
-import type { Sensor } from '@/api/backendApi'
+} from '@green-ecolution/module-kit/components/sensor/detail/signalParsing'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 
 interface SensorKpiRowProps {
   sensor: Sensor

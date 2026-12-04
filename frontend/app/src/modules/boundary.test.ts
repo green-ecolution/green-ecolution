@@ -14,8 +14,8 @@ import { VALIDATION_KEYS } from '@green-ecolution/domain-wasm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MODULE_BUILDS } from '../../modules.config'
 import type { ModuleBuild } from './buildConfig'
-import { moduleManifests } from './registry'
-import type { ModuleManifest } from './types'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 const SRC = path.resolve(import.meta.dirname, '..')
 const LOCALES = path.join(SRC, 'locales')
@@ -66,17 +66,35 @@ function apiIdentifiers(moduleRoot: string): string[] {
 
 const escaped = (term: string) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** Only the package import is spelled out; everything else follows from the module packages. */
+/** The npm names of the module packages, read from their `package.json`. */
+function packageNames(builds: readonly ModuleBuild[]): string[] {
+  return builds.flatMap(({ root }) => {
+    const manifest = path.join(root, 'package.json')
+    if (!existsSync(manifest)) return []
+    const { name } = JSON.parse(readFileSync(manifest, 'utf8')) as { name?: string }
+    return name ? [name] : []
+  })
+}
+
+const namesPackage = (names: readonly string[], specifier: string) =>
+  names.some((name) => specifier === name || specifier.startsWith(`${name}/`))
+
+/** Every rule follows from the module packages and their manifests. */
 function forbidden(
   builds: readonly ModuleBuild[],
   manifests: readonly ModuleManifest[],
   appRoutes: string,
 ): [string, RegExp][] {
-  const rules: [string, RegExp][] = [['imports a module package', /@green-ecolution\/module-/]]
+  const rules: [string, RegExp][] = []
   // An empty alternation would match every file.
   const derive = (label: string, terms: readonly string[], pattern: (any: string) => RegExp) => {
     if (terms.length > 0) rules.push([label, pattern(terms.map(escaped).join('|'))])
   }
+  derive(
+    'imports a module package',
+    packageNames(builds),
+    (any) => new RegExp(`['"\`](${any})(?=['"\`/])`),
+  )
   const keys = builds.map(({ key }) => key)
   derive('names a module package path', keys, (any) => new RegExp(`modules/(${any})\\b`))
   derive(
@@ -163,10 +181,15 @@ function loadedSpecifiers(source: string): string[] {
   ]
 }
 
-function loadsModulePackage(file: string, source: string, modulePackages: string): boolean {
+function loadsModulePackage(
+  file: string,
+  source: string,
+  modulePackages: string,
+  names: readonly string[],
+): boolean {
   return loadedSpecifiers(source).some(
     (specifier) =>
-      specifier.startsWith('@green-ecolution/module-') ||
+      namesPackage(names, specifier) ||
       resolveSpecifier(file, specifier).some((target) => inside(target, modulePackages)),
   )
 }
@@ -293,7 +316,7 @@ describe('core boundary', () => {
 
   it('no core test loads a module package, not even by glob', () => {
     const offenders = tests.filter((f) =>
-      loadsModulePackage(f, readFileSync(f, 'utf8'), MODULE_PACKAGES),
+      loadsModulePackage(f, readFileSync(f, 'utf8'), MODULE_PACKAGES, packageNames(MODULE_BUILDS)),
     )
     expect(offenders.map((f) => path.relative(SRC, f))).toEqual([])
   })
@@ -419,7 +442,8 @@ describe('derived terms', () => {
 
   it('sees a test load a module package by import, glob, mock or alias', () => {
     const test = path.join(SRC, 'components/thing.test.tsx')
-    const loads = (source: string) => loadsModulePackage(test, source, MODULE_PACKAGES)
+    const loads = (source: string) =>
+      loadsModulePackage(test, source, MODULE_PACKAGES, ['@green-ecolution/module-a'])
 
     expect(loads("import x from '../../../modules/a/src/x'")).toBe(true)
     expect(loads("import.meta.glob('../../../modules/*/src/manifest.tsx')")).toBe(true)
@@ -432,6 +456,8 @@ describe('derived terms', () => {
     expect(loads("vi.mock('@/../../modules/a/src/x')")).toBe(true)
     expect(loads("vi.doMock('../../../modules/a/src/x', () => ({}))")).toBe(true)
     expect(loads("await import('@green-ecolution/module-a')")).toBe(true)
+    expect(loads("vi.mock('@green-ecolution/module-a/src/x')")).toBe(true)
+    expect(loads("import { x } from '@green-ecolution/module-kit/lib/router'")).toBe(false)
     expect(loads("const fixture = '../../../modules/a/src/routes'")).toBe(false)
     expect(loads("import { probe } from '@/test/probeManifest'")).toBe(false)
   })
@@ -505,15 +531,14 @@ describe('derived terms', () => {
   })
 
   it('forbids nothing derived when there is no module', () => {
-    expect(forbidden([], [], path.join(dir, 'app')).map(([label]) => label)).toEqual([
-      'imports a module package',
-    ])
+    expect(forbidden([], [], path.join(dir, 'app'))).toEqual([])
   })
 
   it('derives the rules of a module from its package and its manifest', () => {
     file('app/_protected/map/index.tsx')
     file('things/src/routes/_protected/things/index.tsx')
     file('things/src/api/client.ts', 'export const thingApi = 1\n')
+    file('things/package.json', JSON.stringify({ name: '@green-ecolution/module-things' }))
     const manifest = {
       key: 'things',
       resources: [{ key: 'thing' }],
@@ -527,6 +552,15 @@ describe('derived terms', () => {
       ),
     )
 
+    expect(
+      rules.get('imports a module package')?.test("from '@green-ecolution/module-things'"),
+    ).toBe(true)
+    expect(
+      rules.get('imports a module package')?.test("from '@green-ecolution/module-things/x'"),
+    ).toBe(true)
+    expect(
+      rules.get('imports a module package')?.test("from '@green-ecolution/module-kit/lib/router'"),
+    ).toBe(false)
     expect(rules.get('names a module package path')?.test("from '../../modules/things/src'")).toBe(
       true,
     )

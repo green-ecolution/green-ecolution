@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@/test/utils'
-import type { OrganizationSettingsResponse } from '@/api/backendApi'
+import { render, screen } from '@green-ecolution/module-kit/testing/utils'
+import type { OrganizationSettingsResponse } from '@green-ecolution/module-kit/api/backendApi'
 import SensorsCard from './SensorsCard'
 import type { SensorSettingsDraft } from './useSensorSettingsDraft'
 

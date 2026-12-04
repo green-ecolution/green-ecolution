@@ -1,11 +1,17 @@
 import type { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { cleanup, render, screen, userEvent, within } from '@/test/utils'
-import type { Permissions } from '@/lib/auth/permissions'
-import type { OrganizationResponse, UserResponse } from '@/api/backendApi'
+import {
+  cleanup,
+  render,
+  screen,
+  userEvent,
+  within,
+} from '@green-ecolution/module-kit/testing/utils'
+import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
+import type { OrganizationResponse, UserResponse } from '@green-ecolution/module-kit/api/backendApi'
 import type { CreateOrganizationVariables } from '@/hooks/useOrganizationMutations'
-import { getI18n } from '@/lib/i18n/instance'
-import type { ModuleManifest } from '@/modules/types'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 const ORGS: OrganizationResponse[] = [
   { id: 'amt', name: 'Grünflächenamt', memberCount: 3, parentId: 'root', contactPersonId: 'u1' },
@@ -53,7 +59,9 @@ const probeManifest: ModuleManifest = {
   descriptionKey: 'probe:label' as ModuleManifest['labelKey'],
   i18n: { namespaces: [], load: () => Promise.resolve({}) },
 }
-vi.mock('@/modules/registry', () => ({ moduleManifests: [probeManifest] }))
+vi.mock('@green-ecolution/module-kit/modules/registry', () => ({
+  moduleManifests: [probeManifest],
+}))
 
 const createOrganization = vi.fn()
 vi.mock('@/hooks/useOrganizationMutations', () => ({

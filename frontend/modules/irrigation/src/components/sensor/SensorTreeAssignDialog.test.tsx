@@ -28,13 +28,15 @@ vi.mock('../../hooks/useTreeSearch', () => ({
   }),
 }))
 
-vi.mock('@/components/map-gl/MapPreview', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/MapPreview', () => ({
   default: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }))
 vi.mock('../map-gl/layers/useTreeMarkerLayer', () => ({ default: () => undefined }))
 vi.mock('../map-gl/layers/useClusterBoundaryLayer', () => ({ default: () => undefined }))
-vi.mock('@/components/map-gl/MapContext', () => ({ useMaplibreMap: () => ({ flyTo: vi.fn() }) }))
-vi.mock('@/components/map-gl/useMapView', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/MapContext', () => ({
+  useMaplibreMap: () => ({ flyTo: vi.fn() }),
+}))
+vi.mock('@green-ecolution/module-kit/components/map-gl/useMapView', () => ({
   useMapCenter: () => [54.79, 9.43],
   useMapZoom: () => 13,
 }))

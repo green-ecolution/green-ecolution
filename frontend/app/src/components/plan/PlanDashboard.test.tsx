@@ -1,17 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
-import { render, screen } from '@/test/utils'
-import { probeManifest } from '@/test/planningManifest'
-import { planResponse } from '@/test/plans'
-import type { ModuleManifest } from '@/modules/types'
+import { render, screen } from '@green-ecolution/module-kit/testing/utils'
+import { probeManifest } from '@green-ecolution/module-kit/testing/planningManifest'
+import { planResponse } from '@green-ecolution/module-kit/testing/plans'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
 }))
 vi.mock('@/hooks/useDownloadGpx', () => ({ useDownloadGpx: () => ({ mutate: vi.fn() }) }))
-vi.mock('@/lib/auth/useHasPermission', () => ({ useHasPermission: () => false }))
-vi.mock('@/components/comments/CommentsSection', () => ({ default: () => null }))
+vi.mock('@green-ecolution/module-kit/lib/auth/useHasPermission', () => ({
+  useHasPermission: () => false,
+}))
+vi.mock('@green-ecolution/module-kit/components/comments/CommentsSection', () => ({
+  default: () => null,
+}))
 vi.mock('@tanstack/react-query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-query')>()
   return {
@@ -22,7 +26,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
 })
 
 const activeManifests = vi.fn((): ModuleManifest[] => [])
-vi.mock('@/modules/useActiveModules', () => ({
+vi.mock('@green-ecolution/module-kit/modules/useActiveModules', () => ({
   useActiveModules: () => ({ manifests: activeManifests(), isActive: () => true }),
 }))
 

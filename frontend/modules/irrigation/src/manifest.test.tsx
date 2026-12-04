@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { getI18n } from '@/lib/i18n/instance'
-import { cardDescriptionKeys, coreCardsShown } from '@/modules/dashboard'
-import { interactiveLayerIdsFor, mapSearchSchemaFor } from '@/modules/map'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
+import { cardDescriptionKeys, coreCardsShown } from '@green-ecolution/module-kit/modules/dashboard'
+import { interactiveLayerIdsFor, mapSearchSchemaFor } from '@green-ecolution/module-kit/modules/map'
 import { irrigationManifest } from './manifest'
 
 describe('irrigation map', () => {

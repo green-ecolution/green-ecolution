@@ -6,12 +6,14 @@ import { renderInRouter } from '../../test/renderInRouter'
 import { BIN_FULL_ID, wasteBinFixtures } from '../../test/handlers'
 import BinPlacement from './BinPlacement'
 
-vi.mock('@/components/map-gl/MapPreview', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/MapPreview', () => ({
   default: ({ children }: { children?: React.ReactNode }) => (
     <div data-testid="map">{children}</div>
   ),
 }))
-vi.mock('@/components/map-gl/SensorMarker', () => ({ default: () => null }))
+vi.mock('@green-ecolution/module-kit/components/map-gl/SensorMarker', () => ({
+  default: () => null,
+}))
 
 const sensor = {
   id: 'eui-1',

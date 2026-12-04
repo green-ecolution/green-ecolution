@@ -2,13 +2,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import type { WasteBinResponse } from '@green-ecolution/backend-client'
-import { render, screen } from '@/test/utils'
-import type { Permissions } from '@/lib/auth/permissions'
-import useFormDraftStore from '@/store/form/formDraftStore'
+import { render, screen } from '@green-ecolution/module-kit/testing/utils'
+import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
+import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
 import SuggestionsColumn from './SuggestionsColumn'
 
 const permissions = vi.fn((): Permissions => new Set<string>())
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => permissions(),
 }))
 

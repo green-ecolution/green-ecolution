@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PlanStatus } from '@green-ecolution/backend-client'
-import type { PlanForm } from '@/schema/planSchema'
-import { planInList } from '@/test/plans'
+import type { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
+import { planInList } from '@green-ecolution/module-kit/testing/plans'
 import { toPlanCreateRequest, toPlanFormUpdateRequest, toUpdateRequest } from './plans'
 
 const form: PlanForm = {

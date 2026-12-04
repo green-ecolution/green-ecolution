@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { PlanStatus } from '@green-ecolution/backend-client'
-import { probePlanning } from '@/test/planningManifest'
-import { planResponse } from '@/test/plans'
+import { probePlanning } from '@green-ecolution/module-kit/testing/planningManifest'
+import { planResponse } from '@green-ecolution/module-kit/testing/plans'
 
 const users = [
   { id: 'u1', firstName: 'Max', lastName: 'Mustermann' },
@@ -18,8 +18,10 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   }
 })
 
-vi.mock('@/modules/registry', async () => ({
-  moduleManifests: (await import('@/test/probeManifest')).probeCapacityModules(),
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => ({
+  moduleManifests: (
+    await import('@green-ecolution/module-kit/testing/probeManifest')
+  ).probeCapacityModules(),
 }))
 
 const { default: TabGeneralData } = await import('./TabGeneralData')

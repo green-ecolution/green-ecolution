@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, userEvent } from '@/test/utils'
+import { render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
 import {
   irrigationValidateJustWateredTtlHours,
   type ValidationIssue,

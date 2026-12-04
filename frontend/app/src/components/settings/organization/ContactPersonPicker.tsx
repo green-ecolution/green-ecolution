@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@green-ecolution/ui'
-import type { UserResponse } from '@/api/backendApi'
+import type { UserResponse } from '@green-ecolution/module-kit/api/backendApi'
 import { initialsOf } from '@/lib/initials'
 
 interface ContactPersonPickerProps {

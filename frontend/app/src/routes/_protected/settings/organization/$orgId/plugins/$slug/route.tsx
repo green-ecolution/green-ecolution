@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { pluginQuery } from '@/api/queries'
-import { entityRoute } from '@/lib/router'
+import { pluginQuery } from '@green-ecolution/module-kit/api/queries'
+import { entityRoute } from '@green-ecolution/module-kit/lib/router'
 
 export const Route = createFileRoute('/_protected/settings/organization/$orgId/plugins/$slug')(
   entityRoute({

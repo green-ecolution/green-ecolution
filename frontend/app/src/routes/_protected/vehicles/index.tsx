@@ -2,14 +2,14 @@ import VehicleCard from '@/components/general/cards/VehicleCard'
 import { Button, Loading } from '@green-ecolution/ui'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import ButtonLink from '@/components/general/links/ButtonLink'
+import ButtonLink from '@green-ecolution/module-kit/components/general/links/ButtonLink'
 import { Plus } from 'lucide-react'
-import EntityList from '@/components/general/EntityList'
-import ListPageHeader from '@/components/general/ListPageHeader'
-import Pagination from '@/components/general/Pagination'
+import EntityList from '@green-ecolution/module-kit/components/general/EntityList'
+import ListPageHeader from '@green-ecolution/module-kit/components/general/ListPageHeader'
+import Pagination from '@green-ecolution/module-kit/components/general/Pagination'
 import { z } from 'zod'
 import { useTranslation } from 'react-i18next'
-import { vehicleQueries } from '@/api/queries'
+import { vehicleQueries } from '@green-ecolution/module-kit/api/queries'
 import {
   DrivingLicense,
   ListVehiclesArchiveEnum,
@@ -20,8 +20,8 @@ import {
 } from '@green-ecolution/backend-client'
 import VehicleListToolbar from '@/components/vehicle/list/VehicleListToolbar'
 import { useVehicleListSearch } from '@/components/vehicle/list/useVehicleListSearch'
-import { pendingLoading, prefetch } from '@/lib/router'
-import { Can } from '@/lib/auth/Can'
+import { pendingLoading, prefetch } from '@green-ecolution/module-kit/lib/router'
+import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
 
 export const PER_PAGE = 25
 

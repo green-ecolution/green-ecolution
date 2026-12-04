@@ -1,6 +1,9 @@
 import type { ComponentType } from 'react'
-import { moduleManifests } from '@/modules/registry'
-import type { ModuleSettingsDraft, ModuleSettingsSectionProps } from '@/modules/types'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
+import type {
+  ModuleSettingsDraft,
+  ModuleSettingsSectionProps,
+} from '@green-ecolution/module-kit/modules/types'
 
 export interface ModuleSettingsEntry {
   key: string

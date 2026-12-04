@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { PlanResponse } from '@green-ecolution/backend-client'
-import EntityList from '@/components/general/EntityList'
+import EntityList from '@green-ecolution/module-kit/components/general/EntityList'
 import { wasteBinQueries } from '../../api/queries'
 import WasteBinCard from '../WasteBinCard'
 

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { OrganizationDetailResponse } from '@/api/backendApi'
+import type { OrganizationDetailResponse } from '@green-ecolution/module-kit/api/backendApi'
 
 export interface OrganizationDraft {
   name: string

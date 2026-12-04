@@ -1,16 +1,26 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, userEvent, waitFor } from '@/test/utils'
-import { NO_PERMISSIONS, UNRESTRICTED, type Permissions } from '@/lib/auth/permissions'
+import {
+  render,
+  screen,
+  cleanup,
+  userEvent,
+  waitFor,
+} from '@green-ecolution/module-kit/testing/utils'
+import {
+  NO_PERMISSIONS,
+  UNRESTRICTED,
+  type Permissions,
+} from '@green-ecolution/module-kit/lib/auth/permissions'
 
 const getCluster = vi.fn()
 vi.mock('../../../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../api/client')>()
   return { ...actual, clusterApi: { getCluster: (...a: unknown[]) => getCluster(...a) as unknown } }
 })
-vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => true }))
+vi.mock('@green-ecolution/module-kit/hooks/useMediaQuery', () => ({ useMediaQuery: () => true }))
 
 const permissions = vi.fn((): Permissions => UNRESTRICTED)
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => permissions(),
 }))
 

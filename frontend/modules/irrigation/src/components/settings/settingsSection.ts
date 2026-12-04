@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { defineSettingsSection } from '@/modules/settings'
+import { defineSettingsSection } from '@green-ecolution/module-kit/modules/settings'
 import {
   useIrrigationSettingsDraft,
   type IrrigationSettingsDraft,

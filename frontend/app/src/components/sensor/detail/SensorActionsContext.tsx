@@ -18,8 +18,12 @@ import {
   toast,
 } from '@green-ecolution/ui'
 import { Link2Off } from 'lucide-react'
-import type { Sensor } from '@/api/backendApi'
-import { mapActivateError, mapDeactivateError, mapReassignError } from '@/api/sensorErrors'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
+import {
+  mapActivateError,
+  mapDeactivateError,
+  mapReassignError,
+} from '@green-ecolution/module-kit/api/sensorErrors'
 import {
   useActivateSensor,
   useDeactivateSensor,
@@ -31,9 +35,13 @@ import {
   targetDescriptor,
   targetTextKey,
   type SensorTargetKind,
-} from '@/lib/targets'
-import type { ModuleTarget, SelectedTarget, TargetAssignMode } from '@/modules/types'
-import { useActiveModules } from '@/modules/useActiveModules'
+} from '@green-ecolution/module-kit/lib/targets'
+import type {
+  ModuleTarget,
+  SelectedTarget,
+  TargetAssignMode,
+} from '@green-ecolution/module-kit/modules/types'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 import TargetKindChoice from '../TargetKindChoice'
 
 interface SensorActionsApi {

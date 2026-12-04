@@ -9,18 +9,25 @@ import { clusterQueries, irrigationRoots, treeQueries } from '../../../../../../
 import { treeApi } from '../../../../../../api/client'
 import { TreeForm } from '../../../../../../schema/treeSchema'
 import { useTreeForm } from '../../../../../../hooks/form/useTreeForm'
-import createToast from '@/hooks/createToast'
-import { useInvalidateQueryRoots } from '@/lib/queryInvalidation'
-import { entityNotFound, forbiddenErrorComponent, prefetch, requirePermission } from '@/lib/router'
-import { useHasPermission } from '@/lib/auth/useHasPermission'
-import { moduleRoute } from '@/modules/moduleRoute'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
+import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
+import {
+  entityNotFound,
+  forbiddenErrorComponent,
+  prefetch,
+  requirePermission,
+} from '@green-ecolution/module-kit/lib/router'
+import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
+import { moduleRoute } from '@green-ecolution/module-kit/modules/moduleRoute'
 import FormForTree from '../../../../../../components/general/form/FormForTree'
-import DeleteConfirmDialog from '@/components/general/DeleteConfirmDialog'
-import UnsavedChangesDialog from '@/components/general/form/UnsavedChangesDialog'
-import DraggableMarker, { type DraggableMarkerLngLat } from '@/components/map-gl/DraggableMarker'
-import MapPanel from '@/components/map-gl/MapPanel'
-import { useMaplibreMap } from '@/components/map-gl/MapContext'
-import { isMapAlive } from '@/components/map-gl/mapReady'
+import DeleteConfirmDialog from '@green-ecolution/module-kit/components/general/DeleteConfirmDialog'
+import UnsavedChangesDialog from '@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog'
+import DraggableMarker, {
+  type DraggableMarkerLngLat,
+} from '@green-ecolution/module-kit/components/map-gl/DraggableMarker'
+import MapPanel from '@green-ecolution/module-kit/components/map-gl/MapPanel'
+import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
+import { isMapAlive } from '@green-ecolution/module-kit/components/map-gl/mapReady'
 import useClusterBoundaryLayer from '../../../../../../components/map-gl/layers/useClusterBoundaryLayer'
 import useClusterMarkerLayer from '../../../../../../components/map-gl/layers/useClusterMarkerLayer'
 import useTreeLayers from '../../../../../../components/map-gl/layers/useTreeLayers'

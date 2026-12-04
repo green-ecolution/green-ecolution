@@ -6,7 +6,7 @@ import {
 } from '@green-ecolution/domain-wasm'
 import { DrivingLicense, VehicleAvailability, VehicleType } from '@green-ecolution/backend-client'
 import type { FieldValues, Resolver } from 'react-hook-form'
-import type { ModuleCapacityKind } from '@/modules/types'
+import type { ModuleCapacityKind } from '@green-ecolution/module-kit/modules/types'
 
 export interface VehicleForm {
   numberPlate: string

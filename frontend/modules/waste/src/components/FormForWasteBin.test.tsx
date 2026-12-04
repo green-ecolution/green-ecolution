@@ -5,25 +5,25 @@ import userEvent from '@testing-library/user-event'
 import { FormProvider, useFormState, useWatch } from 'react-hook-form'
 import type { OrganizationResponse, UserResponse } from '@green-ecolution/backend-client'
 import type { WasteBinForm } from '../lib/drafts'
-import { organizationApi, userApi } from '@/api/backendApi'
-import type { MapClickLngLat } from '@/components/map-gl/useMapClick'
-import type { Permissions } from '@/lib/auth/permissions'
-import useFormDraftStore from '@/store/form/formDraftStore'
+import { organizationApi, userApi } from '@green-ecolution/module-kit/api/backendApi'
+import type { MapClickLngLat } from '@green-ecolution/module-kit/components/map-gl/useMapClick'
+import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
+import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
 import { wasteBinApi } from '../api/client'
 import { wasteBinFixtures } from '../test/handlers'
 import { renderInRouter } from '../test/renderInRouter'
 
 const mapClick: { current?: (pos: MapClickLngLat) => void } = {}
 
-vi.mock('@/components/map-gl/MapPreview', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/MapPreview', () => ({
   default: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }))
-vi.mock('@/components/map-gl/useMapClick', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/useMapClick', () => ({
   useMapClick: (onClick: (pos: MapClickLngLat) => void) => {
     mapClick.current = onClick
   },
 }))
-vi.mock('@/components/map-gl/DraggableMarker', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/DraggableMarker', () => ({
   default: ({ onDragEnd }: { onDragEnd?: (pos: { lat: number; lng: number }) => void }) => (
     <button type="button" onClick={() => onDragEnd?.({ lat: 54.79, lng: 9.44 })}>
       Marker verschieben
@@ -32,11 +32,11 @@ vi.mock('@/components/map-gl/DraggableMarker', () => ({
 }))
 
 const permissions = vi.fn((): Permissions => new Set<string>())
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => permissions(),
 }))
 
-vi.mock('@/lib/auth/authSessionContext', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/authSessionContext', () => ({
   useAuthSession: () => ({ isAuthenticated: true }),
 }))
 

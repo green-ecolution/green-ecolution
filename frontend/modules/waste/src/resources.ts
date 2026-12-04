@@ -1,6 +1,6 @@
-import type { ModuleResource } from '@/modules/types'
+import type { ModuleResource } from '@green-ecolution/module-kit/modules/types'
 
-declare module '@/lib/auth/permissions' {
+declare module '@green-ecolution/module-kit/lib/auth/permissions' {
   interface ModuleResourceKeys {
     waste_bin: true
     collection_plan: true

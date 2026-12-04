@@ -10,8 +10,8 @@ import { TreeClusterInList } from '../../../api/client'
 import { MapPin } from 'lucide-react'
 import type { FocusEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import FormError from '@/components/general/form/FormError'
-import FormSubmitButton from '@/components/general/form/FormSubmitButton'
+import FormError from '@green-ecolution/module-kit/components/general/form/FormError'
+import FormSubmitButton from '@green-ecolution/module-kit/components/general/form/FormSubmitButton'
 import { Controller, SubmitHandler, useFormContext, useFormState, useWatch } from 'react-hook-form'
 
 interface FormForTreeProps {

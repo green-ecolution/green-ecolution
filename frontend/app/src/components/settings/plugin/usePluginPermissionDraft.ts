@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { toggleAction } from '@/lib/auth/permissionAreas'
-import type { Permission } from '@/lib/auth/permissions'
+import { toggleAction } from '@green-ecolution/module-kit/lib/auth/permissionAreas'
+import type { Permission } from '@green-ecolution/module-kit/lib/auth/permissions'
 
 const samePermissionSet = (a: readonly string[], b: readonly string[]): boolean => {
   const left = new Set(a)

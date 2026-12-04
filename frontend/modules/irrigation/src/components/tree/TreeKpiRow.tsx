@@ -1,9 +1,9 @@
 import { format } from 'date-fns'
 import { useTranslation } from 'react-i18next'
 import { StatusCard } from '@green-ecolution/ui'
-import StatusCardGrid from '@/components/general/StatusCardGrid'
+import StatusCardGrid from '@green-ecolution/module-kit/components/general/StatusCardGrid'
 import { useWateringStatusDetails } from '../../hooks/details/useDetailsForWateringStatus'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 import type { Tree } from '../../api/client'
 
 interface TreeKpiRowProps {

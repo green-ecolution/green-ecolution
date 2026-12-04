@@ -4,8 +4,8 @@ import {
   type MapViewDto,
   type OrganizationSettingsResponse,
   type OrganizationSettingsUpdateRequest,
-} from '@/api/backendApi'
-import { useIssueTranslator } from '@/lib/i18n/validation'
+} from '@green-ecolution/module-kit/api/backendApi'
+import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validation'
 
 export interface SettingsDraft {
   mapView: MapViewDto

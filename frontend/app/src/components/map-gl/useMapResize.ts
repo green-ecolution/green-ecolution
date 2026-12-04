@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useMaplibreMap } from './MapContext'
+import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 
 const useMapResize = () => {
   const map = useMaplibreMap()

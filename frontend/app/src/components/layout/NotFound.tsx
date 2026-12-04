@@ -1,9 +1,9 @@
 import { LottieLight } from 'lottie-react'
-import cableAnimation from '../../animations/cableAnimation.json'
-import ButtonLink from '../general/links/ButtonLink'
+import cableAnimation from '@green-ecolution/module-kit/animations/cableAnimation.json'
+import ButtonLink from '@green-ecolution/module-kit/components/general/links/ButtonLink'
 import { MoveRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useAuthSession } from '@/lib/auth/authSessionContext'
+import { useAuthSession } from '@green-ecolution/module-kit/lib/auth/authSessionContext'
 
 function NotFound() {
   const { isAuthenticated } = useAuthSession()

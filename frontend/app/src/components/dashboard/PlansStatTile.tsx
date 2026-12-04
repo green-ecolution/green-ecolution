@@ -2,12 +2,12 @@ import { useQueries } from '@tanstack/react-query'
 import { isToday } from 'date-fns'
 import { useTranslation } from 'react-i18next'
 import { PlanStatus } from '@green-ecolution/backend-client'
-import { planQueries } from '@/api/queries'
-import { usePermissions } from '@/lib/auth/usePermissions'
-import { satisfies } from '@/lib/auth/permissions'
-import { planningManifests } from '@/modules/planning'
-import { useActiveModules } from '@/modules/useActiveModules'
-import DashboardStatTile from './DashboardStatTile'
+import { planQueries } from '@green-ecolution/module-kit/api/queries'
+import { usePermissions } from '@green-ecolution/module-kit/lib/auth/usePermissions'
+import { satisfies } from '@green-ecolution/module-kit/lib/auth/permissions'
+import { planningManifests } from '@green-ecolution/module-kit/modules/planning'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
+import DashboardStatTile from '@green-ecolution/module-kit/components/dashboard/DashboardStatTile'
 
 /** Running plans across every planning module the user may read, plus those planned for today. */
 const PlansStatTile = () => {

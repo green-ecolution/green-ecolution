@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@green-ecolution/backend-client'
-import { resolveApiError } from '@/lib/apiError'
-import { errorCatalogKeys } from '@/lib/i18n/errors'
-import { getI18n } from '@/lib/i18n/instance'
+import { resolveApiError } from '@green-ecolution/module-kit/lib/apiError'
+import { errorCatalogKeys } from '@green-ecolution/module-kit/lib/i18n/errors'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import de from './locales/de'
 import { irrigationManifest } from './manifest'
 

@@ -2,7 +2,11 @@ import { useId } from 'react'
 import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Combobox, Input, Label, Loading, SimplePagination, Switch } from '@green-ecolution/ui'
-import type { OrganizationResponse, RoleResponse, UserResponse } from '@/api/backendApi'
+import type {
+  OrganizationResponse,
+  RoleResponse,
+  UserResponse,
+} from '@green-ecolution/module-kit/api/backendApi'
 import MemberListItem from './MemberListItem'
 import { emptyMessageOf, isFiltered, memberCountLabel, roleFilterOptions } from './memberList'
 

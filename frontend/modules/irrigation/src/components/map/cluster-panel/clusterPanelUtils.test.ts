@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import type { TreeResponse } from '@/api/backendApi'
-import type { ClusterMarkerResponse } from '@/api/backendApi'
+import type { TreeResponse } from '@green-ecolution/module-kit/api/backendApi'
+import type { ClusterMarkerResponse } from '@green-ecolution/module-kit/api/backendApi'
 import {
   sortTreesSensorFirst,
   summarizeTopSpecies,

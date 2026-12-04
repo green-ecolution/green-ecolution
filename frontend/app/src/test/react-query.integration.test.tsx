@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-query'
 import { ReactNode, Suspense } from 'react'
 import { http, HttpResponse, delay } from 'msw'
-import { server } from './mocks/server'
+import { server } from '@green-ecolution/module-kit/testing/mocks/server'
 
 const baseUrl = '/api-local'
 

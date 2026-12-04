@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { modulesQuery } from '@/api/queries'
-import { useAuthSession } from '@/lib/auth/authSessionContext'
-import { activeModuleKeys } from '@/modules/activeModules'
+import { modulesQuery } from '@green-ecolution/module-kit/api/queries'
+import { useAuthSession } from '@green-ecolution/module-kit/lib/auth/authSessionContext'
+import { activeModuleKeys } from '@green-ecolution/module-kit/modules/activeModules'
 import { handbookIndex } from './index'
 import { chapterFilter, type ChapterFilter } from './visibility'
 

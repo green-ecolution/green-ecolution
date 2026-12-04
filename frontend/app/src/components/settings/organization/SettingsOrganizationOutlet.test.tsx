@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { beforeEach, describe, it, expect, vi } from 'vitest'
-import { render, screen, userEvent } from '@/test/utils'
-import { UNRESTRICTED, type Permissions } from '@/lib/auth/permissions'
+import { render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
+import { UNRESTRICTED, type Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 
 const state = vi.hoisted(
   (): {
@@ -35,7 +35,9 @@ vi.mock('@/lib/auth/usePermissionsIn', () => ({
     ((orgId: string | null) =>
       (orgId === null ? undefined : state.permsByOrg?.[orgId]) ?? new Set<string>()),
 }))
-vi.mock('@/components/layout/Forbidden', () => ({ default: () => <p>forbidden</p> }))
+vi.mock('@green-ecolution/module-kit/components/layout/Forbidden', () => ({
+  default: () => <p>forbidden</p>,
+}))
 
 const { default: SettingsOrganizationOutlet } = await import('./SettingsOrganizationOutlet')
 

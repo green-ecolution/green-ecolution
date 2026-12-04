@@ -1,8 +1,8 @@
 import PlanUpdate from '@/components/plan/PlanUpdate'
-import { pendingLoading } from '@/lib/router'
+import { pendingLoading } from '@green-ecolution/module-kit/lib/router'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
-import { usePlanDraft } from '@/store/form/useFormDraft'
-import { PlanForm } from '@/schema/planSchema'
+import { usePlanDraft } from '@green-ecolution/module-kit/store/form/useFormDraft'
+import { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
 
 const planFormRoute = getRouteApi('/_protected/plans/_formular/$planId')
 

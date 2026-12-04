@@ -1,5 +1,5 @@
 import { format, type Locale } from 'date-fns'
-import type { User } from '@/api/backendApi'
+import type { User } from '@green-ecolution/module-kit/api/backendApi'
 
 export function userInitials(user: User): string {
   return `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase()

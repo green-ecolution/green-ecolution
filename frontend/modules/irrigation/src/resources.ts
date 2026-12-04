@@ -1,7 +1,7 @@
-import { CORE_RESOURCES, readPermissionsOf } from '@/lib/auth/permissions'
-import type { ModuleResource } from '@/modules/types'
+import { CORE_RESOURCES, readPermissionsOf } from '@green-ecolution/module-kit/lib/auth/permissions'
+import type { ModuleResource } from '@green-ecolution/module-kit/modules/types'
 
-declare module '@/lib/auth/permissions' {
+declare module '@green-ecolution/module-kit/lib/auth/permissions' {
   interface ModuleResourceKeys {
     tree: true
     tree_cluster: true

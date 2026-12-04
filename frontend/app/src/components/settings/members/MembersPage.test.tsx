@@ -1,8 +1,22 @@
 import type { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, userEvent, waitFor, within } from '@/test/utils'
-import { UNRESTRICTED, satisfies, type Permissions } from '@/lib/auth/permissions'
-import type { OrganizationResponse, RoleResponse, UserResponse } from '@/api/backendApi'
+import {
+  render,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@green-ecolution/module-kit/testing/utils'
+import {
+  UNRESTRICTED,
+  satisfies,
+  type Permissions,
+} from '@green-ecolution/module-kit/lib/auth/permissions'
+import type {
+  OrganizationResponse,
+  RoleResponse,
+  UserResponse,
+} from '@green-ecolution/module-kit/api/backendApi'
 
 const ORGS: OrganizationResponse[] = [
   { id: 'amt', name: 'Grünflächenamt', memberCount: 3 },
@@ -83,7 +97,9 @@ const users: UserResponse[] = [
 ]
 
 const permissions = vi.fn((): Permissions => UNRESTRICTED)
-vi.mock('@/lib/auth/usePermissions', () => ({ usePermissions: () => permissions() }))
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
+  usePermissions: () => permissions(),
+}))
 
 const context = vi.hoisted(() => ({ orgId: 'amt' }))
 vi.mock('../organization/useSettingsOrganization', () => ({

@@ -1,9 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from '@green-ecolution/ui'
-import type { Sensor } from '@/api/backendApi'
-import { parseSignal } from './signalParsing'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
+import { parseSignal } from '@green-ecolution/module-kit/components/sensor/detail/signalParsing'
 import ChartSignalData from './ChartSignalData'
-import { compactCardContent, compactCardHeader, compactCardTitle } from './cardDensity'
+import {
+  compactCardContent,
+  compactCardHeader,
+  compactCardTitle,
+} from '@green-ecolution/module-kit/components/sensor/detail/cardDensity'
 
 interface SensorSignalCardProps {
   sensor: Sensor

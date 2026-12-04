@@ -5,14 +5,14 @@ import {
   SoilCondition,
   WateringStatus,
 } from '@green-ecolution/backend-client'
-import ListToolbar from '@/components/general/list/ListToolbar'
-import ListSearchInput from '@/components/general/list/ListSearchInput'
-import ListFilterDropdown from '@/components/general/list/ListFilterDropdown'
-import ListSortMenu from '@/components/general/list/ListSortMenu'
+import ListToolbar from '@green-ecolution/module-kit/components/general/list/ListToolbar'
+import ListSearchInput from '@green-ecolution/module-kit/components/general/list/ListSearchInput'
+import ListFilterDropdown from '@green-ecolution/module-kit/components/general/list/ListFilterDropdown'
+import ListSortMenu from '@green-ecolution/module-kit/components/general/list/ListSortMenu'
 import ActiveFilterChips, {
   type FilterChipDescriptor,
-} from '@/components/general/list/ActiveFilterChips'
-import { regionsQuery } from '@/api/queries'
+} from '@green-ecolution/module-kit/components/general/list/ActiveFilterChips'
+import { regionsQuery } from '@green-ecolution/module-kit/api/queries'
 import { useWateringStatusDetails } from '../../../hooks/details/useDetailsForWateringStatus'
 import {
   useSoilConditionLabel,

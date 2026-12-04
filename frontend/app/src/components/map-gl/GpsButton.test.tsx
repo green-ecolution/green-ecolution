@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { act, cleanup, render, screen, userEvent } from '@/test/utils'
+import { act, cleanup, render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
 import type { Map as MaplibreMap } from 'maplibre-gl'
 import { toast } from '@green-ecolution/ui'
 import { createFakeMap } from '@/test/mocks/fakeMaplibreMap'
-import { MapContext } from './MapContext'
+import { MapContext } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 import GpsButton from './GpsButton'
 
 afterEach(cleanup)

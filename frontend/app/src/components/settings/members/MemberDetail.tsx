@@ -1,8 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { Avatar, AvatarFallback, AvatarImage, Badge } from '@green-ecolution/ui'
 import type { DrivingLicense, UserStatus } from '@green-ecolution/backend-client'
-import type { OrganizationResponse, RoleResponse, UserResponse } from '@/api/backendApi'
-import { useUserStatusDetails } from '@/hooks/details/useDetailsForUserStatus'
+import type {
+  OrganizationResponse,
+  RoleResponse,
+  UserResponse,
+} from '@green-ecolution/module-kit/api/backendApi'
+import { useUserStatusDetails } from '@green-ecolution/module-kit/hooks/details/useDetailsForUserStatus'
 import { initialsOf } from '@/lib/initials'
 import MemberActionButtons from './MemberActionButtons'
 import { fullNameOf, phoneNumberIssue, sinceLabel } from './memberList'

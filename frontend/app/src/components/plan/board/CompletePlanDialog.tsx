@@ -12,10 +12,10 @@ import {
 import { useTranslation } from 'react-i18next'
 import { PlanStatus } from '@green-ecolution/backend-client'
 import type { PlanInListResponse } from '@green-ecolution/backend-client'
-import type { ModulePlanning } from '@/modules/types'
+import type { ModulePlanning } from '@green-ecolution/module-kit/modules/types'
 import { CancelPlan, FinishPlan } from '../PlanStatusUpdate'
 import { usePlanBoardMutations } from '@/hooks/usePlanBoardMutations'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 import { usePlanStatusDetails } from '@/hooks/details/useDetailsForPlanStatus'
 import { formatBoardDate } from './format'
 

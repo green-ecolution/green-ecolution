@@ -1,14 +1,17 @@
 import { CalendarDays, Link2, Link2Off, MapPin, Radio } from 'lucide-react'
 import { format, formatDistanceToNow } from 'date-fns'
-import type { Sensor } from '@/api/backendApi'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 import { Link } from '@tanstack/react-router'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge, ListCard } from '@green-ecolution/ui'
-import { useSensorStatusDetails } from '@/hooks/details/useDetailsForSensorStatus'
-import { useDataQualityDetails, hasQualityWarning } from '@/hooks/details/useDetailsForDataHealth'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
-import { highlightMatch } from '@/lib/highlightMatch'
+import { useSensorStatusDetails } from '@green-ecolution/module-kit/hooks/details/useDetailsForSensorStatus'
+import {
+  useDataQualityDetails,
+  hasQualityWarning,
+} from '@green-ecolution/module-kit/hooks/details/useDetailsForDataHealth'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
+import { highlightMatch } from '@green-ecolution/module-kit/lib/highlightMatch'
 
 interface SensorCardProps {
   sensor: Sensor

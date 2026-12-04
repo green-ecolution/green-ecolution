@@ -5,11 +5,11 @@ import { ReactNode } from 'react'
 import { usePlanForm } from './usePlanForm'
 import { Toaster } from '@green-ecolution/ui'
 import { PlanStatus } from '@green-ecolution/backend-client'
-import useFormDraftStore from '@/store/form/formDraftStore'
-import type { PlanForm } from '@/schema/planSchema'
-import { probeManifest } from '@/test/planningManifest'
+import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
+import type { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
+import { probeManifest } from '@green-ecolution/module-kit/testing/planningManifest'
 
-vi.mock('@/api/backendApi', () => ({
+vi.mock('@green-ecolution/module-kit/api/backendApi', () => ({
   planApi: {
     createPlan: vi.fn(),
     updatePlan: vi.fn(),
@@ -29,8 +29,8 @@ vi.mock('@tanstack/react-router', () => ({
   useBlocker: (...args: unknown[]) => mockUseBlocker(...args),
 }))
 
-import { planApi } from '@/api/backendApi'
-import type { PlanResponse } from '@/api/backendApi'
+import { planApi } from '@green-ecolution/module-kit/api/backendApi'
+import type { PlanResponse } from '@green-ecolution/module-kit/api/backendApi'
 
 function createWrapper() {
   const queryClient = new QueryClient({

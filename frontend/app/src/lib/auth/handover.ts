@@ -1,4 +1,4 @@
-import type { AuthSession } from './session'
+import type { AuthSession } from '@green-ecolution/module-kit/lib/auth/session'
 
 /**
  * Starts an OIDC redirect and resolves only when the visitor is still here --

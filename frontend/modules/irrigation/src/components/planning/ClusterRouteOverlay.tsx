@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import type { PlanResponse } from '@green-ecolution/backend-client'
-import { LAYERS as CORE_LAYERS } from '@/components/map-gl/mapStyle'
+import { LAYERS as CORE_LAYERS } from '@green-ecolution/module-kit/components/map-gl/mapStyle'
 import useClusterBoundaryLayer from '../map-gl/layers/useClusterBoundaryLayer'
 import useClusterMarkerLayer from '../map-gl/layers/useClusterMarkerLayer'
 import ClusterPanel from '../map/cluster-panel/ClusterPanel'

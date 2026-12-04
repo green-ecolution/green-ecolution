@@ -2,8 +2,8 @@ import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, InlineAlert, Loading } from '@green-ecolution/ui'
 import { ChevronLeft } from 'lucide-react'
-import type { SensorTargetKind } from '@/lib/targets'
-import type { TargetWizardStepProps } from '@/modules/types'
+import type { SensorTargetKind } from '@green-ecolution/module-kit/lib/targets'
+import type { TargetWizardStepProps } from '@green-ecolution/module-kit/modules/types'
 import TargetKindChoice from '../TargetKindChoice'
 
 interface SensorTargetStepProps extends TargetWizardStepProps {

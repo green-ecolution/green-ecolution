@@ -1,7 +1,7 @@
 import type { Locale } from 'date-fns'
 import { formatDistanceToNow } from 'date-fns'
 import type { TFunction } from 'i18next'
-import type { OrganizationResponse } from '@/api/backendApi'
+import type { OrganizationResponse } from '@green-ecolution/module-kit/api/backendApi'
 
 export const organizationNameOf = (
   organizationId: string,

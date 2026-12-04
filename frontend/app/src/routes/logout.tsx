@@ -1,4 +1,4 @@
-import { getAuthSession } from '@/lib/auth/session'
+import { getAuthSession } from '@green-ecolution/module-kit/lib/auth/session'
 import { startSignoutHandover } from '@/lib/auth/handover'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 

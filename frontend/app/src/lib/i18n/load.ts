@@ -1,7 +1,7 @@
 import { uiDe, uiEn } from '@green-ecolution/ui'
 import type { i18n as I18n } from 'i18next'
-import { moduleManifests } from '@/modules/registry'
-import type { Language } from './languages'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
+import type { Language } from '@green-ecolution/module-kit/lib/i18n/languages'
 
 // One `import()` per language literal, so Vite emits exactly one chunk per
 // language instead of inlining both into the entry bundle.

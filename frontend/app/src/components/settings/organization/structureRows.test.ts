@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { OrganizationResponse } from '@/api/backendApi'
+import type { OrganizationResponse } from '@green-ecolution/module-kit/api/backendApi'
 import { structureRows } from './structureRows'
 
 const ORGS: OrganizationResponse[] = [

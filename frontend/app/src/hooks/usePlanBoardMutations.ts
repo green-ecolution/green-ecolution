@@ -1,4 +1,4 @@
-import { queryRoots } from '@/api/queries'
+import { queryRoots } from '@green-ecolution/module-kit/api/queries'
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { PlanStatus } from '@green-ecolution/backend-client'
@@ -8,14 +8,17 @@ import type {
   PlanUpdateRequest,
   StopOutcomeDto,
 } from '@green-ecolution/backend-client'
-import { planApi } from '@/api/backendApi'
-import { planQueries } from '@/api/queries'
-import { planStatusQueryRoots, useInvalidateQueryRoots } from '@/lib/queryInvalidation'
+import { planApi } from '@green-ecolution/module-kit/api/backendApi'
+import { planQueries } from '@green-ecolution/module-kit/api/queries'
+import {
+  planStatusQueryRoots,
+  useInvalidateQueryRoots,
+} from '@green-ecolution/module-kit/lib/queryInvalidation'
 import { toUpdateRequest } from '@/lib/plans'
-import { completeOutcomes } from '@/modules/planning'
-import type { ModulePlanning } from '@/modules/types'
-import createToast from '@/hooks/createToast'
-import { resolveApiError } from '@/lib/apiError'
+import { completeOutcomes } from '@green-ecolution/module-kit/modules/planning'
+import type { ModulePlanning } from '@green-ecolution/module-kit/modules/types'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
+import { resolveApiError } from '@green-ecolution/module-kit/lib/apiError'
 
 const columnKeys = (plan: PlanInListResponse) => ({
   plannedKey: planQueries.boardColumn(plan.module, [PlanStatus.Planned]).queryKey,

@@ -4,13 +4,16 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { server } from '@/test/mocks/server'
-import { DEMO_USER_ID, setOrganizationScope } from '@/lib/auth/scope/organizationScopeStore'
+import { server } from '@green-ecolution/module-kit/testing/mocks/server'
+import {
+  DEMO_USER_ID,
+  setOrganizationScope,
+} from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
 
 const navigate = vi.fn()
 const showToast = vi.fn()
 const switchScope = vi.fn()
-vi.mock('@/hooks/createToast', () => ({ default: () => showToast }))
+vi.mock('@green-ecolution/module-kit/hooks/createToast', () => ({ default: () => showToast }))
 vi.mock('@tanstack/react-router', async () => {
   const actual =
     await vi.importActual<typeof import('@tanstack/react-router')>('@tanstack/react-router')
@@ -22,12 +25,13 @@ vi.mock('@tanstack/react-router', async () => {
     ),
   }
 })
-vi.mock('@/lib/auth/scope/useSwitchOrganizationScope', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/scope/useSwitchOrganizationScope', () => ({
   useSwitchOrganizationScope: () => switchScope,
 }))
 
-vi.mock('@/modules/registry', async () => {
-  const { probeKey, probeModule } = await import('@/test/probeManifest')
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => {
+  const { probeKey, probeModule } =
+    await import('@green-ecolution/module-kit/testing/probeManifest')
   return {
     moduleManifests: [
       probeModule('alpha', { labelKey: probeKey('alpha.label') }),

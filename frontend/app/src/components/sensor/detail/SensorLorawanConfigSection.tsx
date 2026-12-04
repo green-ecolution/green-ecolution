@@ -22,10 +22,14 @@ import {
   toast,
 } from '@green-ecolution/ui'
 import { ChevronDown, ChevronUp, Copy, Eye, EyeOff, Search, ShieldAlert } from 'lucide-react'
-import type { Sensor } from '@/api/backendApi'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 import { SECRET_MASK, isSensitiveConfigKey, redactConfig } from './secrets'
 import { useSecretReveal } from '@/hooks/useSecretReveal'
-import { compactCardContent, compactCardHeader, compactCardTitle } from './cardDensity'
+import {
+  compactCardContent,
+  compactCardHeader,
+  compactCardTitle,
+} from '@green-ecolution/module-kit/components/sensor/detail/cardDensity'
 
 interface SensorLorawanConfigSectionProps {
   sensor: Sensor

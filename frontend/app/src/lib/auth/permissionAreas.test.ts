@@ -1,9 +1,12 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import type { TFunction } from 'i18next'
-import { getI18n } from '@/lib/i18n/instance'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import { ensureLanguage } from '@/lib/i18n/load'
-import { probeResource, probeResourcesModule } from '@/test/probeManifest'
-import { UNRESTRICTED } from './permissions'
+import {
+  probeResource,
+  probeResourcesModule,
+} from '@green-ecolution/module-kit/testing/probeManifest'
+import { UNRESTRICTED } from '@green-ecolution/module-kit/lib/auth/permissions'
 import {
   activeActionCount,
   applyLevel,
@@ -15,7 +18,7 @@ import {
   permissionAreasFor,
   toggleAction,
   unknownPermissions,
-} from './permissionAreas'
+} from '@green-ecolution/module-kit/lib/auth/permissionAreas'
 
 let t: TFunction<'settings'>
 let tEn: TFunction<'settings'>

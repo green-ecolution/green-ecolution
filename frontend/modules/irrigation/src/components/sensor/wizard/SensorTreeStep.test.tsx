@@ -2,9 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 import type React from 'react'
-import type { GeolocationFix } from '@/hooks/useGeolocation'
+import type { GeolocationFix } from '@green-ecolution/module-kit/hooks/useGeolocation'
 
-vi.mock('@/components/geolocation/LocationMapPreview', () => ({
+vi.mock('@green-ecolution/module-kit/components/geolocation/LocationMapPreview', () => ({
   default: () => <div data-testid="location-map-preview" />,
 }))
 vi.mock('../../geolocation/NearestTreeMapPreview', () => ({

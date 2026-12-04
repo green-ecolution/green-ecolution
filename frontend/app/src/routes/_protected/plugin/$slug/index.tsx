@@ -4,10 +4,14 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertContent, AlertDescription, AlertIcon } from '@green-ecolution/ui'
 import { createPluginHost } from '@green-ecolution/plugin-interface'
-import { pluginViewQuery } from '@/api/queries'
-import { useCurrentUser } from '@/lib/auth/useCurrentUser'
-import { languageOf } from '@/lib/i18n/languages'
-import { entityNotFound, forbiddenErrorComponent, pendingLoading } from '@/lib/router'
+import { pluginViewQuery } from '@green-ecolution/module-kit/api/queries'
+import { useCurrentUser } from '@green-ecolution/module-kit/lib/auth/useCurrentUser'
+import { languageOf } from '@green-ecolution/module-kit/lib/i18n/languages'
+import {
+  entityNotFound,
+  forbiddenErrorComponent,
+  pendingLoading,
+} from '@green-ecolution/module-kit/lib/router'
 import { iframeAllow, pluginViewKind } from '@/components/plugin/pluginView'
 import { pluginContextFactory } from '@/components/plugin/pluginContext'
 

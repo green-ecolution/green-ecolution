@@ -1,7 +1,7 @@
 import { useLocation, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { infoQueries } from '@/api/queries'
+import { infoQueries } from '@green-ecolution/module-kit/api/queries'
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed'
 
 interface NavItemInternal {

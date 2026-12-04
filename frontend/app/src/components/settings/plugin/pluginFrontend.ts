@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import type { PluginFrontendDto } from '@/api/backendApi'
+import type { PluginFrontendDto } from '@green-ecolution/module-kit/api/backendApi'
 
 export type FrontendMode = 'none' | 'external' | 'proxied'
 

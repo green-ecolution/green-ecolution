@@ -4,10 +4,10 @@ import {
   wasteFullThresholdMax,
   wasteFullThresholdMin,
 } from '@green-ecolution/domain-wasm'
-import SettingValueField from '@/components/settings/organization/SettingValueField'
-import { useIssueTranslator } from '@/lib/i18n/validation'
+import SettingValueField from '@green-ecolution/module-kit/components/settings/organization/SettingValueField'
+import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validation'
 import { WASTE } from '../../lib/targets'
-import type { ModuleSettingsSectionProps } from '@/modules/types'
+import type { ModuleSettingsSectionProps } from '@green-ecolution/module-kit/modules/types'
 import type { WasteSettingsDraft } from './useWasteSettingsDraft'
 
 const WasteSettingsSection = ({

@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { ListVehiclesArchiveEnum, ListVehiclesSortEnum } from '@green-ecolution/backend-client'
-import type { SortDirection } from '@/components/general/list/ListSortMenu'
+import type { SortDirection } from '@green-ecolution/module-kit/components/general/list/ListSortMenu'
 
 // getRouteApi instead of importing Route: the route module imports this hook,
 // so a direct import would close a cycle.

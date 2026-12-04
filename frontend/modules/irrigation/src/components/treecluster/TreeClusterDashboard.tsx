@@ -12,15 +12,15 @@ import ClusterLocationCard from './ClusterLocationCard'
 import ClusterSensorCard from './ClusterSensorCard'
 import ClusterTreeList from './ClusterTreeList'
 import ClusterMasterDataCard from './ClusterMasterDataCard'
-import CommentsSection from '@/components/comments/CommentsSection'
-import EntityDetailHeader from '@/components/general/EntityDetailHeader'
-import DeleteConfirmDialog from '@/components/general/DeleteConfirmDialog'
-import TransferOrganizationDialog from '@/components/general/transfer/TransferOrganizationDialog'
-import { useTransferTargets } from '@/components/general/transfer/useTransferTargets'
+import CommentsSection from '@green-ecolution/module-kit/components/comments/CommentsSection'
+import EntityDetailHeader from '@green-ecolution/module-kit/components/general/EntityDetailHeader'
+import DeleteConfirmDialog from '@green-ecolution/module-kit/components/general/DeleteConfirmDialog'
+import TransferOrganizationDialog from '@green-ecolution/module-kit/components/general/transfer/TransferOrganizationDialog'
+import { useTransferTargets } from '@green-ecolution/module-kit/components/general/transfer/useTransferTargets'
 import { unknownStatusReasons } from './clusterStatusReason'
 import { useWateringStatusDetails } from '../../hooks/details/useDetailsForWateringStatus'
-import createToast from '@/hooks/createToast'
-import { useHasPermission } from '@/lib/auth/useHasPermission'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
+import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
 import {
   Alert,
   AlertIcon,
@@ -36,8 +36,8 @@ import {
   DropdownMenuTrigger,
 } from '@green-ecolution/ui'
 import { clusterApi, type TreeCluster } from '../../api/client'
-import { queryRoots } from '@/api/queries'
-import { useInvalidateQueryRoots } from '@/lib/queryInvalidation'
+import { queryRoots } from '@green-ecolution/module-kit/api/queries'
+import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
 
 interface TreeClusterDashboardProps {
   treecluster: TreeCluster

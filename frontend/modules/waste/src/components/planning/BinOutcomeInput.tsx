@@ -3,7 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { FormField, Label, Switch } from '@green-ecolution/ui'
 import type { StopOutcomeDto } from '@green-ecolution/backend-client'
-import type { OutcomeInputProps } from '@/modules/types'
+import type { OutcomeInputProps } from '@green-ecolution/module-kit/modules/types'
 import { wasteBinQueries } from '../../api/queries'
 import type { WasteBin } from '../../api/client'
 

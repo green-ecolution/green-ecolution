@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { server } from '@/test/mocks/server'
+import { server } from '@green-ecolution/module-kit/testing/mocks/server'
 import {
   createRootRoute,
   createRoute,
@@ -13,25 +13,25 @@ import {
   RouterProvider,
   Outlet,
 } from '@tanstack/react-router'
-import { UNRESTRICTED, type Permissions } from '@/lib/auth/permissions'
+import { UNRESTRICTED, type Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 
 const permissions = vi.fn((): Permissions => new Set<string>())
 
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => permissions(),
 }))
 
-vi.mock('@/lib/auth/authSessionContext', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/authSessionContext', () => ({
   useAuthSession: () => ({ isAuthenticated: true, accessToken: null }),
 }))
 
 // The real session needs OIDC settings the test environment does not have.
-vi.mock('@/lib/auth/session', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/session', () => ({
   getAuthSession: () => ({ getAccessToken: () => Promise.resolve(null) }),
 }))
 
 // The avatar hook would fire an unmocked /users/me request, which MSW rejects.
-vi.mock('@/lib/auth/useCurrentUserAvatar', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/useCurrentUserAvatar', () => ({
   useCurrentUserAvatar: () => undefined,
 }))
 
@@ -47,9 +47,10 @@ vi.mock('@/lib/auth/scope/settingsOrganization', () => ({
 
 // `green` stands for a module with green-space pages, a map and plans, `boxes`
 // for one with an asset page and a map, `probe` for one with a single link.
-vi.mock('@/modules/registry', async () => {
-  const { probeKey, probeModule, probePermission } = await import('@/test/probeManifest')
-  const { probePlanning } = await import('@/test/planningManifest')
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => {
+  const { probeKey, probeModule, probePermission } =
+    await import('@green-ecolution/module-kit/testing/probeManifest')
+  const { probePlanning } = await import('@green-ecolution/module-kit/testing/planningManifest')
   const { z } = await import('zod')
   const link = (key: string, to: string, section: string) => ({
     key: `nav-${key}`,

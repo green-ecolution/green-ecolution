@@ -5,8 +5,8 @@ import type {
   ReachableOrganizationResponse,
   RoleResponse,
 } from '@green-ecolution/backend-client'
-import { render, screen, userEvent, within } from '@/test/utils'
-import type { Permissions } from '@/lib/auth/permissions'
+import { render, screen, userEvent, within } from '@green-ecolution/module-kit/testing/utils'
+import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 import SettingsLayout from './SettingsLayout'
 
 const VISIBLE: OrganizationResponse[] = [
@@ -72,8 +72,10 @@ vi.mock('@/lib/auth/usePermissionsIn', () => ({
 vi.mock('@/lib/auth/scope/settingsOrganization', () => ({
   useSettingsHomeOrganizationId: () => state.home,
 }))
-vi.mock('@/lib/auth/scope/effectiveRoles', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/auth/scope/effectiveRoles')>()),
+vi.mock('@green-ecolution/module-kit/lib/auth/scope/effectiveRoles', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@green-ecolution/module-kit/lib/auth/scope/effectiveRoles')
+  >()),
   useEffectiveRoles: () => state.roles,
 }))
 vi.mock('@/lib/auth/scope/adminMode', () => ({ useAdminMode: () => state.adminMode }))

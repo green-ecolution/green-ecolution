@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { keepUnresolvedStops } from '@/modules/planning'
+import { keepUnresolvedStops } from '@green-ecolution/module-kit/modules/planning'
 import { clusterQueries } from '../api/queries'
 
 /**

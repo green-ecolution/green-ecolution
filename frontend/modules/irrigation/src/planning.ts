@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import { FolderClosed } from 'lucide-react'
-import type { ModulePlanning } from '@/modules/types'
+import type { ModulePlanning } from '@green-ecolution/module-kit/modules/types'
 import { WATER } from './capacity'
 import { irrigationRoots } from './api/roots'
 

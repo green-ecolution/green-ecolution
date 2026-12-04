@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import type { Sensor } from '@/api/backendApi'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 
 // LoRaWAN devices report their transmit interval via the TDC AT-command (milliseconds).
 export const formatSendInterval = (sensor: Sensor, t: TFunction<'sensor'>): string | null => {

@@ -9,9 +9,9 @@ import { useTranslation } from 'react-i18next'
 import { Combobox, FormField, Label } from '@green-ecolution/ui'
 import type { WasteBinForm } from '../lib/drafts'
 import type { OrganizationResponse } from '@green-ecolution/backend-client'
-import FormError from '@/components/general/form/FormError'
-import FormSubmitButton from '@/components/general/form/FormSubmitButton'
-import { parseDecimalInput } from '@/lib/utils'
+import FormError from '@green-ecolution/module-kit/components/general/form/FormError'
+import FormSubmitButton from '@green-ecolution/module-kit/components/general/form/FormSubmitButton'
+import { parseDecimalInput } from '@green-ecolution/module-kit/lib/utils'
 import WasteBinPositionPicker, { type WasteBinPosition } from './WasteBinPositionPicker'
 
 interface FormForWasteBinProps {

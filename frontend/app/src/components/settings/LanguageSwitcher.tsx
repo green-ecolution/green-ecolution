@@ -1,8 +1,8 @@
 import { SegmentedControl } from '@green-ecolution/ui'
 import { useTranslation } from 'react-i18next'
-import { SUPPORTED_LANGUAGES, languageOf } from '@/lib/i18n/languages'
-import { switchLanguage } from '@/lib/i18n/instance'
-import createToast from '@/hooks/createToast'
+import { SUPPORTED_LANGUAGES, languageOf } from '@green-ecolution/module-kit/lib/i18n/languages'
+import { switchLanguage } from '@green-ecolution/module-kit/lib/i18n/instance'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 
 interface LanguageSwitcherProps {
   tone?: 'light' | 'dark'

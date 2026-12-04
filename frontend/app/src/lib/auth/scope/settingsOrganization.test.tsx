@@ -3,11 +3,13 @@ import { renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { ReachableOrganizationResponse, UserResponse } from '@green-ecolution/backend-client'
-import { userQueries } from '@/api/queries'
-import { setOrganizationScope } from './organizationScopeStore'
+import { userQueries } from '@green-ecolution/module-kit/api/queries'
+import { setOrganizationScope } from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
 
 const bypass = vi.hoisted(() => ({ value: false }))
-vi.mock('@/lib/auth/runtimeConfig', () => ({ readAuthBypass: () => bypass.value }))
+vi.mock('@green-ecolution/module-kit/lib/auth/runtimeConfig', () => ({
+  readAuthBypass: () => bypass.value,
+}))
 
 const { resolveSettingsOrganizationId, useSettingsHomeOrganizationId } =
   await import('./settingsOrganization')

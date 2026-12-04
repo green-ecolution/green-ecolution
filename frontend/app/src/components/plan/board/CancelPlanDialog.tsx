@@ -9,10 +9,10 @@ import {
 } from '@green-ecolution/ui'
 import { useTranslation } from 'react-i18next'
 import type { PlanInListResponse } from '@green-ecolution/backend-client'
-import type { ModulePlanning } from '@/modules/types'
+import type { ModulePlanning } from '@green-ecolution/module-kit/modules/types'
 import { CancelPlan } from '../PlanStatusUpdate'
 import { usePlanBoardMutations } from '@/hooks/usePlanBoardMutations'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 import { formatBoardDate } from './format'
 
 interface CancelPlanDialogProps {

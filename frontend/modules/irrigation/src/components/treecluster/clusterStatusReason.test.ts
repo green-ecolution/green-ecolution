@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import type { TFunction } from 'i18next'
-import { getI18n } from '@/lib/i18n/instance'
+import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import { unknownStatusReasons } from './clusterStatusReason'
-import type { SensorModelAbilityResponse } from '@/api/backendApi'
+import type { SensorModelAbilityResponse } from '@green-ecolution/module-kit/api/backendApi'
 import type { TreeCluster } from '../../api/client'
 
 const CURRENT_YEAR = 2026

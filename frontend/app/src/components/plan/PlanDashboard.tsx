@@ -1,4 +1,4 @@
-import EntityDetailHeader from '../general/EntityDetailHeader'
+import EntityDetailHeader from '@green-ecolution/module-kit/components/general/EntityDetailHeader'
 import {
   Badge,
   Button,
@@ -17,15 +17,15 @@ import { File, MoveRight, Route } from 'lucide-react'
 import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import TabGeneralData from './TabGeneralData'
-import CommentsSection from '@/components/comments/CommentsSection'
-import ButtonLink from '../general/links/ButtonLink'
+import CommentsSection from '@green-ecolution/module-kit/components/comments/CommentsSection'
+import ButtonLink from '@green-ecolution/module-kit/components/general/links/ButtonLink'
 import type { PlanResponse } from '@green-ecolution/backend-client'
 import { useDownloadGpx } from '@/hooks/useDownloadGpx'
-import { useDateLocale } from '@/lib/i18n/useFormatters'
+import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 import PlanPreviewRoute from './PlanRoutePreview'
 import { usePlanPermission } from '@/modules/usePlanPermission'
-import { planningFor, planTextKey } from '@/modules/planning'
-import { useActiveModules } from '@/modules/useActiveModules'
+import { planningFor, planTextKey } from '@green-ecolution/module-kit/modules/planning'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 
 interface PlanDashboardProps {
   plan: PlanResponse

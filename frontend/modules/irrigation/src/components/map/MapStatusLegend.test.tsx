@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { cleanup, render, screen, userEvent } from '@/test/utils'
+import { cleanup, render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
 import MapStatusLegend from './MapStatusLegend'
 
 afterEach(cleanup)

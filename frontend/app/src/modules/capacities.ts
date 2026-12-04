@@ -1,10 +1,13 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import type { ModuleListResponse } from '@green-ecolution/backend-client'
-import { modulesQuery } from '@/api/queries'
+import { modulesQuery } from '@green-ecolution/module-kit/api/queries'
 import { useSettingsHomeOrganizationId } from '@/lib/auth/scope/settingsOrganization'
-import { activeManifestsFrom, activeManifestsIn } from './activeModules'
-import { moduleManifests } from './registry'
-import type { ModuleCapacityKind, ModuleManifest } from './types'
+import {
+  activeManifestsFrom,
+  activeManifestsIn,
+} from '@green-ecolution/module-kit/modules/activeModules'
+import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
+import type { ModuleCapacityKind, ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 /** A stored kind keeps its manifest's wording even where its module is switched off. */
 export function capacityKindOf(

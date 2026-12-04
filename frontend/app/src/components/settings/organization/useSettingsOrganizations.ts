@@ -1,10 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
-import type { OrganizationResponse, ReachableOrganizationResponse } from '@/api/backendApi'
-import { organizationQueries, userQueries } from '@/api/queries'
-import { permissionsOf, satisfies } from '@/lib/auth/permissions'
-import { readAuthBypass } from '@/lib/auth/runtimeConfig'
-import { isAncestorOrSelf, useEffectiveRoles } from '@/lib/auth/scope/effectiveRoles'
-import { useOrganizationScope } from '@/lib/auth/scope/organizationScopeStore'
+import type {
+  OrganizationResponse,
+  ReachableOrganizationResponse,
+} from '@green-ecolution/module-kit/api/backendApi'
+import { organizationQueries, userQueries } from '@green-ecolution/module-kit/api/queries'
+import { permissionsOf, satisfies } from '@green-ecolution/module-kit/lib/auth/permissions'
+import { readAuthBypass } from '@green-ecolution/module-kit/lib/auth/runtimeConfig'
+import {
+  isAncestorOrSelf,
+  useEffectiveRoles,
+} from '@green-ecolution/module-kit/lib/auth/scope/effectiveRoles'
+import { useOrganizationScope } from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
 
 export interface SettingsOrganizationList {
   /** `undefined` while loading. */

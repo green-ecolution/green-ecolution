@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PlanStatus } from '@green-ecolution/backend-client'
 import type { PlanInListResponse } from '@green-ecolution/backend-client'
-import type { EnumsTranslate, StatusColor } from './types'
+import type { EnumsTranslate, StatusColor } from '@green-ecolution/module-kit/hooks/details/types'
 
 const planStatusColors: Record<PlanStatus, StatusColor> = {
   [PlanStatus.Active]: 'outline-green-light',

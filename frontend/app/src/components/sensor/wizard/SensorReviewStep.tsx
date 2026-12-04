@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { SubmissionState } from './state'
 import { AccuracyBadge, Button, CopyableText, InlineAlert } from '@green-ecolution/ui'
 import { Link2, Loader2, ShieldCheck } from 'lucide-react'
-import type { SelectedTarget } from '@/modules/types'
+import type { SelectedTarget } from '@green-ecolution/module-kit/modules/types'
 
 interface SensorReviewStepProps {
   sensorId: string

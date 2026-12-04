@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { DrivingLicense, UserStatus } from '@green-ecolution/backend-client'
-import { userApi } from '@/api/backendApi'
-import createToast from '@/hooks/createToast'
+import { userApi } from '@green-ecolution/module-kit/api/backendApi'
+import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import { statusOf } from '@/lib/httpError'
 
 export interface AssignRoleVariables {

@@ -3,16 +3,19 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Plus, Puzzle } from 'lucide-react'
 import { Button, ListCardHeader, Loading } from '@green-ecolution/ui'
-import { pluginsQuery } from '@/api/queries'
+import { pluginsQuery } from '@green-ecolution/module-kit/api/queries'
 import { usePluginMutations } from '@/hooks/usePluginMutations'
-import EntityList from '@/components/general/EntityList'
+import EntityList from '@green-ecolution/module-kit/components/general/EntityList'
 import PluginInstallDialog, {
   type PluginInstallPayload,
 } from '@/components/settings/plugin/PluginInstallDialog'
 import PluginKeyDialog from '@/components/settings/plugin/PluginKeyDialog'
 import PluginCard, { PLUGIN_COLUMNS } from '@/components/settings/plugin/PluginCard'
 import { organizationNameOf } from '@/components/settings/plugin/pluginList'
-import { buildTree, flatten } from '../organization/organizationTree'
+import {
+  buildTree,
+  flatten,
+} from '@green-ecolution/module-kit/components/settings/organization/organizationTree'
 import { useSettingsOrganization } from '../organization/useSettingsOrganization'
 
 const PluginsPage = () => {

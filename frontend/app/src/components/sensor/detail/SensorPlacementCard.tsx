@@ -14,15 +14,19 @@ import {
   cn,
 } from '@green-ecolution/ui'
 import { ChevronDown, Link2, MapPin } from 'lucide-react'
-import MapPreview from '@/components/map-gl/MapPreview'
-import SensorMarker from '@/components/map-gl/SensorMarker'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
-import type { Sensor } from '@/api/backendApi'
-import { targetDescriptor, targetTextKey } from '@/lib/targets'
-import { useActiveModules } from '@/modules/useActiveModules'
-import PlacementRow from './PlacementRow'
+import MapPreview from '@green-ecolution/module-kit/components/map-gl/MapPreview'
+import SensorMarker from '@green-ecolution/module-kit/components/map-gl/SensorMarker'
+import { useMediaQuery } from '@green-ecolution/module-kit/hooks/useMediaQuery'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
+import { targetDescriptor, targetTextKey } from '@green-ecolution/module-kit/lib/targets'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
+import PlacementRow from '@green-ecolution/module-kit/components/sensor/detail/PlacementRow'
 import { useSensorActions } from './SensorActionsContext'
-import { compactCardContent, compactCardHeader, compactCardTitle } from './cardDensity'
+import {
+  compactCardContent,
+  compactCardHeader,
+  compactCardTitle,
+} from '@green-ecolution/module-kit/components/sensor/detail/cardDensity'
 
 interface SensorPlacementCardProps {
   sensor: Sensor

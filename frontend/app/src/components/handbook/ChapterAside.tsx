@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useMediaQuery } from '@green-ecolution/module-kit/hooks/useMediaQuery'
 import ChapterToc from './ChapterToc'
 import HandbookSearch from './HandbookSearch'
 import type { ChapterSection } from '@/lib/handbook/types'

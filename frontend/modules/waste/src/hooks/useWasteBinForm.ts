@@ -3,13 +3,22 @@ import { useQuery } from '@tanstack/react-query'
 import { useWatch, type DefaultValues, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { OrganizationResponse } from '@green-ecolution/backend-client'
-import { organizationQueries } from '@/api/queries'
-import { EntityFormConfig, useEntityForm } from '@/hooks/form/useEntityForm'
-import { byOrgName, orgsWithPermission } from '@/lib/auth/organizationScope'
-import { readAuthBypass } from '@/lib/auth/runtimeConfig'
-import { useHasPermission } from '@/lib/auth/useHasPermission'
-import { useEffectiveRoles, useHomeOrganizationId } from '@/lib/auth/scope/effectiveRoles'
-import { useIssueTranslator } from '@/lib/i18n/validation'
+import { organizationQueries } from '@green-ecolution/module-kit/api/queries'
+import {
+  EntityFormConfig,
+  useEntityForm,
+} from '@green-ecolution/module-kit/hooks/form/useEntityForm'
+import {
+  byOrgName,
+  orgsWithPermission,
+} from '@green-ecolution/module-kit/lib/auth/organizationScope'
+import { readAuthBypass } from '@green-ecolution/module-kit/lib/auth/runtimeConfig'
+import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
+import {
+  useEffectiveRoles,
+  useHomeOrganizationId,
+} from '@green-ecolution/module-kit/lib/auth/scope/effectiveRoles'
+import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validation'
 import { wasteBinApi, type WasteBin, type WasteBinCreate, type WasteBinUpdate } from '../api/client'
 import { wasteRoots } from '../api/roots'
 import { wasteBinDraftResolver, type WasteBinForm } from '../lib/drafts'

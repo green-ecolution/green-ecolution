@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@green-ecolution/ui'
-import { useSensorStatusDetails } from '@/hooks/details/useDetailsForSensorStatus'
+import { useSensorStatusDetails } from '@green-ecolution/module-kit/hooks/details/useDetailsForSensorStatus'
 import { getSensorImage } from './sensorImages'
 import SensorActionsMenu from './SensorActionsMenu'
-import type { Sensor } from '@/api/backendApi'
+import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 
 interface SensorHeroProps {
   sensor: Sensor
