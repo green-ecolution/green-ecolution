@@ -18,7 +18,7 @@ pub fn routes() -> OpenApiRouter<Arc<AppState>> {
 }
 
 #[utoipa::path(get, path = "/dashboard", tag = "Dashboard",
-    operation_id = "get_dashboard",
+    operation_id = "getDashboard",
     summary = "Get the start page figures",
     description = "Returns the figures, the ranked attention list and the object totals of the start page. \
                    Every part is limited to what the caller may read inside the current organization scope; \

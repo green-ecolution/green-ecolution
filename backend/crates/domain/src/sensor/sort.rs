@@ -11,6 +11,8 @@ pub enum SensorSortField {
     #[default]
     Id,
     LastReading,
+    /// Sensors that never reported first, then the longest silent.
+    SilentFirst,
     CreatedAt,
 }
 
@@ -19,6 +21,7 @@ impl SensorSortField {
         match self {
             Self::Id => "id",
             Self::LastReading => "last_reading",
+            Self::SilentFirst => "silent_first",
             Self::CreatedAt => "created_at",
         }
     }
@@ -41,13 +44,17 @@ mod tests {
         let keys: Vec<&str> = [
             SensorSortField::Id,
             SensorSortField::LastReading,
+            SensorSortField::SilentFirst,
             SensorSortField::CreatedAt,
         ]
         .into_iter()
         .map(SensorSortField::as_sql_key)
         .collect();
 
-        assert_eq!(keys, vec!["id", "last_reading", "created_at"]);
+        assert_eq!(
+            keys,
+            vec!["id", "last_reading", "silent_first", "created_at"]
+        );
     }
 
     #[test]

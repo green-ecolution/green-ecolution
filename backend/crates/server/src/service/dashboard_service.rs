@@ -14,10 +14,9 @@ use domain::{
     target::TargetRef,
     vehicle::{VehicleReader, VehicleSearchQuery},
 };
-use module_kit::ports::{Authorizer, SensorPort, UserDirectory};
+use module_kit::ports::{Authorizer, SensorPort, UserDirectory, resolve_target_org};
 
 use super::{ServiceError, dashboard_registry::DashboardRegistry, org_chain};
-use crate::http::v1::scope::resolve_target_org;
 
 pub const ATTENTION_LIMIT: usize = 6;
 
@@ -183,7 +182,7 @@ impl DashboardService {
                     visible: visible.clone(),
                     statuses: vec![SensorStatus::Offline],
                     sort: SensorSort {
-                        field: SensorSortField::LastReading,
+                        field: SensorSortField::SilentFirst,
                         direction: SortDirection::Ascending,
                     },
                     ..SensorSearchQuery::default()
@@ -339,6 +338,7 @@ mod tests {
     use module_kit::{
         access::ModuleAccess,
         fakes::{AlwaysActive, FakeAuthorizer, FakeSensors, FakeUsers},
+        ports::SensorPort,
     };
     use uuid::Uuid;
 
@@ -381,6 +381,70 @@ mod tests {
             organization_id: org_id.value(),
             data_health: DataHealth::Ok,
             implausible_recent: 0,
+        }
+    }
+
+    /// Orders like the real query: `last_reading` puts sensors without a
+    /// reading last, `silent_first` puts them first.
+    struct OrderedSensors(Vec<SensorView>);
+
+    #[async_trait]
+    impl SensorPort for OrderedSensors {
+        async fn view_by_id(
+            &self,
+            _: &domain::sensor::SensorId,
+        ) -> Result<SensorView, ServiceError> {
+            unimplemented!()
+        }
+        async fn view_by_ids(
+            &self,
+            _: &[domain::sensor::SensorId],
+        ) -> Result<Vec<SensorView>, ServiceError> {
+            unimplemented!()
+        }
+        async fn search_view(
+            &self,
+            query: SensorSearchQuery,
+            pagination: Pagination,
+        ) -> Result<SearchPage<SensorView>, ServiceError> {
+            let mut views: Vec<SensorView> = self
+                .0
+                .iter()
+                .filter(|v| query.statuses.is_empty() || query.statuses.contains(&v.status))
+                .filter(|v| {
+                    query.data_health.is_empty() || query.data_health.contains(&v.data_health)
+                })
+                .cloned()
+                .collect();
+            let reported = |v: &SensorView| v.latest_reading.as_ref().map(|r| r.created_at);
+            match query.sort.field {
+                SensorSortField::LastReading => {
+                    views.sort_by_key(|v| (reported(v).is_none(), reported(v)))
+                }
+                SensorSortField::SilentFirst => {
+                    views.sort_by_key(|v| (reported(v).is_some(), reported(v)))
+                }
+                _ => {}
+            }
+            let total = views.len() as u64;
+            let items = views
+                .into_iter()
+                .take(pagination.limit() as usize)
+                .collect();
+            Ok(SearchPage {
+                page: Page { items, total },
+                total_unfiltered: total,
+            })
+        }
+        async fn series(
+            &self,
+            _: &domain::sensor::SensorId,
+            _: &domain::sensor_model::AbilityKey,
+            _: DateTime<Utc>,
+            _: DateTime<Utc>,
+            _: domain::sensor::data::SeriesBucket,
+        ) -> Result<Vec<domain::sensor::data::DepthSeries>, ServiceError> {
+            unimplemented!()
         }
     }
 
@@ -615,5 +679,41 @@ mod tests {
         assert_eq!(total("station"), Some(1));
         assert_eq!(total("vehicle"), Some(2));
         assert_eq!(total("sensor"), Some(0));
+    }
+
+    #[tokio::test]
+    async fn a_sensor_that_never_reported_is_not_cut_by_the_limit() {
+        let now = Utc::now();
+        let mut sensors: Vec<SensorView> = (0..8)
+            .map(|i| {
+                sensor(
+                    &format!("s{i}"),
+                    org(2),
+                    Some(now - Duration::hours(10 + i)),
+                )
+            })
+            .collect();
+        sensors.push(sensor("silent", org(2), None));
+        let hierarchy = OrgHierarchy::from_pairs([(org(1), None), (org(2), Some(org(1)))]);
+        let user = Uuid::now_v7();
+        let service = DashboardService::new(
+            Arc::new(DashboardRegistry::new()),
+            Arc::new(OrderedSensors(sensors)),
+            Arc::new(FixedVehicles(0)),
+            Arc::new(Stations(vec![])),
+            Arc::new(FakeAuthorizer::with(AccessContext {
+                hierarchy,
+                ..AccessContext::unrestricted()
+            })),
+            Arc::new(FakeUsers::default().with(user, org(2))),
+        );
+        let dashboard = service.get_at(Caller::unscoped(user), now).await.unwrap();
+        let silent = dashboard
+            .attention
+            .iter()
+            .find(|r| r.label == "silent")
+            .expect("never-reported sensor stays in the list");
+        assert_eq!(silent.weight, 1.0);
+        assert!(silent.reason_values.is_empty());
     }
 }

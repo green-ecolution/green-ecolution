@@ -273,6 +273,10 @@ const SENSOR_COLUMNS: &str = "s.id, s.created_at, s.updated_at, s.activated_at, 
 const SENSOR_SORT_COLUMNS: SortColumns = &[
     ("id", &["s.id"]),
     ("last_reading", &["lr.updated_at"]),
+    (
+        "silent_first",
+        &["(lr.updated_at IS NOT NULL)", "lr.updated_at"],
+    ),
     ("created_at", &["s.created_at"]),
 ];
 
