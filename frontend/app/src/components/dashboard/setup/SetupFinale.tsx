@@ -43,7 +43,7 @@ const SetupFinale = ({ onClose, onShown, takeFocus = false, children }: SetupFin
     >
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">
-          <div role="status" className="flex max-w-2xl flex-col gap-2">
+          <div className="flex max-w-2xl flex-col gap-2">
             <h2
               id="dashboard-setup-finale"
               className="font-lato text-2xl font-bold text-dark lg:text-3xl"

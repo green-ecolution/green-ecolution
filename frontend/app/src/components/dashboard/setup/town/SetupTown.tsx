@@ -5,7 +5,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from 'react'
@@ -18,6 +17,7 @@ import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveM
 import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
 import { SetupPointerContext } from '../setupPointer'
 import type { SetupStep, SetupStepKey } from '../setupSteps'
+import { useDocumentVisible, useOnScreen } from '../useOnScreen'
 import { useReducedMotion } from '../useReducedMotion'
 import TownPicture from './TownPicture'
 import { townModules, townPlaces, townSites, type TownPlace } from './townPlaces'
@@ -37,31 +37,11 @@ export interface SetupTownProps {
   focus?: SetupStepKey | null
   /** Card about `focus`, shown at its marker in place of the card of the hovered step. */
   message?: ReactNode
-  finale?: boolean
   /** Once the town shows the steps as handed in; a scene reports after its first frame. */
   onReady?: () => void
 }
 
 type Places = Partial<Record<SetupStepKey, TownPlace>>
-
-const subscribeVisibility = (onChange: () => void) => {
-  document.addEventListener('visibilitychange', onChange)
-  return () => document.removeEventListener('visibilitychange', onChange)
-}
-const documentVisible = () => document.visibilityState !== 'hidden'
-
-/** Without an observer the town counts as on screen. */
-function useOnScreen(target: RefObject<HTMLElement | null>): boolean {
-  const [onScreen, setOnScreen] = useState(true)
-  useEffect(() => {
-    const node = target.current
-    if (!node || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting))
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [target])
-  return onScreen
-}
 
 interface TownMarkerProps {
   step: SetupStep
@@ -234,7 +214,6 @@ const SceneTown = ({
   onHover,
   focus = null,
   message,
-  finale = false,
   onReady,
   manifests,
   onContextLost,
@@ -242,7 +221,7 @@ const SceneTown = ({
   const { t } = useTranslation('dashboard')
   const parts = useTownParts(manifests)
   const reduced = useReducedMotion()
-  const visible = useSyncExternalStore(subscribeVisibility, documentVisible)
+  const visible = useDocumentVisible()
   const stageRef = useRef<HTMLDivElement>(null)
   const onScreen = useOnScreen(stageRef)
   const markers = useRef(new Map<SetupStepKey, HTMLElement>())
@@ -301,7 +280,6 @@ const SceneTown = ({
             places={places}
             hovered={hovered}
             focus={focus}
-            finale={finale}
             reduced={reduced}
             running={visible && onScreen && !reduced}
             pointerInside={setupPointer ?? stagePointer}

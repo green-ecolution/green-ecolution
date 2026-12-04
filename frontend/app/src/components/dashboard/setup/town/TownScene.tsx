@@ -49,7 +49,6 @@ export interface TownSceneProps {
   places: Partial<Record<SetupStepKey, TownPlace>>
   hovered: SetupStepKey | null
   focus: SetupStepKey | null
-  finale: boolean
   /** Reduced motion: every piece shows its end state and the camera cuts. */
   reduced: boolean
   /** Draw every frame; otherwise only when something changed. */
@@ -160,21 +159,11 @@ interface RigProps {
   places: Partial<Record<SetupStepKey, TownPlace>>
   hovered: SetupStepKey | null
   focus: SetupStepKey | null
-  finale: boolean
   reduced: boolean
   pointerInside: RefObject<boolean>
 }
 
-function Rig({
-  worldRef,
-  modules,
-  places,
-  hovered,
-  focus,
-  finale,
-  reduced,
-  pointerInside,
-}: RigProps) {
+function Rig({ worldRef, modules, places, hovered, focus, reduced, pointerInside }: RigProps) {
   const invalidate = useThree((state) => state.invalidate)
   const current = useRef<Shot | null>(null)
   useEffect(() => {
@@ -190,7 +179,6 @@ function Rig({
     const { shot, cut } = cameraGoal(
       {
         celebrating: (focus && places[focus]?.shot) ?? null,
-        finale,
         hovered: (hovered && places[hovered]?.shot) ?? null,
         working: workingSite ? shotFor([workingSite], WORK_ZOOM) : null,
         pointerInside: pointerInside.current,
@@ -585,7 +573,6 @@ function TownScene({
   places,
   hovered,
   focus,
-  finale,
   reduced,
   running,
   pointerInside,
@@ -629,7 +616,6 @@ function TownScene({
           places={places}
           hovered={hovered}
           focus={focus}
-          finale={finale}
           reduced={reduced}
           pointerInside={pointerInside}
         />

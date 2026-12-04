@@ -8,6 +8,7 @@ import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveM
 import { routerLink } from '../routerLink'
 import { MESSAGE_SECONDS, type SetupMessage } from './messageQueue'
 import type { SetupStep, SetupStepKey } from './setupSteps'
+import { useDocumentVisible, useOnScreen } from './useOnScreen'
 import { useReducedMotion } from './useReducedMotion'
 
 const CORE_TEXTS: Partial<Record<SetupStepKey, { place: I18nKey; done: I18nKey }>> = {
@@ -18,10 +19,16 @@ const CORE_TEXTS: Partial<Record<SetupStepKey, { place: I18nKey; done: I18nKey }
 
 const openForCaller = (step: SetupStep) => step.known && !step.done && step.link !== undefined
 
-/** An announcement offers its own step while it is open, everything else the next open one. */
+/**
+ * An announcement offers its own step while it is open, everything else the next open
+ * mandatory one. Never an optional step: after the last mandatory one the finale follows
+ * "Weiter", and a link away would skip it.
+ */
 function nextStep(message: SetupMessage, steps: readonly SetupStep[]): SetupStep | undefined {
   if (message.kind === 'announce' && openForCaller(message.step)) return message.step
-  return steps.find((step) => step.key !== message.step.key && openForCaller(step))
+  return steps.find(
+    (step) => !step.optional && step.key !== message.step.key && openForCaller(step),
+  )
 }
 
 function useMessageTexts({ kind, step }: SetupMessage): { title: string; text?: string } {
@@ -45,7 +52,7 @@ function useMessageTexts({ kind, step }: SetupMessage): { title: string; text?: 
   }
 }
 
-/** Ends by itself after `MESSAGE_SECONDS` unless `held`; never under reduced motion. */
+/** Ends by itself after `MESSAGE_SECONDS` of not being `held`; never under reduced motion. */
 function useAutoContinue(onContinue: () => void, held: boolean, reduced: boolean) {
   const remaining = useRef(MESSAGE_SECONDS * 1000)
   useEffect(() => {
@@ -82,7 +89,11 @@ export function SetupMessageCard({
   const reduced = useReducedMotion()
   const [pointerOn, setPointerOn] = useState(false)
   const [focusOn, setFocusOn] = useState(false)
-  const held = pointerOn || focusOn
+  const card = useRef<HTMLDivElement>(null)
+  const onScreen = useOnScreen(card)
+  const visible = useDocumentVisible()
+  // Nobody sees a card below the fold or in a background tab, so its time must not run out there.
+  const held = pointerOn || focusOn || !onScreen || !visible
   const continueButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (takeFocus) continueButton.current?.focus()
@@ -93,6 +104,7 @@ export function SetupMessageCard({
 
   return (
     <div
+      ref={card}
       data-message={message.kind}
       onPointerEnter={() => setPointerOn(true)}
       onPointerLeave={() => setPointerOn(false)}

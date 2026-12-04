@@ -16,7 +16,6 @@ const work: Shot = { at: [3, 1, 3], zoom: 1.6 }
 
 const calm: CameraInput = {
   celebrating: null,
-  finale: false,
   hovered: null,
   working: null,
   pointerInside: false,
@@ -31,13 +30,7 @@ describe('cameraGoal', () => {
   })
 
   it('stays on a celebration above everything else', () => {
-    expect(goal({ celebrating: party, finale: true, hovered: hover, working: work }).shot).toBe(
-      party,
-    )
-  })
-
-  it('shows the whole town for the finale', () => {
-    expect(goal({ finale: true, hovered: hover, working: work }).shot).toBe(town)
+    expect(goal({ celebrating: party, hovered: hover, working: work }).shot).toBe(party)
   })
 
   it('goes to the hovered step before the work', () => {

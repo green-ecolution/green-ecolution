@@ -87,11 +87,7 @@ vi.mock('@/components/dashboard/setup/town/SetupTown', () => ({
       if (!state.townWaits) onReady?.()
     }, [onReady])
     return (
-      <div
-        data-testid="setup-town"
-        data-focus={props.focus ?? ''}
-        data-finale={String(props.finale ?? false)}
-      >
+      <div data-testid="setup-town" data-focus={props.focus ?? ''}>
         {props.hovered ?? 'none'}
         {props.message}
       </div>
@@ -803,8 +799,8 @@ describe('/dashboard', () => {
       expect(screen.getByRole('heading', { name: 'Richte deinen Betriebshof ein' })).toBeVisible()
       await userEvent.click(within(stage).getByRole('button', { name: 'Weiter' }))
 
-      expect(await screen.findByRole('heading', { name: 'Deine Stadt läuft' })).toBeVisible()
-      expect(screen.getByTestId('setup-town')).toHaveAttribute('data-finale', 'true')
+      const finale = await screen.findByRole('region', { name: 'Deine Stadt läuft' })
+      expect(within(finale).getByTestId('setup-town')).toBeInTheDocument()
       expect(readMemory(memoryOfOrg())?.finished).toBe(true)
 
       await userEvent.click(screen.getByRole('button', { name: 'Zur Startseite' }))
@@ -883,6 +879,54 @@ describe('/dashboard', () => {
       await waitFor(() => expect(readMemory(memoryOfOrg())).toBeNull())
       expect(screen.queryByTestId('setup-town')).not.toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Deine Stadt läuft' })).not.toBeInTheDocument()
+    })
+
+    it('shows the finale after the last mandatory step although the sensor step is still open', async () => {
+      state.setupRights.add('sensor:create')
+      remember({ seen: ['objects:alpha', 'station'] })
+      respondWithDashboard(() =>
+        HttpResponse.json({
+          figures: [],
+          attention: [],
+          totals: [
+            { module: 'alpha', kind: 'thing', count: 2 },
+            { module: null, kind: 'station', count: 1 },
+            { module: null, kind: 'vehicle', count: 1 },
+            { module: null, kind: 'sensor', count: 0 },
+          ],
+        }),
+      )
+      renderDashboard()
+
+      const stage = await screen.findByTestId('setup-town')
+      await within(stage).findByText('Das erste Fahrzeug steht bereit.')
+      expect(
+        within(stage).queryByRole('link', { name: /Nächster Schritt/ }),
+      ).not.toBeInTheDocument()
+      await userEvent.click(within(stage).getByRole('button', { name: 'Weiter' }))
+
+      expect(await screen.findByRole('heading', { name: 'Deine Stadt läuft' })).toBeVisible()
+    })
+
+    it('announces the finale through a live region that is there before it', async () => {
+      remember({ seen: ['objects:alpha', 'station'] })
+      totals({ thing: 2, station: 1, vehicle: 1 })
+      renderDashboard()
+
+      const stage = await screen.findByTestId('setup-town')
+      await within(stage).findByText('Das erste Fahrzeug steht bereit.')
+      const region = screen.getByRole('status')
+      expect(region).toBeEmptyDOMElement()
+      await userEvent.click(within(stage).getByRole('button', { name: 'Weiter' }))
+
+      await screen.findByRole('heading', { name: 'Deine Stadt läuft' })
+      expect(screen.getByRole('status')).toBe(region)
+      expect(within(region).getByText('Deine Stadt läuft')).toBeInTheDocument()
+      expect(
+        within(region).getByText(
+          'Alles ist eingerichtet. Ab jetzt zeigt dir die Startseite jeden Morgen, was ansteht und wo es brennt.',
+        ),
+      ).toBeInTheDocument()
     })
   })
 

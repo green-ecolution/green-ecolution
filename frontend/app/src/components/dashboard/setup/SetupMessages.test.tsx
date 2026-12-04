@@ -131,10 +131,35 @@ describe('SetupMessageCard', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   const celebrate = (steps: SetupStep[], key: SetupStepKey) =>
     ({ kind: 'celebrate', step: stepOf(steps, key) }) as const
+
+  /** An observer that reports `onScreen` right away; the returned function reports again. */
+  const observeCard = (onScreen: boolean) => {
+    const reports: ((isIntersecting: boolean) => void)[] = []
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(report: IntersectionObserverCallback) {
+          reports.push((isIntersecting) =>
+            report(
+              [{ isIntersecting } as IntersectionObserverEntry],
+              this as unknown as IntersectionObserver,
+            ),
+          )
+        }
+        observe() {
+          reports[reports.length - 1]?.(onScreen)
+        }
+        disconnect = vi.fn()
+      },
+    )
+    return (isIntersecting: boolean) =>
+      act(() => reports.forEach((report) => report(isIntersecting)))
+  }
 
   it('names the place and the success and offers the next open step', () => {
     const steps = stationDone()
@@ -262,6 +287,63 @@ describe('SetupMessageCard', () => {
     expect(onContinue).toHaveBeenCalledTimes(1)
   })
 
+  it('holds the time while the card is off screen and runs on once it is on screen', () => {
+    vi.useFakeTimers()
+    const report = observeCard(false)
+    const steps = stationDone()
+    const onContinue = vi.fn()
+    render(
+      <SetupMessageCard
+        message={celebrate(steps, 'station')}
+        steps={steps}
+        onContinue={onContinue}
+      />,
+    )
+
+    act(() => {
+      vi.advanceTimersByTime(MESSAGE_SECONDS * 1000 * 4)
+    })
+    expect(onContinue).not.toHaveBeenCalled()
+
+    report(true)
+    act(() => {
+      vi.advanceTimersByTime(MESSAGE_SECONDS * 1000 - 100)
+    })
+    expect(onContinue).not.toHaveBeenCalled()
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    expect(onContinue).toHaveBeenCalledTimes(1)
+  })
+
+  it('holds the time while the page is hidden', () => {
+    vi.useFakeTimers()
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    const steps = stationDone()
+    const onContinue = vi.fn()
+    render(
+      <SetupMessageCard
+        message={celebrate(steps, 'station')}
+        steps={steps}
+        onContinue={onContinue}
+      />,
+    )
+
+    act(() => {
+      vi.advanceTimersByTime(MESSAGE_SECONDS * 1000 * 4)
+    })
+    expect(onContinue).not.toHaveBeenCalled()
+
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    act(() => {
+      vi.advanceTimersByTime(MESSAGE_SECONDS * 1000)
+    })
+    expect(onContinue).toHaveBeenCalledTimes(1)
+  })
+
   it('waits for "Weiter" under reduced motion', () => {
     vi.useFakeTimers()
     vi.restoreAllMocks()
@@ -291,6 +373,22 @@ describe('SetupMessageCard', () => {
     )
     render(
       <SetupMessageCard message={celebrate(steps, 'station')} steps={steps} onContinue={vi.fn()} />,
+    )
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Weiter' })).toBeInTheDocument()
+  })
+
+  it('offers no optional step after the last mandatory one, so "Weiter" leads to the finale', () => {
+    const steps = stepsWith([
+      total('thing', 2, 'alpha'),
+      total('station', 1),
+      total('vehicle', 1),
+      total('sensor', 0),
+    ])
+    expect(stepOf(steps, 'sensor')).toMatchObject({ known: true, done: false })
+    render(
+      <SetupMessageCard message={celebrate(steps, 'vehicle')} steps={steps} onContinue={vi.fn()} />,
     )
 
     expect(screen.queryByRole('link')).not.toBeInTheDocument()

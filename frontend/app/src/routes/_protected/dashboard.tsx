@@ -151,6 +151,7 @@ interface SetupSectionProps {
 
 /** The checklist with its town and messages, and once all is done and celebrated the finale. */
 function SetupSection({ setup, onClose, onFinish }: SetupSectionProps) {
+  const { t } = useTranslation('dashboard')
   const { current, pending, townSteps, onTownReady, end } = useSetupMessages(setup)
   // The step of the message the person ended with "Weiter" by keyboard: the focus moves on from it.
   const [handedOn, setHandedOn] = useState<SetupStepKey | null>(null)
@@ -167,7 +168,7 @@ function SetupSection({ setup, onClose, onFinish }: SetupSectionProps) {
     />
   )
   const town = (
-    props: Pick<SetupTownProps, 'steps' | 'sceneSteps' | 'hovered' | 'onHover' | 'finale'>,
+    props: Pick<SetupTownProps, 'steps' | 'sceneSteps' | 'hovered' | 'onHover'>,
   ): ReactNode => (
     <SectionBoundary fallback={<FailedTown message={message} onReady={onTownReady} />}>
       <Suspense fallback={<TownPicture />}>
@@ -181,39 +182,57 @@ function SetupSection({ setup, onClose, onFinish }: SetupSectionProps) {
     </SectionBoundary>
   )
 
-  if (setup.phase === 'finale' && !pending) {
+  const finale = setup.phase === 'finale' && !pending
+  // Mounted with the checklist already: a live region inserted together with its text is not announced.
+  const announcer = (
+    <div role="status" className="sr-only">
+      {finale && (
+        <>
+          <p>{t('setup.finale.title')}</p>
+          <p>{t('setup.finale.text')}</p>
+        </>
+      )}
+    </div>
+  )
+
+  if (finale) {
     return (
-      <SetupFinale
-        onClose={onFinish}
-        onShown={() => setup.markFinaleShown()}
-        takeFocus={handedOn !== null}
+      <>
+        {announcer}
+        <SetupFinale
+          onClose={onFinish}
+          onShown={() => setup.markFinaleShown()}
+          takeFocus={handedOn !== null}
+        >
+          {({ activeStep, onActiveStepChange }) =>
+            town({
+              steps: setup.steps,
+              hovered: activeStep,
+              onHover: onActiveStepChange,
+            })
+          }
+        </SetupFinale>
+      </>
+    )
+  }
+  return (
+    <>
+      {announcer}
+      <SetupChecklist
+        steps={setup.steps}
+        onClose={onClose}
+        focusStep={current ? null : handedOn}
+        onFocusTaken={() => setHandedOn(null)}
       >
         {({ activeStep, onActiveStepChange }) =>
           town({
             steps: setup.steps,
+            sceneSteps: townSteps,
             hovered: activeStep,
             onHover: onActiveStepChange,
-            finale: true,
           })
         }
-      </SetupFinale>
-    )
-  }
-  return (
-    <SetupChecklist
-      steps={setup.steps}
-      onClose={onClose}
-      focusStep={current ? null : handedOn}
-      onFocusTaken={() => setHandedOn(null)}
-    >
-      {({ activeStep, onActiveStepChange }) =>
-        town({
-          steps: setup.steps,
-          sceneSteps: townSteps,
-          hovered: activeStep,
-          onHover: onActiveStepChange,
-        })
-      }
-    </SetupChecklist>
+      </SetupChecklist>
+    </>
   )
 }
