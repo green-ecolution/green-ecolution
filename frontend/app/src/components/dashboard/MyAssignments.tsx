@@ -6,11 +6,14 @@ import { Badge, Button } from '@green-ecolution/ui'
 import type { PlanInListResponse } from '@green-ecolution/backend-client'
 import { usePlanStatusDetails } from '@/hooks/details/useDetailsForPlanStatus'
 import { planDay } from '@green-ecolution/module-kit/lib/calendarDay'
-import { intlLocale } from '@/lib/i18n/format'
-import { formatAmount } from '@/lib/utils'
+import { intlLocale } from '@green-ecolution/module-kit/lib/i18n/format'
+import { formatAmount } from '@green-ecolution/module-kit/lib/utils'
 import { capacityKindOf } from '@/modules/capacities'
-import { planningManifests, type PlanningManifest } from '@/modules/planning'
-import { useActiveModules } from '@/modules/useActiveModules'
+import {
+  planningManifests,
+  type PlanningManifest,
+} from '@green-ecolution/module-kit/modules/planning'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 
 interface OwnPlan {
   plan: PlanInListResponse

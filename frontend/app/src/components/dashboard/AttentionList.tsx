@@ -4,12 +4,16 @@ import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
 import { Badge, cn, type BadgeProps } from '@green-ecolution/ui'
 import type { DashboardAttentionResponse, SeverityResponse } from '@green-ecolution/backend-client'
-import { dashboardQuery, userQueries } from '@/api/queries'
-import { isAncestorOrSelf } from '@/lib/auth/scope/effectiveRoles'
-import { useOrganizationScope } from '@/lib/auth/scope/organizationScopeStore'
-import { attentionSlotFor, attentionTargetId } from '@/modules/dashboard'
-import type { AttentionSlot, I18nKey, ModuleManifest } from '@/modules/types'
-import { useActiveModules } from '@/modules/useActiveModules'
+import { dashboardQuery, userQueries } from '@green-ecolution/module-kit/api/queries'
+import { isAncestorOrSelf } from '@green-ecolution/module-kit/lib/auth/scope/effectiveRoles'
+import { useOrganizationScope } from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
+import { attentionSlotFor, attentionTargetId } from '@green-ecolution/module-kit/modules/dashboard'
+import type {
+  AttentionSlot,
+  I18nKey,
+  ModuleManifest,
+} from '@green-ecolution/module-kit/modules/types'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 import { routerLink } from './routerLink'
 
 const severityStyle: Record<

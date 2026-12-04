@@ -1,4 +1,4 @@
-import type { I18nKey } from '@/modules/types'
+import type { I18nKey } from '@green-ecolution/module-kit/modules/types'
 import type { SetupStepKey } from '../setupSteps'
 
 export interface TownArea {

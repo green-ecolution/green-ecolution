@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import type { DashboardAttentionResponse } from '@green-ecolution/backend-client'
-import { probeKey, probeModule } from '@/test/probeManifest'
-import type { AttentionSlot, ModuleManifest } from '@/modules/types'
+import { probeKey, probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
+import type { AttentionSlot, ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({

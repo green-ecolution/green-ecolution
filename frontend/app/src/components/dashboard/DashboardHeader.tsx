@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { useCurrentUser } from '@/lib/auth/useCurrentUser'
-import { intlLocale } from '@/lib/i18n/format'
+import { useCurrentUser } from '@green-ecolution/module-kit/lib/auth/useCurrentUser'
+import { intlLocale } from '@green-ecolution/module-kit/lib/i18n/format'
 import { useNow } from './useNow'
 
 const greetingFor = (hour: number) => {

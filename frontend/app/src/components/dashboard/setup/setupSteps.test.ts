@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { DashboardTotalResponse } from '@green-ecolution/backend-client'
-import { probeKey, probeModule } from '@/test/probeManifest'
-import type { ModuleManifest } from '@/modules/types'
+import { probeKey, probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
+import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 import { checklistVisible, setupPending, setupSteps, type SetupStep } from './setupSteps'
 
 const withStep = (key: string, totalKind: string, permission: string): ModuleManifest =>

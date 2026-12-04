@@ -17,7 +17,9 @@ const map = {
   on: vi.fn(),
 }
 
-vi.mock('@/components/map-gl/MapContext', () => ({ useMaplibreMap: () => map }))
+vi.mock('@green-ecolution/module-kit/components/map-gl/MapContext', () => ({
+  useMaplibreMap: () => map,
+}))
 
 const { default: WastePreviewLayer } = await import('./WastePreviewLayer')
 

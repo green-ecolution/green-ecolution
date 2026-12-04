@@ -1,10 +1,13 @@
 import { useQueries } from '@tanstack/react-query'
 import type { PlanInListResponse } from '@green-ecolution/backend-client'
-import { planQueries } from '@/api/queries'
-import { satisfies } from '@/lib/auth/permissions'
-import { usePermissions } from '@/lib/auth/usePermissions'
-import { planningManifests, type PlanningManifest } from '@/modules/planning'
-import { useActiveModules } from '@/modules/useActiveModules'
+import { planQueries } from '@green-ecolution/module-kit/api/queries'
+import { satisfies } from '@green-ecolution/module-kit/lib/auth/permissions'
+import { usePermissions } from '@green-ecolution/module-kit/lib/auth/usePermissions'
+import {
+  planningManifests,
+  type PlanningManifest,
+} from '@green-ecolution/module-kit/modules/planning'
+import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
 import { useNow } from './useNow'
 
 export interface TodayPlan {

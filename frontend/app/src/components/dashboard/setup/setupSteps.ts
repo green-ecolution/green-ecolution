@@ -1,5 +1,9 @@
 import type { DashboardTotalResponse } from '@green-ecolution/backend-client'
-import type { DashboardLink, I18nKey, ModuleManifest } from '@/modules/types'
+import type {
+  DashboardLink,
+  I18nKey,
+  ModuleManifest,
+} from '@green-ecolution/module-kit/modules/types'
 
 export type SetupStepKey = 'modules' | 'objects' | 'station' | 'vehicle' | 'sensor'
 

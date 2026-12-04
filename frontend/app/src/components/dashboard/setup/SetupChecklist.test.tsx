@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { probeModule } from '@/test/probeManifest'
+import { probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
 import type { DashboardTotalResponse } from '@green-ecolution/backend-client'
 import { setupSteps } from './setupSteps'
 

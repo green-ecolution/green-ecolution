@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import type { GeoJSONSource } from 'maplibre-gl'
-import { useMaplibreMap } from '@/components/map-gl/MapContext'
-import { isMapAlive } from '@/components/map-gl/mapReady'
-import { setSourceData } from '@/components/map-gl/setSourceData'
+import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
+import { isMapAlive } from '@green-ecolution/module-kit/components/map-gl/mapReady'
+import { setSourceData } from '@green-ecolution/module-kit/components/map-gl/setSourceData'
 import { wasteBinQueries } from '../../api/queries'
 import { binsToGeoJson, FILL_STATE_COLOR_EXPRESSION } from '../../lib/mapStyle'
 

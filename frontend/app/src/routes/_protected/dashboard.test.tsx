@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { server } from '@/test/mocks/server'
-import { probeKey, probeModule } from '@/test/probeManifest'
-import { probePlanning } from '@/test/planningManifest'
-import type { ModuleManifest, ModuleMap } from '@/modules/types'
+import { server } from '@green-ecolution/module-kit/testing/mocks/server'
+import { probeKey, probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
+import { probePlanning } from '@green-ecolution/module-kit/testing/planningManifest'
+import type { ModuleManifest, ModuleMap } from '@green-ecolution/module-kit/modules/types'
 
 const state = vi.hoisted(() => ({
   manifests: [] as ModuleManifest[],
@@ -26,18 +26,20 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-vi.mock('@/modules/registry', () => ({ moduleManifests: state.manifests }))
+vi.mock('@green-ecolution/module-kit/modules/registry', () => ({
+  moduleManifests: state.manifests,
+}))
 
-vi.mock('@/lib/auth/useCurrentUser', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/useCurrentUser', () => ({
   useCurrentUser: () => ({ firstName: 'Jana', lastName: 'Meier' }),
 }))
 
-vi.mock('@/lib/auth/usePermissions', () => ({
+vi.mock('@green-ecolution/module-kit/lib/auth/usePermissions', () => ({
   usePermissions: () => state.permissions,
 }))
 
 // MapLibre needs WebGL; the stub throws the way it does in a browser without it.
-vi.mock('@/components/map-gl/MapPreview', () => ({
+vi.mock('@green-ecolution/module-kit/components/map-gl/MapPreview', () => ({
   default: ({ children, ariaLabel }: { children?: ReactNode; ariaLabel?: string }) => {
     if (state.mapThrows) throw new Error('WebGL not supported')
     return (
