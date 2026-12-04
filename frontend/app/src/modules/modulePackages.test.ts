@@ -27,3 +27,19 @@ describe.runIf(MODULE_BUILDS.length > 0)('module packages', () => {
     },
   )
 })
+
+describe('module kit package', () => {
+  const kitRoot = path.resolve(import.meta.dirname, '../../../packages/module-kit')
+
+  it('exists as a workspace package', () => {
+    expect(existsSync(path.join(kitRoot, 'package.json'))).toBe(true)
+  })
+
+  it.each(sharedLibraries(kitRoot))('resolves $name to the app instance', ({ dir, appDir }) => {
+    expect(dir).toBe(appDir)
+  })
+
+  it('is scanned by tailwind', () => {
+    expect(scannedByTailwind(kitRoot)).toBe(true)
+  })
+})

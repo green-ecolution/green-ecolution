@@ -10,6 +10,7 @@
 
 /* Tailwind's auto-detection starts at frontend/app, so packages outside it must be listed */
 @source "../../../packages/ui/src/**/*.{ts,tsx}";
+@source "../../../packages/module-kit/src/**/*.{ts,tsx}";
 @source "../../../modules/*/src/**/*.{ts,tsx}";
 
 @utility container {
