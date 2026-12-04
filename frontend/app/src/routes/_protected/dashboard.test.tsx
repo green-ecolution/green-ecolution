@@ -532,6 +532,51 @@ describe('/dashboard', () => {
       ).not.toBeInTheDocument()
     })
 
+    it('holds the sections back until the setup is known', async () => {
+      withSituationMap()
+      state.setupRights = new Set(['vehicle:create'])
+      let asked = false
+      let answer: () => void = () => undefined
+      const answered = new Promise<void>((resolve) => {
+        answer = resolve
+      })
+      server.use(
+        http.get('*/v1/dashboard', async () => {
+          asked = true
+          await answered
+          return HttpResponse.json({
+            figures: [],
+            attention: [],
+            totals: [{ module: null, kind: 'vehicle', count: 0 }],
+          })
+        }),
+      )
+      renderDashboard()
+
+      expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+      await waitFor(() => expect(asked).toBe(true))
+      expect(screen.queryAllByRole('heading', { level: 2 })).toEqual([])
+
+      answer()
+      await screen.findByRole('heading', { name: 'Richte deinen Betriebshof ein' })
+      expect(sectionHeadings()).toEqual(['Richte deinen Betriebshof ein'])
+    })
+
+    it('shows the sections when a source of the setup fails', async () => {
+      withSituationMap()
+      server.use(
+        http.get('*/v1/users/me/organizations', () =>
+          HttpResponse.json({ error: 'kaputt' }, { status: 500 }),
+        ),
+      )
+      renderDashboard()
+
+      expect(await screen.findByRole('heading', { name: 'Lagekarte' })).toBeInTheDocument()
+      expect(
+        screen.queryByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
+      ).not.toBeInTheDocument()
+    })
+
     it('shows neither once the endpoint fails', async () => {
       respondWithDashboard(() => HttpResponse.json({ error: 'kaputt' }, { status: 500 }))
       state.setupRights = new Set(['vehicle:create'])

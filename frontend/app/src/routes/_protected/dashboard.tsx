@@ -19,7 +19,11 @@ import {
 } from '@/components/dashboard/setup/setupSteps'
 import type { SetupTownProps } from '@/components/dashboard/setup/town/SetupTown'
 import TownPicture from '@/components/dashboard/setup/town/TownPicture'
-import { useSetupState, type SetupState } from '@/components/dashboard/setup/useSetupState'
+import {
+  useSetupLoading,
+  useSetupState,
+  type SetupState,
+} from '@/components/dashboard/setup/useSetupState'
 import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
 import SituationMap from '@/components/dashboard/SituationMap'
 import TodayPlans from '@/components/dashboard/TodayPlans'
@@ -49,17 +53,29 @@ const GRID_SECTIONS: ReadonlySet<SectionKey> = new Set(['attention', 'today', 'm
 function Dashboard() {
   return (
     <SectionBoundary fallback={<DashboardBody setup={undefined} />}>
-      <SetupSource>{(setup) => <DashboardBody setup={setup} />}</SetupSource>
+      <SetupSource>
+        {(setup, loading) => <DashboardBody setup={setup} setupLoading={loading} />}
+      </SetupSource>
     </SectionBoundary>
   )
 }
 
-function SetupSource({ children }: { children: (setup: SetupState | undefined) => ReactNode }) {
-  return children(useSetupState())
+function SetupSource({
+  children,
+}: {
+  children: (setup: SetupState | undefined, loading: boolean) => ReactNode
+}) {
+  return children(useSetupState(), useSetupLoading())
 }
 
-/** `setup` undefined means no setup: still loading, no organization, or its source failed. */
-function DashboardBody({ setup }: { setup: SetupState | undefined }) {
+interface DashboardBodyProps {
+  /** Undefined means no setup: still loading, no organization, or its source failed. */
+  setup: SetupState | undefined
+  /** Its sources have yet to answer: the sections wait, so they do not flash before the setup. */
+  setupLoading?: boolean
+}
+
+function DashboardBody({ setup, setupLoading = false }: DashboardBodyProps) {
   const { t } = useTranslation('dashboard')
   const showToast = createToast()
   const today = useNow()
@@ -118,6 +134,14 @@ function DashboardBody({ setup }: { setup: SetupState | undefined }) {
     keys.map((key) => <Fragment key={key}>{sections[key]}</Fragment>)
   const fullWidth = order.filter((key) => !GRID_SECTIONS.has(key))
   const left = order.filter((key) => key !== 'map' && GRID_SECTIONS.has(key))
+
+  if (setup === undefined && setupLoading) {
+    return (
+      <div className="container mt-6 flex flex-col gap-8 pb-12">
+        <DashboardHeader />
+      </div>
+    )
+  }
 
   return (
     <div className="container mt-6 flex flex-col gap-8 pb-12">

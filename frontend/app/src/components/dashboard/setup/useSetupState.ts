@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { userQueries } from '@green-ecolution/module-kit/api/queries'
+import { dashboardQuery, userQueries } from '@green-ecolution/module-kit/api/queries'
 import { readAuthBypass } from '@green-ecolution/module-kit/lib/auth/runtimeConfig'
 import { DEMO_USER_ID } from '@green-ecolution/module-kit/lib/auth/scope/organizationScopeStore'
 import { useSettingsHomeOrganizationId } from '@/lib/auth/scope/settingsOrganization'
@@ -87,6 +87,22 @@ function phaseOfVisit(
     },
     steps,
   )
+}
+
+/**
+ * True while a request the setup is worked out from has yet to answer. A failed one ends the
+ * wait, so the page never stays empty because the setup cannot be known.
+ */
+export function useSetupLoading(): boolean {
+  const bypass = readAuthBypass()
+  const sources = [
+    useQuery(dashboardQuery()),
+    useQuery(userQueries.myOrganizations()),
+    useQuery({ ...userQueries.me(), enabled: !bypass }),
+  ]
+  // A failed query that a newly mounted section fetches again is pending once more; the count stays.
+  const failed = sources.some(({ errorUpdateCount }) => errorUpdateCount > 0)
+  return !failed && sources.some(({ isLoading }) => isLoading)
 }
 
 /** `undefined` until the steps, the person and the organization are known. */
