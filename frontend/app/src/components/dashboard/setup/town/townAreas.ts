@@ -10,7 +10,9 @@ export interface TownArea {
   textKey: I18nKey
 }
 
-export const townAreas: Record<SetupStepKey, TownArea> = {
+export type TownAreaKey = 'modules' | 'objects' | 'station' | 'vehicle' | 'sensor'
+
+export const townAreas: Record<TownAreaKey, TownArea> = {
   modules: {
     anchor: [-12, 12, -9],
     rect: [-13, -9.5, 13, 11],
@@ -43,4 +45,8 @@ export const townAreas: Record<SetupStepKey, TownArea> = {
   },
 }
 
-export const townAreaKeys = Object.keys(townAreas) as SetupStepKey[]
+export const townAreaKeys = Object.keys(townAreas) as TownAreaKey[]
+
+/** Interim: every module's objects share the park until the town grows one area per module. */
+export const townAreaKeyOf = (key: SetupStepKey): TownAreaKey =>
+  key.startsWith('objects:') ? 'objects' : (key as TownAreaKey)

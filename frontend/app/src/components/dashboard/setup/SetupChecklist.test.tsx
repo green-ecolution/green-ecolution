@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
+import { probeKey, probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
 import type { DashboardTotalResponse } from '@green-ecolution/backend-client'
 import { setupSteps } from './setupSteps'
 
@@ -32,21 +32,34 @@ const stepsFor = (can: (permission: string) => boolean, totals: DashboardTotalRe
     orgId: 'org-1',
     activeModules: 1,
     totals,
-    manifests: [probeModule('alpha')],
+    manifests: [
+      probeModule('alpha', {
+        dashboard: {
+          setupStep: {
+            titleKey: probeKey('target.label'),
+            textKey: probeKey('detail.title'),
+            actionKey: probeKey('detail.title'),
+            link: { to: '/alpha/new' },
+            totalKind: 'thing',
+            permission: 'thing:create',
+          },
+        },
+      }),
+    ],
     can,
   })
 
 describe('SetupChecklist', () => {
-  it('shows one of four steps for a fresh tenant with action links', () => {
+  it('shows no step done for a fresh tenant with action links', () => {
     render(<SetupChecklist steps={stepsFor(() => true)} />)
 
     expect(
       screen.getByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('1 von 4 Schritten erledigt')).toBeInTheDocument()
+    expect(screen.getByText('0 von 3 Schritten erledigt')).toBeInTheDocument()
     expect(
       screen.getByRole('progressbar', { name: 'Fortschritt der Einrichtung' }),
-    ).toHaveAttribute('aria-valuenow', '1')
+    ).toHaveAttribute('aria-valuenow', '0')
     expect(screen.getByRole('link', { name: 'Station anlegen' })).toHaveAttribute(
       'href',
       '/settings/organization/org-1/stations',
@@ -72,7 +85,7 @@ describe('SetupChecklist', () => {
     render(<SetupChecklist steps={stepsFor(() => true, stationDone)} />)
 
     expect(screen.queryByRole('link', { name: 'Station anlegen' })).not.toBeInTheDocument()
-    expect(screen.getByText('2 von 4 Schritten erledigt')).toBeInTheDocument()
+    expect(screen.getByText('1 von 3 Schritten erledigt')).toBeInTheDocument()
   })
 
   it('lets the keyboard activate a finished step that has no link', async () => {

@@ -5,7 +5,9 @@ import type {
   ModuleManifest,
 } from '@green-ecolution/module-kit/modules/types'
 
-export type SetupStepKey = 'modules' | 'objects' | 'station' | 'vehicle' | 'sensor'
+export type SetupStepKey = 'modules' | 'station' | 'vehicle' | 'sensor' | `objects:${string}`
+
+export const moduleStepKey = (module: string): SetupStepKey => `objects:${module}`
 
 export interface SetupStep {
   key: SetupStepKey
@@ -19,6 +21,8 @@ export interface SetupStep {
   textKey: I18nKey
   actionKey?: I18nKey
   link?: DashboardLink
+  /** Key of the module whose objects this step is about. */
+  module?: string
 }
 
 interface SetupStepsInput {
@@ -43,44 +47,43 @@ const coreTotal = (totals: readonly DashboardTotalResponse[], kind: string) => {
   return { done: (count ?? 0) > 0, known: count !== undefined }
 }
 
-function objectsStep({ totals, manifests, can }: SetupStepsInput): SetupStep {
-  const modules = manifests.flatMap(({ key, dashboard }) =>
-    dashboard?.setupStep
-      ? [{ ...dashboard.setupStep, count: totalOf(totals, key, dashboard.setupStep.totalKind) }]
-      : [],
-  )
-  const open = modules.filter(({ count }) => (count ?? 0) === 0)
-  const next = open.find(({ permission }) => can(permission)) ?? open[0]
-  const single = modules.length === 1 ? modules[0] : undefined
-  const done = modules.length > 0 && open.length === 0
-  return {
-    key: 'objects',
-    done,
-    known: done || modules.length === 0 || open.some(({ count }) => count !== undefined),
-    optional: false,
-    allowed: modules.some(({ permission }) => can(permission)),
-    titleKey: single?.titleKey ?? 'dashboard:setup.objects.title',
-    textKey: single?.textKey ?? 'dashboard:setup.objects.text',
-    actionKey: single?.actionKey ?? 'dashboard:setup.objects.action',
-    link: next && can(next.permission) ? next.link : undefined,
-  }
-}
+const moduleSteps = ({ totals, manifests, can }: SetupStepsInput): SetupStep[] =>
+  manifests.flatMap(({ key, dashboard }) => {
+    const step = dashboard?.setupStep
+    if (!step) return []
+    const count = totalOf(totals, key, step.totalKind)
+    return [
+      {
+        key: moduleStepKey(key),
+        module: key,
+        done: (count ?? 0) > 0,
+        known: count !== undefined,
+        optional: false,
+        allowed: can(step.permission),
+        titleKey: step.titleKey,
+        textKey: step.textKey,
+        actionKey: step.actionKey,
+        link: step.link,
+      },
+    ]
+  })
 
 export function setupSteps(input: SetupStepsInput): SetupStep[] {
   const { orgId, activeModules, totals, can } = input
+  const modulesStep: SetupStep = {
+    key: 'modules',
+    done: false,
+    known: true,
+    optional: false,
+    allowed: can('setting:update'),
+    titleKey: 'dashboard:setup.modules.title',
+    textKey: 'dashboard:setup.modules.text',
+    actionKey: 'dashboard:setup.modules.action',
+    link: orgId ? { to: '/settings/organization/$orgId/areas', params: { orgId } } : undefined,
+  }
   const steps: SetupStep[] = [
-    {
-      key: 'modules',
-      done: activeModules > 0,
-      known: true,
-      optional: false,
-      allowed: can('setting:update'),
-      titleKey: 'dashboard:setup.modules.title',
-      textKey: 'dashboard:setup.modules.text',
-      actionKey: 'dashboard:setup.modules.action',
-      link: orgId ? { to: '/settings/organization/$orgId/areas', params: { orgId } } : undefined,
-    },
-    objectsStep(input),
+    ...(activeModules === 0 ? [modulesStep] : []),
+    ...moduleSteps(input),
     {
       key: 'station',
       ...coreTotal(totals, 'station'),

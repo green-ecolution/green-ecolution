@@ -52,13 +52,20 @@ const stepsFor = (
   )
 
 describe('setupSteps', () => {
-  it('starts a fresh tenant with one of four mandatory steps done', () => {
+  it('starts a fresh tenant with three open mandatory steps and an optional sensor', () => {
     const steps = Object.values(stepsFor())
     const mandatory = steps.filter(({ optional }) => !optional)
 
-    expect(mandatory).toHaveLength(4)
-    expect(mandatory.filter(({ done }) => done)).toHaveLength(1)
+    expect(mandatory.map(({ key }) => key)).toEqual(['objects:alpha', 'station', 'vehicle'])
+    expect(mandatory.filter(({ done }) => done)).toHaveLength(0)
     expect(stepsFor().sensor.optional).toBe(true)
+  })
+
+  it('lists the modules step only while no module is active', () => {
+    const keys = (activeModules: number) => Object.keys(stepsFor({ activeModules, manifests: [] }))
+
+    expect(keys(0)).toEqual(['modules', 'station', 'vehicle', 'sensor'])
+    expect(keys(1)).toEqual(['station', 'vehicle', 'sensor'])
   })
 
   it('counts stations of a parent organization, which the totals already include', () => {
@@ -67,7 +74,7 @@ describe('setupSteps', () => {
 
   it('treats an absent total as not done and not known', () => {
     const steps = stepsFor({ totals: [of('alpha', 'thing', 0)] })
-    expect(steps.objects).toMatchObject({ done: false, known: true })
+    expect(steps['objects:alpha']).toMatchObject({ done: false, known: true })
     expect(steps.vehicle).toMatchObject({ done: false, known: false })
     expect(steps.station).toMatchObject({ done: false, known: false })
   })
@@ -75,45 +82,58 @@ describe('setupSteps', () => {
   it('looks up a module step among its own totals and a core step among the core ones', () => {
     const steps = stepsFor({ totals: [of('alpha', 'vehicle', 4), core('thing', 4)] })
     expect(steps.vehicle).toMatchObject({ done: false, known: false })
-    expect(steps.objects).toMatchObject({ done: false, known: false })
+    expect(steps['objects:alpha']).toMatchObject({ done: false, known: false })
   })
 
-  it('finishes the objects step only when every active module with a step has objects', () => {
-    const manifests = [
-      withStep('alpha', 'thing', 'thing:create'),
-      withStep('beta', 'bin', 'bin:create'),
-    ]
-    const base = { manifests, activeModules: 2 }
-
-    expect(stepsFor({ ...base, totals: [of('alpha', 'thing', 3)] }).objects).toMatchObject({
-      done: false,
-      known: false,
-    })
-    expect(
-      stepsFor({ ...base, totals: [of('alpha', 'thing', 3), of('beta', 'bin', 0)] }).objects,
-    ).toMatchObject({ done: false, known: true })
-    expect(
-      stepsFor({ ...base, totals: [of('alpha', 'thing', 3), of('beta', 'bin', 1)] }).objects.done,
-    ).toBe(true)
-  })
-
-  it('takes the texts of the single module, else neutral core texts', () => {
-    expect(stepsFor().objects.titleKey).toBe(probeKey('target.label'))
-    const two = stepsFor({
-      manifests: [withStep('alpha', 'thing', 'a:create'), withStep('beta', 'bin', 'b:create')],
+  it('gives every module with a setup step its own step in manifest order', () => {
+    const steps = setupSteps({
+      orgId: 'org-1',
       activeModules: 2,
+      totals: [of('alpha', 'thing', 3), of('beta', 'bin', 0)],
+      manifests: [
+        withStep('alpha', 'thing', 'thing:create'),
+        withStep('beta', 'bin', 'bin:create'),
+        probeModule('gamma'),
+      ],
+      can: everything,
     })
-    expect(two.objects.titleKey).toBe('dashboard:setup.objects.title')
+
+    expect(steps.map(({ key }) => key).slice(0, 2)).toEqual(['objects:alpha', 'objects:beta'])
+    expect(steps[0]).toMatchObject({
+      module: 'alpha',
+      done: true,
+      known: true,
+      allowed: true,
+      link: { to: '/alpha/new' },
+      titleKey: probeKey('target.label'),
+    })
+    expect(steps[1]).toMatchObject({
+      module: 'beta',
+      done: false,
+      known: true,
+      link: { to: '/beta/new' },
+    })
+    expect(steps.some(({ module }) => module === 'gamma')).toBe(false)
   })
 
-  it('links the objects step to the first open module the caller may create in', () => {
+  it('marks a module step with an absent total as not known', () => {
     const steps = stepsFor({
       manifests: [withStep('alpha', 'thing', 'a:create'), withStep('beta', 'bin', 'b:create')],
       activeModules: 2,
-      totals: [of('alpha', 'thing', 1), of('beta', 'bin', 0)],
+      totals: [of('alpha', 'thing', 1)],
+    })
+    expect(steps['objects:alpha']).toMatchObject({ done: true, known: true })
+    expect(steps['objects:beta']).toMatchObject({ done: false, known: false })
+  })
+
+  it('drops the link of a module step the caller may not create in', () => {
+    const steps = stepsFor({
+      manifests: [withStep('alpha', 'thing', 'a:create'), withStep('beta', 'bin', 'b:create')],
+      activeModules: 2,
       can: (permission) => permission === 'b:create',
     })
-    expect(steps.objects.link).toEqual({ to: '/beta/new' })
+    expect(steps['objects:alpha']).toMatchObject({ allowed: false, link: undefined })
+    expect(steps['objects:beta'].link).toEqual({ to: '/beta/new' })
   })
 
   it('removes the link of a step without the right and marks it not allowed', () => {

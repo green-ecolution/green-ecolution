@@ -40,7 +40,7 @@ const { default: SetupTown } = await import('./SetupTown')
 
 const steps = setupSteps({
   orgId: 'org-1',
-  activeModules: 1,
+  activeModules: 0,
   totals: [{ module: null, kind: 'station', count: 2 }],
   manifests: [],
   can: () => true,
@@ -122,7 +122,7 @@ describe('SetupTown', () => {
     expect(fakeTown.created).toBe(0)
 
     expect(
-      screen.getByRole('button', { name: 'Rathaus: Aufgabenbereich einschalten, erledigt' }),
+      screen.getByRole('button', { name: 'Rathaus: Aufgabenbereich einschalten, offen' }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Betriebshof: Station anlegen, erledigt' }),

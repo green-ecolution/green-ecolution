@@ -62,11 +62,6 @@
       "text": "Die Verwaltung der Instanz gibt die Aufgabenbereiche frei, danach schaltest du die ein, die ihr nutzt.",
       "action": "Einschalten"
     },
-    "objects": {
-      "title": "Objekte anlegen",
-      "text": "Lege die Objekte deiner Aufgabenbereiche an oder importiere sie.",
-      "action": "Objekte anlegen"
-    },
     "station": {
       "title": "Station anlegen",
       "text": "Hier starten und enden die Touren.",

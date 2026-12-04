@@ -7,7 +7,7 @@ import type { SetupStep, SetupStepKey } from '../setupSteps'
 import { createTown, type ScreenPoint, type Town, type TownFrame } from './buildTown'
 import { townColors } from './palette'
 import { placeCard } from './placeCard'
-import { townAreaKeys, townAreas } from './townAreas'
+import { townAreaKeyOf, townAreaKeys, townAreas, type TownAreaKey } from './townAreas'
 import TownPicture from './TownPicture'
 
 interface SetupTownProps {
@@ -18,7 +18,7 @@ interface SetupTownProps {
 }
 
 interface Layout {
-  points: Record<SetupStepKey, ScreenPoint>
+  points: Record<TownAreaKey, ScreenPoint>
   width: number
   height: number
 }
@@ -63,7 +63,7 @@ const TownMarker = ({
     setFocused(nextFocused)
     onActiveChange(nextHovered || nextFocused)
   }
-  const place = i18n.t(townAreas[step.key].placeKey)
+  const place = i18n.t(townAreas[townAreaKeyOf(step.key)].placeKey)
   const label = t('setup.town.marker', {
     place,
     title: i18n.t(step.titleKey),
@@ -106,7 +106,7 @@ const TownMarker = ({
 
 const TownCard = ({ step }: { step: SetupStep }) => {
   const { t, i18n } = useTranslation('dashboard')
-  const area = townAreas[step.key]
+  const area = townAreas[townAreaKeyOf(step.key)]
   return (
     <div className="flex flex-col gap-1.5 rounded-xl border border-dark-100 bg-white px-4 py-3.5 shadow-cards">
       <div className="flex items-center justify-between gap-2">
@@ -134,7 +134,7 @@ interface TownMarkersProps {
   steps: readonly SetupStep[]
   hovered: SetupStepKey | null
   engage: Engage
-  points?: Record<SetupStepKey, ScreenPoint>
+  points?: Record<TownAreaKey, ScreenPoint>
 }
 
 const TownMarkers = ({ steps, hovered, engage, points }: TownMarkersProps) =>
@@ -145,7 +145,7 @@ const TownMarkers = ({ steps, hovered, engage, points }: TownMarkersProps) =>
       number={index + 1}
       active={hovered === step.key}
       withPlace={!points}
-      position={points?.[step.key]}
+      position={points?.[townAreaKeyOf(step.key)]}
       onActiveChange={(active) => engage(step.key, active)}
     />
   ))
@@ -175,11 +175,15 @@ const SceneTown = ({ steps, hovered, onHover }: SetupTownProps) => {
   const clockRef = useRef(0)
 
   const done = Object.fromEntries(
-    townAreaKeys.map((key) => [key, steps.some((step) => step.key === key && step.done)]),
-  ) as Record<SetupStepKey, boolean>
-  const frameRef = useRef<TownFrame>({ done, hovered, still: reduced })
+    townAreaKeys.map((key) => {
+      const inArea = steps.filter((step) => townAreaKeyOf(step.key) === key)
+      return [key, inArea.length > 0 && inArea.every((step) => step.done)]
+    }),
+  ) as Record<TownAreaKey, boolean>
+  const hoveredArea = hovered && townAreaKeyOf(hovered)
+  const frameRef = useRef<TownFrame>({ done, hovered: hoveredArea, still: reduced })
   useEffect(() => {
-    frameRef.current = { done, hovered, still: reduced }
+    frameRef.current = { done, hovered: hoveredArea, still: reduced }
   })
 
   useEffect(() => {
@@ -230,12 +234,13 @@ const SceneTown = ({ steps, hovered, onHover }: SetupTownProps) => {
   useEffect(() => {
     const town = townRef.current
     if (!town || !reduced) return
-    town.advance(0, 0, { done, hovered, still: true })
+    town.advance(0, 0, { done, hovered: hoveredArea, still: true })
     town.render()
-  }, [reduced, done, hovered])
+  }, [reduced, done, hoveredArea])
 
   const engage = sharedEngage(hovered, onHover)
-  const pickArea = (key: SetupStepKey | null) => {
+  const pickArea = (area: TownAreaKey | null) => {
+    const key = steps.find((step) => townAreaKeyOf(step.key) === area)?.key ?? null
     const previous = pickedRef.current
     if (key === previous) return
     pickedRef.current = key
@@ -259,7 +264,8 @@ const SceneTown = ({ steps, hovered, onHover }: SetupTownProps) => {
   }
 
   const activeStep = steps.find(({ key }) => key === hovered)
-  const card = activeStep && layout && placeCard(layout.points[activeStep.key], layout)
+  const card =
+    activeStep && layout && placeCard(layout.points[townAreaKeyOf(activeStep.key)], layout)
   // Below `sm` the card follows the stage in the flow: a phone stage is too low to hold it.
   return (
     <div className="relative lg:h-full lg:min-h-[560px]">

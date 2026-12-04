@@ -62,11 +62,6 @@
       "text": "The instance administration releases the task areas first, then you switch on the ones you use.",
       "action": "Switch on"
     },
-    "objects": {
-      "title": "Add objects",
-      "text": "Add the objects of your task areas or import them.",
-      "action": "Add objects"
-    },
     "station": {
       "title": "Add a station",
       "text": "Tours start and end here.",

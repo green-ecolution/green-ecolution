@@ -274,7 +274,7 @@ describe('/dashboard', () => {
       })
       const greeting = screen.getByRole('heading', { level: 1 })
       expect(greeting.compareDocumentPosition(checklist)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-      expect(screen.getByText('1 von 4 Schritten erledigt')).toBeInTheDocument()
+      expect(screen.getByText('0 von 2 Schritten erledigt')).toBeInTheDocument()
       expect(screen.queryByText('Einrichtung läuft')).not.toBeInTheDocument()
     })
 

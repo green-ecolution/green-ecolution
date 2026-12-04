@@ -18,27 +18,26 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three'
-import type { SetupStepKey } from '../setupSteps'
 import { facadeTones, townColors as C } from './palette'
 import { rounded, townKit } from './townKit'
-import { townAreaKeys, townAreas } from './townAreas'
+import { townAreaKeys, townAreas, type TownAreaKey } from './townAreas'
 
 export type ScreenPoint = readonly [x: number, y: number]
 
 export interface TownFrame {
-  done: Readonly<Record<SetupStepKey, boolean>>
-  hovered: SetupStepKey | null
+  done: Readonly<Record<TownAreaKey, boolean>>
+  hovered: TownAreaKey | null
   /** Reduced motion: jump to the final state and hold every loop still. */
   still: boolean
 }
 
 export interface Town {
   /** Sizes the drawing buffer and returns the marker positions in CSS pixels, or null while unsized. */
-  resize(width: number, height: number): Record<SetupStepKey, ScreenPoint> | null
+  resize(width: number, height: number): Record<TownAreaKey, ScreenPoint> | null
   advance(dt: number, time: number, frame: TownFrame): void
   render(): void
   /** The area under a point given in normalized device coordinates. */
-  pick(x: number, y: number): SetupStepKey | null
+  pick(x: number, y: number): TownAreaKey | null
   dispose(): void
   /** Hands the WebGL context back to the browser; the canvas cannot draw again afterwards. */
   loseContext(): void
@@ -237,7 +236,7 @@ export function createTown(canvas: HTMLCanvasElement, pixelRatio: number): Town 
     return m
   })
 
-  const frames = new Map<SetupStepKey, Mesh<ExtrudeGeometry, MeshBasicMaterial>>()
+  const frames = new Map<TownAreaKey, Mesh<ExtrudeGeometry, MeshBasicMaterial>>()
   const hits: Mesh[] = []
   const hitMat = new MeshBasicMaterial({ visible: false })
   for (const key of townAreaKeys) {
@@ -262,7 +261,7 @@ export function createTown(canvas: HTMLCanvasElement, pixelRatio: number): Town 
     hits.push(hit)
   }
 
-  let progress: Record<SetupStepKey, number> | null = null
+  let progress: Record<TownAreaKey, number> | null = null
   let driveTime = 0
   const raycaster = new Raycaster()
   const pointer = new Vector2()
@@ -297,7 +296,7 @@ export function createTown(canvas: HTMLCanvasElement, pixelRatio: number): Town 
       camera.top = cy + h / 2
       camera.bottom = cy - h / 2
       camera.updateProjectionMatrix()
-      const points = {} as Record<SetupStepKey, ScreenPoint>
+      const points = {} as Record<TownAreaKey, ScreenPoint>
       for (const key of townAreaKeys) {
         const v = new Vector3(...townAreas[key].anchor).project(camera)
         points[key] = [((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height]
@@ -306,9 +305,9 @@ export function createTown(canvas: HTMLCanvasElement, pixelRatio: number): Town 
     },
 
     advance(dt, time, { done, hovered, still }) {
-      const target = (key: SetupStepKey) => (done[key] ? 1 : 0)
+      const target = (key: TownAreaKey) => (done[key] ? 1 : 0)
       const k = still ? 1 : 1 - Math.exp(-dt * 2.2)
-      const next = {} as Record<SetupStepKey, number>
+      const next = {} as Record<TownAreaKey, number>
       for (const key of townAreaKeys) {
         const from = progress?.[key] ?? target(key)
         next[key] = from + (target(key) - from) * k
@@ -357,7 +356,7 @@ export function createTown(canvas: HTMLCanvasElement, pixelRatio: number): Town 
       pointer.set(x, y)
       raycaster.setFromCamera(pointer, camera)
       const hit = raycaster.intersectObjects(hits, false)[0]
-      return (hit?.object.userData.step as SetupStepKey | undefined) ?? null
+      return (hit?.object.userData.step as TownAreaKey | undefined) ?? null
     },
 
     dispose() {
