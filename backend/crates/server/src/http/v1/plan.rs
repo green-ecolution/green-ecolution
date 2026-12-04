@@ -8,6 +8,7 @@ use axum::{
     http::{StatusCode, header},
     response::IntoResponse,
 };
+use chrono::Duration;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
@@ -134,7 +135,7 @@ pub(super) async fn detail_response(
 #[utoipa::path(get, path = "/plans", tag = "Plans",
     operation_id = "listPlans",
     summary = "List the plans of a module",
-    description = "Returns a paginated list of one module's plans with embedded vehicles. Plans of organizations in which the module is switched off are left out. Optional filter parameter (status) narrows the result; the array parameter is repeatable.",
+    description = "Returns a paginated list of one module's plans with embedded vehicles. Plans of organizations in which the module is switched off are left out. Optional filter parameters (status, date) narrow the result; the status parameter is repeatable.",
     params(PlanListParams),
     responses(
         (status = 200, description = "Paginated list of plans", body = ListResponse<PlanInListResponse>),
@@ -161,8 +162,8 @@ pub async fn list_plans(
         statuses: params.status.into_iter().map(Into::into).collect(),
         visible,
         assigned_user: None,
-        date_from: None,
-        date_to: None,
+        date_from: params.date,
+        date_to: params.date.map(|day| day + Duration::days(1)),
     };
     let page = state
         .operation_plan_service

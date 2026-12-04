@@ -924,3 +924,45 @@ async fn route_capacity_leaves_out_unused_transporter_capacity() {
     let solve: serde_json::Value = requests.last().unwrap().body_json().unwrap();
     assert_eq!(solve["problem"]["vehicles"][0]["tank"]["capacity"], 3000.0);
 }
+
+#[tokio::test]
+async fn list_plans_filters_by_date() {
+    let app = spawn_active().await;
+    let transporter = create_transporter(&app).await;
+    let tid = transporter["id"].as_str().unwrap();
+
+    let mut ids = Vec::new();
+    for date in [
+        "2026-12-03T23:30:00Z",
+        "2026-12-04T08:00:00Z",
+        "2026-12-05T00:00:00Z",
+    ] {
+        let mut body = plan_body(tid, vec![]);
+        body["date"] = serde_json::json!(date);
+        let created: serde_json::Value = app
+            .post_json("/api/v1/plans", &body)
+            .await
+            .json()
+            .await
+            .unwrap();
+        ids.push(created["id"].clone());
+    }
+
+    let on_the_fourth: serde_json::Value = app
+        .get("/api/v1/plans?module=test_module&date=2026-12-04")
+        .await
+        .json()
+        .await
+        .unwrap();
+    let data = on_the_fourth["data"].as_array().unwrap();
+    assert_eq!(data.len(), 1);
+    assert_eq!(data[0]["id"], ids[1]);
+
+    let all: serde_json::Value = app
+        .get("/api/v1/plans?module=test_module")
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(all["data"].as_array().unwrap().len(), 3);
+}
