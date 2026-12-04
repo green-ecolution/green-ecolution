@@ -2,6 +2,7 @@
 //! adapters and routes here reach the core only through its public types and
 //! the `ModuleContext`.
 
+pub mod dashboard;
 pub mod error;
 pub mod handlers;
 pub mod http;
@@ -124,7 +125,7 @@ impl Module for WasteModule {
             ctx.organizations.clone(),
         ));
         let state = Arc::new(WasteHttpState {
-            bins: bin_service,
+            bins: bin_service.clone(),
             bins_access: ctx.object_access(resources::WASTE_BIN),
         });
         let mut runtime = ModuleRuntime::new(ModuleRoutes {
@@ -139,6 +140,10 @@ impl Module for WasteModule {
             fill_rules,
         )));
         runtime.statistics = Some(Arc::new(infra::statistics::WasteStatistics::new(
+            ctx.pool.clone(),
+        )));
+        runtime.dashboard = Some(Arc::new(dashboard::WasteDashboard::new(
+            bin_service,
             ctx.pool.clone(),
         )));
         runtime.event_handlers = handlers::all(bins.clone(), bins);

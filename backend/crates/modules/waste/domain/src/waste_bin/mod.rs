@@ -64,6 +64,8 @@ pub struct WasteBinSearchQuery {
     pub number: Option<String>,
     pub organization_id: Option<Id<Organization>>,
     pub fill: Option<FillFilter>,
+    /// Fullest measured bins first instead of by number.
+    pub fullest_first: bool,
 }
 
 /// Narrows a search by the current fill level. All set conditions apply together.

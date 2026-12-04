@@ -57,6 +57,7 @@ pub async fn list_waste_bins(
         number: params.number,
         organization_id: params.organization_id.map(Id::new),
         fill_state: params.fill_state.map(Into::into),
+        fullest_first: false,
     };
     let result = state.bins.list(query, pagination, &visible).await?;
     Ok(Json(

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.id, b.number, b.latitude, b.longitude, b.volume_liters, b.depth_cm,\n                      b.organization_id, b.provider, b.additional_informations,\n                      b.fill_fraction, b.fill_measured_at, b.last_emptied_at,\n                      sa.sensor_id AS \"sensor_id?\", b.updated_at\n            FROM waste_bins b\n            LEFT JOIN sensor_attachments sa\n                   ON sa.module_key = 'waste' AND sa.target_kind = 'bin' AND sa.target_id = b.id\n            LEFT JOIN unnest($3::uuid[], $4::float8[], $5::float8[], $6::timestamptz[], $7::timestamptz[])\n                   AS f(organization_id, min_fraction, max_fraction, measured_after, stale_before)\n                   ON f.organization_id = b.organization_id\n            WHERE ($1::uuid[] IS NULL OR b.organization_id = ANY($1))\n              AND ($2::text IS NULL OR b.number ILIKE $2 ESCAPE '\\')\n              AND ($3::uuid[] IS NULL OR f.organization_id IS NOT NULL)\n              AND (f.min_fraction IS NULL OR b.fill_fraction >= f.min_fraction)\n              AND (f.max_fraction IS NULL OR b.fill_fraction < f.max_fraction)\n              AND (f.measured_after IS NULL OR b.fill_measured_at >= f.measured_after)\n              AND (f.stale_before IS NULL OR b.fill_measured_at IS NULL OR b.fill_measured_at < f.stale_before)\n              AND (NOT $8::bool OR b.fill_measured_at IS NOT NULL)\n              AND (NOT $9::bool OR b.last_emptied_at IS NULL OR b.last_emptied_at <= b.fill_measured_at)\n              AND (NOT $10::bool OR b.last_emptied_at > b.fill_measured_at)\n            ORDER BY b.number, b.id\n            LIMIT $11 OFFSET $12",
+  "query": "SELECT b.id, b.number, b.latitude, b.longitude, b.volume_liters, b.depth_cm,\n                      b.organization_id, b.provider, b.additional_informations,\n                      b.fill_fraction, b.fill_measured_at, b.last_emptied_at,\n                      sa.sensor_id AS \"sensor_id?\", b.updated_at\n            FROM waste_bins b\n            LEFT JOIN sensor_attachments sa\n                   ON sa.module_key = 'waste' AND sa.target_kind = 'bin' AND sa.target_id = b.id\n            LEFT JOIN unnest($3::uuid[], $4::float8[], $5::float8[], $6::timestamptz[], $7::timestamptz[])\n                   AS f(organization_id, min_fraction, max_fraction, measured_after, stale_before)\n                   ON f.organization_id = b.organization_id\n            WHERE ($1::uuid[] IS NULL OR b.organization_id = ANY($1))\n              AND ($2::text IS NULL OR b.number ILIKE $2 ESCAPE '\\')\n              AND ($3::uuid[] IS NULL OR f.organization_id IS NOT NULL)\n              AND (f.min_fraction IS NULL OR b.fill_fraction >= f.min_fraction)\n              AND (f.max_fraction IS NULL OR b.fill_fraction < f.max_fraction)\n              AND (f.measured_after IS NULL OR b.fill_measured_at >= f.measured_after)\n              AND (f.stale_before IS NULL OR b.fill_measured_at IS NULL OR b.fill_measured_at < f.stale_before)\n              AND (NOT $8::bool OR b.fill_measured_at IS NOT NULL)\n              AND (NOT $9::bool OR b.last_emptied_at IS NULL OR b.last_emptied_at <= b.fill_measured_at)\n              AND (NOT $10::bool OR b.last_emptied_at > b.fill_measured_at)\n            ORDER BY (CASE WHEN $13::bool THEN b.fill_fraction END) DESC NULLS LAST,\n                     b.number, b.id\n            LIMIT $11 OFFSET $12",
   "describe": {
     "columns": [
       {
@@ -87,7 +87,8 @@
         "Bool",
         "Bool",
         "Int8",
-        "Int8"
+        "Int8",
+        "Bool"
       ]
     },
     "nullable": [
@@ -107,5 +108,5 @@
       false
     ]
   },
-  "hash": "9ad56dc72fe722cf6068955bde2d82c71e35e38817fc778d56b6e77acf9d4a8a"
+  "hash": "f53aed06dc85e3667c92c55246fe114eca51a58b005b1537ca5b9b7e33880496"
 }

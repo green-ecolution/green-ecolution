@@ -243,7 +243,8 @@ impl WasteBinReader for PgWasteBinRepository {
               AND (NOT $8::bool OR b.fill_measured_at IS NOT NULL)
               AND (NOT $9::bool OR b.last_emptied_at IS NULL OR b.last_emptied_at <= b.fill_measured_at)
               AND (NOT $10::bool OR b.last_emptied_at > b.fill_measured_at)
-            ORDER BY b.number, b.id
+            ORDER BY (CASE WHEN $13::bool THEN b.fill_fraction END) DESC NULLS LAST,
+                     b.number, b.id
             LIMIT $11 OFFSET $12"#,
             scope.as_deref(),
             number.as_deref(),
@@ -257,6 +258,7 @@ impl WasteBinReader for PgWasteBinRepository {
             emptied_after_measurement,
             limit,
             offset,
+            query.fullest_first,
         )
         .fetch_all(&self.pool)
         .await?;
