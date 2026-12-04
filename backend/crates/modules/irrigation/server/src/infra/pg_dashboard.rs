@@ -74,30 +74,24 @@ impl DashboardProvider for IrrigationDashboard {
     #[tracing::instrument(level = "debug", skip(self))]
     async fn figures(&self, visible: &Visibility) -> Result<Vec<DashboardFigure>, RepositoryError> {
         let visible_ids = visible.clone().into_raw_ids();
-        let row = sqlx::query!(
-            r#"SELECT
-                COUNT(*) FILTER (WHERE watering_status = 'bad')      AS "bad!: i64",
-                COUNT(*) FILTER (WHERE watering_status = 'moderate') AS "moderate!: i64"
+        // Moderate clusters stay in the attention list only, so the figure row
+        // keeps at most four tiles with every module on.
+        let bad = sqlx::query_scalar!(
+            r#"SELECT COUNT(*) AS "bad!: i64"
             FROM tree_clusters
             WHERE archived = false
+              AND watering_status = 'bad'
               AND ($1::uuid[] IS NULL OR organization_id = ANY($1))"#,
             visible_ids.as_deref(),
         )
         .fetch_one(&self.pool)
         .await?;
 
-        Ok(vec![
-            DashboardFigure {
-                kind: "cluster_bad",
-                count: row.bad,
-                severity: Some(Severity::Critical),
-            },
-            DashboardFigure {
-                kind: "cluster_moderate",
-                count: row.moderate,
-                severity: Some(Severity::Warning),
-            },
-        ])
+        Ok(vec![DashboardFigure {
+            kind: "cluster_bad",
+            count: bad,
+            severity: Some(Severity::Critical),
+        }])
     }
 
     #[tracing::instrument(level = "debug", skip(self))]

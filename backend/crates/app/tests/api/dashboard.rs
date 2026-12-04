@@ -232,10 +232,7 @@ async fn dashboard_ranks_across_modules() {
 
     assert_eq!(figure(&body, None, "sensor_offline"), Some(2));
     assert_eq!(figure(&body, Some("irrigation"), "cluster_bad"), Some(1));
-    assert_eq!(
-        figure(&body, Some("irrigation"), "cluster_moderate"),
-        Some(0)
-    );
+    assert_eq!(figure(&body, Some("irrigation"), "cluster_moderate"), None);
     assert_eq!(figure(&body, Some("waste"), "bin_full"), Some(1));
     assert_eq!(total(&body, Some("irrigation"), "tree"), Some(9));
     assert_eq!(total(&body, Some("irrigation"), "cluster"), Some(1));
