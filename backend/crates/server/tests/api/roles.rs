@@ -78,7 +78,7 @@ async fn create_org(app: &testkit::TestApp, name: &str) -> String {
 }
 
 #[tokio::test]
-async fn templates_endpoint_lists_every_seeded_template() {
+async fn templates_endpoint_lists_the_declared_templates() {
     let app = spawn_app().await;
     let templates: serde_json::Value = app
         .get("/api/v1/roles/templates")
@@ -86,9 +86,18 @@ async fn templates_endpoint_lists_every_seeded_template() {
         .json()
         .await
         .unwrap();
+    let mut keys: Vec<&str> = templates
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["template_key"].as_str().unwrap())
+        .collect();
+    keys.sort_unstable();
+    let mut declared = domain::role::CoreTemplate::ALL;
+    declared.sort_unstable();
     assert_eq!(
-        templates.as_array().unwrap().len(),
-        testkit::template_count(&app).await
+        keys, declared,
+        "stored templates no module declares are hidden"
     );
     assert!(
         templates

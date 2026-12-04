@@ -185,7 +185,7 @@ export class RolesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns every role instantiated for the given organization, including the copies of the five templates created alongside it. Requires role:read in that organization.
+     * Returns every role instantiated for the given organization, including the copies of the declared templates created alongside it. Requires role:read in that organization.
      * List roles owned by an organization
      */
     async listOrgRolesRaw(requestParameters: ListOrgRolesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<RoleResponse>>> {
@@ -215,7 +215,7 @@ export class RolesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns every role instantiated for the given organization, including the copies of the five templates created alongside it. Requires role:read in that organization.
+     * Returns every role instantiated for the given organization, including the copies of the declared templates created alongside it. Requires role:read in that organization.
      * List roles owned by an organization
      */
     async listOrgRoles(requestParameters: ListOrgRolesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<RoleResponse>> {
@@ -255,7 +255,7 @@ export class RolesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns the five seeded templates (organization_id = null). Templates are immutable and not assignable.
+     * Returns the role templates the core and the registered modules declare (organization_id = null). Templates are immutable and not assignable.
      * List the global role templates
      */
     async listRoleTemplatesRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<RoleResponse>>> {
@@ -277,7 +277,7 @@ export class RolesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns the five seeded templates (organization_id = null). Templates are immutable and not assignable.
+     * Returns the role templates the core and the registered modules declare (organization_id = null). Templates are immutable and not assignable.
      * List the global role templates
      */
     async listRoleTemplates(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<RoleResponse>> {

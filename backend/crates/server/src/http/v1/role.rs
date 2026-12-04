@@ -86,7 +86,7 @@ pub async fn list_roles(
 #[utoipa::path(get, path = "/roles/templates", tag = "Roles",
     operation_id = "listRoleTemplates",
     summary = "List the global role templates",
-    description = "Returns the five seeded templates (organization_id = null). Templates are immutable and not assignable.",
+    description = "Returns the role templates the core and the registered modules declare (organization_id = null). Templates are immutable and not assignable.",
     responses(
         (status = 200, description = "The role templates", body = Vec<RoleResponse>),
         (status = 401, description = "Unauthorized", body = ErrorBody),
@@ -129,7 +129,7 @@ pub async fn list_permissions(
 #[utoipa::path(get, path = "/organizations/{org_id}/roles", tag = "Roles",
     operation_id = "listOrgRoles",
     summary = "List roles owned by an organization",
-    description = "Returns every role instantiated for the given organization, including the copies of the five templates created alongside it. Requires role:read in that organization.",
+    description = "Returns every role instantiated for the given organization, including the copies of the declared templates created alongside it. Requires role:read in that organization.",
     params(("org_id" = Uuid, Path, description = "Organization id")),
     responses(
         (status = 200, description = "Roles owned by the organization", body = Vec<RoleResponse>),

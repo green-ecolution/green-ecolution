@@ -9,7 +9,8 @@ use domain::{
     events::DomainEvent,
     organization::Organization,
     role::{
-        Role, RoleDescription, RoleDraft, RoleError, RoleName, RoleReader, RoleView, RoleWriter,
+        Role, RoleDescription, RoleDraft, RoleError, RoleName, RoleReader, RoleTemplateCatalog,
+        RoleView, RoleWriter,
     },
     user::UserProfileReader,
 };
@@ -21,6 +22,7 @@ pub struct RoleService {
     role_writer: Arc<dyn RoleWriter>,
     profile_reader: Arc<dyn UserProfileReader>,
     event_bus: Arc<dyn EventBus>,
+    role_templates: Arc<RoleTemplateCatalog>,
 }
 
 impl RoleService {
@@ -29,12 +31,14 @@ impl RoleService {
         role_writer: Arc<dyn RoleWriter>,
         profile_reader: Arc<dyn UserProfileReader>,
         event_bus: Arc<dyn EventBus>,
+        role_templates: Arc<RoleTemplateCatalog>,
     ) -> Self {
         Self {
             role_reader,
             role_writer,
             profile_reader,
             event_bus,
+            role_templates,
         }
     }
 
@@ -45,6 +49,10 @@ impl RoleService {
             .templates()
             .await?
             .iter()
+            .filter(|t| {
+                t.template_key()
+                    .is_some_and(|k| self.role_templates.is_declared(k))
+            })
             .map(RoleView::from)
             .collect())
     }
@@ -380,6 +388,22 @@ mod tests {
         )])
     }
 
+    fn template(key: &str) -> Role {
+        Role::reconstitute(
+            RoleSnapshot {
+                id: Uuid::now_v7(),
+                organization_id: None,
+                name: key.into(),
+                description: None,
+                permissions: Vec::new(),
+                template_key: Some(key.into()),
+            },
+            &crate::service::test_resources::catalog(),
+        )
+        .unwrap()
+        .role
+    }
+
     fn role(id: Id<Role>, org: Option<Id<Organization>>) -> Role {
         Role::reconstitute(
             RoleSnapshot {
@@ -401,7 +425,37 @@ mod tests {
         profiles: Arc<InMemoryProfiles>,
         bus: Arc<RecordingEventBus>,
     ) -> RoleService {
-        RoleService::new(roles.clone(), roles, profiles, bus)
+        RoleService::new(
+            roles.clone(),
+            roles,
+            profiles,
+            bus,
+            Arc::new(crate::service::role_templates::build_catalog(&[]).unwrap()),
+        )
+    }
+
+    #[tokio::test]
+    async fn templates_lists_only_declared_templates() {
+        let roles = Arc::new(InMemoryRoles::new(vec![
+            template("observer"),
+            template("gone"),
+            role(Id::new_v7(), Some(Id::new_v7())),
+        ]));
+        let svc = service(
+            roles,
+            Arc::new(InMemoryProfiles::default()),
+            Arc::new(RecordingEventBus::default()),
+        );
+
+        let keys: Vec<_> = svc
+            .templates()
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|v| v.template_key.map(|k| k.as_str().to_string()))
+            .collect();
+
+        assert_eq!(keys, [Some("observer".to_string())]);
     }
 
     #[tokio::test]

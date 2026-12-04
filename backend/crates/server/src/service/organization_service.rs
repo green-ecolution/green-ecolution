@@ -8,7 +8,7 @@ use domain::{
         OrganizationError, OrganizationName, OrganizationReader, OrganizationResourceCounts,
         OrganizationView, OrganizationWriter,
     },
-    role::RoleReader,
+    role::{RoleReader, RoleTemplateCatalog},
     shared::address::Address,
     user::{UserProfileReader, UserRepository},
 };
@@ -23,6 +23,7 @@ pub struct OrganizationService {
     profile_reader: Arc<dyn UserProfileReader>,
     user_repo: Arc<dyn UserRepository>,
     event_bus: Arc<dyn EventBus>,
+    role_templates: Arc<RoleTemplateCatalog>,
 }
 
 impl OrganizationService {
@@ -33,6 +34,7 @@ impl OrganizationService {
         profile_reader: Arc<dyn UserProfileReader>,
         user_repo: Arc<dyn UserRepository>,
         event_bus: Arc<dyn EventBus>,
+        role_templates: Arc<RoleTemplateCatalog>,
     ) -> Self {
         Self {
             org_reader,
@@ -41,6 +43,7 @@ impl OrganizationService {
             profile_reader,
             user_repo,
             event_bus,
+            role_templates,
         }
     }
 
@@ -102,11 +105,20 @@ impl OrganizationService {
     }
 
     /// Creates the organization and instantiates org-owned copies of every
-    /// template in the same flow — a new org must never be observable without
-    /// its default roles (hence no event handler for this).
+    /// declared template in the same flow — a new org must never be observable
+    /// without its default roles (hence no event handler for this).
     #[tracing::instrument(level = "debug", skip_all)]
     pub async fn create(&self, draft: OrganizationDraft) -> Result<OrganizationView, ServiceError> {
-        let templates = self.role_reader.templates().await?;
+        let templates = self
+            .role_reader
+            .templates()
+            .await?
+            .into_iter()
+            .filter(|t| {
+                t.template_key()
+                    .is_some_and(|k| self.role_templates.is_declared(k))
+            })
+            .collect();
         let org = self.org_writer.save_new(draft, templates).await?;
         self.event_bus
             .publish_all(vec![DomainEvent::OrganizationCreated {
@@ -201,9 +213,12 @@ mod tests {
 
     use domain::{
         RepositoryError,
-        authorization::OrgHierarchy,
+        authorization::{OrgHierarchy, ResourceKey},
+        module::ModuleKey,
         organization::OrganizationSnapshot,
-        role::{Role, RoleDraft, RoleSnapshot, RoleWriter},
+        role::{
+            Role, RoleDraft, RoleSnapshot, RoleTemplateDeclaration, RoleTemplateKey, RoleWriter,
+        },
         shared::{
             address::{City, PostalCode, Street},
             email::Email,
@@ -534,7 +549,7 @@ mod tests {
         OrganizationName::new(name).unwrap()
     }
 
-    fn template_role(name: &str) -> Role {
+    fn template_role(key: &str, name: &str) -> Role {
         Role::reconstitute(
             RoleSnapshot {
                 id: Uuid::now_v7(),
@@ -542,12 +557,16 @@ mod tests {
                 name: name.into(),
                 description: None,
                 permissions: Vec::new(),
-                template_key: None,
+                template_key: Some(key.into()),
             },
             &crate::service::test_resources::catalog(),
         )
         .unwrap()
         .role
+    }
+
+    fn core_templates() -> Arc<RoleTemplateCatalog> {
+        Arc::new(crate::service::role_templates::build_catalog(&[]).unwrap())
     }
 
     fn service(
@@ -557,7 +576,15 @@ mod tests {
         users: Arc<StubUsers>,
         bus: Arc<RecordingEventBus>,
     ) -> OrganizationService {
-        OrganizationService::new(orgs.clone(), orgs, roles, profiles, users, bus)
+        OrganizationService::new(
+            orgs.clone(),
+            orgs,
+            roles,
+            profiles,
+            users,
+            bus,
+            core_templates(),
+        )
     }
 
     fn no_users() -> Arc<StubUsers> {
@@ -591,6 +618,7 @@ mod tests {
             Arc::new(StubProfiles::with_membership(member_id, child_id)),
             Arc::new(StubUsers::with_person(member_id, "Anke", "Kruse")),
             Arc::new(RecordingEventBus::default()),
+            core_templates(),
         );
 
         Fixture {
@@ -610,19 +638,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn create_copies_every_template_into_the_new_org() {
+    async fn create_copies_only_declared_templates() {
         let root = Id::new_v7();
         let orgs = Arc::new(InMemoryOrgs::new(vec![org(root, None)]));
         let roles = Arc::new(InMemoryRoles::new(vec![
-            template_role("Baumpflege"),
-            template_role("Fuhrpark"),
+            template_role("declared", "Erklärt"),
+            template_role("gone", "Entfallen"),
         ]));
-        let svc = service(
+        let catalog = RoleTemplateCatalog::new(
+            RoleTemplateDeclaration::new().template("declared", "Erklärt", "Erklärte Rolle", []),
+            Vec::<(ModuleKey, Vec<ResourceKey>, RoleTemplateDeclaration)>::new(),
+        )
+        .unwrap();
+        let svc = OrganizationService::new(
+            orgs.clone(),
             orgs.clone(),
             roles,
             Arc::new(StubProfiles::default()),
             no_users(),
             Arc::new(RecordingEventBus::default()),
+            Arc::new(catalog),
         );
 
         let view = svc
@@ -634,8 +669,12 @@ mod tests {
             .unwrap();
 
         let saved = orgs.saved_role_copies.lock().unwrap();
-        assert_eq!(saved.len(), 2);
-        assert!(saved.iter().all(|d| d.organization_id == view.id));
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved[0].organization_id, view.id);
+        assert_eq!(
+            saved[0].template_key.as_ref().map(RoleTemplateKey::as_str),
+            Some("declared")
+        );
     }
 
     #[tokio::test]
@@ -711,6 +750,7 @@ mod tests {
             profiles,
             no_users(),
             Arc::new(RecordingEventBus::default()),
+            core_templates(),
         );
 
         let err = svc
@@ -782,6 +822,7 @@ mod tests {
             Arc::new(StubProfiles::default()),
             no_users(),
             bus.clone(),
+            core_templates(),
         );
 
         svc.update(
@@ -859,6 +900,7 @@ mod tests {
             Arc::new(StubProfiles::with_membership(member_id, child_id)),
             no_users(),
             Arc::new(RecordingEventBus::default()),
+            core_templates(),
         );
 
         svc.update(

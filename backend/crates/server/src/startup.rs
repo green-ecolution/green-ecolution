@@ -63,8 +63,11 @@ use domain::info::{
     HealthSnapshotReader, ReadinessReader, ServiceName, StatisticsReader, SystemInfoProvider,
 };
 use domain::{
-    authorization::ResourceCatalog, capacity::CapacityCatalog, module::ModuleKey,
-    role::TemplateChange, sensor_model::AbilityCatalog,
+    authorization::ResourceCatalog,
+    capacity::CapacityCatalog,
+    module::ModuleKey,
+    role::{RoleTemplateCatalog, TemplateChange},
+    sensor_model::AbilityCatalog,
 };
 
 pub struct Application {
@@ -243,6 +246,7 @@ impl Application {
             resource_catalog.clone(),
             capacity_catalog.clone(),
             ability_catalog,
+            role_templates,
         );
         if let Err(e) = services.sensor.warn_about_undeclared_abilities().await {
             tracing::warn!(error = %e, "could not check the stored sensor abilities");
@@ -678,6 +682,7 @@ impl Services {
         resource_catalog: Arc<ResourceCatalog>,
         capacities: Arc<CapacityCatalog>,
         abilities: Arc<AbilityCatalog>,
+        role_templates: Arc<RoleTemplateCatalog>,
     ) -> Self {
         let authorization = Arc::new(AuthorizationService::new(
             repos.organization_reader.clone(),
@@ -755,12 +760,14 @@ impl Services {
                 profile_reader.clone(),
                 user_repo,
                 event_bus.clone(),
+                role_templates.clone(),
             )),
             role: Arc::new(RoleService::new(
                 repos.role_reader.clone(),
                 repos.role_writer.clone(),
                 profile_reader,
                 event_bus,
+                role_templates,
             )),
             authorization,
             plugin,

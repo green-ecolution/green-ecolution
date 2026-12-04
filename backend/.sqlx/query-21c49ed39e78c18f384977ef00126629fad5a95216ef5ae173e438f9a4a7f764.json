@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO roles (id, organization_id, name, description, permissions, template_key)\n                   SELECT $1, $2, name, description, permissions, template_key\n                   FROM roles WHERE id = $3 AND organization_id IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "21c49ed39e78c18f384977ef00126629fad5a95216ef5ae173e438f9a4a7f764"
+}
