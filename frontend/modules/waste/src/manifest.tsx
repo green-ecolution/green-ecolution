@@ -46,7 +46,6 @@ export const wasteManifest: ModuleManifest = {
     figures: {
       bin_full: {
         labelKey: 'waste:dashboard.figures.binFull',
-        icon: Trash2,
         link: { to: '/waste-bins', search: { page: 1, fillState: FillStateDto.Full } },
       },
     },

@@ -41,7 +41,7 @@ const { default: SetupTown } = await import('./SetupTown')
 const steps = setupSteps({
   orgId: 'org-1',
   activeModules: 1,
-  totals: new Map([['station', 2]]),
+  totals: [{ module: null, kind: 'station', count: 2 }],
   manifests: [],
   can: () => true,
 })

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { probeModule } from '@/test/probeManifest'
+import type { DashboardTotalResponse } from '@green-ecolution/backend-client'
 import { setupSteps } from './setupSteps'
 
 vi.mock('@tanstack/react-router', () => ({
@@ -24,7 +25,9 @@ vi.mock('@tanstack/react-router', () => ({
 
 const { default: SetupChecklist } = await import('./SetupChecklist')
 
-const stepsFor = (can: (permission: string) => boolean, totals = new Map<string, number>()) =>
+const stationDone: DashboardTotalResponse[] = [{ module: null, kind: 'station', count: 1 }]
+
+const stepsFor = (can: (permission: string) => boolean, totals: DashboardTotalResponse[] = []) =>
   setupSteps({
     orgId: 'org-1',
     activeModules: 1,
@@ -66,7 +69,7 @@ describe('SetupChecklist', () => {
   })
 
   it('offers no action for a finished step', () => {
-    render(<SetupChecklist steps={stepsFor(() => true, new Map([['station', 1]]))} />)
+    render(<SetupChecklist steps={stepsFor(() => true, stationDone)} />)
 
     expect(screen.queryByRole('link', { name: 'Station anlegen' })).not.toBeInTheDocument()
     expect(screen.getByText('2 von 4 Schritten erledigt')).toBeInTheDocument()
@@ -74,7 +77,7 @@ describe('SetupChecklist', () => {
 
   it('lets the keyboard activate a finished step that has no link', async () => {
     render(
-      <SetupChecklist steps={stepsFor(() => true, new Map([['station', 1]]))}>
+      <SetupChecklist steps={stepsFor(() => true, stationDone)}>
         {({ activeStep }) => <p data-testid="active">{activeStep ?? 'none'}</p>}
       </SetupChecklist>,
     )

@@ -69,7 +69,6 @@ const dashboard = {
   figures: {
     thing_bad: {
       labelKey: probeKey('statistics.thing.label'),
-      icon: () => null,
       link: { to: '/things' },
     },
   },
@@ -301,6 +300,42 @@ describe('/dashboard', () => {
       renderDashboard()
 
       expect(await screen.findByRole('heading', { name: 'Einrichtung läuft' })).toBeInTheDocument()
+      expect(
+        screen.queryByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
+      ).not.toBeInTheDocument()
+    })
+
+    it('does not call a set-up tenant pending for a caller who may not read stations or vehicles', async () => {
+      setManifests(
+        probeModule('alpha', {
+          dashboard: {
+            ...dashboard,
+            setupStep: {
+              titleKey: probeKey('target.label'),
+              textKey: probeKey('detail.title'),
+              actionKey: probeKey('detail.title'),
+              link: { to: '/things/new' },
+              totalKind: 'thing',
+              permission: 'thing:create',
+            },
+          },
+        }),
+      )
+      state.setupRights = new Set(['sensor:create'])
+      respondWithDashboard(() =>
+        HttpResponse.json({
+          figures: [{ module: 'alpha', kind: 'thing_bad', count: 0, severity: null }],
+          attention: [],
+          totals: [
+            { module: 'alpha', kind: 'thing', count: 12 },
+            { module: null, kind: 'sensor', count: 0 },
+          ],
+        }),
+      )
+      renderDashboard()
+
+      expect(await screen.findByRole('link', { name: /Dinge gesamt: 0/ })).toBeInTheDocument()
+      expect(screen.queryByText('Einrichtung läuft')).not.toBeInTheDocument()
       expect(
         screen.queryByRole('heading', { name: 'Richte deinen Betriebshof ein' }),
       ).not.toBeInTheDocument()

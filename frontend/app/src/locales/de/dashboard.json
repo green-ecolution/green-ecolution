@@ -21,7 +21,10 @@
     "title": "Braucht Aufmerksamkeit",
     "hint": "Dringendste zuerst",
     "sensor": "Sensor",
-    "sensorOffline": "Seit {hours} Stunden ohne Messwert",
+    "sensorOffline_one": "Seit {count} Stunde ohne Messwert",
+    "sensorOffline_other": "Seit {count} Stunden ohne Messwert",
+    "sensorOffline_days_other": "Seit {count} Tagen ohne Messwert",
+    "sensorNeverReported": "Hat noch nie gemeldet",
     "sensorSuspect": "Messwerte wirken unplausibel"
   },
   "today": {
@@ -56,7 +59,7 @@
     "noRight": "Das kann die Verwaltung deines Betriebshofs erledigen.",
     "modules": {
       "title": "Aufgabenbereich einschalten",
-      "text": "Schalte die Aufgabenbereiche ein, die ihr nutzt.",
+      "text": "Die Verwaltung der Instanz gibt die Aufgabenbereiche frei, danach schaltest du die ein, die ihr nutzt.",
       "action": "Einschalten"
     },
     "objects": {

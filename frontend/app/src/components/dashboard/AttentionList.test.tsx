@@ -82,6 +82,31 @@ describe('AttentionList', () => {
     expect(within(links[2]).getByText('Seit 5 Stunden ohne Messwert')).toBeInTheDocument()
   })
 
+  it('words the silence of a sensor in days from two days on', () => {
+    render(
+      <AttentionList
+        rows={[
+          { ...sensorRow, reasonValues: { hours: 47 }, sensorId: 'eui-47' },
+          { ...sensorRow, reasonValues: { hours: 400 }, sensorId: 'eui-400' },
+        ]}
+        manifests={[]}
+      />,
+    )
+    expect(screen.getByText('Seit 47 Stunden ohne Messwert')).toBeInTheDocument()
+    expect(screen.getByText('Seit 16 Tagen ohne Messwert')).toBeInTheDocument()
+  })
+
+  it('words a sensor that never reported without hours', () => {
+    render(
+      <AttentionList
+        rows={[{ ...sensorRow, reasonCode: 'sensor_never_reported', reasonValues: {} }]}
+        manifests={[]}
+      />,
+    )
+    expect(screen.getByText('Hat noch nie gemeldet')).toBeInTheDocument()
+    expect(screen.queryByText(/\{/)).not.toBeInTheDocument()
+  })
+
   it('shows the module state word in place of the neutral one', () => {
     const withState = (stateKey: AttentionSlot['stateKey']): ModuleManifest =>
       probeModule('alpha', {

@@ -14,11 +14,10 @@ export function useSetupSteps(): SetupStep[] | undefined {
   const permissions = usePermissionsIn(orgId ?? null)
   if (!data || orgId === undefined) return undefined
 
-  const totals = new Map(data.totals.map(({ kind, count }) => [kind, count]))
   return setupSteps({
     orgId,
     activeModules: manifests.length,
-    totals,
+    totals: data.totals,
     manifests,
     can: (permission) => permissions === UNRESTRICTED || permissions.has(permission),
   })

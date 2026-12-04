@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import type { DashboardTotalResponse } from '@green-ecolution/backend-client'
 import { probeKey, probeModule } from '@/test/probeManifest'
 import type { ModuleManifest } from '@/modules/types'
-import { checklistVisible, setupSteps, type SetupStep } from './setupSteps'
+import { checklistVisible, setupPending, setupSteps, type SetupStep } from './setupSteps'
 
 const withStep = (key: string, totalKind: string, permission: string): ModuleManifest =>
   probeModule(key, {
@@ -19,6 +20,23 @@ const withStep = (key: string, totalKind: string, permission: string): ModuleMan
 
 const everything = () => true
 
+const core = (kind: string, count: number): DashboardTotalResponse => ({
+  module: null,
+  kind,
+  count,
+})
+const of = (module: string, kind: string, count: number): DashboardTotalResponse => ({
+  module,
+  kind,
+  count,
+})
+
+/** What a caller with every read right gets on a fresh tenant. */
+const fresh = [core('station', 0), core('vehicle', 0), core('sensor', 0), of('alpha', 'thing', 0)]
+
+/** The same tenant, set up apart from the sensors. */
+const setUp = [core('station', 1), core('vehicle', 1), core('sensor', 0), of('alpha', 'thing', 1)]
+
 const stepsFor = (
   overrides: Partial<Parameters<typeof setupSteps>[0]> = {},
 ): Record<string, SetupStep> =>
@@ -26,7 +44,7 @@ const stepsFor = (
     setupSteps({
       orgId: 'org-1',
       activeModules: 1,
-      totals: new Map(),
+      totals: fresh,
       manifests: [withStep('alpha', 'thing', 'thing:create')],
       can: everything,
       ...overrides,
@@ -44,12 +62,20 @@ describe('setupSteps', () => {
   })
 
   it('counts stations of a parent organization, which the totals already include', () => {
-    expect(stepsFor({ totals: new Map([['station', 2]]) }).station.done).toBe(true)
+    expect(stepsFor({ totals: [core('station', 2)] }).station.done).toBe(true)
   })
 
-  it('treats an absent total as not done', () => {
-    expect(stepsFor({ totals: new Map([['thing', 0]]) }).objects.done).toBe(false)
-    expect(stepsFor().vehicle.done).toBe(false)
+  it('treats an absent total as not done and not known', () => {
+    const steps = stepsFor({ totals: [of('alpha', 'thing', 0)] })
+    expect(steps.objects).toMatchObject({ done: false, known: true })
+    expect(steps.vehicle).toMatchObject({ done: false, known: false })
+    expect(steps.station).toMatchObject({ done: false, known: false })
+  })
+
+  it('looks up a module step among its own totals and a core step among the core ones', () => {
+    const steps = stepsFor({ totals: [of('alpha', 'vehicle', 4), core('thing', 4)] })
+    expect(steps.vehicle).toMatchObject({ done: false, known: false })
+    expect(steps.objects).toMatchObject({ done: false, known: false })
   })
 
   it('finishes the objects step only when every active module with a step has objects', () => {
@@ -59,15 +85,15 @@ describe('setupSteps', () => {
     ]
     const base = { manifests, activeModules: 2 }
 
-    expect(stepsFor({ ...base, totals: new Map([['thing', 3]]) }).objects.done).toBe(false)
+    expect(stepsFor({ ...base, totals: [of('alpha', 'thing', 3)] }).objects).toMatchObject({
+      done: false,
+      known: false,
+    })
     expect(
-      stepsFor({
-        ...base,
-        totals: new Map([
-          ['thing', 3],
-          ['bin', 1],
-        ]),
-      }).objects.done,
+      stepsFor({ ...base, totals: [of('alpha', 'thing', 3), of('beta', 'bin', 0)] }).objects,
+    ).toMatchObject({ done: false, known: true })
+    expect(
+      stepsFor({ ...base, totals: [of('alpha', 'thing', 3), of('beta', 'bin', 1)] }).objects.done,
     ).toBe(true)
   })
 
@@ -84,7 +110,7 @@ describe('setupSteps', () => {
     const steps = stepsFor({
       manifests: [withStep('alpha', 'thing', 'a:create'), withStep('beta', 'bin', 'b:create')],
       activeModules: 2,
-      totals: new Map([['thing', 1]]),
+      totals: [of('alpha', 'thing', 1), of('beta', 'bin', 0)],
       can: (permission) => permission === 'b:create',
     })
     expect(steps.objects.link).toEqual({ to: '/beta/new' })
@@ -103,18 +129,12 @@ describe('setupSteps', () => {
 })
 
 describe('checklistVisible', () => {
-  const done = new Map([
-    ['station', 1],
-    ['vehicle', 1],
-    ['thing', 1],
-  ])
-
   it('is visible while a mandatory step is open and allowed', () => {
     expect(checklistVisible(Object.values(stepsFor()))).toBe(true)
   })
 
   it('disappears when every mandatory step is done, although no sensor exists', () => {
-    expect(checklistVisible(Object.values(stepsFor({ totals: done })))).toBe(false)
+    expect(checklistVisible(Object.values(stepsFor({ totals: setUp })))).toBe(false)
   })
 
   it('is hidden for a caller who may do none of the open steps', () => {
@@ -123,9 +143,31 @@ describe('checklistVisible', () => {
 
   it('ignores a right that only fits a finished step', () => {
     const steps = stepsFor({
-      totals: new Map([['station', 1]]),
+      totals: [...fresh.filter(({ kind }) => kind !== 'station'), core('station', 1)],
       can: (permission) => permission === 'start_point:create',
     })
     expect(checklistVisible(Object.values(steps))).toBe(false)
+  })
+
+  it('does not open for a step whose total the caller may not read', () => {
+    const steps = stepsFor({ totals: [of('alpha', 'thing', 1), core('sensor', 0)] })
+    expect(checklistVisible(Object.values(steps))).toBe(false)
+  })
+
+  it('shows a step with an unknown total as open inside a visible checklist', () => {
+    const steps = stepsFor({ totals: [of('alpha', 'thing', 0)] })
+    expect(checklistVisible(Object.values(steps))).toBe(true)
+    expect(steps.vehicle.done).toBe(false)
+  })
+})
+
+describe('setupPending', () => {
+  it('is pending while a step is known to be open', () => {
+    expect(setupPending(Object.values(stepsFor({ can: () => false })))).toBe(true)
+  })
+
+  it('is not pending on a set-up tenant whose station and vehicle totals are unreadable', () => {
+    const steps = stepsFor({ totals: [of('alpha', 'thing', 2)], can: () => false })
+    expect(setupPending(Object.values(steps))).toBe(false)
   })
 })

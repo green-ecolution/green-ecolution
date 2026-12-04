@@ -13,7 +13,7 @@ const Icon = () => null
 
 const moduleDashboard: ModuleDashboard = {
   figures: {
-    dry: { labelKey: 'a:figure' as I18nKey, icon: Icon, link: { to: '/a' } },
+    dry: { labelKey: 'a:figure' as I18nKey, link: { to: '/a' } },
   },
   attention: {
     dry: {

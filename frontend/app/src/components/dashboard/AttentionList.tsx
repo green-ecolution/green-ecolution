@@ -75,7 +75,10 @@ export const AttentionList = ({ rows, manifests, organizationName }: AttentionLi
                   <span className="truncate text-sm text-dark-600">{where}</span>
                 </span>
                 <span className="order-last basis-full pl-8.5 text-sm text-dark-700 md:order-none md:basis-auto md:pl-0 md:text-right">
-                  {i18n.t(slot.reasonKey, row.reasonValues)}
+                  {i18n.t(
+                    slot.reasonKey,
+                    slot.reasonOptions?.(row.reasonValues) ?? row.reasonValues,
+                  )}
                 </span>
                 <Badge variant={style.badge} className="shrink-0 gap-1.5">
                   <span aria-hidden="true" className={cn('size-2 rounded-full', style.dot)} />

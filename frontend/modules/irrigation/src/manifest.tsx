@@ -65,16 +65,7 @@ export const irrigationManifest: ModuleManifest = {
     figures: {
       cluster_bad: {
         labelKey: 'irrigation:dashboard.figures.clusterBad',
-        icon: Droplets,
         link: { to: '/treecluster', search: { page: 1, wateringStatuses: [WateringStatus.Bad] } },
-      },
-      cluster_moderate: {
-        labelKey: 'irrigation:dashboard.figures.clusterModerate',
-        icon: Droplets,
-        link: {
-          to: '/treecluster',
-          search: { page: 1, wateringStatuses: [WateringStatus.Moderate] },
-        },
       },
     },
     attention: {

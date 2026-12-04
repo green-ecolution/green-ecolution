@@ -48,7 +48,7 @@ describe('irrigation dashboard contribution', () => {
   ].filter((key): key is I18nKey => !!key)
 
   it('contributes the figures and the attention reason the backend sends', () => {
-    expect(Object.keys(dashboard.figures ?? {})).toEqual(['cluster_bad', 'cluster_moderate'])
+    expect(Object.keys(dashboard.figures ?? {})).toEqual(['cluster_bad'])
     expect(Object.keys(dashboard.attention ?? {})).toEqual(['cluster_dry'])
     expect(dashboard.setupStep?.totalKind).toBe('tree')
   })
@@ -62,10 +62,6 @@ describe('irrigation dashboard contribution', () => {
     expect(dashboard.figures?.cluster_bad.link).toEqual({
       to: '/treecluster',
       search: { page: 1, wateringStatuses: ['bad'] },
-    })
-    expect(dashboard.figures?.cluster_moderate.link.search).toEqual({
-      page: 1,
-      wateringStatuses: ['moderate'],
     })
     expect(dashboard.attention?.cluster_dry.link('c-1')).toEqual({
       to: '/treecluster/$treeclusterId',

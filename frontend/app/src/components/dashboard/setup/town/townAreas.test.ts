@@ -6,7 +6,7 @@ import { townAreas } from './townAreas'
 const allSteps = setupSteps({
   orgId: 'org-1',
   activeModules: 0,
-  totals: new Map(),
+  totals: [],
   manifests: [],
   can: () => true,
 })

@@ -21,7 +21,10 @@
     "title": "Needs attention",
     "hint": "Most urgent first",
     "sensor": "Sensor",
-    "sensorOffline": "No reading for {hours} hours",
+    "sensorOffline_one": "No reading for {count} hour",
+    "sensorOffline_other": "No reading for {count} hours",
+    "sensorOffline_days_other": "No reading for {count} days",
+    "sensorNeverReported": "Has never reported",
     "sensorSuspect": "Readings look implausible"
   },
   "today": {
@@ -56,7 +59,7 @@
     "noRight": "Your depot administration can take care of this.",
     "modules": {
       "title": "Switch on a task area",
-      "text": "Switch on the task areas you use.",
+      "text": "The instance administration releases the task areas first, then you switch on the ones you use.",
       "action": "Switch on"
     },
     "objects": {

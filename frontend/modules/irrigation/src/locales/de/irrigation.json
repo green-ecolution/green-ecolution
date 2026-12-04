@@ -8,8 +8,7 @@
   },
   "dashboard": {
     "figures": {
-      "clusterBad": "Gruppen sehr trocken",
-      "clusterModerate": "Gruppen leicht trocken"
+      "clusterBad": "Gruppen sehr trocken"
     },
     "attention": {
       "kind": "Bewässerungsgruppe",

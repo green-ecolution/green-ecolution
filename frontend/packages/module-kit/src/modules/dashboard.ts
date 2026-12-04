@@ -8,7 +8,6 @@ import type { AttentionSlot, DashboardFigureSlot, I18nKey, ModuleManifest } from
 const coreFigures: Readonly<Record<string, DashboardFigureSlot>> = {
   sensor_offline: {
     labelKey: 'dashboard:figures.sensorOffline',
-    icon: Radio,
     link: { to: '/sensors', search: { page: 1, view: 'activated', statuses: ['offline'] } },
   },
 }
@@ -20,8 +19,18 @@ const sensorSlot = (reasonKey: I18nKey): AttentionSlot => ({
   link: (sensorId) => ({ to: '/sensors/$sensorId', params: { sensorId } }),
 })
 
+const HOURS_SHOWN_AS_DAYS = 48
+
+const silence = ({
+  hours = 0,
+}: Readonly<Record<string, number>>): Record<string, string | number> =>
+  hours >= HOURS_SHOWN_AS_DAYS
+    ? { context: 'days', count: Math.floor(hours / 24) }
+    : { count: hours }
+
 const coreAttention: Readonly<Record<string, AttentionSlot>> = {
-  sensor_offline: sensorSlot('dashboard:attention.sensorOffline'),
+  sensor_offline: { ...sensorSlot('dashboard:attention.sensorOffline'), reasonOptions: silence },
+  sensor_never_reported: sensorSlot('dashboard:attention.sensorNeverReported'),
   sensor_suspect: sensorSlot('dashboard:attention.sensorSuspect'),
 }
 

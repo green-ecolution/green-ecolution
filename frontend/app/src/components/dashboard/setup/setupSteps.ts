@@ -1,3 +1,4 @@
+import type { DashboardTotalResponse } from '@green-ecolution/backend-client'
 import type { DashboardLink, I18nKey, ModuleManifest } from '@/modules/types'
 
 export type SetupStepKey = 'modules' | 'objects' | 'station' | 'vehicle' | 'sensor'
@@ -5,6 +6,8 @@ export type SetupStepKey = 'modules' | 'objects' | 'station' | 'vehicle' | 'sens
 export interface SetupStep {
   key: SetupStepKey
   done: boolean
+  /** False while a total the step depends on is absent, i.e. the caller may not read it. */
+  known: boolean
   optional: boolean
   /** Whether the caller may do the step in the current organization. */
   allowed: boolean
@@ -17,24 +20,39 @@ export interface SetupStep {
 interface SetupStepsInput {
   orgId: string | null
   activeModules: number
-  /** Totals by kind; a kind the caller may not read is absent and counts as not done. */
-  totals: ReadonlyMap<string, number>
+  /** A kind the caller may not read is absent; its step is not done and not known. */
+  totals: readonly DashboardTotalResponse[]
   manifests: readonly ModuleManifest[]
   can: (permission: string) => boolean
 }
 
-const has = (totals: ReadonlyMap<string, number>, kind: string) => (totals.get(kind) ?? 0) > 0
+/** `module` null looks up a core total, else one of that module's own. */
+const totalOf = (
+  totals: readonly DashboardTotalResponse[],
+  module: string | null,
+  kind: string,
+): number | undefined =>
+  totals.find((total) => (total.module ?? null) === module && total.kind === kind)?.count
+
+const coreTotal = (totals: readonly DashboardTotalResponse[], kind: string) => {
+  const count = totalOf(totals, null, kind)
+  return { done: (count ?? 0) > 0, known: count !== undefined }
+}
 
 function objectsStep({ totals, manifests, can }: SetupStepsInput): SetupStep {
-  const modules = manifests.flatMap(({ dashboard }) =>
-    dashboard?.setupStep ? [dashboard.setupStep] : [],
+  const modules = manifests.flatMap(({ key, dashboard }) =>
+    dashboard?.setupStep
+      ? [{ ...dashboard.setupStep, count: totalOf(totals, key, dashboard.setupStep.totalKind) }]
+      : [],
   )
-  const open = modules.filter(({ totalKind }) => !has(totals, totalKind))
+  const open = modules.filter(({ count }) => (count ?? 0) === 0)
   const next = open.find(({ permission }) => can(permission)) ?? open[0]
   const single = modules.length === 1 ? modules[0] : undefined
+  const done = modules.length > 0 && open.length === 0
   return {
     key: 'objects',
-    done: modules.length > 0 && open.length === 0,
+    done,
+    known: done || modules.length === 0 || open.some(({ count }) => count !== undefined),
     optional: false,
     allowed: modules.some(({ permission }) => can(permission)),
     titleKey: single?.titleKey ?? 'dashboard:setup.objects.title',
@@ -50,6 +68,7 @@ export function setupSteps(input: SetupStepsInput): SetupStep[] {
     {
       key: 'modules',
       done: activeModules > 0,
+      known: true,
       optional: false,
       allowed: can('setting:update'),
       titleKey: 'dashboard:setup.modules.title',
@@ -60,7 +79,7 @@ export function setupSteps(input: SetupStepsInput): SetupStep[] {
     objectsStep(input),
     {
       key: 'station',
-      done: has(totals, 'station'),
+      ...coreTotal(totals, 'station'),
       optional: false,
       allowed: can('start_point:create'),
       titleKey: 'dashboard:setup.station.title',
@@ -70,7 +89,7 @@ export function setupSteps(input: SetupStepsInput): SetupStep[] {
     },
     {
       key: 'vehicle',
-      done: has(totals, 'vehicle'),
+      ...coreTotal(totals, 'vehicle'),
       optional: false,
       allowed: can('vehicle:create'),
       titleKey: 'dashboard:setup.vehicle.title',
@@ -80,7 +99,7 @@ export function setupSteps(input: SetupStepsInput): SetupStep[] {
     },
     {
       key: 'sensor',
-      done: has(totals, 'sensor'),
+      ...coreTotal(totals, 'sensor'),
       optional: true,
       allowed: can('sensor:create'),
       titleKey: 'dashboard:setup.sensor.title',
@@ -95,11 +114,12 @@ export function setupSteps(input: SetupStepsInput): SetupStep[] {
 export const mandatorySteps = (steps: readonly SetupStep[]) =>
   steps.filter(({ optional }) => !optional)
 
-/** Some mandatory step is open and the caller may do at least one of the open ones. */
-export function checklistVisible(steps: readonly SetupStep[]): boolean {
-  const open = mandatorySteps(steps).filter(({ done }) => !done)
-  return open.some(({ allowed }) => allowed)
-}
+/** A step whose state is unknown counts neither as done nor as open. */
+const openSteps = (steps: readonly SetupStep[]) =>
+  mandatorySteps(steps).filter(({ done, known }) => known && !done)
 
-export const setupPending = (steps: readonly SetupStep[]): boolean =>
-  mandatorySteps(steps).some(({ done }) => !done)
+/** Some mandatory step is known to be open and the caller may do at least one of those. */
+export const checklistVisible = (steps: readonly SetupStep[]): boolean =>
+  openSteps(steps).some(({ allowed }) => allowed)
+
+export const setupPending = (steps: readonly SetupStep[]): boolean => openSteps(steps).length > 0

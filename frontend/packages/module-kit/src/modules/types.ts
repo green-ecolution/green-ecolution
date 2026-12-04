@@ -294,7 +294,6 @@ export interface DashboardLink {
 
 export interface DashboardFigureSlot {
   labelKey: I18nKey
-  icon: ComponentType<{ className?: string }>
   link: DashboardLink
 }
 
@@ -305,8 +304,10 @@ export interface AttentionSlot {
   kindLabelKey: I18nKey
   /** The module's own state word, one key or one per severity; the neutral severity word shows without it. */
   stateKey?: I18nKey | Readonly<Record<SeverityResponse, I18nKey>>
-  /** Interpolates the row's `reasonValues`. */
+  /** Interpolates the row's `reasonValues`, or what `reasonOptions` makes of them. */
   reasonKey: I18nKey
+  /** Turns `reasonValues` into the options of `reasonKey`, e.g. a plural `count` or a `context`. */
+  reasonOptions?: (values: Readonly<Record<string, number>>) => Record<string, string | number>
   link: (targetId: string) => DashboardLink
 }
 

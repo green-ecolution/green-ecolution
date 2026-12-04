@@ -8,8 +8,7 @@
   },
   "dashboard": {
     "figures": {
-      "clusterBad": "Groups very dry",
-      "clusterModerate": "Groups slightly dry"
+      "clusterBad": "Groups very dry"
     },
     "attention": {
       "kind": "Watering group",
