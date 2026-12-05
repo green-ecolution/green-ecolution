@@ -20,6 +20,9 @@
   "dateTime": {
     "at": "{date} at {time}"
   },
+  "detail": {
+    "moreActions": "More actions"
+  },
   "transfer": {
     "menuItem": "Move to another organization",
     "organizationLabel": "Target organization",

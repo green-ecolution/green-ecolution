@@ -52,7 +52,6 @@
     "notFoundBackLabel": "To all waste bins",
     "backToList": "To all waste bins",
     "editLink": "Edit bin",
-    "moreActionsAriaLabel": "More actions",
     "deleteMenuItem": "Delete bin",
     "deleteDialogTitle": "Delete bin {number}?",
     "deleteDialogDescription": "The bin is removed permanently and taken out of every planned collection tour. An attached sensor is released and stays activated.",

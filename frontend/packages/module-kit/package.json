@@ -22,6 +22,8 @@
     "./components/general/Pagination": "./src/components/general/Pagination.tsx",
     "./components/general/StatusCardGrid": "./src/components/general/StatusCardGrid.tsx",
     "./components/general/buttons/FilterButton": "./src/components/general/buttons/FilterButton.tsx",
+    "./components/general/detail/EntityDetailActions": "./src/components/general/detail/EntityDetailActions.tsx",
+    "./components/general/detail/EntityDetailPage": "./src/components/general/detail/EntityDetailPage.tsx",
     "./components/general/charts/TimeSeriesFrame": "./src/components/general/charts/TimeSeriesFrame.tsx",
     "./components/general/charts/timeWindows": "./src/components/general/charts/timeWindows.ts",
     "./components/general/form/FormError": "./src/components/general/form/FormError.tsx",

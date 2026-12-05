@@ -20,6 +20,9 @@
   "dateTime": {
     "at": "{date} um {time}"
   },
+  "detail": {
+    "moreActions": "Weitere Aktionen"
+  },
   "transfer": {
     "menuItem": "In andere Organisation verschieben",
     "organizationLabel": "Zielorganisation",

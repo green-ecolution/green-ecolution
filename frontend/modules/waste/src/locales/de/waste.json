@@ -52,7 +52,6 @@
     "notFoundBackLabel": "Zu allen Abfallbehältern",
     "backToList": "Zu allen Abfallbehältern",
     "editLink": "Behälter bearbeiten",
-    "moreActionsAriaLabel": "Weitere Aktionen",
     "deleteMenuItem": "Behälter löschen",
     "deleteDialogTitle": "Behälter {number} löschen?",
     "deleteDialogDescription": "Der Behälter wird dauerhaft entfernt und aus allen geplanten Leerungstouren genommen. Ein verbundener Sensor wird freigegeben und bleibt aktiviert.",
