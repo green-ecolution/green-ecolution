@@ -1,0 +1,124 @@
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+import type { Pagination } from '../../../api/backendApi'
+import ListPage from './ListPage'
+import type { ListFilterSpec } from './listFilters'
+
+vi.mock('../Pagination', () => ({ default: () => <nav data-testid="pagination" /> }))
+
+const texts = {
+  loading: 'Lädt',
+  empty: 'Leer',
+  emptyFiltered: 'Nichts passt',
+  emptyFilteredAction: 'Zurücksetzen',
+  filterNoOptions: 'Keine Optionen',
+  resultCount: (count: number) => `${count} Einträge`,
+  resultCountFiltered: (filtered: number, total: number) => `${filtered} von ${total} Einträgen`,
+}
+
+interface Item {
+  id: string
+  name: string
+}
+
+const pagination = (over: Partial<Pagination> = {}): Pagination => ({
+  currentPage: 1,
+  perPage: 25,
+  totalPages: 1,
+  totalRecords: 2,
+  ...over,
+})
+
+const items: Item[] = [
+  { id: '1', name: 'Eins' },
+  { id: '2', name: 'Zwei' },
+]
+
+const filter = (over: Partial<ListFilterSpec> = {}): ListFilterSpec => ({
+  id: 'state',
+  label: 'Status',
+  options: [{ value: 'a', label: 'Alpha' }],
+  value: [],
+  onChange: vi.fn(),
+  ...over,
+})
+
+const renderPage = (props: Partial<React.ComponentProps<typeof ListPage<Item>>> = {}) =>
+  render(
+    <ListPage<Item>
+      title="Titel"
+      description="Beschreibung"
+      search={{ value: '', onChange: vi.fn(), label: 'Suchen', placeholder: 'Suche' }}
+      onReset={vi.fn()}
+      page={{ data: items, pagination: pagination() }}
+      isPlaceholderData={false}
+      getKey={(i) => i.id}
+      renderItem={(i) => <span>{i.name}</span>}
+      texts={texts}
+      {...props}
+    />,
+  )
+
+describe('ListPage', () => {
+  it('shows the loading text without data', () => {
+    renderPage({ page: undefined })
+    expect(screen.getByText('Lädt')).toBeInTheDocument()
+  })
+
+  it('renders every item', () => {
+    renderPage()
+    expect(screen.getByText('Eins')).toBeInTheDocument()
+    expect(screen.getByText('Zwei')).toBeInTheDocument()
+    expect(screen.getByText('2 Einträge')).toBeInTheDocument()
+  })
+
+  it('shows a chip per filter value and clears it', () => {
+    const onChange = vi.fn()
+    renderPage({ filters: [filter({ value: ['a'], onChange })] })
+    fireEvent.click(screen.getByRole('button', { name: 'Filter Alpha entfernen' }))
+    expect(onChange).toHaveBeenCalledWith([])
+  })
+
+  it('lets chipLabel override the label', () => {
+    renderPage({ filters: [filter({ value: ['a'], chipLabel: (v) => `Wert ${v}` })] })
+    expect(screen.getByRole('button', { name: 'Filter Wert a entfernen' })).toBeInTheDocument()
+  })
+
+  it('offers a reset when a filter leaves no items', () => {
+    const onReset = vi.fn()
+    renderPage({
+      filters: [filter({ value: ['a'] })],
+      onReset,
+      page: { data: [], pagination: pagination({ totalRecords: 0 }) },
+    })
+    expect(screen.getByText('Nichts passt')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Zurücksetzen' }))
+    expect(onReset).toHaveBeenCalledOnce()
+  })
+
+  it('shows the empty text without a filter', () => {
+    renderPage({ page: { data: [], pagination: pagination({ totalRecords: 0 }) } })
+    expect(screen.getByText('Leer')).toBeInTheDocument()
+  })
+
+  it('shows "X von Y" whenever the counts differ', () => {
+    renderPage({
+      page: { data: items, pagination: pagination({ totalRecords: 2 }) },
+      totalUnfiltered: 9,
+    })
+    expect(screen.getByText('2 von 9 Einträgen')).toBeInTheDocument()
+  })
+
+  it('marks the body busy while placeholder data is shown', () => {
+    const { container } = renderPage({ isPlaceholderData: true })
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
+  })
+
+  it('renders pagination only for several pages', () => {
+    const { unmount } = renderPage()
+    expect(screen.queryByTestId('pagination')).not.toBeInTheDocument()
+    unmount()
+    renderPage({ page: { data: items, pagination: pagination({ totalPages: 3 }) } })
+    expect(screen.getByTestId('pagination')).toBeInTheDocument()
+  })
+})
