@@ -1,7 +1,5 @@
 import { queryRoots } from '@green-ecolution/module-kit/api/queries'
 import { useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
-import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArrowRightLeft, ChevronDown, Link2, Link2Off, Replace, Trash2 } from 'lucide-react'
 import {
@@ -19,13 +17,13 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  toast,
 } from '@green-ecolution/ui'
 import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 import { sensorApi } from '@green-ecolution/module-kit/api/backendApi'
-import TransferOrganizationDialog from '@green-ecolution/module-kit/components/general/transfer/TransferOrganizationDialog'
-import { useTransferTargets } from '@green-ecolution/module-kit/components/general/transfer/useTransferTargets'
-import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
+import {
+  useRemoveAction,
+  useTransferAction,
+} from '@green-ecolution/module-kit/components/general/detail/useDetailActions'
 import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
 import { targetTextKey } from '@green-ecolution/module-kit/lib/targets'
 import { useSensorActions } from './SensorActionsContext'
@@ -40,40 +38,36 @@ const SensorActionsMenu = ({ sensor }: SensorActionsMenuProps) => {
   const actions = useSensorActions()
   const isPrepared = sensor.status === 'prepared'
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [transferOpen, setTransferOpen] = useState(false)
-  const navigate = useNavigate()
-  const invalidate = useInvalidateQueryRoots()
   const canUpdate = useHasPermission(['sensor:update'])
   const canDelete = useHasPermission(['sensor:delete'])
-  const transferTargets = useTransferTargets('sensor:update', sensor.organizationId)
-  const canTransfer = canUpdate && transferTargets.length > 0
   // A bound sensor moves with its target, the backend refuses it alone.
   const transferBlocked = sensor.target != null
-
-  const transferMutation = useMutation({
-    mutationFn: (organizationId: string) =>
+  const transfer = useTransferAction({
+    permission: 'sensor:update',
+    organizationId: sensor.organizationId,
+    run: (organizationId) =>
       sensorApi.transferSensor({ sensorId, transferRequest: { organizationId } }),
-    onSuccess: async () => {
-      setTransferOpen(false)
-      toast.success(t('actions.transferSuccessToast'))
-      await invalidate(queryRoots.sensor, { reloadRoutes: true })
-    },
-    onError: () => {
-      toast.error(t('actions.transferFailedToast'))
+    invalidates: queryRoots.sensor,
+    blockedReason: transferBlocked ? t('actions.transferBlockedBound') : undefined,
+    texts: {
+      dialogTitle: t('actions.transferDialogTitle', { id: sensorId }),
+      dialogDescription: t('actions.transferDialogDescription'),
+      success: t('actions.transferSuccessToast'),
+      error: t('actions.transferFailedToast'),
     },
   })
-
-  const deleteMutation = useMutation({
-    mutationFn: () => sensorApi.deleteSensor({ sensorId }),
-    onSuccess: async () => {
-      toast.success(t('actions.deleteSuccessToast'))
-      await navigate({ to: '/sensors', search: { page: 1 } })
-      // After leaving: this page holds a live query on the sensor. The target's
-      // module too, because deleting a sensor detaches it from its target.
-      await invalidate([...queryRoots.sensor, ...(actions.currentTarget?.invalidate ?? [])])
-    },
-    onError: () => {
-      toast.error(t('actions.deleteFailedToast'))
+  const remove = useRemoveAction({
+    permission: 'sensor:delete',
+    run: () => sensorApi.deleteSensor({ sensorId }),
+    leaveTo: { to: '/sensors', search: { page: 1 } },
+    // The target's module too, because deleting a sensor detaches it from its target.
+    invalidates: [...queryRoots.sensor, ...(actions.currentTarget?.invalidate ?? [])],
+    texts: {
+      menuItem: t('actions.deleteSensor'),
+      dialogTitle: t('actions.deleteConfirmTitle'),
+      dialogDescription: t('actions.deleteConfirmDescription', { id: sensorId }),
+      success: t('actions.deleteSuccessToast'),
+      error: t('actions.deleteFailedToast'),
     },
   })
 
@@ -117,11 +111,11 @@ const SensorActionsMenu = ({ sensor }: SensorActionsMenuProps) => {
               )}
             </DropdownMenuItem>
           )}
-          {canTransfer && (
+          {transfer.available && (
             <DropdownMenuItem
               className="cursor-pointer items-start"
-              disabled={transferBlocked}
-              onSelect={() => setTransferOpen(true)}
+              disabled={transfer.blocked}
+              onSelect={transfer.open}
             >
               <ArrowRightLeft className="mr-2 mt-0.5 size-4" />
               <span className="flex flex-col gap-0.5">
@@ -149,15 +143,7 @@ const SensorActionsMenu = ({ sensor }: SensorActionsMenuProps) => {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <TransferOrganizationDialog
-        open={transferOpen}
-        onOpenChange={setTransferOpen}
-        title={t('actions.transferDialogTitle', { id: sensorId })}
-        description={t('actions.transferDialogDescription')}
-        organizations={transferTargets}
-        pending={transferMutation.isPending}
-        onConfirm={(organizationId) => transferMutation.mutate(organizationId)}
-      />
+      {transfer.dialog}
 
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -170,17 +156,17 @@ const SensorActionsMenu = ({ sensor }: SensorActionsMenuProps) => {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleteMutation.isPending}>
+          <AlertDialogCancel disabled={remove.pending}>
             {t('common:actions.cancel')}
           </AlertDialogCancel>
           <AlertDialogAction
-            disabled={deleteMutation.isPending}
+            disabled={remove.pending}
             onClick={(e) => {
               e.preventDefault()
-              deleteMutation.mutate()
+              void remove.confirm()
             }}
           >
-            {deleteMutation.isPending ? t('actions.deletePending') : t('actions.deleteFinal')}
+            {remove.pending ? t('actions.deletePending') : t('actions.deleteFinal')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -24,6 +24,7 @@
     "./components/general/buttons/FilterButton": "./src/components/general/buttons/FilterButton.tsx",
     "./components/general/detail/EntityDetailActions": "./src/components/general/detail/EntityDetailActions.tsx",
     "./components/general/detail/EntityDetailPage": "./src/components/general/detail/EntityDetailPage.tsx",
+    "./components/general/detail/useDetailActions": "./src/components/general/detail/useDetailActions.tsx",
     "./components/general/charts/TimeSeriesFrame": "./src/components/general/charts/TimeSeriesFrame.tsx",
     "./components/general/charts/timeWindows": "./src/components/general/charts/timeWindows.ts",
     "./components/general/form/FormError": "./src/components/general/form/FormError.tsx",
