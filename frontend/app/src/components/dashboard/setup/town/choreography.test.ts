@@ -368,6 +368,17 @@ describe('the cycle', () => {
     expect(writeFrame(plan, 3, 10, restingFrame()).along).toBeNull()
     expect(writeFrame(plan, 0, Number.NaN, restingFrame()).along).toBeNull()
   })
+
+  it('names equal turns solved again after another lineup with the same key', () => {
+    const lineup = () => Array.from({ length: 3 }, (_, index) => realistic(index, [0.4, 0.6]))
+    const first = tourSchedule(lineup(), LENGTH)
+    const other = tourSchedule([realistic(0, [0.5])], LENGTH)
+    const again = tourSchedule(lineup(), LENGTH)
+
+    expect(again).not.toBe(first)
+    expect(again.key).toBe(first.key)
+    expect(other.key).not.toBe(first.key)
+  })
 })
 
 describe('siteDue', () => {

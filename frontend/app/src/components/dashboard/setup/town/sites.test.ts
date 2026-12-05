@@ -15,6 +15,7 @@ import {
   shotFor,
   siteFraction,
   SITES_PER_MODULE,
+  stopCount,
   turnsOf,
   type ServedLog,
 } from './sites'
@@ -209,6 +210,30 @@ describe('turnsOf', () => {
   it('gives a module that brings no vehicle of its own no turn', () => {
     const [a, b] = modulesOf(['a', 'b'])
     expect(turnsOf([{ ...a, parts: {} }, b], true).map(({ module }) => module)).toEqual(['b'])
+  })
+
+  it('gives a kerb module dealt no site no turn', () => {
+    const [a] = modulesOf(['a'])
+    const surplus = { ...a, key: 'z', sites: [] }
+    expect(turnsOf([a, surplus], true).map(({ module }) => module)).toEqual(['a'])
+  })
+
+  it('counts one stop per site, one for a plot and none for a line', () => {
+    const ground = dealGround([
+      { key: 'k', place: 'kerb' },
+      { key: 'p', place: 'plot' },
+      { key: 'l', place: 'line' },
+    ])
+    const modules = ['k', 'p', 'l'].map((key) => ({
+      ...ground[key],
+      key,
+      done: true,
+      parts: { Truck },
+    }))
+    const turns = turnsOf(modules, true)
+
+    expect(modules.map(stopCount)).toEqual([ground.k.sites.length, 1, 0])
+    expect(turns.map(({ stops }) => stops.length)).toEqual(modules.map(stopCount))
   })
 
   it.each([

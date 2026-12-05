@@ -53,6 +53,8 @@ const CYCLE_STEP = 0.05
 const COARSE_STEP = 0.5
 
 export interface Schedule {
+  /** Equal for schedules solved from equal turns on a path of equal length. */
+  key: string
   turns: readonly Turn[]
   pathLength: number
   /** Per turn, seconds from the start of the tour until the vehicle joins the tour in the first round. */
@@ -253,6 +255,17 @@ function edgesFor(
   return edges
 }
 
+/** Everything of the turns a schedule depends on; equal keys give equal schedules. */
+export const scheduleKey = (turns: readonly Turn[]) =>
+  turns
+    .map(
+      ({ module, stops, from, to, leave, enter, berth, enterApart, leaveApart }) =>
+        `${module}:${stops.join()}:${from}:${to}:${leave}:${enter}:${berth}:${enterApart}:${leaveApart}`,
+    )
+    .join('|')
+
+const keyOf = (turns: readonly Turn[], length: number) => `${length}|${scheduleKey(turns)}`
+
 function sequential(turns: readonly Turn[], length: number): Schedule {
   const legs = turns.map((turn) => legOf(turn, length, 0))
   const tours = legs.map(tourSecondsOf)
@@ -281,6 +294,7 @@ function finish(
 ): Schedule {
   const legs = turns.map((turn, index) => legOf(turn, length, waits[index]))
   return {
+    key: keyOf(turns, length),
     turns,
     pathLength: length,
     starts,
@@ -342,22 +356,12 @@ function schedule(turns: readonly Turn[], length: number): Schedule {
   return best
 }
 
-/** Everything of the turns a schedule depends on; equal keys give equal schedules. */
-export const scheduleKey = (turns: readonly Turn[]) =>
-  turns
-    .map(
-      ({ module, stops, from, to, leave, enter, berth, enterApart, leaveApart }) =>
-        `${module}:${stops.join()}:${from}:${to}:${leave}:${enter}:${berth}:${enterApart}:${leaveApart}`,
-    )
-    .join('|')
-
-let cached: { key: string; plan: Schedule } | null = null
+let cached: Schedule | null = null
 
 /** The schedule for these turns; the last one is kept and handed out again while the turns are equal. */
 export function tourSchedule(turns: readonly Turn[], pathLength: number): Schedule {
-  const key = `${pathLength}|${scheduleKey(turns)}`
-  if (cached?.key !== key) cached = { key, plan: schedule(turns, pathLength) }
-  return cached.plan
+  if (cached?.key !== keyOf(turns, pathLength)) cached = schedule(turns, pathLength)
+  return cached
 }
 
 const mod = (value: number, by: number) => ((value % by) + by) % by

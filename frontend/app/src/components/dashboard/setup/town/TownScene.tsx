@@ -28,7 +28,15 @@ import { townDressing, type TownDressing } from './dressing'
 import { placeMarker, spreadMarkers, type ScreenSpot } from './markerPlacement'
 import { baysOf, truckPose, truckRolled, type Berth } from './parking'
 import { CARD_WIDTH, placeCard } from './placeCard'
-import { groundShot, servedAt, shotFor, turnsOf, type ServedLog, type TourModule } from './sites'
+import {
+  groundShot,
+  servedAt,
+  shotFor,
+  stopCount,
+  turnsOf,
+  type ServedLog,
+  type TourModule,
+} from './sites'
 import {
   dressedGeometry,
   groundGeometry,
@@ -100,7 +108,7 @@ const newWorld = (): World => ({
 
 interface ClockProps {
   worldRef: RefObject<World>
-  /** Solved in render; the same object while the turns stay equal. */
+  /** Solved in render; equal turns give an equal `key`, even when solved anew. */
   plan: Schedule
   station: boolean
   vehicle: boolean
@@ -122,8 +130,7 @@ function Clock({ worldRef, plan: solved, station, vehicle, sensor, reduced }: Cl
     w.started = true
     if (!reduced) w.time += step
 
-    if (solved !== w.plan) {
-      w.plan = solved
+    if (solved.key !== w.plan?.key) {
       w.tourStart = w.time
       w.frames = Object.fromEntries(solved.turns.map(({ module }) => [module, restingFrame()]))
       w.departures = Object.fromEntries(
@@ -133,6 +140,7 @@ function Clock({ worldRef, plan: solved, station, vehicle, sensor, reduced }: Cl
         ]),
       )
     }
+    w.plan = solved
     const plan = solved
     w.cycle = plan.cycle
     plan.turns.forEach(({ module }, index) => {
@@ -348,9 +356,10 @@ function ModuleClock({ worldRef, module, stateRef, driving, reduced }: ModuleClo
     s.along = frame?.along ?? null
     s.work = frame?.work ?? 0
     if (s.site !== null) served[s.site] = w.time
+    const stops = stopCount(module)
     s.due = reduced
-      ? module.sites.map(() => (driving ? 0 : 1))
-      : siteDue(served, w.departures[module.key] ?? [], module.sites.length, w.time, w.cycle)
+      ? Array.from({ length: stops }, () => (driving ? 0 : 1))
+      : siteDue(served, w.departures[module.key] ?? [], stops, w.time, w.cycle)
   })
 
   return null

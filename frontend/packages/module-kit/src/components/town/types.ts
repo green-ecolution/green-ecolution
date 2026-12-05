@@ -46,7 +46,7 @@ export interface TownModuleState {
   work: number
   /** 0 to 1 along the tour, which `line.path` follows, while the module's vehicle is on it, else null. */
   along: number | null
-  /** Per site, 0 right after it was served, rising to 1 until the next visit. */
+  /** Per site, or one entry for the plot, none on a line: 0 right after it was served, rising to 1 until the next visit. */
   due: number[]
   /** Seconds; stands still under reduced motion. */
   time: number

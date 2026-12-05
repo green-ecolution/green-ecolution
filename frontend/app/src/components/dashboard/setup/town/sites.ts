@@ -113,16 +113,21 @@ export interface TourModule {
   parts: Pick<TownModuleParts, 'Truck'>
 }
 
+/** How many stops the module's vehicle makes: one per site, one at its plot, none on a line. */
+export const stopCount = ({ sites, plot }: Pick<TownGround, 'sites' | 'plot'>) =>
+  plot ? 1 : sites.length
+
 /**
  * The turns on the tour once a vehicle exists: a kerb module's vehicle holds at its sites, a
- * plot module's at its plot, a line module's drives round without holding. The stops keep the
- * order of `sites`, which `dealGround` gives in tour order, so a frame's site indexes them.
+ * plot module's at its plot, a line module's drives round without holding; a module dealt no
+ * ground has none. The stops keep the order of `sites`, which `dealGround` gives in tour order,
+ * so a frame's site indexes them.
  */
 export function turnsOf(modules: readonly TourModule[], vehicle: boolean): Turn[] {
   if (!vehicle) return []
   const berths = baysOf(modules)
   return modules
-    .filter(({ done, parts }) => done && parts.Truck !== undefined)
+    .filter((module) => module.done && module.parts.Truck !== undefined && hasGround(module))
     .map(({ key, sites, plot }) => {
       const berth = berths[key] ?? 'hall'
       const { leave, enter, from, to, enterApart, leaveApart } = berthPaths(berth)
