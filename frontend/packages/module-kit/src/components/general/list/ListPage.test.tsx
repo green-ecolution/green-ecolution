@@ -101,12 +101,30 @@ describe('ListPage', () => {
     expect(screen.getByText('Leer')).toBeInTheDocument()
   })
 
-  it('shows "X von Y" whenever the counts differ', () => {
+  it('shows "X von Y" when counts differ without a filter', () => {
     renderPage({
       page: { data: items, pagination: pagination({ totalRecords: 2 }) },
       totalUnfiltered: 9,
     })
     expect(screen.getByText('2 von 9 Einträgen')).toBeInTheDocument()
+  })
+
+  it('shows "X von Y" for a filter that matches every record', () => {
+    renderPage({
+      filters: [filter({ value: ['a'] })],
+      page: { data: items, pagination: pagination({ totalRecords: 2 }) },
+      totalUnfiltered: 2,
+    })
+    expect(screen.getByText('2 von 2 Einträgen')).toBeInTheDocument()
+  })
+
+  it('shows "X von Y" for a search term with equal counts', () => {
+    renderPage({
+      search: { value: 'e', onChange: vi.fn(), label: 'Suchen', placeholder: 'Suche' },
+      page: { data: items, pagination: pagination({ totalRecords: 2 }) },
+      totalUnfiltered: 2,
+    })
+    expect(screen.getByText('2 von 2 Einträgen')).toBeInTheDocument()
   })
 
   it('marks the body busy while placeholder data is shown', () => {

@@ -64,7 +64,7 @@ const ListPage = <T,>({
   const filtered = page?.pagination.totalRecords ?? 0
   const total = totalUnfiltered ?? page?.pagination.totalUnfiltered ?? undefined
   const resultLabel =
-    total !== undefined && total !== filtered
+    total !== undefined && (isFiltered || total !== filtered)
       ? texts.resultCountFiltered(filtered, total)
       : texts.resultCount(total ?? filtered)
 
