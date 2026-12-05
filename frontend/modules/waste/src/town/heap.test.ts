@@ -68,7 +68,7 @@ describe('sensorTone', () => {
   })
 
   it('is yellow while the heap grows and red once the bin is due', () => {
-    expect(sensorTone(0.75, null)).toBe('warn')
+    expect(sensorTone(0.6, null)).toBe('warn')
     expect(sensorTone(1, null)).toBe('alert')
   })
 
@@ -82,11 +82,25 @@ describe('sensorTone', () => {
     }
   })
 
-  it('agrees with the heap: red only where it is big, green only while it is small', () => {
+  it('changes at the pinned values of due', () => {
+    expect(sensorTone(0.54, null)).toBe('ok')
+    expect(sensorTone(0.55, null)).toBe('warn')
+    expect(sensorTone(0.62, null)).toBe('warn')
+    expect(sensorTone(0.63, null)).toBe('alert')
+  })
+
+  it('is red for every due a vehicle can leave its berth with', () => {
+    // 0.746 is the lowest due found over lineups of 1 to 8 vehicles in the core's real schedule.
+    for (let step = 74; step <= 100; step++) expect(sensorTone(step / 100, null)).toBe('alert')
+  })
+
+  it('follows the heap at its thresholds', () => {
     for (let step = 0; step <= 100; step++) {
       const due = step / 100
-      if (sensorTone(due, null) === 'alert') expect(heapLevel(due, 0, false)).toBeGreaterThan(0.7)
-      if (sensorTone(due, null) === 'ok') expect(heapLevel(due, 0, false)).toBeLessThan(0.15)
+      const level = heapLevel(due, 0, false)
+      const tone = sensorTone(due, null)
+      expect(tone === 'ok').toBe(level < 0.02)
+      expect(tone === 'alert').toBe(level >= 0.15)
     }
   })
 

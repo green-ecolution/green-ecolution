@@ -28,9 +28,10 @@ export function crownColor(due: number, lit = false, target = new Color()): Colo
   return lit ? target.lerpColors(freshLit, dryLit, share) : target.lerpColors(fresh, dry, share)
 }
 
-// The light turns yellow once the crown visibly changes and red where it is clearly due.
-const TONE_WARN_FROM = 0.1
-const TONE_ALERT_FROM = 0.75
+// Yellow from the first visible change. Red from the lowest `due` a vehicle leaves its berth with
+// (about 0.75, the shortest cycle) minus a margin, so the light is already red when it sets off.
+const TONE_WARN_FROM = 0.02
+const TONE_ALERT_FROM = 0.15
 // The core sets `due` to 0 from the first frame of a stop, so the light waits for the work itself.
 const TONE_SERVED_AT = 0.6
 
