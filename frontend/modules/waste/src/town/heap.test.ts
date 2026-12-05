@@ -85,8 +85,8 @@ describe('sensorTone', () => {
   it('changes at the pinned values of due', () => {
     expect(sensorTone(0.54, null)).toBe('ok')
     expect(sensorTone(0.55, null)).toBe('warn')
-    expect(sensorTone(0.62, null)).toBe('warn')
-    expect(sensorTone(0.63, null)).toBe('alert')
+    expect(sensorTone(0.69, null)).toBe('warn')
+    expect(sensorTone(0.7, null)).toBe('alert')
   })
 
   it('is red for every due a vehicle can leave its berth with', () => {
@@ -100,7 +100,7 @@ describe('sensorTone', () => {
       const level = heapLevel(due, 0, false)
       const tone = sensorTone(due, null)
       expect(tone === 'ok').toBe(level < 0.02)
-      expect(tone === 'alert').toBe(level >= 0.15)
+      expect(tone === 'alert').toBe(level >= 0.35)
     }
   })
 
