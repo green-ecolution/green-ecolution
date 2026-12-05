@@ -183,5 +183,10 @@
     "title": "Modul nicht aktiv",
     "description": "Dieser Bereich gehört zu einem Modul, das in deiner Organisation nicht eingeschaltet ist.",
     "back": "Zum Dashboard"
+  },
+  "organizationField": {
+    "label": "Organisation",
+    "placeholder": "Organisation auswählen",
+    "searchPlaceholder": "Organisation suchen …"
   }
 }

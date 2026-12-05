@@ -1,15 +1,10 @@
-import {
-  Controller,
-  useFormContext,
-  useFormState,
-  useWatch,
-  type SubmitHandler,
-} from 'react-hook-form'
+import { useFormContext, useFormState, useWatch, type SubmitHandler } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Combobox, FormField, Label } from '@green-ecolution/ui'
+import { FormField } from '@green-ecolution/ui'
 import type { WasteBinForm } from '../lib/drafts'
 import type { OrganizationResponse } from '@green-ecolution/backend-client'
 import FormError from '@green-ecolution/module-kit/components/general/form/FormError'
+import OrganizationField from '@green-ecolution/module-kit/components/general/form/OrganizationField'
 import FormSubmitButton from '@green-ecolution/module-kit/components/general/form/FormSubmitButton'
 import { parseDecimalInput } from '@green-ecolution/module-kit/lib/utils'
 import WasteBinPositionPicker, { type WasteBinPosition } from './WasteBinPositionPicker'
@@ -89,30 +84,7 @@ const FormForWasteBin = ({
           error={errors.depthCm?.message}
           {...register('depthCm', asNumber)}
         />
-        {organizations.length > 1 && (
-          <Controller
-            name="organizationId"
-            control={control}
-            render={({ field }) => (
-              <div className="flex flex-col gap-y-2">
-                <Label htmlFor="organizationId">
-                  {t('form.organizationLabel')}
-                  <span className="ml-1 text-destructive">*</span>
-                </Label>
-                <Combobox
-                  id="organizationId"
-                  options={organizations.map((org) => ({ value: org.id, label: org.name }))}
-                  value={field.value}
-                  // Ignore the empty echo some pickers send on a programmatic change.
-                  onChange={(value) => value && field.onChange(value)}
-                  placeholder={t('form.organizationPlaceholder')}
-                  searchPlaceholder={t('form.organizationSearchPlaceholder')}
-                />
-                <p className="text-sm text-dark-600">{t('form.organizationHint')}</p>
-              </div>
-            )}
-          />
-        )}
+        <OrganizationField organizations={organizations} hint={t('form.organizationHint')} />
       </div>
 
       <WasteBinPositionPicker

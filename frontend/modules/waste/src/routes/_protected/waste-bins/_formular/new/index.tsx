@@ -5,11 +5,8 @@ import type { WasteBinForm } from '../../../../../lib/drafts'
 import FormPageHeader from '@green-ecolution/module-kit/components/general/FormPageHeader'
 import UnsavedChangesDialog from '@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog'
 import FormForWasteBin from '../../../../../components/FormForWasteBin'
-import {
-  NEW_WASTE_BIN_DEFAULTS,
-  useWasteBinForm,
-  useWasteBinOrganizations,
-} from '../../../../../hooks/useWasteBinForm'
+import { useOrganizationChoice } from '@green-ecolution/module-kit/lib/auth/useOrganizationChoice'
+import { NEW_WASTE_BIN_DEFAULTS, useWasteBinForm } from '../../../../../hooks/useWasteBinForm'
 
 export const Route = createFileRoute('/_protected/waste-bins/_formular/new/')({
   component: NewWasteBin,
@@ -20,7 +17,7 @@ function NewWasteBin() {
   const { mutate, isError, error, form, navigationBlocker, saveDraft } = useWasteBinForm('create', {
     initForm: NEW_WASTE_BIN_DEFAULTS,
   })
-  const organizations = useWasteBinOrganizations(form)
+  const organizations = useOrganizationChoice(form, 'waste_bin:create')
 
   const onSubmit = (data: WasteBinForm) => mutate(data)
 

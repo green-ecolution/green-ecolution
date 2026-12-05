@@ -142,9 +142,6 @@
     "removeAriaLabel": "Bewässerungsgruppe aus Auswahl löschen"
   },
   "form": {
-    "organizationLabel": "Organisation",
-    "organizationPlaceholder": "Wähle eine Organisation aus",
-    "organizationSearchPlaceholder": "Organisation suchen…",
     "organizationHint": "Die Gruppe gehört anschließend dieser Organisation. Auswählbar sind nur deren Bäume.",
     "discardedTree_one": "Ein bereits ausgewählter Baum gehört einer anderen Organisation und wurde entfernt.",
     "discardedTree_other": "{count} bereits ausgewählte Bäume gehören einer anderen Organisation und wurden entfernt.",

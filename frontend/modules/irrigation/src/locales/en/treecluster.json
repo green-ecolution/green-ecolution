@@ -142,9 +142,6 @@
     "removeAriaLabel": "Remove watering group from selection"
   },
   "form": {
-    "organizationLabel": "Organization",
-    "organizationPlaceholder": "Choose an organization",
-    "organizationSearchPlaceholder": "Search organization…",
     "organizationHint": "The group will then belong to this organization. Only its trees can be selected.",
     "discardedTree_one": "One already-selected tree belongs to a different organization and was removed.",
     "discardedTree_other": "{count} already-selected trees belong to a different organization and were removed.",

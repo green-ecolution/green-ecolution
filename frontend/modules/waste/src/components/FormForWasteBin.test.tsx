@@ -41,8 +41,9 @@ vi.mock('@green-ecolution/module-kit/lib/auth/authSessionContext', () => ({
 }))
 
 const { default: FormForWasteBin } = await import('./FormForWasteBin')
-const { NEW_WASTE_BIN_DEFAULTS, useWasteBinForm, useWasteBinOrganizations } =
-  await import('../hooks/useWasteBinForm')
+const { NEW_WASTE_BIN_DEFAULTS, useWasteBinForm } = await import('../hooks/useWasteBinForm')
+const { useOrganizationChoice } =
+  await import('@green-ecolution/module-kit/lib/auth/useOrganizationChoice')
 
 const org = (id: string, name: string, parentId?: string) =>
   ({ id, name, parentId, memberCount: 0 }) as OrganizationResponse
@@ -67,7 +68,7 @@ function CreateHarness() {
   const { form, mutate, isError, error } = useWasteBinForm('create', {
     initForm: NEW_WASTE_BIN_DEFAULTS,
   })
-  const organizations = useWasteBinOrganizations(form)
+  const organizations = useOrganizationChoice(form, 'waste_bin:create')
   return (
     <FormProvider {...form}>
       <FormForWasteBin

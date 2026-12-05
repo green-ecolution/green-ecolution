@@ -183,5 +183,10 @@
     "title": "Module not active",
     "description": "This area belongs to a module that is not enabled in your organization.",
     "back": "Go to dashboard"
+  },
+  "organizationField": {
+    "label": "Organization",
+    "placeholder": "Select an organization",
+    "searchPlaceholder": "Search organization …"
   }
 }
