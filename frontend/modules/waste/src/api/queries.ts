@@ -4,37 +4,26 @@ import type {
   ListWasteBinsRequest,
   WasteBinResponse,
 } from '@green-ecolution/backend-client'
-import { isValidUuid } from '@green-ecolution/module-kit/api/queries'
+import {
+  detailQuery,
+  fetchAllPages,
+  inIdOrder,
+  listQuery,
+} from '@green-ecolution/module-kit/api/entityQueries'
 import { wasteBinApi } from './client'
 
 export { wasteRoots } from './roots'
 
-// The API clamps per_page to 100, so a larger value would silently yield fewer rows per page.
-const MARKER_PAGE_SIZE = 100
-
-const fetchAllBins = async (): Promise<WasteBinResponse[]> => {
-  const first = await wasteBinApi.listWasteBins({ page: 1, perPage: MARKER_PAGE_SIZE })
-  const rest = await Promise.all(
-    Array.from({ length: Math.max(first.pagination.totalPages - 1, 0) }, (_, i) =>
-      wasteBinApi.listWasteBins({ page: i + 2, perPage: MARKER_PAGE_SIZE }),
-    ),
-  )
-  return [first, ...rest].flatMap((page) => page.data)
-}
-
-const binsInStopOrder = (bins: WasteBinResponse[], ids: string[]): WasteBinResponse[] => {
-  const byId = new Map(bins.map((bin) => [bin.id, bin]))
-  return ids.flatMap((id) => byId.get(id) ?? [])
-}
+const fetchAllBins = () =>
+  fetchAllPages((page, perPage) => wasteBinApi.listWasteBins({ page, perPage }))
 
 const MARKERS_KEY = ['waste-bins', 'markers'] as const
 const MARKERS_STALE_TIME = 5 * 60_000
 
-const list = (params?: ListWasteBinsRequest) =>
-  queryOptions<ListResponseWasteBinResponse>({
-    queryKey: ['waste-bins', 'list', params ?? {}],
-    queryFn: () => wasteBinApi.listWasteBins(params),
-  })
+const list = listQuery<ListWasteBinsRequest, ListResponseWasteBinResponse>(
+  ['waste-bins', 'list'],
+  (params) => wasteBinApi.listWasteBins(params),
+)
 
 export const wasteBinQueries = {
   all: () => ['waste-bins'] as const,
@@ -58,13 +47,10 @@ export const wasteBinQueries = {
       queryKey: MARKERS_KEY,
       queryFn: fetchAllBins,
       staleTime: MARKERS_STALE_TIME,
-      select: (bins) => binsInStopOrder(bins, ids),
+      select: (bins) => inIdOrder(bins, ids, (bin) => bin.id),
     }),
 
-  detail: (id: string) =>
-    queryOptions<WasteBinResponse>({
-      queryKey: ['waste-bins', id],
-      queryFn: () => wasteBinApi.getWasteBin({ wasteBinId: id }),
-      enabled: isValidUuid(id),
-    }),
+  detail: detailQuery<WasteBinResponse>(['waste-bins'], (id) =>
+    wasteBinApi.getWasteBin({ wasteBinId: id }),
+  ),
 }

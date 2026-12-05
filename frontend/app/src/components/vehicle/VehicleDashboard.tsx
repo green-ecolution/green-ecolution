@@ -1,30 +1,12 @@
-import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
-import { useMutation } from '@tanstack/react-query'
-import { ArrowRightLeft, ChevronDown, Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import {
-  Badge,
-  Button,
-  ButtonGroup,
-  DetailedList,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@green-ecolution/ui'
+import { Badge, DetailedList } from '@green-ecolution/ui'
 import { VehicleStatus } from '@green-ecolution/backend-client'
-import EntityDetailHeader from '@green-ecolution/module-kit/components/general/EntityDetailHeader'
 import GeneralLink from '@green-ecolution/module-kit/components/general/links/GeneralLink'
-import TransferOrganizationDialog from '@green-ecolution/module-kit/components/general/transfer/TransferOrganizationDialog'
-import { useTransferTargets } from '@green-ecolution/module-kit/components/general/transfer/useTransferTargets'
+import EntityDetailPage from '@green-ecolution/module-kit/components/general/detail/EntityDetailPage'
 import { vehicleApi, type Vehicle } from '@green-ecolution/module-kit/api/backendApi'
 import { queryRoots } from '@green-ecolution/module-kit/api/queries'
-import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import { useVehicleStatusDetails } from '@/hooks/details/useDetailsForVehicleStatus'
 import { useVehicleTypeLabel } from '@/hooks/details/useDetailsForVehicleType'
-import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
-import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
 import { shownCapacities, useCapacityKinds } from '@/modules/capacities'
 
 interface VehicleDashboardProps {
@@ -38,24 +20,7 @@ const VehicleDashboard = ({ vehicle }: VehicleDashboardProps) => {
   const getVehicleTypeLabel = useVehicleTypeLabel()
   const statusDetails = getVehicleStatusDetails(vehicle.status)
   const vehicleType = getVehicleTypeLabel(vehicle.type)
-  const invalidate = useInvalidateQueryRoots()
-  const showToast = createToast()
-  const [transferOpen, setTransferOpen] = useState(false)
-  const canEdit = useHasPermission(['vehicle:update'])
-  const transferTargets = useTransferTargets('vehicle:update', vehicle.organizationId)
-  const canTransfer = canEdit && transferTargets.length > 0
   const noData = t('common:state.noData')
-
-  const transfer = useMutation({
-    mutationFn: (organizationId: string) =>
-      vehicleApi.transferVehicle({ vehicleId: vehicle.id, transferRequest: { organizationId } }),
-    onSuccess: async () => {
-      setTransferOpen(false)
-      showToast(t('detail.transferSuccessToast'))
-      await invalidate(queryRoots.vehicle, { reloadRoutes: true })
-    },
-    onError: () => showToast(t('detail.transferErrorToast'), 'error'),
-  })
 
   const vehicleData = [
     {
@@ -97,54 +62,41 @@ const VehicleDashboard = ({ vehicle }: VehicleDashboardProps) => {
   ]
 
   return (
-    <>
-      <EntityDetailHeader
-        backLink={{ link: { to: '/vehicles' }, label: t('detail.backLabel') }}
-        title={<>{t('detail.title', { numberPlate: vehicle.numberPlate })}</>}
-        badge={
+    <EntityDetailPage
+      header={{
+        backLink: { link: { to: '/vehicles' }, label: t('detail.backLabel') },
+        title: <>{t('detail.title', { numberPlate: vehicle.numberPlate })}</>,
+        badge: (
           <Badge variant={statusDetails?.color ?? 'outline-dark'} size="lg">
             {statusDetails?.label ?? noData}
           </Badge>
-        }
-        actions={
-          canEdit && (
-            <ButtonGroup>
-              <Button variant="outline" asChild>
-                <Link to="/vehicles/$vehicleId/edit" params={{ vehicleId: String(vehicle.id) }}>
-                  {t('detail.editLabel')}
-                  <Pencil className="stroke-1" />
-                </Link>
-              </Button>
-              {canTransfer && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      aria-label={t('detail.moreActionsAriaLabel')}
-                      className="[&_svg]:size-4 [&_svg]:transition-transform [&_svg]:duration-base data-[state=open]:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none"
-                    >
-                      <ChevronDown />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="min-w-[12rem]">
-                    <DropdownMenuItem
-                      className="gap-2 px-3 py-2"
-                      onSelect={() => setTransferOpen(true)}
-                    >
-                      <ArrowRightLeft />
-                      {t('common:transfer.menuItem')}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </ButtonGroup>
-          )
-        }
-      >
-        {vehicle.description && <p className="mb-4">{vehicle.description}</p>}
-      </EntityDetailHeader>
-
+        ),
+        children: vehicle.description && <p className="mb-4">{vehicle.description}</p>,
+      }}
+      actions={{
+        edit: {
+          link: { to: '/vehicles/$vehicleId/edit', params: { vehicleId: String(vehicle.id) } },
+          label: t('detail.editLabel'),
+          permission: 'vehicle:update',
+        },
+        transfer: {
+          permission: 'vehicle:update',
+          organizationId: vehicle.organizationId,
+          run: (organizationId) =>
+            vehicleApi.transferVehicle({
+              vehicleId: vehicle.id,
+              transferRequest: { organizationId },
+            }),
+          invalidates: queryRoots.vehicle,
+          texts: {
+            dialogTitle: t('detail.transferDialogTitle', { numberPlate: vehicle.numberPlate }),
+            dialogDescription: t('detail.transferDialogDescription'),
+            success: t('detail.transferSuccessToast'),
+            error: t('detail.transferErrorToast'),
+          },
+        },
+      }}
+    >
       {vehicle.status == VehicleStatus.Active && (
         <div className="h-full shadow-cards flex flex-col gap-y-3 rounded-xl border border-green-light bg-green-light-50 p-6 mt-6">
           <div className="flex items-center justify-between">
@@ -162,17 +114,7 @@ const VehicleDashboard = ({ vehicle }: VehicleDashboardProps) => {
       <section className="mt-16">
         <DetailedList headline={t('detail.headline')} details={vehicleData} />
       </section>
-
-      <TransferOrganizationDialog
-        open={transferOpen}
-        onOpenChange={setTransferOpen}
-        title={t('detail.transferDialogTitle', { numberPlate: vehicle.numberPlate })}
-        description={t('detail.transferDialogDescription')}
-        organizations={transferTargets}
-        pending={transfer.isPending}
-        onConfirm={(organizationId) => transfer.mutate(organizationId)}
-      />
-    </>
+    </EntityDetailPage>
   )
 }
 

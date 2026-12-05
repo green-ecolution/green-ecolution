@@ -1,37 +1,22 @@
 import { useCallback } from 'react'
+import type { z } from 'zod'
 import { getRouteApi } from '@tanstack/react-router'
 import { ListClustersSortEnum } from '@green-ecolution/backend-client'
+import { useListSearch } from '@green-ecolution/module-kit/components/general/list/useListSearch'
+import type { treeclusterFilterSchema } from '../../../routes/_protected/treecluster'
 import type { SortDirection } from '@green-ecolution/module-kit/components/general/list/ListSortMenu'
 
 // getRouteApi instead of importing Route: the route module imports this hook,
 // so a direct import would close a cycle.
 const routeApi = getRouteApi('/_protected/treecluster/')
 
-type ClusterSearch = ReturnType<typeof routeApi.useSearch>
+type ClusterSearch = z.infer<typeof treeclusterFilterSchema>
 
 // Driest groups first: the list is where crews pick what to water next.
 export const DEFAULT_CLUSTER_SORT = ListClustersSortEnum.WateringStatus
 
 export const useClusterListSearch = () => {
-  const search = routeApi.useSearch()
-  const navigate = routeApi.useNavigate()
-
-  // Every setter resets `page`: a filter change can shrink the result below
-  // the current page, which would otherwise render an empty list.
-  const patch = useCallback(
-    (next: Partial<ClusterSearch>, replace = false) => {
-      navigate({
-        search: (prev) => ({ ...prev, ...next, page: 1 }),
-        replace,
-      }).catch((error) => console.error('Navigation failed:', error))
-    },
-    [navigate],
-  )
-
-  const setQuery = useCallback(
-    (q: string) => patch({ q: q.length > 0 ? q : undefined }, true),
-    [patch],
-  )
+  const { search, patch, setQuery } = useListSearch<ClusterSearch>(routeApi)
 
   const setSort = useCallback(
     (field: ListClustersSortEnum, direction: SortDirection) =>

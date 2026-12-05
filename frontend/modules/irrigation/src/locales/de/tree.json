@@ -44,7 +44,6 @@
     "title": "Baum: {number}",
     "backToList": "Zu allen Bäumen",
     "editLink": "Baum bearbeiten",
-    "moreActionsAriaLabel": "Weitere Aktionen",
     "transferBlockedInCluster": "Gehört zur Gruppe {name}. Verschiebe stattdessen die Gruppe.",
     "transferBlockedInUnknownCluster": "Gehört zu einer Gruppe. Verschiebe stattdessen die Gruppe.",
     "transferDialogTitle": "Baum {number} verschieben",

@@ -1,34 +1,19 @@
 import { useCallback } from 'react'
+import type { z } from 'zod'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ListTreesSortEnum } from '@green-ecolution/backend-client'
+import { useListSearch } from '@green-ecolution/module-kit/components/general/list/useListSearch'
+import type { treeFilterSchema } from '../../../routes/_protected/trees'
 import type { SortDirection } from '@green-ecolution/module-kit/components/general/list/ListSortMenu'
 
 // getRouteApi instead of importing Route: the route module imports this hook,
 // so a direct import would close a cycle.
 const routeApi = getRouteApi('/_protected/trees/')
 
-type TreeSearch = ReturnType<typeof routeApi.useSearch>
+type TreeSearch = z.infer<typeof treeFilterSchema>
 
 export const useTreeListSearch = () => {
-  const search = routeApi.useSearch()
-  const navigate = routeApi.useNavigate()
-
-  // Every setter resets `page` to 1: a filter change can shrink the result
-  // below the current page, which would otherwise render an empty list.
-  const patch = useCallback(
-    (next: Partial<TreeSearch>, replace = false) => {
-      navigate({
-        search: (prev) => ({ ...prev, ...next, page: 1 }),
-        replace,
-      }).catch((error) => console.error('Navigation failed:', error))
-    },
-    [navigate],
-  )
-
-  const setQuery = useCallback(
-    (q: string) => patch({ q: q.length > 0 ? q : undefined }, true),
-    [patch],
-  )
+  const { search, patch, setQuery } = useListSearch<TreeSearch>(routeApi)
 
   const setSort = useCallback(
     (field: ListTreesSortEnum, direction: SortDirection) =>
@@ -44,11 +29,6 @@ export const useTreeListSearch = () => {
 
   const setHasSensor = useCallback(
     (value: boolean | undefined) => patch({ hasSensor: value }),
-    [patch],
-  )
-
-  const setHasCluster = useCallback(
-    (value: boolean | undefined) => patch({ hasCluster: value }),
     [patch],
   )
 
@@ -82,7 +62,6 @@ export const useTreeListSearch = () => {
     setSort,
     setFilter,
     setHasSensor,
-    setHasCluster,
     setClusterAssignment,
     resetFilters,
   }

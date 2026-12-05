@@ -56,15 +56,10 @@ import type { PlanInListResponse, TargetRefDto } from '@green-ecolution/backend-
 import { addDays } from 'date-fns'
 import { utcCalendarDay } from '../lib/calendarDay'
 import { DONE_STATUSES } from '../lib/planBoard'
+import { detailQuery, listQuery } from './entityQueries'
+import { isValidUuid } from './uuid'
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-/**
- * Check if a string is a valid UUID. Backend identifiers are UUID v7;
- * the regex accepts any UUID version since the frontend never inspects bits.
- */
-export const isValidUuid = (id: string | undefined): boolean =>
-  typeof id === 'string' && UUID_RE.test(id)
+export { isValidUuid }
 
 export interface BoundingBox {
   swLat: number
@@ -99,18 +94,14 @@ export const queryRoots = {
 export type Aggregate = keyof typeof queryRoots
 
 export const vehicleQueries = {
-  list: (params?: ListVehiclesRequest) =>
-    queryOptions<ListResponseVehicleResponse>({
-      queryKey: ['vehicles', 'list', params ?? {}],
-      queryFn: () => vehicleApi.listVehicles(params),
-    }),
+  list: listQuery<ListVehiclesRequest, ListResponseVehicleResponse>(
+    ['vehicles', 'list'],
+    (params) => vehicleApi.listVehicles(params),
+  ),
 
-  detail: (id: string) =>
-    queryOptions<VehicleResponse>({
-      queryKey: ['vehicle', id],
-      queryFn: () => vehicleApi.getVehicle({ vehicleId: id }),
-      enabled: isValidUuid(id),
-    }),
+  detail: detailQuery<VehicleResponse>(['vehicle'], (id) =>
+    vehicleApi.getVehicle({ vehicleId: id }),
+  ),
 }
 
 export const sensorQueries = {

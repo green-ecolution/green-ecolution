@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { SensorStatus } from '@green-ecolution/backend-client'
+import { DataHealth, SensorStatus } from '@green-ecolution/backend-client'
 
 const { searchMock, setQuery, setSort, setFilter, setAttached, resetFilters, activeManifests } =
   vi.hoisted(() => {
@@ -59,7 +59,9 @@ vi.mock('@green-ecolution/module-kit/api/queries', async () => {
   }
 })
 
-const { default: SensorListToolbar } = await import('./SensorListToolbar')
+const { useSensorListFilters } = await import('./useSensorListFilters')
+const { default: ListPage } =
+  await import('@green-ecolution/module-kit/components/general/list/ListPage')
 const { probeTarget, probeTargetManifest } =
   await import('@green-ecolution/module-kit/testing/targetManifest')
 
@@ -88,16 +90,53 @@ const withProbeFilter = () => {
   ]
 }
 
+const Harness = ({ filtered }: { filtered: number }) => {
+  const { filters, extraChips, customFilters, sort } = useSensorListFilters()
+  return (
+    <ListPage
+      title="Sensoren"
+      description=""
+      search={{ value: '', onChange: setQuery, label: 'Suche', placeholder: 'Suche' }}
+      filters={filters}
+      extraChips={extraChips}
+      customFilters={customFilters}
+      sort={sort}
+      onReset={resetFilters}
+      page={{
+        data: [],
+        pagination: {
+          currentPage: 1,
+          perPage: 25,
+          totalPages: 1,
+          totalRecords: filtered,
+        },
+      }}
+      isPlaceholderData={false}
+      getKey={(item: { id: string }) => item.id}
+      renderItem={() => null}
+      texts={{
+        loading: '',
+        empty: '',
+        emptyFiltered: '',
+        emptyFilteredAction: '',
+        filterNoOptions: 'Keine Optionen',
+        resultCount: (count) => `${count} Sensoren`,
+        resultCountFiltered: (filtered, total) => `${filtered} von ${total} Sensoren`,
+      }}
+    />
+  )
+}
+
 const renderToolbar = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <SensorListToolbar filteredRecords={0} />
+      <Harness filtered={0} />
     </QueryClientProvider>,
   )
 }
 
-describe('SensorListToolbar', () => {
+describe('useSensorListFilters', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     searchMock.current = {}
@@ -186,5 +225,19 @@ describe('SensorListToolbar', () => {
     expect(screen.queryByRole('button', { name: /^Datenqualität/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Verknüpfung/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'probe-filter' })).not.toBeInTheDocument()
+  })
+
+  it('keeps chips for filters set in the prepared view and removes them', () => {
+    searchMock.current = { view: 'prepared', dataHealth: [DataHealth.Ok], attached: true }
+    renderToolbar()
+
+    expect(screen.queryByRole('button', { name: /^Datenqualität/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Filter Verknüpft entfernen' }))
+    expect(setAttached).toHaveBeenCalledExactlyOnceWith(undefined)
+
+    const chips = screen.getAllByRole('button', { name: /^Filter .* entfernen$/ })
+    expect(chips).toHaveLength(2)
+    fireEvent.click(chips.find((chip) => !chip.getAttribute('aria-label')?.includes('Verknüpft'))!)
+    expect(setFilter).toHaveBeenCalledExactlyOnceWith('dataHealth', [])
   })
 })

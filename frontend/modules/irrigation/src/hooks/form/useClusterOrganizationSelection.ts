@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import type { OrganizationResponse } from '@green-ecolution/backend-client'
 import { organizationQueries } from '@green-ecolution/module-kit/api/queries'
 import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
-import { useOrganizationsWithPermission } from '@green-ecolution/module-kit/lib/auth/useOrganizationsWithPermission'
-import { useHomeOrganizationId } from '@green-ecolution/module-kit/lib/auth/scope/effectiveRoles'
+import { useOrganizationChoice } from '@green-ecolution/module-kit/lib/auth/useOrganizationChoice'
 import type { TreeclusterForm } from '../../schema/treeclusterSchema'
 
 export interface ClusterOrganizationSelection {
@@ -33,24 +32,15 @@ export function useClusterOrganizationSelection(
   form: UseFormReturn<TreeclusterForm>,
 ): ClusterOrganizationSelection {
   const canReadOrganizations = useHasPermission(['organization:read'])
-  const homeOrganizationId = useHomeOrganizationId()
   // `nameOf` needs every visible organization, not only the selectable ones.
   const { data: orgs } = useQuery({
     ...organizationQueries.list(),
     enabled: canReadOrganizations,
   })
-  const organizations = useOrganizationsWithPermission('tree_cluster:create')
+  const organizations = useOrganizationChoice(form, 'tree_cluster:create')
 
   const organizationId = useWatch({ control: form.control, name: 'organizationId' })
   const [discardedTreeCount, setDiscardedTreeCount] = useState(0)
-
-  // Preselect the home organization (scope, else own). Falls back to the first candidate so
-  // holding the right only in a sub-organization still needs no interaction.
-  useEffect(() => {
-    if (organizationId || organizations.length === 0) return
-    const own = organizations.find((org) => org.id === homeOrganizationId)
-    form.setValue('organizationId', (own ?? organizations[0]).id)
-  }, [organizationId, organizations, homeOrganizationId, form])
 
   const changeOrganization = useCallback(
     (next: string) => {
