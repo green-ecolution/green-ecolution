@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { pathLength } from '@green-ecolution/module-kit/components/town/path'
+import type { TownPlaceKind } from '@green-ecolution/module-kit/components/town/types'
 import {
   DEPOT_REACH,
   DRIVE_SPEED,
@@ -14,6 +16,8 @@ import {
   type Turn,
   type VehicleFrame,
 } from './choreography'
+import { dealGround, turnsOf } from './sites'
+import { tourPath } from './townPlan'
 
 const LENGTH = 160
 const DRIVE_SECONDS = LENGTH / DRIVE_SPEED
@@ -230,6 +234,47 @@ describe.each([3, 5, 8])('tourSchedule with %i turns', (count) => {
         expect(a.sinceStart).toBeCloseTo(b.sinceStart, 6)
       }
     }
+  })
+})
+
+describe('a vehicle without stops in the town as dealt', () => {
+  const Truck = () => null
+  const places: TownPlaceKind[] = ['kerb', 'kerb', 'line']
+  const shapes = places.map((place, index) => ({ key: `m${index}`, place }))
+  const ground = dealGround(shapes)
+  const turns = turnsOf(
+    shapes.map(({ key }) => ({ ...ground[key], key, done: true, parts: { Truck } })),
+    true,
+  )
+  const length = pathLength(tourPath)
+  const plan = tourSchedule(turns, length)
+  const index = 2
+  const STEP = 0.25
+
+  it('waits short of the junction, so the test covers the wait', () => {
+    expect(turns[index].stops).toEqual([])
+    expect(plan.waits[index]).toBeGreaterThan(0)
+  })
+
+  it('reports its work steadily over the whole lap, the wait included', () => {
+    const most = STEP / plan.tours[index] + 1e-6
+    const frame = restingFrame()
+    let previous: number | null = null
+    let highest = 0
+    for (let time = 0; time < 2 * plan.cycle; time += STEP) {
+      writeFrame(plan, index, time, frame)
+      if (frame.along === null) {
+        previous = null
+        continue
+      }
+      if (previous !== null) {
+        expect(frame.work).toBeGreaterThanOrEqual(previous)
+        expect(frame.work - previous).toBeLessThanOrEqual(most)
+      }
+      previous = frame.work
+      highest = Math.max(highest, frame.work)
+    }
+    expect(highest).toBeGreaterThan(0.9)
   })
 })
 

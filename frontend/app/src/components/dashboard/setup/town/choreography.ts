@@ -383,6 +383,7 @@ export function writeFrame(
   into.sinceStart = elapsed + turn.leave
   into.sinceReturn = elapsed >= tour ? elapsed - tour : elapsed - tour + plan.cycle
   if (elapsed < 0 || elapsed >= tour) return into
+  if (turn.stops.length === 0) into.work = elapsed / tour
 
   const length = plan.pathLength
   const leg = plan.legs[index]
@@ -400,14 +401,12 @@ export function writeFrame(
     if (left <= hold.seconds) {
       into.along = fraction(hold.at)
       into.site = hold.site
-      into.work = hold.site === null ? 0 : left / hold.seconds
-      if (hold.site === null && turn.stops.length === 0) into.work = elapsed / tour
+      if (hold.site !== null) into.work = left / hold.seconds
       return into
     }
     left -= hold.seconds
   }
   into.along = fraction(Math.min(leg.to, at + left * DRIVE_SPEED))
-  if (turn.stops.length === 0) into.work = tour > 0 ? elapsed / tour : 0
   return into
 }
 
