@@ -86,21 +86,12 @@ function covered(speed: Speed, seconds: number): number {
   return Math.min(length, total * (from * u + (to - from) * (u ** 3 - u ** 4 / 2)))
 }
 
-const smoothstep = (u: number) => u * u * (3 - 2 * u)
+// Where smoothstep, rising from 0 to 1, reaches `level`: the inverse of 3u² - 2u³.
+const smoothstepReaches = (level: number) => 0.5 - Math.sin(Math.asin(1 - 2 * level) / 3)
 
 // The share of a launch spent speeding up, so the first third of it stays at parking speed or
-// below: smoothstep reaches PARKING_SPEED / DRIVE_SPEED at `limit`.
-const launchShare = (() => {
-  const target = PARKING_SPEED / DRIVE_SPEED
-  let low = 0
-  let high = 1
-  for (let step = 0; step < 40; step++) {
-    const middle = (low + high) / 2
-    if (smoothstep(middle) < target) low = middle
-    else high = middle
-  }
-  return Math.min(1, 1.02 / (3 * low))
-})()
+// below: a third of the launch is then where the speed reaches PARKING_SPEED.
+const launchShare = Math.min(1, 1 / (3 * smoothstepReaches(PARKING_SPEED / DRIVE_SPEED)))
 
 /** From standing to driving speed, the speeding up taking `launchShare` of the time. */
 function launch(length: number): Speed[] {
