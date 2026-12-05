@@ -19,18 +19,50 @@ const coversAny = (spots: readonly ScreenSpot[], before: number, x: number, y: n
   return false
 }
 
-/** Steps aside, nearest to `kept` first; from its own spot that is right, left, two right, … */
-const stepsFrom = (kept: number, reach: number) => {
-  const steps: number[] = []
-  for (let distance = 1; distance <= reach; distance++) steps.push(distance, -distance)
-  return steps.sort((a, b) => Math.abs(a - kept) - Math.abs(b - kept))
+const onStage = (x: number, stageWidth: number) =>
+  x >= MARKER_SIZE / 2 && x <= stageWidth - MARKER_SIZE / 2
+
+// The order a marker at its own spot tries the steps in: right before left, one before two.
+const rank = (step: number) => 2 * Math.abs(step) - 2 + (step < 0 ? 1 : 0)
+
+function fits(
+  spots: readonly ScreenSpot[],
+  index: number,
+  step: number,
+  stageWidth: number,
+  reach: number,
+): boolean {
+  if (step === 0 || Math.abs(step) > reach) return false
+  const [x, y] = spots[index]
+  const candidate = x + step * MARKER_STEP
+  return onStage(candidate, stageWidth) && !coversAny(spots, index, candidate, y)
+}
+
+// The free step nearest `kept`, of two equally near the one nearer the marker's own spot; 0 if none.
+function freeStep(
+  spots: readonly ScreenSpot[],
+  index: number,
+  kept: number,
+  stageWidth: number,
+  reach: number,
+): number {
+  for (let distance = 0; distance <= reach + Math.abs(kept); distance++) {
+    const up = kept + distance
+    const down = kept - distance
+    const first = rank(down) < rank(up) ? down : up
+    const second = first === up ? down : up
+    if (fits(spots, index, first, stageWidth, reach)) return first
+    if (distance > 0 && fits(spots, index, second, stageWidth, reach)) return second
+  }
+  return 0
 }
 
 /**
  * Moves each of the first `count` spots that would cover an earlier one aside, a step to the
  * right, then to the left, then two, so the earlier marker keeps its place and the later one
  * stays as near its own as the crowd allows. A marker never leaves the stage for it; with no
- * free spot left on the stage it keeps its own. Works in place: it runs every frame.
+ * free spot left on the stage it keeps its own. Works in place and allocates nothing: it runs
+ * every frame.
  *
  * `sides` carries each marker's offset in steps from frame to frame. A moved marker searches
  * from the side it holds, so it stays there while that is free and otherwise takes the free
@@ -43,19 +75,12 @@ export function spreadMarkers(
   sides: number[] = [],
 ) {
   const limit = Math.min(count, spots.length)
-  const onStage = (x: number) => x >= MARKER_SIZE / 2 && x <= stageWidth - MARKER_SIZE / 2
   for (let index = 0; index < limit; index++) {
     const spot = spots[index]
-    const [x, y] = spot
-    let side = 0
-    if (coversAny(spots, index, x, y)) {
-      const found = stepsFrom(sides[index] ?? 0, limit).find((step) => {
-        const candidate = x + step * MARKER_STEP
-        return onStage(candidate) && !coversAny(spots, index, candidate, y)
-      })
-      side = found ?? 0
-    }
-    spot[0] = x + side * MARKER_STEP
+    const side = coversAny(spots, index, spot[0], spot[1])
+      ? freeStep(spots, index, sides[index] ?? 0, stageWidth, limit)
+      : 0
+    spot[0] += side * MARKER_STEP
     sides[index] = side
   }
 }
