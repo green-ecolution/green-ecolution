@@ -1,20 +1,4 @@
-import { vehicleQueries } from '@green-ecolution/module-kit/api/queries'
-import { entityRoute } from '@green-ecolution/module-kit/lib/router'
 import { createFileRoute } from '@tanstack/react-router'
+import { vehicleRoutes } from '@/lib/routes'
 
-export const Route = createFileRoute('/_protected/vehicles/$vehicleId')(
-  entityRoute({
-    key: 'vehicle',
-    query: vehicleQueries.detail,
-    idParam: 'vehicleId',
-    title: (vehicle) => ({
-      titleKey: 'vehicle:detail.title',
-      params: { numberPlate: vehicle.numberPlate },
-    }),
-    notFound: {
-      entityName: { key: 'vehicle:entity.name' },
-      backTo: '/vehicles',
-      backLabel: { key: 'vehicle:detail.notFoundBackLabel' },
-    },
-  }),
-)
+export const Route = createFileRoute('/_protected/vehicles/$vehicleId')(vehicleRoutes.entity())

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { guardedRoute, qualifiedCrumbRoute } from '@green-ecolution/module-kit/lib/router'
+import { wasteBinRoutes } from '../../../../../lib/routes'
 
 export const Route = createFileRoute('/_protected/waste-bins/_formular/new')(
-  guardedRoute(['waste_bin:create'], qualifiedCrumbRoute('waste:crumb.new')),
+  wasteBinRoutes.create(),
 )

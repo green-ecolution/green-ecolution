@@ -11,7 +11,7 @@ import { useTreeListFilters } from '../../../components/tree/list/useTreeListFil
 import { useTreeListSearch } from '../../../components/tree/list/useTreeListSearch'
 import { treeQueries } from '../../../api/queries'
 import { filterSearchSchema } from '../../../lib/filterSearchSchema'
-import { pendingLoading, prefetch } from '@green-ecolution/module-kit/lib/router'
+import { listRoute } from '@green-ecolution/module-kit/lib/entityRoutes'
 import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
 
 export const PER_PAGE = 25
@@ -96,20 +96,10 @@ function Trees() {
 
 export const Route = createFileRoute('/_protected/trees/')({
   component: Trees,
-  validateSearch: treeFilterSchema,
-  pendingComponent: pendingLoading({ key: 'tree:list.loadingLabel' }),
-  loaderDeps: ({ search }) => ({
-    page: search.page,
-    q: search.q,
-    wateringStatuses: search.wateringStatuses,
-    hasCluster: search.hasCluster,
-    hasSensor: search.hasSensor,
-    clusterIds: search.clusterIds,
-    plantingYears: search.plantingYears,
-    sort: search.sort,
-    order: search.order,
+  ...listRoute({
+    validateSearch: treeFilterSchema,
+    query: (search) => treeQueries.list(listParams(search)),
+    label: 'treeQueries.list',
+    pending: { key: 'tree:list.loadingLabel' },
   }),
-  loader: ({ deps, context: { queryClient } }) => {
-    prefetch(queryClient, treeQueries.list(listParams(deps)), 'treeQueries.list')
-  },
 })

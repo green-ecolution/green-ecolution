@@ -17,7 +17,7 @@ import {
 } from '@green-ecolution/backend-client'
 import { useVehicleListFilters } from '@/components/vehicle/list/useVehicleListFilters'
 import { useVehicleListSearch } from '@/components/vehicle/list/useVehicleListSearch'
-import { pendingLoading, prefetch } from '@green-ecolution/module-kit/lib/router'
+import { listRoute } from '@green-ecolution/module-kit/lib/entityRoutes'
 import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
 
 export const PER_PAGE = 25
@@ -99,20 +99,10 @@ function Vehicles() {
 
 export const Route = createFileRoute('/_protected/vehicles/')({
   component: Vehicles,
-  validateSearch: vehicleFilterSchema,
-  pendingComponent: pendingLoading({ key: 'vehicle:list.loadingLabel' }),
-  loaderDeps: ({ search }) => ({
-    page: search.page,
-    q: search.q,
-    statuses: search.statuses,
-    types: search.types,
-    drivingLicenses: search.drivingLicenses,
-    archive: search.archive,
-    sort: search.sort,
-    capacityKind: search.capacityKind,
-    order: search.order,
+  ...listRoute({
+    validateSearch: vehicleFilterSchema,
+    query: (search) => vehicleQueries.list(listParams(search)),
+    label: 'vehicleQueries.list',
+    pending: { key: 'vehicle:list.loadingLabel' },
   }),
-  loader: ({ deps, context: { queryClient } }) => {
-    prefetch(queryClient, vehicleQueries.list(listParams(deps)), 'vehicleQueries.list')
-  },
 })

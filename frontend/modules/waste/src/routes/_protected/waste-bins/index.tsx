@@ -8,7 +8,7 @@ import ListPage from '@green-ecolution/module-kit/components/general/list/ListPa
 import { useListSearch } from '@green-ecolution/module-kit/components/general/list/useListSearch'
 import ButtonLink from '@green-ecolution/module-kit/components/general/links/ButtonLink'
 import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
-import { pendingLoading, prefetch } from '@green-ecolution/module-kit/lib/router'
+import { listRoute } from '@green-ecolution/module-kit/lib/entityRoutes'
 import { wasteBinQueries } from '../../../api/queries'
 import WasteBinCard from '../../../components/WasteBinCard'
 
@@ -93,10 +93,10 @@ function WasteBins() {
 
 export const Route = createFileRoute('/_protected/waste-bins/')({
   component: WasteBins,
-  validateSearch: wasteBinSearchSchema,
-  pendingComponent: pendingLoading({ key: 'waste:list.loadingLabel' }),
-  loaderDeps: ({ search }) => ({ page: search.page, q: search.q, fillState: search.fillState }),
-  loader: ({ deps, context: { queryClient } }) => {
-    prefetch(queryClient, wasteBinQueries.list(listParams(deps)), 'wasteBinQueries.list')
-  },
+  ...listRoute({
+    validateSearch: wasteBinSearchSchema,
+    query: (search) => wasteBinQueries.list(listParams(search)),
+    label: 'wasteBinQueries.list',
+    pending: { key: 'waste:list.loadingLabel' },
+  }),
 })

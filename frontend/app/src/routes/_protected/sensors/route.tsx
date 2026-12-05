@@ -1,6 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { crumbRoute, guardedRoute } from '@green-ecolution/module-kit/lib/router'
+import { sensorRoutes } from '@/lib/routes'
 
-export const Route = createFileRoute('/_protected/sensors')(
-  guardedRoute(['sensor:read'], crumbRoute('sensors')),
-)
+export const Route = createFileRoute('/_protected/sensors')(sensorRoutes.root())

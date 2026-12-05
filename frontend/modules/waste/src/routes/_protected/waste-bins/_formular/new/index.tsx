@@ -1,9 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { FormProvider } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { WasteBinForm } from '../../../../../lib/drafts'
-import FormPageHeader from '@green-ecolution/module-kit/components/general/FormPageHeader'
-import UnsavedChangesDialog from '@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog'
+import EntityFormPage from '@green-ecolution/module-kit/components/general/form/EntityFormPage'
 import FormForWasteBin from '../../../../../components/FormForWasteBin'
 import { useOrganizationChoice } from '@green-ecolution/module-kit/lib/auth/useOrganizationChoice'
 import { NEW_WASTE_BIN_DEFAULTS, useWasteBinForm } from '../../../../../hooks/useWasteBinForm'
@@ -22,27 +20,20 @@ function NewWasteBin() {
   const onSubmit = (data: WasteBinForm) => mutate(data)
 
   return (
-    <div className="container mt-6">
-      <FormPageHeader
-        backLink={{ link: { to: '/waste-bins' }, label: t('create.backLabel') }}
-        title={t('create.title')}
-      >
-        <p className="mb-5">{t('create.description')}</p>
-      </FormPageHeader>
-
-      <section className="mt-10">
-        <FormProvider {...form}>
-          <FormForWasteBin
-            organizations={organizations}
-            displayError={isError}
-            errorMessage={error?.message}
-            onSubmit={onSubmit}
-            onBlur={saveDraft}
-          />
-        </FormProvider>
-      </section>
-
-      <UnsavedChangesDialog blocker={navigationBlocker} />
-    </div>
+    <EntityFormPage
+      backLink={{ link: { to: '/waste-bins' }, label: t('create.backLabel') }}
+      title={t('create.title')}
+      description={t('create.description')}
+      form={form}
+      navigationBlocker={navigationBlocker}
+    >
+      <FormForWasteBin
+        organizations={organizations}
+        displayError={isError}
+        errorMessage={error?.message}
+        onSubmit={onSubmit}
+        onBlur={saveDraft}
+      />
+    </EntityFormPage>
   )
 }

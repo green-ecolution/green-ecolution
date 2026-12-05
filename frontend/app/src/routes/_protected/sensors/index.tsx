@@ -10,10 +10,8 @@ import {
   ACTIVATED_STATUSES,
   legacyHasTreeRedirect,
   legacyPreparedRedirect,
-  MODULE_FILTER_PARAMS,
   sensorListParams,
   sensorSearchParserFor,
-  type SensorListSearch,
   type SensorListView,
 } from '@green-ecolution/module-kit/components/sensor/list/sensorListView'
 import { useQuery } from '@tanstack/react-query'
@@ -21,7 +19,8 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Zap } from 'lucide-react'
 import { SensorStatus } from '@green-ecolution/backend-client'
-import { pendingLoading, prefetch } from '@green-ecolution/module-kit/lib/router'
+import { listRoute } from '@green-ecolution/module-kit/lib/entityRoutes'
+import { prefetch } from '@green-ecolution/module-kit/lib/router'
 import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
 import {
   listFilterValue,
@@ -132,25 +131,17 @@ function Sensors() {
 
 export const Route = createFileRoute('/_protected/sensors/')({
   component: Sensors,
-  validateSearch: parseSensorSearch,
+  ...listRoute({
+    validateSearch: parseSensorSearch,
+    query: (search) => sensorQueries.list(sensorListParams(search)),
+    label: 'sensorQueries.list',
+    pending: { key: 'sensor:list.loadingLabel' },
+  }),
   beforeLoad: ({ search }) => {
     const withoutHasTree = legacyHasTreeRedirect(search)
     const legacy = legacyPreparedRedirect(withoutHasTree ?? search) ?? withoutHasTree
     if (legacy) throw redirect({ to: '/sensors', search: legacy, replace: true })
   },
-  pendingComponent: pendingLoading({ key: 'sensor:list.loadingLabel' }),
-  loaderDeps: ({ search }): SensorListSearch => ({
-    page: search.page,
-    view: search.view,
-    q: search.q,
-    statuses: search.statuses,
-    modelIds: search.modelIds,
-    dataHealth: search.dataHealth,
-    attached: search.attached,
-    sort: search.sort,
-    order: search.order,
-    ...Object.fromEntries(MODULE_FILTER_PARAMS.map((param) => [param, search[param]])),
-  }),
   loader: async ({ deps, context: { queryClient } }) => {
     const modules = await queryClient.ensureQueryData(modulesQuery())
     const setFilters = sensorListFiltersOf(activeManifestsFrom(moduleManifests, modules))
