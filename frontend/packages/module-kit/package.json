@@ -102,6 +102,7 @@
     "./hooks/useMediaQuery": "./src/hooks/useMediaQuery.ts",
     "./lib/apiError": "./src/lib/apiError.ts",
     "./lib/calendarDay": "./src/lib/calendarDay.ts",
+    "./lib/geo": "./src/lib/geo.ts",
     "./lib/auth/Can": "./src/lib/auth/Can.tsx",
     "./lib/auth/authSessionContext": "./src/lib/auth/authSessionContext.ts",
     "./lib/auth/demoUser": "./src/lib/auth/demoUser.ts",

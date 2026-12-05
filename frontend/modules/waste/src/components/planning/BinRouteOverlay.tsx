@@ -1,29 +1,19 @@
 import { useEffect } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import type { GeoJSONSource, LngLatBoundsLike, MapLayerMouseEvent } from 'maplibre-gl'
+import type { GeoJSONSource, MapLayerMouseEvent } from 'maplibre-gl'
 import type { PlanResponse } from '@green-ecolution/backend-client'
 import { planQueries } from '@green-ecolution/module-kit/api/queries'
 import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 import { usePointerCursor } from '@green-ecolution/module-kit/components/map-gl/layers/usePointerCursor'
+import { boundsOf } from '@green-ecolution/module-kit/lib/geo'
 import { isMapAlive } from '@green-ecolution/module-kit/components/map-gl/mapReady'
 import { setSourceData } from '@green-ecolution/module-kit/components/map-gl/setSourceData'
 import { wasteBinQueries } from '../../api/queries'
-import type { WasteBin } from '../../api/client'
 import { binsToGeoJson, FILL_STATE_COLOR_EXPRESSION } from '../../lib/mapStyle'
 
 const SOURCE = 'waste-route-bins'
 const LAYER = 'waste-route-bins'
-
-const binBounds = (bins: WasteBin[]): LngLatBoundsLike | undefined => {
-  if (bins.length === 0) return undefined
-  const lngs = bins.map(({ longitude }) => longitude)
-  const lats = bins.map(({ latitude }) => latitude)
-  return [
-    [Math.min(...lngs), Math.min(...lats)],
-    [Math.max(...lngs), Math.max(...lats)],
-  ]
-}
 
 /** Draws the plan's bins above the core's route; a plan without a route is framed on its bins. */
 const BinRouteOverlay = ({ plan }: { plan: PlanResponse }) => {
@@ -64,7 +54,7 @@ const BinRouteOverlay = ({ plan }: { plan: PlanResponse }) => {
 
   useEffect(() => {
     if (hasRoute || !isMapAlive(map)) return
-    const bounds = binBounds(bins)
+    const bounds = boundsOf(bins)
     if (bounds) map.fitBounds(bounds, { padding: 64, maxZoom: 16 })
   }, [map, hasRoute, bins])
 

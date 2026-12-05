@@ -4,6 +4,7 @@ import type { LngLatBoundsLike } from 'maplibre-gl'
 import type { ClusterMarkerResponse } from '@green-ecolution/backend-client'
 import { planQueries } from '@green-ecolution/module-kit/api/queries'
 import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
+import { boundsOf } from '@green-ecolution/module-kit/lib/geo'
 import { isMapAlive } from '@green-ecolution/module-kit/components/map-gl/mapReady'
 import { clusterQueries } from '../../api/queries'
 
@@ -12,14 +13,7 @@ export const stopBounds = (
   stopIds: string[],
 ): LngLatBoundsLike | undefined => {
   const ids = new Set(stopIds)
-  const points = markers.filter((m) => ids.has(m.id)).map((m) => [m.longitude, m.latitude])
-  if (points.length === 0) return undefined
-  const lngs = points.map(([lng]) => lng)
-  const lats = points.map(([, lat]) => lat)
-  return [
-    [Math.min(...lngs), Math.min(...lats)],
-    [Math.max(...lngs), Math.max(...lats)],
-  ]
+  return boundsOf(markers.filter((m) => ids.has(m.id)))
 }
 
 /** The core frames the map on the route; a plan without one is framed on its clusters. */
