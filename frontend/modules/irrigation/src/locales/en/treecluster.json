@@ -104,7 +104,6 @@
     "backToList": "Back to all watering groups",
     "title": "{name}",
     "editLink": "Edit group",
-    "moreActionsAriaLabel": "More actions",
     "deleteMenuItem": "Delete group",
     "infoLine": "{address} · {region} · {treeCount}",
     "treeCount_one": "{count} tree",

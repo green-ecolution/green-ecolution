@@ -104,7 +104,6 @@
     "backToList": "Zu allen Bewässerungsgruppen",
     "title": "{name}",
     "editLink": "Gruppe bearbeiten",
-    "moreActionsAriaLabel": "Weitere Aktionen",
     "deleteMenuItem": "Gruppe löschen",
     "infoLine": "{address} · {region} · {treeCount}",
     "treeCount_one": "{count} Baum",
