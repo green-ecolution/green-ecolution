@@ -7,7 +7,7 @@ import {
 import type { TownPlaceKind, TownSite } from '@green-ecolution/module-kit/components/town/types'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
 import { tourFrames, tourSchedule } from './choreography'
-import { berthPaths, usedBays } from './parking'
+import { bayLayout, berthPaths } from './parking'
 import {
   dealGround,
   LONE_MODULE_SITES,
@@ -16,7 +16,7 @@ import {
   SITES_PER_MODULE,
   turnsOf,
 } from './sites'
-import { PLOTS, POSTS, shots, SITES, tourPath } from './townPlan'
+import { parkingBays, PLOTS, POSTS, shots, SITES, tourPath } from './townPlan'
 
 const site = (x: number, z: number): TownSite => ({
   at: [x, z],
@@ -184,22 +184,29 @@ describe('turnsOf', () => {
     expect(turnsOf([{ ...a, parts: {} }, b], true).map(({ module }) => module)).toEqual(['b'])
   })
 
-  it('takes the times and the ends of the tour from the berth the vehicle lives in', () => {
-    const turns = turnsOf(modulesOf(['a', 'b', 'c']), true)
-    const berths = [usedBays[0], usedBays[1], 'hall' as const]
-    turns.forEach((turn, index) => {
-      const paths = berthPaths(berths[index])
-      expect(turn).toMatchObject({
-        from: paths.from,
-        to: paths.to,
-        leave: paths.leave.seconds,
-        enter: paths.enter.seconds,
-        berth: index < 2 ? 'bay' : 'hall',
-        enterApart: paths.enterApart,
-        leaveApart: paths.leaveApart,
+  it.each([
+    [3, [...parkingBays]],
+    [4, [...bayLayout(4), 'hall' as const, 'hall' as const]],
+  ])(
+    'takes the times and the ends of the tour from the berth each of %i vehicles lives in',
+    (count, berths) => {
+      const keys = ['a', 'b', 'c', 'd'].slice(0, count)
+      const turns = turnsOf(modulesOf(keys), true)
+      turns.forEach((turn, index) => {
+        const berth = berths[index]
+        const paths = berthPaths(berth)
+        expect(turn).toMatchObject({
+          from: paths.from,
+          to: paths.to,
+          leave: paths.leave.seconds,
+          enter: paths.enter.seconds,
+          berth: berth === 'hall' ? 'hall' : 'bay',
+          enterApart: paths.enterApart,
+          leaveApart: paths.leaveApart,
+        })
       })
-    })
-  })
+    },
+  )
 
   it('holds a plot module at its plot and takes a line module round without holding', () => {
     const ground = dealGround([
@@ -218,7 +225,7 @@ describe('turnsOf', () => {
   })
 
   it('finds every site and plot between where a vehicle joins the tour and leaves it', () => {
-    const ends = [...usedBays, 'hall' as const].map(berthPaths)
+    const ends = [...parkingBays, 'hall' as const].map(berthPaths)
     const from = Math.max(...ends.map((paths) => paths.from))
     const to = Math.min(...ends.map((paths) => paths.to))
     for (const stop of [

@@ -14,11 +14,21 @@ import {
   tourSchedule,
   type VehicleFrame,
 } from './choreography'
-import { baysOf, berthPaths, PARKING_SPEED, truckPose, usedBays, type Berth } from './parking'
+import {
+  bayLayout,
+  baysOf,
+  berthPaths,
+  firstBay,
+  PARKING_SPEED,
+  truckPose,
+  type Berth,
+} from './parking'
 import { dealGround, turnsOf, type TourModule } from './sites'
 import { blocks, depotAt, depotBuilding, parkingBays, plate, POSTS, tourPath } from './townPlan'
 
 const STEP = 0.05
+// The bays in use while vehicles live in the hall.
+const hallBays = bayLayout(4)
 const HALF_LENGTH = 5.2
 const HALF_WIDTH = 1.7
 const LENGTH = pathLength(tourPath)
@@ -102,14 +112,19 @@ const samples = (seconds: number) =>
   )
 
 const berths: [string, Berth][] = [
-  ['the bay at -33.5', usedBays[0]],
-  ['the bay at -38.5', usedBays[1]],
+  ['the bay at -28.5', parkingBays[0]],
+  ['the bay at -33.5', parkingBays[1]],
+  ['the bay at -38.5', parkingBays[2]],
   ['the hall', 'hall'],
 ]
 
 describe.each(berths)('the way in and out of %s', (_, berth) => {
   const paths = berthPaths(berth)
-  const others = usedBays.filter((bay) => bay !== berth).map(parked)
+  // A bay's paths keep clear of trucks in both other bays; a hall vehicle exists only while the
+  // bay beside the gate is free.
+  const others = (berth === 'hall' ? hallBays : parkingBays.filter((bay) => bay !== berth)).map(
+    parked,
+  )
 
   describe.each([
     ['leave', paths.leave],
@@ -197,19 +212,19 @@ describe('truckPose', () => {
   const at = (frame: Partial<VehicleFrame>): VehicleFrame => ({ ...restingFrame(), ...frame })
 
   it('keeps a vehicle in its bay, and one living in the hall out of sight, between turns', () => {
-    expectPose(truckPose(usedBays[0], at({}))!, usedBays[0])
+    expectPose(truckPose(parkingBays[0], at({}))!, parkingBays[0])
     expect(truckPose('hall', at({}))).toBeNull()
   })
 
   it('follows the tour while the vehicle drives', () => {
-    const pose = truckPose(usedBays[1], at({ along: 0.3, sinceStart: 20, sinceReturn: 50 }))
+    const pose = truckPose(parkingBays[1], at({ along: 0.3, sinceStart: 20, sinceReturn: 50 }))
     expectPose(pose!, vehiclePose(tourPath, 0.3, WHEELBASE))
   })
 
   it('pulls out while it leaves and parks while it comes back', () => {
-    const { leave, enter } = berthPaths(usedBays[0])
-    const leaving = truckPose(usedBays[0], at({ sinceStart: leave.seconds / 2 }))
-    const parking = truckPose(usedBays[0], at({ sinceReturn: enter.seconds / 2 }))
+    const { leave, enter } = berthPaths(parkingBays[0])
+    const leaving = truckPose(parkingBays[0], at({ sinceStart: leave.seconds / 2 }))
+    const parking = truckPose(parkingBays[0], at({ sinceReturn: enter.seconds / 2 }))
     expectPose(leaving!, leave.poseAt(0.5))
     expectPose(parking!, enter.poseAt(0.5))
   })
@@ -218,19 +233,38 @@ describe('truckPose', () => {
 describe('baysOf', () => {
   const truck = { Truck: () => null }
   const module = (key: string, parts: { Truck?: () => null }) => ({ key, parts })
+  const trucks = (count: number) =>
+    Array.from({ length: count }, (_, index) => module(`m${index}`, truck))
 
-  it('gives the two used bays to the first modules with a vehicle and none to the others', () => {
+  it('gives the bays in order to the modules with a vehicle and none to the others', () => {
     const bays = baysOf([module('a', {}), module('b', truck), module('c', {}), module('d', truck)])
 
-    expect(bays).toEqual({ b: usedBays[0], d: usedBays[1] })
+    expect(bays).toEqual({ b: parkingBays[0], d: parkingBays[1] })
   })
 
-  it('keeps the bay next to the gate free and sends every further vehicle to the hall', () => {
-    expect(usedBays).toEqual(parkingBays.slice(1))
-    const keys = ['m0', 'm1', 'm2', 'm3']
-    const bays = baysOf(keys.map((key) => module(key, truck)))
+  it('uses every bay, the one beside the gate first, while each vehicle has one', () => {
+    expect(baysOf(trucks(3))).toEqual({
+      m0: parkingBays[0],
+      m1: parkingBays[1],
+      m2: parkingBays[2],
+    })
+  })
 
-    expect(bays).toEqual({ m0: usedBays[0], m1: usedBays[1], m2: 'hall', m3: 'hall' })
+  it('keeps the bay beside the gate free from four on and sends every further vehicle to the hall', () => {
+    expect(hallBays).toEqual(parkingBays.slice(1))
+
+    expect(baysOf(trucks(4))).toEqual({
+      m0: parkingBays[1],
+      m1: parkingBays[2],
+      m2: 'hall',
+      m3: 'hall',
+    })
+  })
+
+  it('points the vehicle step at the first bay in use', () => {
+    expect(firstBay([])).toBe(parkingBays[0])
+    expect(firstBay(trucks(3))).toBe(parkingBays[0])
+    expect(firstBay([module('a', {}), ...trucks(4)])).toBe(parkingBays[1])
   })
 })
 
@@ -245,7 +279,7 @@ describe('a bay vehicle down the depot', () => {
     return others.every((other) => !overlap(quad, other))
   }
 
-  it.each(usedBays.map((bay) => [bay.at[1], bay] as const))(
+  it.each(hallBays.map((bay) => [bay.at[1], bay] as const))(
     'at %d keeps clear of the whole way out of the hall at the end of its way in',
     (_, bay) => {
       const { enter, enterApart } = berthPaths(bay)
@@ -256,7 +290,7 @@ describe('a bay vehicle down the depot', () => {
     },
   )
 
-  it.each(usedBays.map((bay) => [bay.at[1], bay] as const))(
+  it.each(hallBays.map((bay) => [bay.at[1], bay] as const))(
     'at %d keeps clear of the whole way into the hall at the start of its way out',
     (_, bay) => {
       const { leave, leaveApart } = berthPaths(bay)
@@ -309,9 +343,12 @@ describe('the depot with several vehicles', () => {
     return clashes.slice(0, 40)
   }
 
-  it.each([2, 3, 4, 5, 6, 7, 8])('never draws two of %i vehicles on top of each other', (count) => {
-    expect(clashesOf(kerbs(count))).toEqual([])
-  })
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    'never draws two of %i vehicles on top of each other',
+    (count) => {
+      expect(clashesOf(kerbs(count))).toEqual([])
+    },
+  )
 
   it('never draws two on top of each other with a plot and a line module among them', () => {
     const places: TownPlaceKind[] = ['kerb', 'plot', 'kerb', 'line', 'kerb', 'plot', 'kerb', 'kerb']

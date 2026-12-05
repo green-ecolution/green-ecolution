@@ -12,7 +12,16 @@ import en from '@/locales/en/dashboard.json'
 import { setupSteps } from '../setupSteps'
 import { dealGround } from './sites'
 import { townGrounds, townModules, townPlaces } from './townPlaces'
-import { depotAt, depotBuilding, PLOTS, POSTS, shots, SITES, tourPath } from './townPlan'
+import {
+  depotAt,
+  depotBuilding,
+  parkingBays,
+  PLOTS,
+  POSTS,
+  shots,
+  SITES,
+  tourPath,
+} from './townPlan'
 
 const withTown = (key: string, town?: ModuleTown) =>
   probeModule(key, {
@@ -75,6 +84,14 @@ describe('townPlaces', () => {
     expect(places.station?.shot).toBe(shots.depot)
     expect(places.vehicle?.shot).toBe(shots.vehicles)
     expect(places.sensor?.shot).toBe(shots.gateway)
+  })
+
+  it('stands the vehicle marker between the gate and the first bay in use', () => {
+    const [gateX, gateZ] = tourPath[0]
+    for (const bay of [parkingBays[0], parkingBays[1]]) {
+      const anchor = townPlaces(stepsFor([]), [], bay).vehicle?.anchor
+      expect([anchor?.[0], anchor?.[2]]).toEqual([(gateX + bay.at[0]) / 2, (gateZ + bay.at[1]) / 2])
+    }
   })
 
   it('names a module place by the keys of its manifest', () => {

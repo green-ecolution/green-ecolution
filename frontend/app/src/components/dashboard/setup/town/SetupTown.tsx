@@ -19,6 +19,7 @@ import { SetupPointerContext } from '../setupPointer'
 import type { SetupStep, SetupStepKey } from '../setupSteps'
 import { useDocumentVisible, useOnScreen } from '../useOnScreen'
 import { useReducedMotion } from '../useReducedMotion'
+import { firstBay } from './parking'
 import { hasGround } from './sites'
 import TownPicture from './TownPicture'
 import { townGrounds, townModules, townPlaces, type TownPlace } from './townPlaces'
@@ -234,8 +235,6 @@ const SceneTown = ({
 
   // A module whose parts failed to load keeps its step in the list, but no place in the town.
   const usable = manifests.filter(({ key, dashboard }) => !dashboard?.setupStep?.town || parts[key])
-  // Markers stand where the scene shows their piece, so their places follow the scene's steps.
-  const places = townPlaces(sceneSteps, usable)
   const grounds = townGrounds(sceneSteps, usable)
   const doneOf = (key: SetupStepKey) => sceneSteps.find((step) => step.key === key)?.done ?? false
   const modules = townModules(sceneSteps, usable).flatMap(({ key }) => {
@@ -244,6 +243,8 @@ const SceneTown = ({
     const done = sceneSteps.some((step) => step.module === key && step.done)
     return [{ key, ...ground, parts: parts[key], done }]
   })
+  // Markers stand where the scene shows their piece, so their places follow the scene's steps.
+  const places = townPlaces(sceneSteps, usable, firstBay(modules))
 
   const activeStep = steps.find(({ key }) => key === hovered)
   const activePlace = activeStep && places[activeStep.key]

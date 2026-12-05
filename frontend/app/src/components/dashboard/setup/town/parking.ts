@@ -193,16 +193,21 @@ const BAY_LEAVE_TO = GATE_Z
 interface BayShape {
   /** Forward turn into the free ground across the road, then the arc backing into the bay. */
   enter: { swing: number; forward: number; back: number; straight: number }
-  /** Out of the bay: a slight left, then right onto the road heading up it. */
-  leave: { left: number; leftRadius: number; right: number }
+  /** Out of the bay: a slight left, then right onto the road heading up it, past it and back by `over`. */
+  leave: { left: number; leftRadius: number; right: number; over?: number; overRadius?: number }
 }
 
-// Chosen so a body keeps clear of the truck in the other bay, the hall, the houses and the edge
-// of the plate at every moment; the tightest gap, 0.16, is at the far bay.
+// Chosen so a body keeps clear of the trucks in both other bays, the hall, the houses and the
+// edge of the plate at every moment. The tightest gap, 0.17, is the middle bay's way out past
+// the truck beside the gate and the hall's corner, which needs the small S at its end.
 const bayShapes: Record<number, BayShape> = {
+  [-28.5]: {
+    enter: { swing: 25 * DEG, forward: 4.5, back: 5.5, straight: 0 },
+    leave: { left: 0, leftRadius: 7.5, right: 7.5 },
+  },
   [-33.5]: {
     enter: { swing: 43 * DEG, forward: 4.5, back: 4.5, straight: 0 },
-    leave: { left: 5 * DEG, leftRadius: 13, right: 7.5 },
+    leave: { left: 12 * DEG, leftRadius: 7.5, right: 7.5, over: 5 * DEG, overRadius: 5 },
   },
   [-38.5]: {
     enter: { swing: 79 * DEG, forward: 8.5, back: 8.5, straight: 6 },
@@ -245,10 +250,11 @@ function bayEnter(bay: PathPoint, shape: BayShape['enter']): { run: Manoeuvre; s
 
 function bayLeave(bay: PathPoint, shape: BayShape['leave']): { run: Manoeuvre; end: Pose } {
   const start = tandemOf(bay)
-  const { left, leftRadius, right } = shape
+  const { left, leftRadius, right, over = 0, overRadius = 1 } = shape
   const arcs: Segment[] = [
     [leftRadius * left, -1 / leftRadius],
-    [right * (Math.PI / 2 + left), 1 / right],
+    [right * (Math.PI / 2 + left + over), 1 / right],
+    [overRadius * over, -1 / overRadius],
   ]
   const [ax, az] = along([0, start[1], start[2]], arcs, false)
   const segments: Segment[] = [[start[0] + ax, 0], ...arcs, [Math.max(0, BAY_LEAVE_TO - az), 0]]
@@ -360,7 +366,7 @@ function pathsOf(berth: Berth): BerthPaths {
       leaveApart: 0,
     }
   }
-  const shape = bayShapes[berth.at[1]] ?? bayShapes[-33.5]
+  const shape = bayShapes[berth.at[1]] ?? bayShapes[-28.5]
   const out = bayLeave(berth, shape.leave)
   const back = bayEnter(berth, shape.enter)
   const hall = berthPaths('hall')
@@ -374,8 +380,12 @@ function pathsOf(berth: Berth): BerthPaths {
   }
 }
 
-/** The bays vehicles use: the one next to the gate stays free as room to turn into the hall. */
-export const usedBays: readonly PathPoint[] = parkingBays.slice(1)
+/**
+ * The bays in use for `vehicles` vehicles: every bay while each vehicle has one; with more, the
+ * bay beside the gate stays free as room to turn into the hall, where every further vehicle lives.
+ */
+export const bayLayout = (vehicles: number): readonly PathPoint[] =>
+  vehicles <= parkingBays.length ? parkingBays : parkingBays.slice(1)
 
 const cache = new Map<Berth, BerthPaths>()
 
@@ -417,16 +427,18 @@ export function truckRolled(berth: Berth, frame: VehicleFrame): number {
   return 0
 }
 
-/** The first two modules that bring a vehicle get a bay each, in order; every further one the hall. */
-export function baysOf(
-  modules: readonly { key: string; parts: Pick<TownModuleParts, 'Truck'> }[],
-): Record<string, Berth> {
-  const berths: Record<string, Berth> = {}
-  let next = 0
-  for (const { key, parts } of modules) {
-    if (!parts.Truck) continue
-    berths[key] = usedBays[next] ?? 'hall'
-    next++
-  }
-  return berths
+interface TruckModule {
+  key: string
+  parts: Pick<TownModuleParts, 'Truck'>
 }
+
+/** The modules that bring a vehicle get a bay each in order, as `bayLayout` deals them; every further one the hall. */
+export function baysOf(modules: readonly TruckModule[]): Record<string, Berth> {
+  const withTruck = modules.filter(({ parts }) => parts.Truck)
+  const bays = bayLayout(withTruck.length)
+  return Object.fromEntries(withTruck.map(({ key }, index) => [key, bays[index] ?? 'hall']))
+}
+
+/** The bay the first vehicle stands in, which the vehicle step's marker points at. */
+export const firstBay = (modules: readonly TruckModule[]): PathPoint =>
+  bayLayout(modules.filter(({ parts }) => parts.Truck).length)[0]

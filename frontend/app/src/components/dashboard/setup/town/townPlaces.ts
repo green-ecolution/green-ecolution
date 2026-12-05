@@ -1,4 +1,8 @@
-import { pointAlong, type GroundPoint } from '@green-ecolution/module-kit/components/town/path'
+import {
+  pointAlong,
+  type GroundPoint,
+  type PathPoint,
+} from '@green-ecolution/module-kit/components/town/path'
 import type { I18nKey, ModuleManifest, ModuleTown } from '@green-ecolution/module-kit/modules/types'
 import type { SetupStep, SetupStepKey } from '../setupSteps'
 import { HOVER_ZOOM, type Shot } from './camera'
@@ -30,7 +34,16 @@ const OBJECT_TOP = 4.5
 const hall = blocks.find(({ x, z }) => x === hallAt[0] && z === hallAt[1])
 const hallTop = (hall?.height ?? 0) + (hall?.roofHeight ?? 0)
 const [gateX, gateZ] = tourPath[0]
-const [bayX, bayZ] = parkingBays[0].at
+
+// Between the gate and the first bay in use, which moves when vehicles start living in the hall.
+function vehiclePlace({ at: [bayX, bayZ] }: PathPoint): TownPlace {
+  return {
+    placeKey: 'dashboard:setup.town.vehicle.place',
+    textKey: 'dashboard:setup.town.vehicle.text',
+    anchor: [(gateX + bayX) / 2, 4 + MARKER_LIFT, (gateZ + bayZ) / 2],
+    shot: shots.vehicles,
+  }
+}
 
 const corePlaces: Record<CorePlaceKey, TownPlace> = {
   modules: {
@@ -45,12 +58,7 @@ const corePlaces: Record<CorePlaceKey, TownPlace> = {
     anchor: [depotAt[0], depotBuilding.height + depotBuilding.roofHeight + MARKER_LIFT, depotAt[1]],
     shot: shots.depot,
   },
-  vehicle: {
-    placeKey: 'dashboard:setup.town.vehicle.place',
-    textKey: 'dashboard:setup.town.vehicle.text',
-    anchor: [(gateX + bayX) / 2, 4 + MARKER_LIFT, (gateZ + bayZ) / 2],
-    shot: shots.vehicles,
-  },
+  vehicle: vehiclePlace(parkingBays[0]),
   sensor: {
     placeKey: 'dashboard:setup.town.sensor.place',
     textKey: 'dashboard:setup.town.sensor.text',
@@ -114,13 +122,18 @@ function moduleSpot(points: readonly GroundPoint[]): Pick<TownPlace, 'anchor' | 
 export function townPlaces(
   steps: readonly SetupStep[],
   manifests: readonly ModuleManifest[],
+  firstBay: PathPoint = parkingBays[0],
 ): Partial<Record<SetupStepKey, TownPlace>> {
   const grounds = townGrounds(steps, manifests)
   const places: Partial<Record<SetupStepKey, TownPlace>> = {}
   for (const step of steps) {
     if (step.module === undefined) {
       places[step.key] =
-        step.key === 'station' && !step.done ? openStation : corePlaces[step.key as CorePlaceKey]
+        step.key === 'station' && !step.done
+          ? openStation
+          : step.key === 'vehicle'
+            ? vehiclePlace(firstBay)
+            : corePlaces[step.key as CorePlaceKey]
       continue
     }
     const town = townOf(manifests, step.module)
