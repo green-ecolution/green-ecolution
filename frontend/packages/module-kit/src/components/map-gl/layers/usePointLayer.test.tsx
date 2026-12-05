@@ -281,6 +281,16 @@ describe('usePointLayer', () => {
     rerenderWith({ points: points.map((point) => ({ ...point })) })
     expect(fitted.map.fitBounds).toHaveBeenCalledTimes(1)
 
+    rerenderWith({ points: [{ ...points[0], latitude: 54.5 }, points[1]] })
+    expect(fitted.map.fitBounds).toHaveBeenCalledTimes(2)
+    expect(fitted.map.fitBounds).toHaveBeenLastCalledWith(
+      [
+        [9.2, 54.2],
+        [9.3, 54.5],
+      ],
+      { padding: 64, maxZoom: 16 },
+    )
+
     const unfitted = fakeMap()
     renderLayer(unfitted, { points })
     expect(unfitted.map.fitBounds).not.toHaveBeenCalled()

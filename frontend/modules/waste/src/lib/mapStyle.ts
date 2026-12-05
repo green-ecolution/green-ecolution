@@ -2,8 +2,7 @@ import type { FillStateDto, WasteBinResponse } from '@green-ecolution/backend-cl
 import type { MapColoring } from '@green-ecolution/module-kit/components/map-gl/coloring'
 import type { MapPoint } from '@green-ecolution/module-kit/components/map-gl/layers/usePointLayer'
 
-export const SOURCES = { bins: 'waste-bins' } as const
-export const LAYERS = { bins: 'waste-bins', selected: 'waste-bins-selected' } as const
+export const LAYERS = { bins: 'waste-bins' } as const
 
 // A click on this layer opens the popup, so it does not count as a background click.
 export const INTERACTIVE_LAYERS = [LAYERS.bins] as const

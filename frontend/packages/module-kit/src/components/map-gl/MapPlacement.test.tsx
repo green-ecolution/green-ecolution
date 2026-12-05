@@ -43,6 +43,23 @@ describe('MapPlacement', () => {
     expect(onChange).toHaveBeenCalledWith({ lat: 54.78, lng: 9.43 })
   })
 
+  it('lets only the first of two clicks before a re-render place', () => {
+    render(<MapPlacement onChange={onChange} />)
+    act(() => {
+      mapClick.current?.({ lat: 1, lng: 2 })
+      mapClick.current?.({ lat: 3, lng: 4 })
+    })
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith({ lat: 1, lng: 2 })
+  })
+
+  it('allows placing again after the position is cleared', () => {
+    const { rerender } = render(<MapPlacement position={{ lat: 1, lng: 2 }} onChange={onChange} />)
+    rerender(<MapPlacement onChange={onChange} />)
+    act(() => mapClick.current?.({ lat: 5, lng: 6 }))
+    expect(onChange).toHaveBeenCalledWith({ lat: 5, lng: 6 })
+  })
+
   it('ignores clicks once placed', () => {
     render(<MapPlacement position={{ lat: 54.78, lng: 9.43 }} onChange={onChange} />)
     act(() => mapClick.current?.({ lat: 1, lng: 2 }))

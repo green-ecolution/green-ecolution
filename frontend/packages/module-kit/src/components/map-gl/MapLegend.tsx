@@ -10,6 +10,16 @@ interface MapLegendProps {
   sections: MapLegendSection[]
 }
 
+// Two modules may share a heading, so repeats get an occurrence suffix.
+const withKeys = (sections: MapLegendSection[]) => {
+  const seen = new Map<string, number>()
+  return sections.map((section) => {
+    const occurrence = seen.get(section.heading) ?? 0
+    seen.set(section.heading, occurrence + 1)
+    return { ...section, key: `${section.heading}#${occurrence}` }
+  })
+}
+
 const Rule = () => <div aria-hidden className="my-2 h-px bg-dark-800/10" />
 
 const MapLegend = ({ sections }: MapLegendProps) => {
@@ -30,6 +40,8 @@ const MapLegend = ({ sections }: MapLegendProps) => {
 
   if (sections.length === 0) return null
 
+  const keyed = withKeys(sections)
+
   return (
     <div
       ref={rootRef}
@@ -41,8 +53,8 @@ const MapLegend = ({ sections }: MapLegendProps) => {
           aria-label={t('regionAriaLabel')}
           className="w-52 rounded-xl bg-white p-4 shadow-cards"
         >
-          {sections.map(({ heading, groups }, index) => (
-            <section key={heading}>
+          {keyed.map(({ key, heading, groups }, index) => (
+            <section key={key}>
               {index > 0 && <Rule />}
               <p className="text-sm font-semibold text-dark-800">{heading}</p>
               {groups.map((rows, groupIndex) => (
