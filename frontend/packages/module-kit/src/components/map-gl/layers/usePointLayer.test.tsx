@@ -201,6 +201,27 @@ describe('usePointLayer', () => {
     })
   })
 
+  it('writes the points again when a setup input rebuilds the layer', () => {
+    const fake = fakeMap()
+    const points = [{ id: 'a', latitude: 54.1, longitude: 9.1 }]
+    const { rerenderWith } = renderLayer(fake, { points })
+    fake.setData.mockClear()
+
+    rerenderWith({ points, coloring: { ...coloring } })
+
+    expect([...fake.layers.keys()]).toEqual(['p', 'p-selected'])
+    expect(fake.setData).toHaveBeenCalledWith({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [9.1, 54.1] },
+          properties: { id: 'a', selected: false, disabled: false },
+        },
+      ],
+    })
+  })
+
   it('calls onClick for an enabled point and not for a disabled one', () => {
     const fake = fakeMap()
     const onClick = vi.fn()

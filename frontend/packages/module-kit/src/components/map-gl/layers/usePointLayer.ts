@@ -22,9 +22,8 @@ export interface MapPoint extends GeoPoint {
 
 /**
  * `id` names the source and the circle layer; the icon layer is `${id}-icon`, the
- * ring layer `${id}-selected`. `radius`, `icon` and `coloring` belong to the
- * layer's setup and must keep their identity across renders (module constants),
- * otherwise the layers are rebuilt on every render.
+ * ring layer `${id}-selected`. A new identity of `radius`, `icon` or `coloring`
+ * rebuilds the layers, so pass stable values.
  */
 export interface PointLayerOptions {
   id: string
@@ -149,10 +148,11 @@ export const usePointLayer = ({
 
   const data = useMemo(() => toFeatureCollection(points), [points])
 
+  // The setup inputs are listed because a rebuild re-creates the source empty.
   useEffect(() => {
     if (!isMapAlive(map)) return
     setSourceData(map.getSource<GeoJSONSource>(id), data)
-  }, [map, id, data])
+  }, [map, id, data, radius, minZoom, iconImage, iconSize, selection, coloring])
 
   // Keyed by content so a re-render with equal points does not pull the view back.
   const fitKey = useMemo(() => {
