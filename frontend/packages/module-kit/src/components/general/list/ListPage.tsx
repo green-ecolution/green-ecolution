@@ -19,11 +19,18 @@ interface ListPageProps<T> {
   title: string
   description: string
   action?: ReactNode
+  /** Short figures under the title. */
+  meta?: string
   beforeToolbar?: ReactNode
   search: { value: string; onChange: (q: string) => void; label: string; placeholder: string }
   filters?: ListFilterSpec[]
   extraChips?: FilterChipDescriptor[]
   sort?: ReactNode
+  layout?: 'list' | 'grid'
+  /** Shown directly above the items, not while loading or when a filter matched nothing. */
+  listHeader?: ReactNode
+  /** When false, the result label stays empty while nothing is filtered. */
+  unfilteredResultLabel?: boolean
   onReset: () => void
   page: Page<T> | undefined
   /** Overrides the total the API reports, for a view that counts differently. */
@@ -46,11 +53,15 @@ const ListPage = <T,>({
   title,
   description,
   action,
+  meta,
   beforeToolbar,
   search,
   filters = [],
   extraChips = [],
   sort = null,
+  layout,
+  listHeader,
+  unfilteredResultLabel = true,
   onReset,
   page,
   totalUnfiltered,
@@ -64,13 +75,15 @@ const ListPage = <T,>({
   const filtered = page?.pagination.totalRecords ?? 0
   const total = totalUnfiltered ?? page?.pagination.totalUnfiltered ?? undefined
   const resultLabel =
-    total !== undefined && (isFiltered || total !== filtered)
-      ? texts.resultCountFiltered(filtered, total)
-      : texts.resultCount(total ?? filtered)
+    !isFiltered && !unfilteredResultLabel
+      ? ''
+      : total !== undefined && (isFiltered || total !== filtered)
+        ? texts.resultCountFiltered(filtered, total)
+        : texts.resultCount(total ?? filtered)
 
   return (
     <div className="container mt-6">
-      <ListPageHeader title={title} description={description} action={action} />
+      <ListPageHeader title={title} description={description} action={action} meta={meta} />
       {beforeToolbar}
 
       <section className={beforeToolbar ? 'mt-6' : undefined}>
@@ -115,12 +128,16 @@ const ListPage = <T,>({
                 </Button>
               </div>
             ) : (
-              <EntityList
-                items={page.data}
-                getKey={getKey}
-                emptyMessage={texts.empty}
-                renderItem={renderItem}
-              />
+              <>
+                {listHeader}
+                <EntityList
+                  layout={layout}
+                  items={page.data}
+                  getKey={getKey}
+                  emptyMessage={texts.empty}
+                  renderItem={renderItem}
+                />
+              </>
             )}
             {page.pagination.totalPages > 1 && <Pagination pagination={page.pagination} />}
           </div>

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { useTranslation } from 'react-i18next'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { WateringStatus } from '@green-ecolution/backend-client'
 
@@ -45,18 +46,52 @@ vi.mock('@green-ecolution/module-kit/api/queries', async () => {
   }
 })
 
-const { default: ClusterListToolbar } = await import('./ClusterListToolbar')
+const { useClusterListFilters } = await import('./useClusterListFilters')
+const { default: ListPage } =
+  await import('@green-ecolution/module-kit/components/general/list/ListPage')
+
+const Harness = () => {
+  const { t } = useTranslation('treecluster')
+  const { filters, sort } = useClusterListFilters()
+  return (
+    <ListPage
+      title="Gruppen"
+      description=""
+      search={{ value: '', onChange: setQuery, label: 'Suche', placeholder: 'Suche' }}
+      filters={filters}
+      sort={sort}
+      onReset={resetFilters}
+      page={{
+        data: [],
+        pagination: { currentPage: 1, perPage: 25, totalPages: 1, totalRecords: 0 },
+      }}
+      isPlaceholderData={false}
+      getKey={(item: { id: string }) => item.id}
+      renderItem={() => null}
+      texts={{
+        loading: '',
+        empty: '',
+        emptyFiltered: '',
+        emptyFilteredAction: '',
+        filterNoOptions: t('list.filterNoOptions'),
+        resultCount: (count) => t('list.resultCount', { count }),
+        resultCountFiltered: (filtered, total) =>
+          t('list.resultCountFiltered', { filtered, total }),
+      }}
+    />
+  )
+}
 
 const renderToolbar = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <ClusterListToolbar filteredRecords={0} />
+      <Harness />
     </QueryClientProvider>,
   )
 }
 
-describe('ClusterListToolbar', () => {
+describe('useClusterListFilters', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     searchMock.current = {}

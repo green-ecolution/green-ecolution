@@ -127,6 +127,48 @@ describe('ListPage', () => {
     expect(screen.getByText('2 von 2 Einträgen')).toBeInTheDocument()
   })
 
+  it('shows the meta text under the title', () => {
+    renderPage({ meta: '21 Gruppen' })
+    expect(screen.getByText('21 Gruppen')).toBeInTheDocument()
+  })
+
+  it('passes the grid layout to the entity list', () => {
+    const { container } = renderPage({ layout: 'grid' })
+    expect(container.querySelector('ul.grid')).not.toBeNull()
+  })
+
+  it('shows the list header above the items but not when a filter matched nothing', () => {
+    const { unmount } = renderPage({ listHeader: <p>Kopfzeile</p> })
+    const header = screen.getByText('Kopfzeile')
+    expect(header.compareDocumentPosition(screen.getByText('Eins'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    unmount()
+    renderPage({
+      listHeader: <p>Kopfzeile</p>,
+      filters: [filter({ value: ['a'] })],
+      page: { data: [], pagination: pagination({ totalRecords: 0 }) },
+    })
+    expect(screen.queryByText('Kopfzeile')).not.toBeInTheDocument()
+  })
+
+  it('keeps the result label empty without a filter when unfilteredResultLabel is false', () => {
+    const { unmount } = renderPage({
+      unfilteredResultLabel: false,
+      page: { data: items, pagination: pagination({ totalRecords: 2 }) },
+      totalUnfiltered: 2,
+    })
+    expect(screen.queryByText(/Einträge/)).not.toBeInTheDocument()
+    unmount()
+    renderPage({
+      unfilteredResultLabel: false,
+      filters: [filter({ value: ['a'] })],
+      page: { data: items, pagination: pagination({ totalRecords: 2 }) },
+      totalUnfiltered: 5,
+    })
+    expect(screen.getByText('2 von 5 Einträgen')).toBeInTheDocument()
+  })
+
   it('marks the body busy while placeholder data is shown', () => {
     const { container } = renderPage({ isPlaceholderData: true })
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
