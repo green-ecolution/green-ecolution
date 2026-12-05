@@ -402,6 +402,28 @@ describe('SetupTown', () => {
     expect(turnsOf(modules, true).map(({ module }) => module)).toEqual(['beta'])
   })
 
+  it('stands the vehicle marker at the first bay in use, which moves once vehicles live in the hall', async () => {
+    withWebGl()
+    const gate = [0, -24]
+    for (const [keys, bay] of [
+      [['alpha', 'beta', 'gamma'], parkingBays[0]],
+      [['alpha', 'beta', 'gamma', 'delta'], parkingBays[1]],
+    ] as const) {
+      active.manifests = keys.map((key) => withTown(key))
+      const { unmount } = await renderTown(
+        <SetupTown steps={stepsFor(active.manifests)} hovered={null} onHover={vi.fn()} />,
+      )
+      await screen.findByTestId('scene')
+      await waitFor(() => expect(scene.props?.modules).toHaveLength(keys.length))
+      const anchor = scene.props?.places.vehicle?.anchor
+      expect([anchor?.[0], anchor?.[2]]).toEqual([
+        (gate[0] + bay.at[0]) / 2,
+        (gate[1] + bay.at[1]) / 2,
+      ])
+      unmount()
+    }
+  })
+
   it('hands the scene the plot of a plot module, which takes it from the scenery', async () => {
     withWebGl()
     active.manifests = [withTown('alpha', probeTownOf('plot'))]

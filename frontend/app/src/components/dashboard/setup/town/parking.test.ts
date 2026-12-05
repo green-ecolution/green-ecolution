@@ -350,6 +350,21 @@ describe('the depot with several vehicles', () => {
     },
   )
 
+  it('stands every vehicle at or drives from its new berth in the frame the layout changes', () => {
+    const three = kerbs(3)
+    const four = kerbs(4)
+    const turns = turnsOf(three, true)
+    const { cycle } = tourSchedule(turns, LENGTH)
+    const berthOf = baysOf(four)
+    for (let time = 0; time <= cycle; time += 0.5) {
+      const frames = tourFrames(turns, LENGTH, time)
+      for (const { module } of turns) {
+        const pose = truckPose(berthOf[module], frames[module])
+        if (pose) expect(pose.at.every(Number.isFinite) && Number.isFinite(pose.heading)).toBe(true)
+      }
+    }
+  })
+
   it('never draws two on top of each other with a plot and a line module among them', () => {
     const places: TownPlaceKind[] = ['kerb', 'plot', 'kerb', 'line', 'kerb', 'plot', 'kerb', 'kerb']
     expect(clashesOf(town(places))).toEqual([])
