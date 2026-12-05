@@ -16,6 +16,7 @@ import { Controller, SubmitHandler, useFormContext, useFormState } from 'react-h
 import { useSoilConditionOptions } from '../../../hooks/details/useDetailsForSoilCondition'
 import { TreeclusterForm } from '../../../schema/treeclusterSchema'
 import FormError from '@green-ecolution/module-kit/components/general/form/FormError'
+import OrganizationField from '@green-ecolution/module-kit/components/general/form/OrganizationField'
 import FormSubmitButton from '@green-ecolution/module-kit/components/general/form/FormSubmitButton'
 import SelectEntities from './types/SelectEntities'
 import SoilTextureDialog from './soilTexture/SoilTextureDialog'
@@ -58,34 +59,17 @@ const FormForTreecluster = (props: FormForTreeClusterProps) => {
       onBlur={props.onBlur}
     >
       <div className={props.fullWidth ? 'flex shrink-0 flex-col gap-y-6' : 'flex flex-col gap-y-6'}>
-        {organizations.length > 1 && (
-          <Controller
-            name="organizationId"
-            control={control}
-            render={({ field }) => (
-              <div className="flex flex-col gap-y-2">
-                <Label htmlFor="organizationId">
-                  {t('form.organizationLabel')}
-                  <span className="text-destructive ml-1">*</span>
-                </Label>
-                <Combobox
-                  id="organizationId"
-                  options={organizations.map((org) => ({ value: org.id, label: org.name }))}
-                  value={field.value}
-                  onChange={props.onOrganizationChange ?? field.onChange}
-                  placeholder={t('form.organizationPlaceholder')}
-                  searchPlaceholder={t('form.organizationSearchPlaceholder')}
-                />
-                <p className="text-sm text-dark-600">{t('form.organizationHint')}</p>
-                {(props.discardedTreeCount ?? 0) > 0 && (
-                  <p className="text-sm text-destructive">
-                    {t('form.discardedTree', { count: props.discardedTreeCount })}
-                  </p>
-                )}
-              </div>
-            )}
-          />
-        )}
+        <OrganizationField
+          organizations={organizations}
+          hint={t('form.organizationHint')}
+          onChange={props.onOrganizationChange}
+        >
+          {(props.discardedTreeCount ?? 0) > 0 && (
+            <p className="text-sm text-destructive">
+              {t('form.discardedTree', { count: props.discardedTreeCount })}
+            </p>
+          )}
+        </OrganizationField>
         <FormField
           label={t('form.nameLabel')}
           error={errors.name?.message}

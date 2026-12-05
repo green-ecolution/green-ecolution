@@ -3,13 +3,10 @@ import { useQuery, useSuspenseQuery, keepPreviousData } from '@tanstack/react-qu
 import { useTranslation } from 'react-i18next'
 import ButtonLink from '@green-ecolution/module-kit/components/general/links/ButtonLink'
 import { Plus } from 'lucide-react'
-import { Button, Loading } from '@green-ecolution/ui'
-import EntityList from '@green-ecolution/module-kit/components/general/EntityList'
-import ListPageHeader from '@green-ecolution/module-kit/components/general/ListPageHeader'
+import ListPage from '@green-ecolution/module-kit/components/general/list/ListPage'
 import TreeclusterCard from '../../../components/general/cards/TreeclusterCard'
 import ClusterCard from '../../../components/treecluster/ClusterCard'
-import Pagination from '@green-ecolution/module-kit/components/general/Pagination'
-import ClusterListToolbar from '../../../components/treecluster/list/ClusterListToolbar'
+import { useClusterListFilters } from '../../../components/treecluster/list/useClusterListFilters'
 import {
   DEFAULT_CLUSTER_SORT,
   useClusterListSearch,
@@ -27,7 +24,7 @@ import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
 
 export const PER_PAGE = 25
 
-const treeclusterFilterSchema = filterSearchSchema
+export const treeclusterFilterSchema = filterSearchSchema
   .pick({ wateringStatuses: true, regions: true })
   .extend({
     page: z.number().int().min(1).catch(1),
@@ -51,9 +48,9 @@ const listParams = (search: z.infer<typeof treeclusterFilterSchema>) => ({
 
 function Treecluster() {
   const { t } = useTranslation('treecluster')
-  const search = Route.useSearch()
+  const { search, setQuery, resetFilters } = useClusterListSearch()
+  const { filters, sort } = useClusterListFilters()
   const { view = 'cards' } = search
-  const { resetFilters } = useClusterListSearch()
   const {
     data: clustersRes,
     isPlaceholderData,
@@ -65,85 +62,65 @@ function Treecluster() {
   const { data: stats } = useSuspenseQuery(clusterQueries.statistics())
   if (error) throw error
 
-  const isFiltered =
-    (search.q ?? '').length > 0 ||
-    (search.wateringStatuses?.length ?? 0) > 0 ||
-    (search.regions?.length ?? 0) > 0 ||
-    (search.soil?.length ?? 0) > 0
-
   return (
-    <div className="container mt-6">
-      <ListPageHeader
-        title={t('list.title')}
-        meta={t('list.statsLabel', { total: stats.total, trees: stats.trees })}
-        description={t('list.description')}
-        action={
-          <>
-            <ClusterViewToggle />
-            <Can permission={['tree_cluster:create']}>
-              <ButtonLink
-                icon={Plus}
-                label={t('list.createButton')}
-                link={{ to: '/map/treecluster/new' }}
-              />
-            </Can>
-          </>
-        }
-      />
-
-      <section>
-        <ClusterListToolbar
-          filteredRecords={clustersRes?.pagination?.totalRecords ?? 0}
-          totalRecords={clustersRes?.pagination?.totalUnfiltered ?? undefined}
-        />
-
-        {!clustersRes ? (
-          <Loading className="mt-10 justify-center" label={t('list.loadingLabel')} />
+    <ListPage
+      title={t('list.title')}
+      meta={t('list.statsLabel', { total: stats.total, trees: stats.trees })}
+      description={t('list.description')}
+      action={
+        <>
+          <ClusterViewToggle />
+          <Can permission={['tree_cluster:create']}>
+            <ButtonLink
+              icon={Plus}
+              label={t('list.createButton')}
+              link={{ to: '/map/treecluster/new' }}
+            />
+          </Can>
+        </>
+      }
+      search={{
+        value: search.q ?? '',
+        onChange: setQuery,
+        label: t('list.searchLabel'),
+        placeholder: t('list.searchPlaceholder'),
+      }}
+      filters={filters}
+      sort={sort}
+      layout={view === 'table' ? 'list' : 'grid'}
+      listHeader={
+        view === 'table' ? (
+          <ListCardHeader columns="1fr 2fr 1.5fr 1fr">
+            <p>{t('list.columnStatus')}</p>
+            <p>{t('list.columnName')}</p>
+            <p>{t('list.columnLocation')}</p>
+            <p>{t('list.columnTreeCount')}</p>
+          </ListCardHeader>
+        ) : undefined
+      }
+      unfilteredResultLabel={false}
+      onReset={resetFilters}
+      page={clustersRes}
+      isPlaceholderData={isPlaceholderData}
+      getKey={(cluster) => cluster.id}
+      renderItem={(cluster) =>
+        view === 'table' ? (
+          <TreeclusterCard treecluster={cluster} />
         ) : (
-          <div
-            className="mt-6 transition-opacity duration-200"
-            style={{ opacity: isPlaceholderData ? 0.6 : 1 }}
-            aria-busy={isPlaceholderData}
-          >
-            {clustersRes.data.length === 0 && isFiltered ? (
-              <div className="mt-10 text-center">
-                <p className="text-dark-600">{t('list.emptyFilteredMessage')}</p>
-                <Button variant="outline" className="mt-4" onClick={resetFilters}>
-                  {t('list.emptyFilteredAction')}
-                </Button>
-              </div>
-            ) : view === 'table' ? (
-              <>
-                <ListCardHeader columns="1fr 2fr 1.5fr 1fr">
-                  <p>{t('list.columnStatus')}</p>
-                  <p>{t('list.columnName')}</p>
-                  <p>{t('list.columnLocation')}</p>
-                  <p>{t('list.columnTreeCount')}</p>
-                </ListCardHeader>
-
-                <EntityList
-                  items={clustersRes.data}
-                  getKey={(cluster) => cluster.id}
-                  emptyMessage={t('list.emptyMessage')}
-                  renderItem={(cluster) => <TreeclusterCard treecluster={cluster} />}
-                />
-              </>
-            ) : (
-              <EntityList
-                layout="grid"
-                items={clustersRes.data}
-                getKey={(cluster) => cluster.id}
-                emptyMessage={t('list.emptyMessage')}
-                renderItem={(cluster) => <ClusterCard treecluster={cluster} />}
-              />
-            )}
-            {clustersRes.pagination && clustersRes.pagination?.totalPages > 1 && (
-              <Pagination pagination={clustersRes.pagination} />
-            )}
-          </div>
-        )}
-      </section>
-    </div>
+          <ClusterCard treecluster={cluster} />
+        )
+      }
+      texts={{
+        loading: t('list.loadingLabel'),
+        empty: t('list.emptyMessage'),
+        emptyFiltered: t('list.emptyFilteredMessage'),
+        emptyFilteredAction: t('list.emptyFilteredAction'),
+        filterNoOptions: t('list.filterNoOptions'),
+        resultCount: (count) => t('list.resultCount', { count }),
+        resultCountFiltered: (filtered, total) =>
+          t('list.resultCountFiltered', { filtered, total }),
+      }}
+    />
   )
 }
 

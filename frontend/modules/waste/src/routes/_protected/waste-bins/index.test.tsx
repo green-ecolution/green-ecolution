@@ -26,6 +26,7 @@ vi.mock('@tanstack/react-router', async () => {
     await vi.importActual<typeof import('@tanstack/react-router')>('@tanstack/react-router')
   return {
     ...actual,
+    getRouteApi: () => ({ useSearch: () => searchMock.current, useNavigate: () => navigate }),
     createFileRoute: () => (options: Record<string, unknown>) => ({
       options,
       useSearch: () => searchMock.current,

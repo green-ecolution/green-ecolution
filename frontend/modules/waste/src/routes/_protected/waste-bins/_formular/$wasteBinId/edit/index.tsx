@@ -1,9 +1,7 @@
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
-import { FormProvider } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { WasteBinForm } from '../../../../../../lib/drafts'
-import FormPageHeader from '@green-ecolution/module-kit/components/general/FormPageHeader'
-import UnsavedChangesDialog from '@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog'
+import EntityFormPage from '@green-ecolution/module-kit/components/general/form/EntityFormPage'
 import { useInitFormQuery } from '@green-ecolution/module-kit/hooks/form/useInitForm'
 import { pendingLoading } from '@green-ecolution/module-kit/lib/router'
 import { wasteBinQueries } from '../../../../../../api/queries'
@@ -39,29 +37,22 @@ function EditWasteBin() {
   const onSubmit = (data: WasteBinForm) => mutate(data)
 
   return (
-    <div className="container mt-6">
-      <FormPageHeader
-        backLink={{
-          link: { to: '/waste-bins/$wasteBinId', params: { wasteBinId } },
-          label: t('update.backLabel'),
-        }}
-        title={t('update.title', { number: loadedData.number })}
-      >
-        <p className="mb-5">{t('update.description')}</p>
-      </FormPageHeader>
-
-      <section className="mt-10">
-        <FormProvider {...form}>
-          <FormForWasteBin
-            displayError={isError}
-            errorMessage={error?.message}
-            onSubmit={onSubmit}
-            onBlur={saveDraft}
-          />
-        </FormProvider>
-      </section>
-
-      <UnsavedChangesDialog blocker={navigationBlocker} />
-    </div>
+    <EntityFormPage
+      backLink={{
+        link: { to: '/waste-bins/$wasteBinId', params: { wasteBinId } },
+        label: t('update.backLabel'),
+      }}
+      title={t('update.title', { number: loadedData.number })}
+      description={t('update.description')}
+      form={form}
+      navigationBlocker={navigationBlocker}
+    >
+      <FormForWasteBin
+        displayError={isError}
+        errorMessage={error?.message}
+        onSubmit={onSubmit}
+        onBlur={saveDraft}
+      />
+    </EntityFormPage>
   )
 }

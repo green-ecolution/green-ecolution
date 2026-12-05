@@ -1,13 +1,16 @@
 import { useCallback, useMemo } from 'react'
+import type { z } from 'zod'
 import { getRouteApi } from '@tanstack/react-router'
 import { ListVehiclesArchiveEnum, ListVehiclesSortEnum } from '@green-ecolution/backend-client'
+import { useListSearch } from '@green-ecolution/module-kit/components/general/list/useListSearch'
+import type { vehicleFilterSchema } from '@/routes/_protected/vehicles'
 import type { SortDirection } from '@green-ecolution/module-kit/components/general/list/ListSortMenu'
 
 // getRouteApi instead of importing Route: the route module imports this hook,
 // so a direct import would close a cycle.
 const routeApi = getRouteApi('/_protected/vehicles/')
 
-type VehicleSearch = ReturnType<typeof routeApi.useSearch>
+type VehicleSearch = z.infer<typeof vehicleFilterSchema>
 
 const CAPACITY_SORT = 'capacity:'
 
@@ -27,8 +30,7 @@ export function sortOptionOf(search: { sort?: string; capacityKind?: string }): 
 export const capacitySortOption = (kind: string) => `${CAPACITY_SORT}${kind}`
 
 export const useVehicleListSearch = () => {
-  const rawSearch = routeApi.useSearch()
-  const navigate = routeApi.useNavigate()
+  const { search: rawSearch, patch, setQuery } = useListSearch<VehicleSearch>(routeApi)
 
   // A hand-edited URL can carry the enum's explicit default value; treat it
   // the same as the implicit default so toolbar and filter logic agree.
@@ -38,23 +40,6 @@ export const useVehicleListSearch = () => {
         ? { ...rawSearch, archive: undefined }
         : rawSearch,
     [rawSearch],
-  )
-
-  // Every setter resets `page`: a filter change can shrink the result below
-  // the current page, which would otherwise render an empty list.
-  const patch = useCallback(
-    (next: Partial<VehicleSearch>, replace = false) => {
-      navigate({
-        search: (prev) => ({ ...prev, ...next, page: 1 }),
-        replace,
-      }).catch((error) => console.error('Navigation failed:', error))
-    },
-    [navigate],
-  )
-
-  const setQuery = useCallback(
-    (q: string) => patch({ q: q.length > 0 ? q : undefined }, true),
-    [patch],
   )
 
   const setSort = useCallback(

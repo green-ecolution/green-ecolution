@@ -1,23 +1,9 @@
-import { useEffect, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { useWatch, type DefaultValues, type UseFormReturn } from 'react-hook-form'
+import type { DefaultValues } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import type { OrganizationResponse } from '@green-ecolution/backend-client'
-import { organizationQueries } from '@green-ecolution/module-kit/api/queries'
 import {
   EntityFormConfig,
   useEntityForm,
 } from '@green-ecolution/module-kit/hooks/form/useEntityForm'
-import {
-  byOrgName,
-  orgsWithPermission,
-} from '@green-ecolution/module-kit/lib/auth/organizationScope'
-import { readAuthBypass } from '@green-ecolution/module-kit/lib/auth/runtimeConfig'
-import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
-import {
-  useEffectiveRoles,
-  useHomeOrganizationId,
-} from '@green-ecolution/module-kit/lib/auth/scope/effectiveRoles'
 import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validation'
 import { wasteBinApi, type WasteBin, type WasteBinCreate, type WasteBinUpdate } from '../api/client'
 import { wasteRoots } from '../api/roots'
@@ -98,43 +84,4 @@ export const useWasteBinForm = (
     initForm: opts.initForm,
     disableNavigationBlock: opts.disableNavigationBlock,
   })
-}
-
-/**
- * Organizations a new bin may be created in, with the own one preselected.
- *
- * The list needs `organization:read`; without it nothing is selected and no
- * `organizationId` is sent, so the backend falls back to the caller's own.
- */
-export function useWasteBinOrganizations(
-  form: UseFormReturn<WasteBinForm>,
-): OrganizationResponse[] {
-  const bypass = readAuthBypass()
-  const canReadOrganizations = useHasPermission(['organization:read'])
-  const roles = useEffectiveRoles()
-  const homeOrganizationId = useHomeOrganizationId()
-  const { data: orgs } = useQuery({
-    ...organizationQueries.list(),
-    enabled: canReadOrganizations,
-  })
-
-  const organizations = useMemo(() => {
-    if (!orgs) return []
-    // Bypass mirrors the backend's unrestricted mode: every visible org counts.
-    if (bypass) return [...orgs].sort(byOrgName)
-    return orgsWithPermission(orgs, roles ?? [], 'waste_bin:create')
-  }, [orgs, roles, bypass])
-
-  const organizationId = useWatch({ control: form.control, name: 'organizationId' })
-
-  useEffect(() => {
-    if (organizationId || organizations.length === 0) return
-    const own = organizations.find((org) => org.id === homeOrganizationId)
-    // A preselection is a default, not an edit. resetField only acts on a registered
-    // field, and the picker is not rendered while there is a single organization.
-    form.register('organizationId')
-    form.resetField('organizationId', { defaultValue: (own ?? organizations[0]).id })
-  }, [organizationId, organizations, homeOrganizationId, form])
-
-  return organizations
 }

@@ -36,7 +36,6 @@ vi.mock('../../../components/tree/list/useTreeListSearch', async () => {
       setSort: vi.fn(),
       setFilter: vi.fn(),
       setHasSensor: vi.fn(),
-      setHasCluster: vi.fn(),
       setClusterAssignment: vi.fn(),
       resetFilters,
     }),

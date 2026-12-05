@@ -95,7 +95,7 @@ export type EntityCrumbTitle = string | EntityCrumbKey
  */
 type EntityCrumb = { title: string } | EntityCrumbKey
 
-interface EntityRouteOptions<TEntity, TKey extends string> {
+export interface EntityRouteOptions<TEntity, TKey extends string> {
   key: TKey
   query: (id: string) => FetchQueryOptions<TEntity>
   /** Name of the path param carrying the entity id, e.g. 'treeId'. */

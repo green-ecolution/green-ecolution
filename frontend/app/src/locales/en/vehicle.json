@@ -41,7 +41,6 @@
     "loadingLabel": "Loading vehicle …",
     "backLabel": "All vehicles",
     "editLabel": "Edit vehicle",
-    "moreActionsAriaLabel": "More actions",
     "transferDialogTitle": "Move vehicle {numberPlate}",
     "transferDialogDescription": "The vehicle moves to the chosen organization and is then available to its operation plans only.",
     "transferSuccessToast": "The vehicle was moved.",

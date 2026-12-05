@@ -78,16 +78,6 @@ describe('useTreeListSearch', () => {
     expect(replace).toBe(false)
   })
 
-  it('setHasCluster resets the page to 1 without replacing the history entry', () => {
-    const { result } = renderHook(() => useTreeListSearch())
-
-    result.current.setHasCluster(false)
-
-    const { search, replace } = lastNavigateArg()
-    expect(search({ page: 7 })).toMatchObject({ page: 1 })
-    expect(replace).toBe(false)
-  })
-
   it('setClusterAssignment resets the page to 1 without replacing the history entry', () => {
     const { result } = renderHook(() => useTreeListSearch())
 
