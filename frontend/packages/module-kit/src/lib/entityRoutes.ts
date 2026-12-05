@@ -42,13 +42,20 @@ export const entityRoutes = <TEntity, TKey extends string>({
     return module ? moduleRoute(module, options) : options
   },
   entity: () => entityRoute(entity),
-  create: () =>
-    guardedRoute(
+  create: () => {
+    const options = guardedRoute(
       [`${resource}:create`],
       qualifiedCrumbRoute(requireCrumb(crumbs.create, 'create')),
-    ),
-  edit: () =>
-    guardedRoute([`${resource}:update`], qualifiedCrumbRoute(requireCrumb(crumbs.edit, 'edit'))),
+    )
+    return module ? moduleRoute(module, options) : options
+  },
+  edit: () => {
+    const options = guardedRoute(
+      [`${resource}:update`],
+      qualifiedCrumbRoute(requireCrumb(crumbs.edit, 'edit')),
+    )
+    return module ? moduleRoute(module, options) : options
+  },
 })
 
 interface ListRouteConfig<

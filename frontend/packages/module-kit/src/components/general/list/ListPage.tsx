@@ -81,7 +81,7 @@ const ListPage = <T,>({
   const resultLabel =
     !isFiltered && !unfilteredResultLabel
       ? ''
-      : total !== undefined && (isFiltered || total !== filtered)
+      : total !== undefined && (isFiltered || (!isPlaceholderData && total !== filtered))
         ? texts.resultCountFiltered(filtered, total)
         : texts.resultCount(total ?? filtered)
 

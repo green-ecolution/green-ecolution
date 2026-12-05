@@ -86,6 +86,21 @@ describe('entityRoutes', () => {
     await expect(root.beforeLoad(contextWith([], ['beta']))).rejects.toThrow(ForbiddenError)
   })
 
+  it('wraps create and edit in the module guard when a module is given', async () => {
+    const routes = entityRoutes<Vehicle, 'vehicle'>({ ...config, module: 'beta' })
+    const create = routes.create()
+    const edit = routes.edit()
+
+    await expect(create.beforeLoad(contextWith(['vehicle:create']))).resolves.toBeUndefined()
+    await expect(create.beforeLoad(contextWith(['vehicle:create'], []))).rejects.toThrow(
+      ModuleInactiveError,
+    )
+    await expect(edit.beforeLoad(contextWith(['vehicle:update']))).resolves.toBeUndefined()
+    await expect(edit.beforeLoad(contextWith(['vehicle:update'], []))).rejects.toThrow(
+      ModuleInactiveError,
+    )
+  })
+
   it('requires create for the create route and update for the edit route', async () => {
     const routes = entityRoutes<Vehicle, 'vehicle'>(config)
     const create = routes.create()

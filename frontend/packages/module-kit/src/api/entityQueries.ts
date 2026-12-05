@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { isValidUuid } from './queries'
+import { isValidUuid } from './uuid'
 
 // The API clamps per_page to 100, so a larger value would silently yield fewer rows per page.
 const MAX_PAGE_SIZE = 100
@@ -51,9 +51,10 @@ export async function fetchByIds<T>(
   chunk = 100,
 ): Promise<T[]> {
   const unique = [...new Set(ids)]
+  const size = Math.max(1, chunk)
   const items: T[] = []
-  for (let i = 0; i < unique.length; i += chunk) {
-    items.push(...(await fetchChunk(unique.slice(i, i + chunk))))
+  for (let i = 0; i < unique.length; i += size) {
+    items.push(...(await fetchChunk(unique.slice(i, i + size))))
   }
   return inIdOrder(items, ids, idOf)
 }

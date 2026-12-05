@@ -109,6 +109,15 @@ describe('ListPage', () => {
     expect(screen.getByText('2 von 9 Einträgen')).toBeInTheDocument()
   })
 
+  it('shows a plain count while placeholder data is shown without a filter', () => {
+    renderPage({
+      page: { data: items, pagination: pagination({ totalRecords: 2 }) },
+      totalUnfiltered: 9,
+      isPlaceholderData: true,
+    })
+    expect(screen.queryByText(/ von /)).not.toBeInTheDocument()
+  })
+
   it('shows "X von Y" for a filter that matches every record', () => {
     renderPage({
       filters: [filter({ value: ['a'] })],

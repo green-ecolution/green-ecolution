@@ -51,6 +51,14 @@ describe('fetchByIds', () => {
   })
 })
 
+describe('fetchByIds with a non-positive chunk', () => {
+  it('still terminates and returns every id in order', async () => {
+    const fetchChunk = vi.fn((ids: string[]) => Promise.resolve(ids.map((id) => ({ id }))))
+    const result = await fetchByIds(['b', 'a'], fetchChunk, (item) => item.id, 0)
+    expect(result).toEqual([{ id: 'b' }, { id: 'a' }])
+  })
+})
+
 describe('inIdOrder', () => {
   it('orders by ids and drops unknown ones', () => {
     const items = [{ id: 'a' }, { id: 'b' }]

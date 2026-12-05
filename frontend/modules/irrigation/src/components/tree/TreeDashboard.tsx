@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@green-ecolution/ui'
-import EntityDetailHeader from '@green-ecolution/module-kit/components/general/EntityDetailHeader'
-import EntityDetailActions from '@green-ecolution/module-kit/components/general/detail/EntityDetailActions'
+import EntityDetailPage from '@green-ecolution/module-kit/components/general/detail/EntityDetailPage'
 import TreeKpiRow from './TreeKpiRow'
 import TreeLocationCard from './TreeLocationCard'
 import TreeClusterCard from './TreeClusterCard'
@@ -29,45 +28,46 @@ const TreeDashboard = ({ tree, treeCluster }: TreeDashboardProps) => {
   const wateringStatus = getWateringStatusDetails(tree.wateringStatus)
 
   return (
-    <>
-      <EntityDetailHeader
-        backLink={{ link: { to: '/trees' }, label: t('detail.backToList') }}
-        title={<>{t('detail.title', { number: tree.number })}</>}
-        badge={<Badge variant={wateringStatus.color}>{wateringStatus.label}</Badge>}
-        actions={
-          <EntityDetailActions
-            edit={{
-              link: { to: '/map/tree/edit/$treeId', params: { treeId: String(tree.id) } },
-              label: t('detail.editLink'),
-              permission: 'tree:update',
-            }}
-            transfer={{
-              permission: 'tree:update',
-              organizationId: tree.organizationId,
-              run: (organizationId) =>
-                treeApi.transferTree({ treeId: tree.id, transferRequest: { organizationId } }),
-              // An attached sensor moves along with the tree.
-              invalidates: [...irrigationRoots.tree, ...queryRoots.sensor],
-              blockedReason: transferBlockedReason,
-              texts: {
-                dialogTitle: t('detail.transferDialogTitle', { number: tree.number }),
-                dialogDescription: t('detail.transferDialogDescription'),
-                success: t('detail.transferSuccessToast'),
-                error: t('detail.transferErrorToast'),
-              },
-            }}
-          />
-        }
-      >
-        <p className="mb-4 text-dark-600">
-          {tree.species} ·{' '}
-          {treeCluster
-            ? `${treeCluster.name} · ${treeCluster.address}`
-            : t('detail.noClusterAssigned')}
-        </p>
-        {tree.description && <p>{tree.description}</p>}
-      </EntityDetailHeader>
-
+    <EntityDetailPage
+      header={{
+        backLink: { link: { to: '/trees' }, label: t('detail.backToList') },
+        title: <>{t('detail.title', { number: tree.number })}</>,
+        badge: <Badge variant={wateringStatus.color}>{wateringStatus.label}</Badge>,
+        children: (
+          <>
+            <p className="mb-4 text-dark-600">
+              {tree.species} ·{' '}
+              {treeCluster
+                ? `${treeCluster.name} · ${treeCluster.address}`
+                : t('detail.noClusterAssigned')}
+            </p>
+            {tree.description && <p>{tree.description}</p>}
+          </>
+        ),
+      }}
+      actions={{
+        edit: {
+          link: { to: '/map/tree/edit/$treeId', params: { treeId: String(tree.id) } },
+          label: t('detail.editLink'),
+          permission: 'tree:update',
+        },
+        transfer: {
+          permission: 'tree:update',
+          organizationId: tree.organizationId,
+          run: (organizationId) =>
+            treeApi.transferTree({ treeId: tree.id, transferRequest: { organizationId } }),
+          // An attached sensor moves along with the tree.
+          invalidates: [...irrigationRoots.tree, ...queryRoots.sensor],
+          blockedReason: transferBlockedReason,
+          texts: {
+            dialogTitle: t('detail.transferDialogTitle', { number: tree.number }),
+            dialogDescription: t('detail.transferDialogDescription'),
+            success: t('detail.transferSuccessToast'),
+            error: t('detail.transferErrorToast'),
+          },
+        },
+      }}
+    >
       <div className="mt-10 flex flex-col gap-6">
         <TreeKpiRow tree={tree} />
         <div className="grid gap-6 md:grid-cols-2">
@@ -81,7 +81,7 @@ const TreeDashboard = ({ tree, treeCluster }: TreeDashboardProps) => {
           </div>
         </div>
       </div>
-    </>
+    </EntityDetailPage>
   )
 }
 

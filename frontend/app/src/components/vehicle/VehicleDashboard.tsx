@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Badge, DetailedList } from '@green-ecolution/ui'
 import { VehicleStatus } from '@green-ecolution/backend-client'
-import EntityDetailHeader from '@green-ecolution/module-kit/components/general/EntityDetailHeader'
 import GeneralLink from '@green-ecolution/module-kit/components/general/links/GeneralLink'
-import EntityDetailActions from '@green-ecolution/module-kit/components/general/detail/EntityDetailActions'
+import EntityDetailPage from '@green-ecolution/module-kit/components/general/detail/EntityDetailPage'
 import { vehicleApi, type Vehicle } from '@green-ecolution/module-kit/api/backendApi'
 import { queryRoots } from '@green-ecolution/module-kit/api/queries'
 import { useVehicleStatusDetails } from '@/hooks/details/useDetailsForVehicleStatus'
@@ -63,44 +62,41 @@ const VehicleDashboard = ({ vehicle }: VehicleDashboardProps) => {
   ]
 
   return (
-    <>
-      <EntityDetailHeader
-        backLink={{ link: { to: '/vehicles' }, label: t('detail.backLabel') }}
-        title={<>{t('detail.title', { numberPlate: vehicle.numberPlate })}</>}
-        badge={
+    <EntityDetailPage
+      header={{
+        backLink: { link: { to: '/vehicles' }, label: t('detail.backLabel') },
+        title: <>{t('detail.title', { numberPlate: vehicle.numberPlate })}</>,
+        badge: (
           <Badge variant={statusDetails?.color ?? 'outline-dark'} size="lg">
             {statusDetails?.label ?? noData}
           </Badge>
-        }
-        actions={
-          <EntityDetailActions
-            edit={{
-              link: { to: '/vehicles/$vehicleId/edit', params: { vehicleId: String(vehicle.id) } },
-              label: t('detail.editLabel'),
-              permission: 'vehicle:update',
-            }}
-            transfer={{
-              permission: 'vehicle:update',
-              organizationId: vehicle.organizationId,
-              run: (organizationId) =>
-                vehicleApi.transferVehicle({
-                  vehicleId: vehicle.id,
-                  transferRequest: { organizationId },
-                }),
-              invalidates: queryRoots.vehicle,
-              texts: {
-                dialogTitle: t('detail.transferDialogTitle', { numberPlate: vehicle.numberPlate }),
-                dialogDescription: t('detail.transferDialogDescription'),
-                success: t('detail.transferSuccessToast'),
-                error: t('detail.transferErrorToast'),
-              },
-            }}
-          />
-        }
-      >
-        {vehicle.description && <p className="mb-4">{vehicle.description}</p>}
-      </EntityDetailHeader>
-
+        ),
+        children: vehicle.description && <p className="mb-4">{vehicle.description}</p>,
+      }}
+      actions={{
+        edit: {
+          link: { to: '/vehicles/$vehicleId/edit', params: { vehicleId: String(vehicle.id) } },
+          label: t('detail.editLabel'),
+          permission: 'vehicle:update',
+        },
+        transfer: {
+          permission: 'vehicle:update',
+          organizationId: vehicle.organizationId,
+          run: (organizationId) =>
+            vehicleApi.transferVehicle({
+              vehicleId: vehicle.id,
+              transferRequest: { organizationId },
+            }),
+          invalidates: queryRoots.vehicle,
+          texts: {
+            dialogTitle: t('detail.transferDialogTitle', { numberPlate: vehicle.numberPlate }),
+            dialogDescription: t('detail.transferDialogDescription'),
+            success: t('detail.transferSuccessToast'),
+            error: t('detail.transferErrorToast'),
+          },
+        },
+      }}
+    >
       {vehicle.status == VehicleStatus.Active && (
         <div className="h-full shadow-cards flex flex-col gap-y-3 rounded-xl border border-green-light bg-green-light-50 p-6 mt-6">
           <div className="flex items-center justify-between">
@@ -118,7 +114,7 @@ const VehicleDashboard = ({ vehicle }: VehicleDashboardProps) => {
       <section className="mt-16">
         <DetailedList headline={t('detail.headline')} details={vehicleData} />
       </section>
-    </>
+    </EntityDetailPage>
   )
 }
 

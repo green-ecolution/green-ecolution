@@ -29,14 +29,13 @@ const setup = (initial: string) => {
       page: Number(raw.page ?? 1),
     }),
     component: function ListProbe() {
-      const { search, patch, setQuery, setValues } = useListSearch<Shown>(listRoute)
+      const { search, patch, setQuery } = useListSearch<Shown>(listRoute)
       return (
         <div>
           <output data-testid="search">{JSON.stringify(search)}</output>
           <button onClick={() => patch({ fillState: 'full' })}>patch</button>
           <button onClick={() => setQuery('ab')}>query</button>
           <button onClick={() => setQuery('')}>clear</button>
-          <button onClick={() => setValues('statuses', [])}>empty</button>
         </div>
       )
     },
@@ -73,12 +72,5 @@ describe('useListSearch', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'clear' }))
 
     await waitFor(() => expect(shown().q).toBeUndefined())
-  })
-
-  it('drops the key for an empty value list', async () => {
-    setup('/?statuses=a')
-    await userEvent.click(await screen.findByRole('button', { name: 'empty' }))
-
-    await waitFor(() => expect(shown().statuses).toBeUndefined())
   })
 })

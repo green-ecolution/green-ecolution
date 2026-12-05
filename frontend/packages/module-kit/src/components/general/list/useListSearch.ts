@@ -31,11 +31,5 @@ export function useListSearch<TSearch extends { page: number; q?: string }>(
     [patch],
   )
 
-  const setValues = useCallback(
-    (key: keyof TSearch, values: string[] | undefined) =>
-      patch({ [key]: values && values.length > 0 ? values : undefined } as Partial<TSearch>),
-    [patch],
-  )
-
-  return { search, patch, setQuery, setValues }
+  return { search, patch, setQuery }
 }
