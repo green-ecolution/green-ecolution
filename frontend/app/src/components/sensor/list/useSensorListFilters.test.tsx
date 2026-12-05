@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { SensorStatus } from '@green-ecolution/backend-client'
+import { DataHealth, SensorStatus } from '@green-ecolution/backend-client'
 
 const { searchMock, setQuery, setSort, setFilter, setAttached, resetFilters, activeManifests } =
   vi.hoisted(() => {
@@ -91,13 +91,14 @@ const withProbeFilter = () => {
 }
 
 const Harness = ({ filtered }: { filtered: number }) => {
-  const { filters, customFilters, sort } = useSensorListFilters()
+  const { filters, extraChips, customFilters, sort } = useSensorListFilters()
   return (
     <ListPage
       title="Sensoren"
       description=""
       search={{ value: '', onChange: setQuery, label: 'Suche', placeholder: 'Suche' }}
       filters={filters}
+      extraChips={extraChips}
       customFilters={customFilters}
       sort={sort}
       onReset={resetFilters}
@@ -224,5 +225,19 @@ describe('useSensorListFilters', () => {
     expect(screen.queryByRole('button', { name: /^Datenqualität/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Verknüpfung/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'probe-filter' })).not.toBeInTheDocument()
+  })
+
+  it('keeps chips for filters set in the prepared view and removes them', () => {
+    searchMock.current = { view: 'prepared', dataHealth: [DataHealth.Ok], attached: true }
+    renderToolbar()
+
+    expect(screen.queryByRole('button', { name: /^Datenqualität/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Filter Verknüpft entfernen' }))
+    expect(setAttached).toHaveBeenCalledExactlyOnceWith(undefined)
+
+    const chips = screen.getAllByRole('button', { name: /^Filter .* entfernen$/ })
+    expect(chips).toHaveLength(2)
+    fireEvent.click(chips.find((chip) => !chip.getAttribute('aria-label')?.includes('Verknüpft'))!)
+    expect(setFilter).toHaveBeenCalledExactlyOnceWith('dataHealth', [])
   })
 })

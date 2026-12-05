@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { DataHealth, ListSensorsSortEnum } from '@green-ecolution/backend-client'
 import ListSortMenu from '@green-ecolution/module-kit/components/general/list/ListSortMenu'
 import type { ListFilterSpec } from '@green-ecolution/module-kit/components/general/list/listFilters'
+import type { FilterChipDescriptor } from '@green-ecolution/module-kit/components/general/list/ActiveFilterChips'
 import { sensorQueries } from '@green-ecolution/module-kit/api/queries'
 import { listFilterValue, sensorListFiltersOf } from '@green-ecolution/module-kit/lib/targets'
 import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
@@ -71,6 +72,44 @@ export const useSensorListFilters = () => {
   ]
   const filters = isPreparedView ? [modelFilter] : activatedFilters
 
+  // The prepared view hides these dropdowns, but a shared URL can still set
+  // them and the list applies them, so their chips must stay visible.
+  const statuses = search.statuses ?? []
+  const dataHealth = search.dataHealth ?? []
+  const extraChips: FilterChipDescriptor[] = isPreparedView
+    ? [
+        ...statuses.map((status) => ({
+          id: `status-${status}`,
+          label: getSensorStatusDetails(status).label,
+          onRemove: () =>
+            setFilter(
+              'statuses',
+              statuses.filter((value) => value !== status),
+            ),
+        })),
+        ...dataHealth.map((health) => ({
+          id: `data-health-${health}`,
+          label: dataHealthLabel(health),
+          onRemove: () =>
+            setFilter(
+              'dataHealth',
+              dataHealth.filter((value) => value !== health),
+            ),
+        })),
+        ...(search.attached === undefined
+          ? []
+          : [
+              {
+                id: 'attached',
+                label: search.attached
+                  ? t('list.attachedOptionWith')
+                  : t('list.attachedOptionWithout'),
+                onRemove: () => setAttached(undefined),
+              },
+            ]),
+      ]
+    : []
+
   const customFilters = isPreparedView
     ? []
     : sensorListFiltersOf(manifests).map(({ module, kind, filter: { param, Control, Chips } }) => {
@@ -110,5 +149,5 @@ export const useSensorListFilters = () => {
     />
   )
 
-  return { filters, customFilters, sort }
+  return { filters, extraChips, customFilters, sort }
 }

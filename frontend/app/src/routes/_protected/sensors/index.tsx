@@ -51,7 +51,7 @@ function Sensors() {
   const { search, setQuery, setView, resetFilters } = useSensorListSearch()
   const view = search.view ?? 'activated'
   const { manifests } = useActiveModules()
-  const { filters, customFilters, sort } = useSensorListFilters()
+  const { filters, extraChips, customFilters, sort } = useSensorListFilters()
   const { result: sensorsRes, isPlaceholderData, error } = useSensorList(search)
   if (error) throw error
 
@@ -102,6 +102,7 @@ function Sensors() {
         ),
       }}
       filters={filters}
+      extraChips={extraChips}
       customFilters={customFilters}
       sort={sort}
       onReset={resetFilters}
