@@ -32,11 +32,6 @@ export const useTreeListSearch = () => {
     [patch],
   )
 
-  const setHasCluster = useCallback(
-    (value: boolean | undefined) => patch({ hasCluster: value }),
-    [patch],
-  )
-
   // clusterIds and hasCluster are mutually exclusive; patched together so a
   // switch between them is one navigation, not two racing ones.
   const setClusterAssignment = useCallback(
@@ -67,7 +62,6 @@ export const useTreeListSearch = () => {
     setSort,
     setFilter,
     setHasSensor,
-    setHasCluster,
     setClusterAssignment,
     resetFilters,
   }

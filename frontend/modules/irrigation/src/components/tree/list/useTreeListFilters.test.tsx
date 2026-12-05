@@ -10,7 +10,6 @@ const {
   setSort,
   setFilter,
   setHasSensor,
-  setHasCluster,
   setClusterAssignment,
   resetFilters,
 } = vi.hoisted(() => {
@@ -21,7 +20,6 @@ const {
     setSort: vi.fn(),
     setFilter: vi.fn(),
     setHasSensor: vi.fn(),
-    setHasCluster: vi.fn(),
     setClusterAssignment: vi.fn(),
     resetFilters: vi.fn(),
   }
@@ -37,7 +35,6 @@ vi.mock('./useTreeListSearch', async () => {
       setSort,
       setFilter,
       setHasSensor,
-      setHasCluster,
       setClusterAssignment,
       resetFilters,
     }),
