@@ -41,6 +41,7 @@ export const RING_GAP = 14
 /**
  * Distance along the tour from either end within which a vehicle is still on the depot road or
  * its junction. One leaving and one coming back clear each other once both are past it.
+ * 28.4: their bodies on the ring touch up to 27.4 from the ends, plus one unit of margin.
  */
 export const DEPOT_REACH = 28.4
 

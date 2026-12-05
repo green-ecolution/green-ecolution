@@ -310,7 +310,6 @@ describe('the depot with several vehicles', () => {
     return shapes.map(({ key }) => ({
       ...ground[key],
       key,
-      sites: ground[key].sites.slice(0, 2),
       done: true,
       parts: { Truck },
     }))
