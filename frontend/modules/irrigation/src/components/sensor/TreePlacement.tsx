@@ -30,9 +30,7 @@ const LocationTreeLayer = () => {
   )
   useTreeMarkerLayer({
     trees,
-    sourceId: 'gec-location-trees',
-    circleLayerId: 'gec-location-tree-circle',
-    iconLayerId: 'gec-location-tree-icon',
+    id: 'gec-location-trees',
     interactive: false,
   })
   return null
