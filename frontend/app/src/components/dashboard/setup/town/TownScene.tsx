@@ -577,6 +577,7 @@ function Markers({ places, carded, markersRef, cardRef }: MarkersProps) {
   // In step order, so of two markers on one spot the later one moves aside.
   const order = (Object.keys(places) as SetupStepKey[]).filter((key) => places[key])
   const spots = useRef<ScreenSpot[]>([])
+  const sides = useRef<number[]>([])
 
   useFrame(({ camera, size }) => {
     for (const [index, key] of order.entries()) {
@@ -586,7 +587,7 @@ function Markers({ places, carded, markersRef, cardRef }: MarkersProps) {
       spot[0] = ((projected.x + 1) / 2) * size.width
       spot[1] = ((1 - projected.y) / 2) * size.height
     }
-    spreadMarkers(spots.current, order.length, size.width)
+    spreadMarkers(spots.current, order.length, size.width, sides.current)
 
     let cardSpot: ScreenSpot | undefined
     for (const [index, key] of order.entries()) {

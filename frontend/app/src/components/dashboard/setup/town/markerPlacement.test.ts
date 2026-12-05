@@ -73,6 +73,58 @@ describe('spreadMarkers', () => {
     ])
   })
 
+  it('keeps a moved marker on the side it took while that side stays free', () => {
+    const sides: number[] = []
+    const frame = (other: number): ScreenSpot[] => {
+      const spots: ScreenSpot[] = [
+        [100, 50],
+        [other, 50],
+        [100, 50],
+      ]
+      spreadMarkers(spots, 3, STAGE_WIDTH, sides)
+      return spots
+    }
+
+    expect(frame(100 + MARKER_STEP)[2]).toEqual([100 - MARKER_STEP, 50])
+    expect(frame(100 + 2 * MARKER_STEP)[2]).toEqual([100 - MARKER_STEP, 50])
+  })
+
+  it('moves a marker whose side was taken to the free spot nearest that side', () => {
+    const sides: number[] = []
+    const frame = (other: number): ScreenSpot[] => {
+      const spots: ScreenSpot[] = [
+        [100, 50],
+        [other, 50],
+        [100, 50],
+      ]
+      spreadMarkers(spots, 3, STAGE_WIDTH, sides)
+      return spots
+    }
+
+    expect(frame(500)[2]).toEqual([100 + MARKER_STEP, 50])
+    expect(frame(100 + MARKER_STEP)[2]).toEqual([100 + 2 * MARKER_STEP, 50])
+  })
+
+  it('returns a marker to its own spot once that is free again', () => {
+    const sides: number[] = []
+    spreadMarkers(
+      [
+        [100, 50],
+        [100, 50],
+      ],
+      2,
+      STAGE_WIDTH,
+      sides,
+    )
+    const spots: ScreenSpot[] = [
+      [100, 50],
+      [100 + MARKER_SIZE, 50],
+    ]
+    spreadMarkers(spots, 2, STAGE_WIDTH, sides)
+
+    expect(spots[1]).toEqual([100 + MARKER_SIZE, 50])
+  })
+
   it('leaves a marker where it is when no free spot on the stage is left', () => {
     const spots: ScreenSpot[] = [
       [MARKER_SIZE / 2, 50],
