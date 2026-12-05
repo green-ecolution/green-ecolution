@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { useTranslation } from 'react-i18next'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { WateringStatus, SoilCondition } from '@green-ecolution/backend-client'
 
@@ -86,13 +87,47 @@ vi.mock('../../../api/queries', async () => {
   }
 })
 
-const { default: TreeListToolbar } = await import('./TreeListToolbar')
+const { useTreeListFilters } = await import('./useTreeListFilters')
+const { default: ListPage } =
+  await import('@green-ecolution/module-kit/components/general/list/ListPage')
+
+const Harness = () => {
+  const { t } = useTranslation('tree')
+  const { filters, sort } = useTreeListFilters()
+  return (
+    <ListPage
+      title="Bäume"
+      description=""
+      search={{ value: '', onChange: setQuery, label: 'Suche', placeholder: 'Suche' }}
+      filters={filters}
+      sort={sort}
+      onReset={resetFilters}
+      page={{
+        data: [],
+        pagination: { currentPage: 1, perPage: 25, totalPages: 1, totalRecords: 0 },
+      }}
+      isPlaceholderData={false}
+      getKey={(item: { id: string }) => item.id}
+      renderItem={() => null}
+      texts={{
+        loading: '',
+        empty: '',
+        emptyFiltered: '',
+        emptyFilteredAction: '',
+        filterNoOptions: t('list.filterNoOptions'),
+        resultCount: (count) => t('list.resultCount', { count }),
+        resultCountFiltered: (filtered, total) =>
+          t('list.resultCountFiltered', { filtered, total }),
+      }}
+    />
+  )
+}
 
 const renderToolbar = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <TreeListToolbar filteredRecords={0} />
+      <Harness />
     </QueryClientProvider>,
   )
 }
@@ -103,7 +138,7 @@ const openClusterDropdown = () => {
   fireEvent.click(screen.getByRole('button', { name: /^Gruppe/ }))
 }
 
-describe('TreeListToolbar cluster assignment filter', () => {
+describe('useTreeListFilters cluster assignment filter', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     searchMock.current = {}
@@ -135,6 +170,6 @@ describe('TreeListToolbar cluster assignment filter', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Filter Mit Gruppe entfernen' }))
 
-    expect(setHasCluster).toHaveBeenCalledExactlyOnceWith(undefined)
+    expect(setClusterAssignment).toHaveBeenCalledExactlyOnceWith({ clusterIds: [] })
   })
 })

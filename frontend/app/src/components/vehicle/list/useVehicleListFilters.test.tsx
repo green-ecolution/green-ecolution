@@ -1,6 +1,6 @@
-import type { ComponentProps } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { useTranslation } from 'react-i18next'
 import { VehicleStatus, ListVehiclesArchiveEnum } from '@green-ecolution/backend-client'
 
 const { searchMock, setQuery, setSort, setFilter, setArchive, resetFilters } = vi.hoisted(() => {
@@ -39,12 +39,52 @@ vi.mock('@/modules/capacities', async (importOriginal) => {
   }
 })
 
-const { default: VehicleListToolbar } = await import('./VehicleListToolbar')
+const { useVehicleListFilters } = await import('./useVehicleListFilters')
+const { default: ListPage } =
+  await import('@green-ecolution/module-kit/components/general/list/ListPage')
 
-const renderToolbar = (props: Partial<ComponentProps<typeof VehicleListToolbar>> = {}) =>
-  render(<VehicleListToolbar filteredRecords={0} {...props} />)
+const Harness = ({ filtered, total }: { filtered: number; total?: number }) => {
+  const { t } = useTranslation('vehicle')
+  const { filters, sort } = useVehicleListFilters()
+  return (
+    <ListPage
+      title="Fahrzeuge"
+      description=""
+      search={{ value: '', onChange: setQuery, label: 'Suche', placeholder: 'Suche' }}
+      filters={filters}
+      sort={sort}
+      onReset={resetFilters}
+      page={{
+        data: [],
+        pagination: {
+          currentPage: 1,
+          perPage: 25,
+          totalPages: 1,
+          totalRecords: filtered,
+          totalUnfiltered: total,
+        },
+      }}
+      isPlaceholderData={false}
+      getKey={(item: { id: string }) => item.id}
+      renderItem={() => null}
+      texts={{
+        loading: '',
+        empty: '',
+        emptyFiltered: '',
+        emptyFilteredAction: '',
+        filterNoOptions: t('list.filterNoOptions'),
+        resultCount: (count) => t('list.resultCount', { count }),
+        resultCountFiltered: (filtered, total) =>
+          t('list.resultCountFiltered', { filtered, total }),
+      }}
+    />
+  )
+}
 
-describe('VehicleListToolbar', () => {
+const renderToolbar = (props: { filteredRecords?: number; totalRecords?: number } = {}) =>
+  render(<Harness filtered={props.filteredRecords ?? 0} total={props.totalRecords} />)
+
+describe('useVehicleListFilters', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     searchMock.current = {}

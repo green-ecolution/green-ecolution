@@ -1,4 +1,3 @@
-import { Button, Loading } from '@green-ecolution/ui'
 import { ListTreesOrderEnum, ListTreesSortEnum } from '@green-ecolution/backend-client'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
@@ -7,10 +6,8 @@ import ButtonLink from '@green-ecolution/module-kit/components/general/links/But
 import { Plus } from 'lucide-react'
 import TreeCard from '../../../components/general/cards/TreeCard'
 import { z } from 'zod'
-import EntityList from '@green-ecolution/module-kit/components/general/EntityList'
-import ListPageHeader from '@green-ecolution/module-kit/components/general/ListPageHeader'
-import Pagination from '@green-ecolution/module-kit/components/general/Pagination'
-import TreeListToolbar from '../../../components/tree/list/TreeListToolbar'
+import ListPage from '@green-ecolution/module-kit/components/general/list/ListPage'
+import { useTreeListFilters } from '../../../components/tree/list/useTreeListFilters'
 import { useTreeListSearch } from '../../../components/tree/list/useTreeListSearch'
 import { treeQueries } from '../../../api/queries'
 import { filterSearchSchema } from '../../../lib/filterSearchSchema'
@@ -19,7 +16,7 @@ import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
 
 export const PER_PAGE = 25
 
-const treeFilterSchema = filterSearchSchema
+export const treeFilterSchema = filterSearchSchema
   .pick({
     wateringStatuses: true,
     hasCluster: true,
@@ -49,8 +46,8 @@ const listParams = (search: z.infer<typeof treeFilterSchema>) => ({
 
 function Trees() {
   const { t } = useTranslation('tree')
-  const search = Route.useSearch()
-  const { resetFilters } = useTreeListSearch()
+  const { search, setQuery, resetFilters } = useTreeListSearch()
+  const { filters, sort } = useTreeListFilters()
   const {
     data: treesRes,
     isPlaceholderData,
@@ -61,62 +58,39 @@ function Trees() {
   })
   if (error) throw error
 
-  const isFiltered =
-    (search.q ?? '').length > 0 ||
-    (search.wateringStatuses?.length ?? 0) > 0 ||
-    (search.clusterIds?.length ?? 0) > 0 ||
-    (search.plantingYears?.length ?? 0) > 0 ||
-    search.hasCluster !== undefined ||
-    search.hasSensor !== undefined
-
   return (
-    <div className="container mt-6">
-      <ListPageHeader
-        title={t('list.title')}
-        description={t('list.description')}
-        action={
-          <Can permission={['tree:create']}>
-            <ButtonLink icon={Plus} label={t('list.createButton')} link={{ to: '/map/tree/new' }} />
-          </Can>
-        }
-      />
-
-      <section>
-        <TreeListToolbar
-          filteredRecords={treesRes?.pagination?.totalRecords ?? 0}
-          totalRecords={treesRes?.pagination?.totalUnfiltered ?? undefined}
-        />
-
-        {!treesRes ? (
-          <Loading className="mt-10 justify-center" label={t('list.loadingLabel')} />
-        ) : (
-          <div
-            className="mt-6 transition-opacity duration-200"
-            style={{ opacity: isPlaceholderData ? 0.6 : 1 }}
-            aria-busy={isPlaceholderData}
-          >
-            {treesRes.data.length === 0 && isFiltered ? (
-              <div className="mt-10 text-center">
-                <p className="text-dark-600">{t('list.emptyFilteredMessage')}</p>
-                <Button variant="outline" className="mt-4" onClick={resetFilters}>
-                  {t('list.emptyFilteredAction')}
-                </Button>
-              </div>
-            ) : (
-              <EntityList
-                items={treesRes.data}
-                getKey={(tree) => tree.id}
-                emptyMessage={t('list.emptyMessage')}
-                renderItem={(tree) => <TreeCard tree={tree} query={search.q ?? ''} />}
-              />
-            )}
-            {treesRes.pagination && treesRes.pagination.totalPages > 1 && (
-              <Pagination pagination={treesRes.pagination} />
-            )}
-          </div>
-        )}
-      </section>
-    </div>
+    <ListPage
+      title={t('list.title')}
+      description={t('list.description')}
+      action={
+        <Can permission={['tree:create']}>
+          <ButtonLink icon={Plus} label={t('list.createButton')} link={{ to: '/map/tree/new' }} />
+        </Can>
+      }
+      search={{
+        value: search.q ?? '',
+        onChange: setQuery,
+        label: t('list.searchLabel'),
+        placeholder: t('list.searchPlaceholder'),
+      }}
+      filters={filters}
+      sort={sort}
+      onReset={resetFilters}
+      page={treesRes}
+      isPlaceholderData={isPlaceholderData}
+      getKey={(tree) => tree.id}
+      renderItem={(tree) => <TreeCard tree={tree} query={search.q ?? ''} />}
+      texts={{
+        loading: t('list.loadingLabel'),
+        empty: t('list.emptyMessage'),
+        emptyFiltered: t('list.emptyFilteredMessage'),
+        emptyFilteredAction: t('list.emptyFilteredAction'),
+        filterNoOptions: t('list.filterNoOptions'),
+        resultCount: (count) => t('list.resultCount', { count }),
+        resultCountFiltered: (filtered, total) =>
+          t('list.resultCountFiltered', { filtered, total }),
+      }}
+    />
   )
 }
 

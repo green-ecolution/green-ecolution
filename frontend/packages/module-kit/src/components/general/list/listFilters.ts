@@ -1,11 +1,11 @@
-import type { LucideIcon } from 'lucide-react'
+import type { ComponentType } from 'react'
 import type { FilterChipDescriptor } from './ActiveFilterChips'
 
 export interface ListFilterSpec {
   id: string
   label: string
   mode?: 'multi' | 'single'
-  icon?: LucideIcon
+  icon?: ComponentType<{ className?: string }>
   options: { value: string; label: string }[]
   value: string[]
   onChange: (values: string[]) => void
