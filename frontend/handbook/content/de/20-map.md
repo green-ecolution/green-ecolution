@@ -46,8 +46,8 @@ Baum- und Gruppensymbole einfärben:
 
 Die ersten drei Zustände bilden die eigentliche Ampel von grün über gelb nach rot, die
 beiden übrigen sind neutral eingefärbt. Der Abschnitt Füllzustand erklärt die Farben der
-Behälter und steht dort, sobald der Aufgabenbereich Abfall eingeschaltet ist. Wie ein Baum und eine Gruppe zu ihrem jeweiligen
-Zustand kommen, erklärt das [Gruppendashboard](./treecluster.md#bewasserungsstatus-und-wie-er-zustande-kommt).
+Behälter und steht dort, sobald der Aufgabenbereich Abfall eingeschaltet ist. Wie ein Baum
+und eine Gruppe zu ihrem jeweiligen Zustand kommen, erklärt das [Gruppendashboard](./treecluster.md#bewasserungsstatus-und-wie-er-zustande-kommt).
 
 ![Die eingeblendete Legende Bewässerungsstatus mit ihren fünf Zuständen](../images/map-legend.png)
 

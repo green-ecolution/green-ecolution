@@ -48,7 +48,7 @@ const MapLegend = ({ sections }: MapLegendProps) => {
               {groups.map((rows, groupIndex) => (
                 <div key={rows.map(({ label }) => label).join()}>
                   {groupIndex > 0 && <Rule />}
-                  <ul className="mt-2 flex flex-col gap-1.5">
+                  <ul className={`${groupIndex === 0 ? 'mt-2 ' : ''}flex flex-col gap-1.5`}>
                     {rows.map(({ label, color }) => (
                       <li key={label} className="flex items-center gap-2">
                         <span

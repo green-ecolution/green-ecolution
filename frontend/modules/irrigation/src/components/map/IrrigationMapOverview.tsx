@@ -48,9 +48,7 @@ const IrrigationMapOverview = () => {
   })
   useTreeLayers({ onTreeClick: handleTreeClick, wateringStatuses: search.wateringStatuses })
 
-  return (
-  <MapBackgroundClick onBackground={handleClosePanel} />
-  )
+  return <MapBackgroundClick onBackground={handleClosePanel} />
 }
 
 export default IrrigationMapOverview

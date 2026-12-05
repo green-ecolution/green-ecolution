@@ -5,7 +5,12 @@ import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveM
 
 export const MapOverviews = () => {
   const { manifests } = useActiveModules()
-  return manifests.map(({ key, map }) => map && <map.Overview key={key} />)
+  return (
+    <>
+      {manifests.map(({ key, map }) => map && <map.Overview key={key} />)}
+      <MapLegends />
+    </>
+  )
 }
 
 // Module slots may be lazy; outside the map's own Suspense they must not blank the page.

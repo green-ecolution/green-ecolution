@@ -13,7 +13,8 @@ vi.mock('@green-ecolution/module-kit/lib/auth/session', () => ({
 }))
 
 vi.mock('@green-ecolution/module-kit/modules/registry', async () => {
-  const { probeModule, probeKey } = await import('@green-ecolution/module-kit/testing/probeManifest')
+  const { probeModule, probeKey } =
+    await import('@green-ecolution/module-kit/testing/probeManifest')
   const probe = (key: string, legend: boolean): ModuleManifest => ({
     ...probeModule(key),
     map: {
@@ -36,7 +37,7 @@ vi.mock('@green-ecolution/module-kit/modules/registry', async () => {
   return { moduleManifests: [probe('alpha', true), probe('beta', true), probe('gamma', false)] }
 })
 
-const { MapLegends } = await import('./MapModuleSlots')
+const { MapLegends, MapOverviews } = await import('./MapModuleSlots')
 
 const renderWithActive = (active: string[], ui: ReactNode) => {
   server.use(
@@ -78,5 +79,11 @@ describe('MapLegends', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1)
     expect(screen.getByText('Alpha')).toBeInTheDocument()
     expect(screen.getByText('Beta')).toBeInTheDocument()
+  })
+
+  it('is part of the overview, so sub-routes do not show it', async () => {
+    renderWithActive(['alpha'], <MapOverviews />)
+
+    expect(await screen.findByRole('button', { name: 'Legende anzeigen' })).toBeInTheDocument()
   })
 })
