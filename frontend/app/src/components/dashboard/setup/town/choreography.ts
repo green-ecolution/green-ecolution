@@ -148,7 +148,13 @@ const tailDepart = (t: Timing, at: number) =>
  * between the starts, from the leader driving on at the wait point to the follower's start, and
  * between the two driving on at the wait point.
  */
-function ringGap(ahead: Timing, behind: Timing) {
+interface RingNeed {
+  starts: number
+  leaderOn: number
+  bothOn: number
+}
+
+function ringGap(ahead: Timing, behind: Timing): RingNeed {
   const low = Math.max(behind.leg.from, ahead.leg.from - RING_GAP)
   const high = Math.min(behind.leg.to, ahead.leg.to - RING_GAP)
   const points = [
@@ -159,7 +165,7 @@ function ringGap(ahead: Timing, behind: Timing) {
     ...ahead.leg.holds.map(({ at }) => at - RING_GAP),
     ...behind.leg.holds.map(({ at }) => at),
   ].filter((at) => at >= low && at <= high)
-  const need = { starts: -Infinity, leaderOn: -Infinity, bothOn: -Infinity }
+  const need: RingNeed = { starts: -Infinity, leaderOn: -Infinity, bothOn: -Infinity }
   for (const at of points) {
     const lead = at + RING_GAP
     if (lead < ahead.wait) {
@@ -207,7 +213,12 @@ function overlap(back: Turn, out: Turn): number {
 
 // In the depot, vehicle j leaves right after vehicle j - lag is back, or already while they are
 // apart, and the next one comes back only once j is through the junction: at most `lag` out, never one leaving while one comes back.
-function edgesFor(timings: readonly Timing[], lag: number, cycle: number): Edge[] {
+function edgesFor(
+  timings: readonly Timing[],
+  needs: readonly RingNeed[],
+  lag: number,
+  cycle: number,
+): Edge[] {
   const count = timings.length
   const edges: Edge[] = []
   const wrap = (index: number) => ({
@@ -230,8 +241,7 @@ function edgesFor(timings: readonly Timing[], lag: number, cycle: number): Edge[
     edges.push([j, count + next.node, t.outward - next.shift])
 
     const before = wrap(j - 1)
-    const ahead = timings[before.node]
-    const need = ringGap(ahead, t)
+    const need = needs[j]
     edges.push([before.node, j, Math.max(turn.leave, need.starts) + before.shift])
     if (need.leaderOn > -Infinity)
       edges.push([count + before.node, j, need.leaderOn + before.shift])
@@ -293,10 +303,12 @@ function schedule(turns: readonly Turn[], length: number): Schedule {
   if (turns.length < 3) return plain
 
   const timings = turns.map((turn) => timingOf(turn, length))
+  // What each turn needs behind the one before it on the ring; the same for every cycle tried.
+  const needs = timings.map((t, j) => ringGap(timings[(j - 1 + turns.length) % turns.length], t))
   const lowest = Math.max(...timings.map((t) => t.turn.leave + t.toWait + t.home))
-  const solved = (lag: number, cycle: number): Schedule | null => {
-    const times = earliest(turns.length, edgesFor(timings, lag, cycle))
-    if (!times) return null
+  const timesFor = (lag: number, cycle: number) =>
+    earliest(turns.length, edgesFor(timings, needs, lag, cycle))
+  const solved = (cycle: number, times: number[]): Schedule => {
     const starts = times.slice(0, turns.length)
     const base = turns[turns.length - 1].enter + turns[0].leave - starts[0]
     return finish(
@@ -310,10 +322,10 @@ function schedule(turns: readonly Turn[], length: number): Schedule {
   // Coarse first, then back to the earliest fit in the last coarse step.
   const firstFit = (lag: number): Schedule | null => {
     for (let cycle = lowest; cycle < plain.cycle; cycle += COARSE_STEP) {
-      if (!solved(lag, cycle)) continue
+      if (!timesFor(lag, cycle)) continue
       for (let fine = Math.max(lowest, cycle - COARSE_STEP); fine <= cycle; fine += CYCLE_STEP) {
-        const fit = solved(lag, fine)
-        if (fit) return fit
+        const times = timesFor(lag, fine)
+        if (times) return solved(fine, times)
       }
     }
     return null
@@ -329,14 +341,22 @@ function schedule(turns: readonly Turn[], length: number): Schedule {
   return best
 }
 
-let cached: Schedule | null = null
+/** Everything of the turns a schedule depends on; equal keys give equal schedules. */
+export const scheduleKey = (turns: readonly Turn[]) =>
+  turns
+    .map(
+      ({ module, stops, from, to, leave, enter, berth, enterApart, leaveApart }) =>
+        `${module}:${stops.join()}:${from}:${to}:${leave}:${enter}:${berth}:${enterApart}:${leaveApart}`,
+    )
+    .join('|')
 
-/** The schedule for these turns; the last one is kept, so frame code may call this every frame. */
+let cached: { key: string; plan: Schedule } | null = null
+
+/** The schedule for these turns; the last one is kept and handed out again while the turns are equal. */
 export function tourSchedule(turns: readonly Turn[], pathLength: number): Schedule {
-  if (cached?.turns !== turns || cached.pathLength !== pathLength) {
-    cached = schedule(turns, pathLength)
-  }
-  return cached
+  const key = `${pathLength}|${scheduleKey(turns)}`
+  if (cached?.key !== key) cached = { key, plan: schedule(turns, pathLength) }
+  return cached.plan
 }
 
 const mod = (value: number, by: number) => ((value % by) + by) % by

@@ -22,7 +22,6 @@ import {
   tourSchedule,
   writeFrame,
   type Schedule,
-  type Turn,
   type VehicleFrame,
 } from './choreography'
 import { townDressing, type TownDressing } from './dressing'
@@ -69,7 +68,6 @@ interface World {
   /** Seconds; stands still under reduced motion. */
   time: number
   started: boolean
-  turnsKey: string
   plan: Schedule | null
   tourStart: number
   /** Per module with a turn, where its vehicle is; written in place every frame. */
@@ -90,7 +88,6 @@ const MAX_STEP = 0.1
 const newWorld = (): World => ({
   time: 0,
   started: false,
-  turnsKey: '',
   plan: null,
   tourStart: 0,
   frames: {},
@@ -103,7 +100,8 @@ const newWorld = (): World => ({
 
 interface ClockProps {
   worldRef: RefObject<World>
-  turns: readonly Turn[]
+  /** Solved in render; the same object while the turns stay equal. */
+  plan: Schedule
   station: boolean
   vehicle: boolean
   sensor: boolean
@@ -111,7 +109,7 @@ interface ClockProps {
 }
 
 // Mounted first, so every other part reads the state of the same frame.
-function Clock({ worldRef, turns, station, vehicle, sensor, reduced }: ClockProps) {
+function Clock({ worldRef, plan: solved, station, vehicle, sensor, reduced }: ClockProps) {
   const invalidate = useThree((state) => state.invalidate)
   useEffect(() => {
     invalidate()
@@ -124,27 +122,18 @@ function Clock({ worldRef, turns, station, vehicle, sensor, reduced }: ClockProp
     w.started = true
     if (!reduced) w.time += step
 
-    // `turnsOf` builds new turns on every render; the schedule is solved again only when they differ.
-    const turnsKey = turns
-      .map(
-        ({ module, stops, berth }) =>
-          `${module}:${berth}:${stops.map((at) => at.toFixed(5)).join()}`,
-      )
-      .join('|')
-    if (turnsKey !== w.turnsKey || !w.plan) {
-      const plan = tourSchedule(turns, TOUR_LENGTH)
-      w.turnsKey = turnsKey
-      w.plan = plan
+    if (solved !== w.plan) {
+      w.plan = solved
       w.tourStart = w.time
-      w.frames = Object.fromEntries(turns.map(({ module }) => [module, restingFrame()]))
+      w.frames = Object.fromEntries(solved.turns.map(({ module }) => [module, restingFrame()]))
       w.departures = Object.fromEntries(
-        turns.map(({ module }, index) => [
+        solved.turns.map(({ module }, index) => [
           module,
-          firstDepartures(plan, index).map((seconds) => w.tourStart + seconds),
+          firstDepartures(solved, index).map((seconds) => w.tourStart + seconds),
         ]),
       )
     }
-    const { plan } = w
+    const plan = solved
     w.cycle = plan.cycle
     plan.turns.forEach(({ module }, index) => {
       const frame = (w.frames[module] ??= restingFrame())
@@ -654,7 +643,8 @@ function TownScene({
   onContextLost,
 }: TownSceneProps) {
   const worldRef = useRef<World>(newWorld())
-  const turns = turnsOf(modules, vehicle)
+  // `turnsOf` builds new turns on every render; `tourSchedule` solves again only when they differ.
+  const plan = tourSchedule(turnsOf(modules, vehicle), TOUR_LENGTH)
   const bays = baysOf(modules)
 
   // Same light as the landing page: ambient and key together come to a little
@@ -677,7 +667,7 @@ function TownScene({
         <ContextWatch onLost={onContextLost} />
         <Clock
           worldRef={worldRef}
-          turns={turns}
+          plan={plan}
           station={station}
           vehicle={vehicle}
           sensor={sensor}
@@ -703,7 +693,7 @@ function TownScene({
             worldRef={worldRef}
             module={module}
             berth={bays[module.key]}
-            driving={turns.some((turn) => turn.module === module.key)}
+            driving={plan.turns.some((turn) => turn.module === module.key)}
             reduced={reduced}
           />
         ))}

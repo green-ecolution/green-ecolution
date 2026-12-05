@@ -6,7 +6,7 @@ import {
 } from '@green-ecolution/module-kit/components/town/path'
 import type { TownPlaceKind, TownSite } from '@green-ecolution/module-kit/components/town/types'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
-import { tourFrames, tourSchedule } from './choreography'
+import { scheduleKey, tourFrames, tourSchedule } from './choreography'
 import { bayLayout, berthPaths } from './parking'
 import {
   dealGround,
@@ -207,6 +207,32 @@ describe('turnsOf', () => {
       })
     },
   )
+
+  it('solves again when a vehicle moves to another bay with the same stops and berth kind', () => {
+    const [a, b] = modulesOf(['a', 'b'])
+    const ground = dealGround([{ key: 'x', place: 'plot' }])
+    // A module with a vehicle whose step is open joins first: it takes bay 1 but has no turn.
+    const x = { ...ground.x, key: 'x', done: false, parts: { Truck } }
+    const before = turnsOf([a, b], true)
+    const after = turnsOf([x, a, b], true)
+    const asTheSceneKeyedThem = (turns: typeof before) =>
+      turns.map(({ module, berth, stops }) => [module, berth, stops])
+
+    expect(asTheSceneKeyedThem(after)).toEqual(asTheSceneKeyedThem(before))
+    expect(after[0].leave).toBe(berthPaths(parkingBays[1]).leave.seconds)
+    expect(after[0].leave).not.toBe(before[0].leave)
+    expect(scheduleKey(after)).not.toBe(scheduleKey(before))
+
+    tourSchedule(before, length)
+    expect(tourSchedule(after, length).turns.map(({ leave }) => leave)).toEqual(
+      after.map(({ leave }) => leave),
+    )
+  })
+
+  it('hands out the same schedule again for equal turns built anew', () => {
+    const first = tourSchedule(turnsOf(modulesOf(['a', 'b', 'c']), true), length)
+    expect(tourSchedule(turnsOf(modulesOf(['a', 'b', 'c']), true), length)).toBe(first)
+  })
 
   it('holds a plot module at its plot and takes a line module round without holding', () => {
     const ground = dealGround([
