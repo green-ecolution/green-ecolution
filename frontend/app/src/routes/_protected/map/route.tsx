@@ -3,7 +3,7 @@ import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import MapCanvas from '@/components/map-gl/MapCanvas'
 import MapControls from '@/components/map-gl/MapControls'
-import { MapOverlays, MapToolbars } from '@/components/map/MapModuleSlots'
+import { MapLegends, MapOverlays, MapToolbars } from '@/components/map/MapModuleSlots'
 import { modulesQuery } from '@green-ecolution/module-kit/api/queries'
 import { mapPermissionsFor } from '@green-ecolution/module-kit/lib/auth/routePermissions'
 import {
@@ -77,6 +77,7 @@ function MapRoot() {
             </MapCanvas>
           </Suspense>
           <MapOverlays />
+          <MapLegends />
         </div>
       </div>
     </div>

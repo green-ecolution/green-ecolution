@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import type { ModuleMap } from '@green-ecolution/module-kit/modules/types'
-import { INTERACTIVE_LAYERS } from './lib/mapStyle'
+import { INTERACTIVE_LAYERS, wateringStatusColoring } from './lib/mapStyle'
 import { irrigationMapSearchSchema } from './lib/mapSearch'
 
 // Everything heavier than constants loads on demand: the manifest sits in the
@@ -30,6 +30,7 @@ export const irrigationMap: ModuleMap = {
   navSection: 'greenspaces',
   searchSchema: irrigationMapSearchSchema,
   interactiveLayerIds: INTERACTIVE_LAYERS,
+  legend: { headingKey: 'irrigation:map.statusLegend.heading', coloring: wateringStatusColoring },
   prefetch,
   Overview: lazy(loadOverview),
   Toolbar: lazy(loadToolbar),

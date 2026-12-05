@@ -55,6 +55,7 @@
     "./components/map-gl/DraggableMarker": "./src/components/map-gl/DraggableMarker.tsx",
     "./components/map-gl/MapBackgroundClick": "./src/components/map-gl/MapBackgroundClick.tsx",
     "./components/map-gl/MapContext": "./src/components/map-gl/MapContext.tsx",
+    "./components/map-gl/MapLegend": "./src/components/map-gl/MapLegend.tsx",
     "./components/map-gl/MapPanel": "./src/components/map-gl/MapPanel.tsx",
     "./components/map-gl/MapPopup": "./src/components/map-gl/MapPopup.tsx",
     "./components/map-gl/MapPreview": "./src/components/map-gl/MapPreview.tsx",

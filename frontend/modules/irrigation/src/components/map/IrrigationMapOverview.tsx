@@ -5,7 +5,6 @@ import useClusterBoundaryLayer from '../map-gl/layers/useClusterBoundaryLayer'
 import useClusterMarkerLayer from '../map-gl/layers/useClusterMarkerLayer'
 import useTreeLayers from '../map-gl/layers/useTreeLayers'
 import { useIrrigationMapSearch } from '../../lib/mapSearch'
-import MapStatusLegend from './MapStatusLegend'
 
 const IrrigationMapOverview = () => {
   const navigate = useNavigate({ from: '/map' })
@@ -50,10 +49,7 @@ const IrrigationMapOverview = () => {
   useTreeLayers({ onTreeClick: handleTreeClick, wateringStatuses: search.wateringStatuses })
 
   return (
-    <>
-      <MapBackgroundClick onBackground={handleClosePanel} />
-      <MapStatusLegend />
-    </>
+  <MapBackgroundClick onBackground={handleClosePanel} />
   )
 }
 

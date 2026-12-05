@@ -153,6 +153,7 @@
     "percent_other": "{count} Prozent"
   },
   "map": {
+    "legendHeading": "Füllzustand",
     "popup": {
       "ariaLabel": "Abfallbehälter {number} auf der Karte",
       "title": "Behälter {number}",

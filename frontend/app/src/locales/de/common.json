@@ -132,6 +132,11 @@
     }
   },
   "map": {
+    "legend": {
+      "regionAriaLabel": "Legende",
+      "show": "Legende anzeigen",
+      "hide": "Legende ausblenden"
+    },
     "popup": {
       "close": "Schließen"
     }

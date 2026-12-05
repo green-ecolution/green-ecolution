@@ -55,10 +55,7 @@
       "addTreeManually": "Add a new tree manually"
     },
     "statusLegend": {
-      "regionAriaLabel": "Watering status legend",
-      "heading": "Watering status",
-      "show": "Show legend",
-      "hide": "Hide legend"
+      "heading": "Watering status"
     },
     "cluster": {
       "editAriaLabel": "Edit group",

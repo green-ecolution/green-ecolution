@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import type { ModuleMap } from '@green-ecolution/module-kit/modules/types'
-import { INTERACTIVE_LAYERS } from './lib/mapStyle'
+import { INTERACTIVE_LAYERS, fillStateColoring } from './lib/mapStyle'
 import { wasteMapSearchSchema } from './lib/mapSearch'
 
 // Heavier code loads on demand: the manifest sits in the core bundle next to the registry.
@@ -21,6 +21,7 @@ export const wasteMap: ModuleMap = {
   permissions: ['waste_bin:read'],
   searchSchema: wasteMapSearchSchema,
   interactiveLayerIds: INTERACTIVE_LAYERS,
+  legend: { headingKey: 'waste:map.legendHeading', coloring: fillStateColoring },
   prefetch,
   Overview: lazy(loadOverview),
   Overlay: lazy(loadOverlay),
