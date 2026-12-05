@@ -59,7 +59,9 @@ vi.mock('@green-ecolution/module-kit/api/queries', async () => {
   }
 })
 
-const { default: SensorListToolbar } = await import('./SensorListToolbar')
+const { useSensorListFilters } = await import('./useSensorListFilters')
+const { default: ListPage } =
+  await import('@green-ecolution/module-kit/components/general/list/ListPage')
 const { probeTarget, probeTargetManifest } =
   await import('@green-ecolution/module-kit/testing/targetManifest')
 
@@ -88,16 +90,52 @@ const withProbeFilter = () => {
   ]
 }
 
+const Harness = ({ filtered }: { filtered: number }) => {
+  const { filters, customFilters, sort } = useSensorListFilters()
+  return (
+    <ListPage
+      title="Sensoren"
+      description=""
+      search={{ value: '', onChange: setQuery, label: 'Suche', placeholder: 'Suche' }}
+      filters={filters}
+      customFilters={customFilters}
+      sort={sort}
+      onReset={resetFilters}
+      page={{
+        data: [],
+        pagination: {
+          currentPage: 1,
+          perPage: 25,
+          totalPages: 1,
+          totalRecords: filtered,
+        },
+      }}
+      isPlaceholderData={false}
+      getKey={(item: { id: string }) => item.id}
+      renderItem={() => null}
+      texts={{
+        loading: '',
+        empty: '',
+        emptyFiltered: '',
+        emptyFilteredAction: '',
+        filterNoOptions: 'Keine Optionen',
+        resultCount: (count) => `${count} Sensoren`,
+        resultCountFiltered: (filtered, total) => `${filtered} von ${total} Sensoren`,
+      }}
+    />
+  )
+}
+
 const renderToolbar = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <SensorListToolbar filteredRecords={0} />
+      <Harness filtered={0} />
     </QueryClientProvider>,
   )
 }
 
-describe('SensorListToolbar', () => {
+describe('useSensorListFilters', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     searchMock.current = {}
