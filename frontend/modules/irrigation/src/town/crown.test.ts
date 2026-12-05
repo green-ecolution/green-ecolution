@@ -1,6 +1,6 @@
 import { Color } from 'three'
 import { describe, expect, it } from 'vitest'
-import { crownColor, crownDryness, crownTones } from './crown'
+import { crownColor, crownDryness, crownTones, sensorTone } from './crown'
 
 const hex = (color: Color) => color.getHexString()
 
@@ -57,5 +57,47 @@ describe('crownColor', () => {
   it('writes into the colour it is given', () => {
     const target = new Color()
     expect(crownColor(1, false, target)).toBe(target)
+  })
+})
+
+describe('sensorTone', () => {
+  it('is green while the crown is fresh', () => {
+    expect(sensorTone(0, null)).toBe('ok')
+    expect(sensorTone(0.5, null)).toBe('ok')
+  })
+
+  it('is yellow while the crown turns and red once it is dry', () => {
+    expect(sensorTone(0.75, null)).toBe('warn')
+    expect(sensorTone(1, null)).toBe('alert')
+  })
+
+  it('never gets greener as the wait goes on', () => {
+    const rank = { ok: 0, warn: 1, alert: 2, info: 3 }
+    let previous = 0
+    for (let step = 0; step <= 100; step++) {
+      const next = rank[sensorTone(step / 100, null)]
+      expect(next).toBeGreaterThanOrEqual(previous)
+      previous = next
+    }
+  })
+
+  it('agrees with the crown: red only where it is clearly dry, green only while it is fresh', () => {
+    for (let step = 0; step <= 100; step++) {
+      const due = step / 100
+      if (sensorTone(due, null) === 'alert') expect(crownDryness(due)).toBeGreaterThan(0.7)
+      if (sensorTone(due, null) === 'ok') expect(crownDryness(due)).toBeLessThan(0.15)
+    }
+  })
+
+  it('stays red at the start of the stop and turns green towards its end', () => {
+    expect(sensorTone(0, 0)).toBe('alert')
+    expect(sensorTone(0, 0.3)).toBe('alert')
+    expect(sensorTone(0, 0.9)).toBe('ok')
+    expect(sensorTone(0, 1)).toBe('ok')
+  })
+
+  it('is green right after the stop', () => {
+    expect(sensorTone(0, null)).toBe('ok')
+    expect(sensorTone(0.05, null)).toBe('ok')
   })
 })

@@ -159,7 +159,10 @@ Plätze bleiben leer und sind nur markiert.
 
 Sobald es Fahrzeuge gibt und ein Aufgabenbereich Objekte hat, fährt dessen Fahrzeug seine Runde
 und arbeitet an den Objekten, bei der Bewässerung als Gießwagen, bei der Abfallsammlung als
-Sammelwagen. Sind mehrere Aufgabenbereiche eingeschaltet, fahren die Fahrzeuge nacheinander. Die
+Sammelwagen. Sind mehrere Aufgabenbereiche eingeschaltet, fahren die Fahrzeuge nacheinander. Das
+Licht am Sensor zeigt den Zustand seines Objekts: Grün steht für ein frisch versorgtes Objekt,
+Gelb für eines, das sich verändert, Rot für eines, das an der Reihe ist. Fährt das Fahrzeug los,
+leuchtet es rot, und sobald das Fahrzeug an dem Objekt gearbeitet hat, wird es wieder grün. Die
 Stadt ist eine Veranschaulichung und bildet keine echten Daten ab, bedienen musst du sie nicht:
 Jede Aktion erreichst du über die Liste. Unterstützt dein Browser kein WebGL, zeigt die Stadt
 stattdessen ein Standbild mit Schaltflächen für die Schritte. Hast du im Betriebssystem

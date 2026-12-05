@@ -1,3 +1,4 @@
+import type { PinTone } from '@green-ecolution/module-kit/components/town/palette'
 import { bin, BIN_SCALE } from './bins'
 
 export interface Rubbish {
@@ -48,4 +49,18 @@ export function heapLevel(due: number, work: number, serving: boolean): number {
   const t = clamp01((due - CLEAR_UNTIL) / (1 - CLEAR_UNTIL))
   const level = t * t * (3 - 2 * t)
   return serving ? level * (1 - clamp01(work)) : level
+}
+
+// The light turns yellow once the heap visibly changes and red where it is clearly due.
+const TONE_WARN_FROM = 0.1
+const TONE_ALERT_FROM = 0.75
+// The core sets `due` to 0 from the first frame of a stop, so the light waits for the work itself.
+const TONE_SERVED_AT = 0.6
+
+/** The sensor's light: follows the heap; at a stop red until the work is mostly done. */
+export function sensorTone(due: number, working: number | null): PinTone {
+  if (working !== null) return working < TONE_SERVED_AT ? 'alert' : 'ok'
+  const level = heapLevel(due, 0, false)
+  if (level >= TONE_ALERT_FROM) return 'alert'
+  return level >= TONE_WARN_FROM ? 'warn' : 'ok'
 }

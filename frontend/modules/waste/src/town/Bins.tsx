@@ -12,7 +12,7 @@ import type {
   TownSite,
 } from '@green-ecolution/module-kit/components/town/types'
 import { bin, BIN_SCALE, binColors, pinHeight, SENSOR_HEIGHT, sensorOffset } from './bins'
-import { HEAP_TOP } from './heap'
+import { HEAP_TOP, sensorTone } from './heap'
 
 interface SiteProps {
   site: TownSite
@@ -104,7 +104,11 @@ function FillSensor({ site, count, state, isStatic }: SensorProps) {
         at={site.at}
         height={pinHeight(HEAP_TOP)}
         isStatic={isStatic}
-        look={() => ({ tone: 'ok', shown: fitted() > 0.9, alarm: false })}
+        look={() => {
+          const { due, site: served, work } = state.current
+          const tone = sensorTone(due[0] ?? 1, served === 0 ? work : null)
+          return { tone, shown: fitted() > 0.9, alarm: tone === 'alert' }
+        }}
       />
     </>
   )

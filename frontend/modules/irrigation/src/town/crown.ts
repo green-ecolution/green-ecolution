@@ -1,5 +1,5 @@
 import { Color } from 'three'
-import { townColors } from '@green-ecolution/module-kit/components/town/palette'
+import { townColors, type PinTone } from '@green-ecolution/module-kit/components/town/palette'
 
 export const crownTones = {
   fresh: townColors.canopy,
@@ -26,4 +26,18 @@ export function crownDryness(due: number): number {
 export function crownColor(due: number, lit = false, target = new Color()): Color {
   const share = crownDryness(due)
   return lit ? target.lerpColors(freshLit, dryLit, share) : target.lerpColors(fresh, dry, share)
+}
+
+// The light turns yellow once the crown visibly changes and red where it is clearly due.
+const TONE_WARN_FROM = 0.1
+const TONE_ALERT_FROM = 0.75
+// The core sets `due` to 0 from the first frame of a stop, so the light waits for the work itself.
+const TONE_SERVED_AT = 0.6
+
+/** The sensor's light: follows the crown; at a stop red until the work is mostly done. */
+export function sensorTone(due: number, working: number | null): PinTone {
+  if (working !== null) return working < TONE_SERVED_AT ? 'alert' : 'ok'
+  const level = crownDryness(due)
+  if (level >= TONE_ALERT_FROM) return 'alert'
+  return level >= TONE_WARN_FROM ? 'warn' : 'ok'
 }

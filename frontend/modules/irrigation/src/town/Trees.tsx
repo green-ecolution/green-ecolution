@@ -11,7 +11,7 @@ import type {
   TownPartProps,
   TownSite,
 } from '@green-ecolution/module-kit/components/town/types'
-import { crownColor, crownDryness } from './crown'
+import { crownColor, crownDryness, sensorTone } from './crown'
 import {
   canopyCentreHeight,
   lobes,
@@ -187,7 +187,11 @@ function Probe({ site, count, state, isStatic }: ProbeProps) {
         at={site.at}
         height={pinHeight(streetTree(0))}
         isStatic={isStatic}
-        look={() => ({ tone: 'ok', shown: drop() > 0.9, alarm: false })}
+        look={() => {
+          const { due, site: served, work } = state.current
+          const tone = sensorTone(due[0] ?? 1, served === 0 ? work : null)
+          return { tone, shown: drop() > 0.9, alarm: tone === 'alert' }
+        }}
       />
     </>
   )
