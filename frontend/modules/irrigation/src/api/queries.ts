@@ -18,6 +18,7 @@ import {
   WateringStatus,
 } from '@green-ecolution/backend-client'
 import { sensorApi } from '@green-ecolution/module-kit/api/backendApi'
+import { detailQuery, listQuery } from '@green-ecolution/module-kit/api/entityQueries'
 import { isValidUuid, type BoundingBox } from '@green-ecolution/module-kit/api/queries'
 import { clusterApi, evaluationApi, treeApi } from './client'
 import { loadStopClusters } from './plans'
@@ -35,11 +36,10 @@ export interface TreeMarkersFilters {
 }
 
 export const clusterQueries = {
-  list: (params?: ListClustersRequest) =>
-    queryOptions<ListResponseTreeClusterInListResponse>({
-      queryKey: ['treeclusters', 'list', params ?? {}],
-      queryFn: () => clusterApi.listClusters(params),
-    }),
+  list: listQuery<ListClustersRequest, ListResponseTreeClusterInListResponse>(
+    ['treeclusters', 'list'],
+    (params) => clusterApi.listClusters(params),
+  ),
 
   statistics: () =>
     queryOptions<ClusterStatisticsResponse>({
@@ -48,12 +48,9 @@ export const clusterQueries = {
       staleTime: 60_000,
     }),
 
-  detail: (id: string) =>
-    queryOptions<TreeClusterResponse>({
-      queryKey: ['treecluster', id],
-      queryFn: () => clusterApi.getCluster({ clusterId: id }),
-      enabled: isValidUuid(id),
-    }),
+  detail: detailQuery<TreeClusterResponse>(['treecluster'], (id) =>
+    clusterApi.getCluster({ clusterId: id }),
+  ),
 
   markers: () =>
     queryOptions<ClusterMarkerListResponse>({
@@ -115,18 +112,11 @@ export const fetchSensorIdsOfClusters = async (clusterIds: string[]): Promise<st
 }
 
 export const treeQueries = {
-  list: (params?: ListTreesRequest) =>
-    queryOptions<ListResponseTreeResponse>({
-      queryKey: ['trees', 'list', params ?? {}],
-      queryFn: () => treeApi.listTrees(params),
-    }),
+  list: listQuery<ListTreesRequest, ListResponseTreeResponse>(['trees', 'list'], (params) =>
+    treeApi.listTrees(params),
+  ),
 
-  detail: (id: string) =>
-    queryOptions<TreeResponse>({
-      queryKey: ['tree', id],
-      queryFn: () => treeApi.getTree({ treeId: id }),
-      enabled: isValidUuid(id),
-    }),
+  detail: detailQuery<TreeResponse>(['tree'], (id) => treeApi.getTree({ treeId: id })),
 
   markers: (params: { bbox: BoundingBox } & TreeMarkersFilters) =>
     queryOptions<TreeMarkerListResponse>({

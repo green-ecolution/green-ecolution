@@ -10,6 +10,7 @@
   "exports": {
     "./animations/cableAnimation.json": "./src/animations/cableAnimation.json",
     "./api/backendApi": "./src/api/backendApi.ts",
+    "./api/entityQueries": "./src/api/entityQueries.ts",
     "./api/queries": "./src/api/queries.ts",
     "./api/sensorErrors": "./src/api/sensorErrors.ts",
     "./components/comments/CommentsSection": "./src/components/comments/CommentsSection.tsx",
