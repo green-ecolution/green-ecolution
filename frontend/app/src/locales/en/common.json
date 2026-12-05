@@ -131,6 +131,11 @@
       "currentPositionAriaLabel": "Map with current GPS position"
     }
   },
+  "map": {
+    "popup": {
+      "close": "Close"
+    }
+  },
   "scanner": {
     "permission": {
       "denied": {

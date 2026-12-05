@@ -1,6 +1,6 @@
-import type { FeatureCollection, Point } from 'geojson'
-import type { ExpressionSpecification } from 'maplibre-gl'
 import type { FillStateDto, WasteBinResponse } from '@green-ecolution/backend-client'
+import type { MapColoring } from '@green-ecolution/module-kit/components/map-gl/coloring'
+import type { MapPoint } from '@green-ecolution/module-kit/components/map-gl/layers/usePointLayer'
 
 export const SOURCES = { bins: 'waste-bins' } as const
 export const LAYERS = { bins: 'waste-bins', selected: 'waste-bins-selected' } as const
@@ -16,31 +16,26 @@ export const FILL_STATE_COLORS: Record<FillStateDto, string> = {
   unknown: '#A2A2A2',
 }
 
-export const FILL_STATE_COLOR_EXPRESSION: ExpressionSpecification = [
-  'match',
-  ['get', 'fillState'],
-  'full',
-  FILL_STATE_COLORS.full,
-  'normal',
-  FILL_STATE_COLORS.normal,
-  'empty',
-  FILL_STATE_COLORS.empty,
-  FILL_STATE_COLORS.unknown,
-]
-
-export interface BinFeatureProperties {
-  id: string
-  fillState: string
-  number: string
+export const fillStateColoring: MapColoring = {
+  property: 'fillState',
+  fallback: FILL_STATE_COLORS.unknown,
+  groups: [
+    [
+      { value: 'full', color: FILL_STATE_COLORS.full, labelKey: 'waste:fillState.full' },
+      { value: 'normal', color: FILL_STATE_COLORS.normal, labelKey: 'waste:fillState.normal' },
+    ],
+    [
+      { value: 'empty', color: FILL_STATE_COLORS.empty, labelKey: 'waste:fillState.empty' },
+      { value: 'unknown', color: FILL_STATE_COLORS.unknown, labelKey: 'waste:fillState.unknown' },
+    ],
+  ],
 }
 
-export const binsToGeoJson = (
-  bins: WasteBinResponse[],
-): FeatureCollection<Point, BinFeatureProperties> => ({
-  type: 'FeatureCollection',
-  features: bins.map((bin) => ({
-    type: 'Feature',
-    geometry: { type: 'Point', coordinates: [bin.longitude, bin.latitude] },
-    properties: { id: bin.id, fillState: bin.fillState, number: bin.number },
-  })),
-})
+export const binPoints = (bins: WasteBinResponse[], selectedId?: string): MapPoint[] =>
+  bins.map((bin) => ({
+    id: bin.id,
+    latitude: bin.latitude,
+    longitude: bin.longitude,
+    properties: { fillState: bin.fillState, number: bin.number },
+    selected: bin.id === selectedId,
+  }))
