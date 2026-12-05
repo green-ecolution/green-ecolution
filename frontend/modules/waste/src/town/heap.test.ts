@@ -89,9 +89,14 @@ describe('sensorTone', () => {
     expect(sensorTone(0.7, null)).toBe('alert')
   })
 
-  it('is red for every due a vehicle can leave its berth with', () => {
-    // 0.746 is the lowest due found over lineups of 1 to 8 vehicles in the core's real schedule.
-    for (let step = 74; step <= 100; step++) expect(sensorTone(step / 100, null)).toBe('alert')
+  it('is red for every due a vehicle leaves its berth with while two modules drive', () => {
+    // 0.717 is the lowest due at departure with the two modules that exist (only the second
+    // module's step done); 0.746 only holds with every step done. Four or more kerb modules with
+    // open steps go below 0.70, where the light can still be yellow: the core guarantees no floor.
+    expect(sensorTone(0.717, null)).toBe('alert')
+    expect(sensorTone(0.72, null)).toBe('alert')
+    expect(sensorTone(0.73, null)).toBe('alert')
+    for (let step = 72; step <= 100; step++) expect(sensorTone(step / 100, null)).toBe('alert')
   })
 
   it('follows the heap at its thresholds', () => {

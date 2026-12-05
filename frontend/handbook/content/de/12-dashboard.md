@@ -162,15 +162,14 @@ und arbeitet an den Objekten, bei der Bewässerung als Gießwagen, bei der Abfal
 Sammelwagen. Bei bis zu zwei Fahrzeugen fahren sie nacheinander, bei mehr sind bis zu drei
 gleichzeitig unterwegs. Das Licht am Sensor zeigt den Zustand seines Objekts: Grün steht für ein
 frisch versorgtes Objekt, Gelb für eines, das sich verändert, Rot für eines, das an der Reihe
-ist. Fährt das Fahrzeug los,
-leuchtet es rot, und sobald das Fahrzeug an dem Objekt gearbeitet hat, wird es wieder grün. Die
-Stadt ist eine Veranschaulichung und bildet keine echten Daten ab, bedienen musst du sie nicht:
-Jede Aktion erreichst du über die Liste. Unterstützt dein Browser kein WebGL, zeigt die Stadt
-stattdessen ein Standbild mit Schaltflächen für die Schritte. Hast du im Betriebssystem
-reduzierte Bewegung eingestellt, bleibt die Stadt stehen, die Ansicht springt statt zu fahren
-und folgt keinem Fahrzeug, und die Stadt zeigt jeden erledigten Schritt fertig, ohne Fahrten.
-Ein Stück, zu dem noch eine Erfolgsmeldung aussteht, erscheint erst, wenn diese beginnt, auch bei
-reduzierter Bewegung.
+ist. Fährt das Fahrzeug los, leuchtet es rot, und sobald das Fahrzeug an dem Objekt gearbeitet
+hat, wird es wieder grün. Die Stadt ist eine Veranschaulichung und bildet keine echten Daten ab,
+bedienen musst du sie nicht: Jede Aktion erreichst du über die Liste. Unterstützt dein Browser
+kein WebGL, zeigt die Stadt stattdessen ein Standbild mit Schaltflächen für die Schritte. Hast
+du im Betriebssystem reduzierte Bewegung eingestellt, bleibt die Stadt stehen, die Ansicht
+springt statt zu fahren und folgt keinem Fahrzeug, und die Stadt zeigt jeden erledigten Schritt
+fertig, ohne Fahrten. Ein Stück, zu dem noch eine Erfolgsmeldung aussteht, erscheint erst, wenn
+diese beginnt, auch bei reduzierter Bewegung.
 
 ![Die Einrichtung für einen Betriebshof mit zwei Aufgabenbereichen, der Stadt und der Karte zum Betriebshof](../images/dashboard-setup.png)
 

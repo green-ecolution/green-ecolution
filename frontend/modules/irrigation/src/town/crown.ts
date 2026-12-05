@@ -28,8 +28,10 @@ export function crownColor(due: number, lit = false, target = new Color()): Colo
   return lit ? target.lerpColors(freshLit, dryLit, share) : target.lerpColors(fresh, dry, share)
 }
 
-// Yellow from the first visible change, red once the object visibly turns: at `due` 0.70, below the
-// lowest `due` a vehicle leaves its berth with (about 0.75), so the light is red when it sets off.
+// Yellow from the first visible change, red once the object visibly turns, at `due` 0.70. The core
+// guarantees no `due` at departure: with the two modules that exist it is at least 0.717 (only the
+// second module's step done; 0.746 needs every step done), but with four or more kerb modules and
+// open steps it falls below 0.70, so the light can then still be yellow when the vehicle leaves.
 const TONE_WARN_FROM = 0.02
 const TONE_ALERT_FROM = 0.35
 // The core sets `due` to 0 from the first frame of a stop, so the light waits for the work itself.

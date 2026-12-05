@@ -897,20 +897,24 @@ A module package consists of:
 
   Every frame the app writes a `state` the parts read in `useFrame`: `grown` and `sensor`
   (0 to 1, how far the objects and the sensor have come up), `site` (the index into the
-  module's `sites` the vehicle works at, null otherwise), `work` (0 to 1 over the stop),
-  `along` (the vehicle's fraction along the tour while it is out, else null), `due` (per site,
-  0 right after it was served, rising to 1 until the next visit) and `time`. A vehicle
-  without stops, which is that of a `line` module, never sets `site`, and `work` runs from 0
-  to 1 over its whole lap. Two rules apply to frame code: it must not throw, since `useFrame`
-  runs outside every error boundary and a throw freezes the whole town, and it must not trust
-  an index it has not checked, so test `due[i]` before reading it. Up to three vehicles are
+  module's `sites` the vehicle works at, 0 while a `plot` module's vehicle works at its plot,
+  whose `sites` is empty, null otherwise), `work` (0 to 1 over the stop), `along` (the
+  vehicle's fraction along the tour while it is on the tour, null during the manoeuvres at
+  the depot and while it is home), `due` (one entry per `kerb` site, one for a `plot`
+  module's plot and none for a `line` module; 0 right after it was served, rising to 1 until
+  the next visit) and `time`. A vehicle without stops, which is that of a `line` module,
+  never sets `site`, and `work` runs from 0 to 1 over its whole lap. Two rules apply to frame
+  code: it must not throw, since `useFrame` runs outside every error boundary and a throw
+  freezes the whole town, and it must not trust an index it has not checked, so test `due[i]`
+  before reading it. Up to three vehicles are
   out at once, all the same way round; with one or two vehicles one is out at a time. Up to
   three vehicles each have a bay. From four vehicles on, the bay beside the gate stays free as
   room to manoeuvre, two vehicles park in the other two bays and every further vehicle waits
-  in the hall, where it is not drawn, and drives out and in through its gate. The `Pin` of the
-  module's sensor takes its tone from the module: derive it from the object's state, red
-  while the vehicle is about to set off and green after the stop, so the light follows what
-  the town shows.
+  in the hall, where it is not drawn, and drives out and in through its gate. The module
+  decides the tone of its sensor's `Pin` itself and derives it from the object's state, so
+  the light follows what the town shows. `due` at the moment the vehicle sets off is not a
+  guaranteed value, it depends on how many vehicles share the tour, so a threshold on `due`
+  is a choice the module has to make with a margin.
   The parts are built from the kit's blocks under
   `@green-ecolution/module-kit/components/town/` (`geometry`, `palette`, `VehicleBase`, `Pin`,
   `SignalRings`, `damp`, `growth`, `measures`, `path`, `pinSize` and the types) and stay behind
