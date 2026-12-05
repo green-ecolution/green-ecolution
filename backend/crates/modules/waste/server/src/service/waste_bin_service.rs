@@ -38,6 +38,7 @@ pub struct WasteBinListQuery {
     /// Judged per bin by the rules of the bin's own organization, so the
     /// filter and the `fill_state` label of a listed bin always agree.
     pub fill_state: Option<FillState>,
+    pub fullest_first: bool,
 }
 
 pub fn filter_for(
@@ -198,6 +199,7 @@ impl WasteBinService {
             number: query.number,
             organization_id: query.organization_id,
             fill,
+            fullest_first: query.fullest_first,
         };
         let result = self
             .reader

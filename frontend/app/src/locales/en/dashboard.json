@@ -1,40 +1,125 @@
 {
-  "welcomeTitle": "Welcome back, {name}!",
-  "overviewTitle": "At a glance",
-  "quickLinksTitle": "Quick access",
-  "overview": {
-    "plans": {
-      "label": "Trips under way",
-      "description_zero": "No trip planned for today",
-      "description_one": "{count} trip planned for today",
-      "description_other": "{count} trips planned for today"
-    },
-    "sensors": {
-      "label": "Sensors offline",
-      "description_one": "of {count} activated sensor",
-      "description_other": "of {count} activated sensors"
-    }
+  "greeting": {
+    "morning": "Good morning",
+    "day": "Good afternoon",
+    "evening": "Good evening",
+    "withName": "{greeting}, {name}"
   },
-  "cards": {
-    "map": {
-      "headline": "Map",
-      "description": "Every recorded object on the map."
+  "figures": {
+    "title": "At a glance",
+    "openList": "{label}: {count}, open list",
+    "openListDescribed": "{label}: {count}, {description}, open list",
+    "sensorOffline": "Sensors offline",
+    "plansToday": "Operation plans today",
+    "plansTodayDescription": "{active} active, {planned} planned"
+  },
+  "severity": {
+    "critical": "Critical",
+    "warning": "Warning"
+  },
+  "attention": {
+    "title": "Needs attention",
+    "hint": "Most urgent first",
+    "sensor": "Sensor",
+    "sensorOffline_one": "No reading for {count} hour",
+    "sensorOffline_other": "No reading for {count} hours",
+    "sensorOffline_days_other": "No reading for {count} days",
+    "sensorNeverReported": "Has never reported",
+    "sensorSuspect": "Readings look implausible"
+  },
+  "today": {
+    "title": "Today",
+    "create": "Create plan",
+    "empty": "No operation is planned for today.",
+    "loadFailed": "Today's operation plans could not be loaded. Reload the page to try again.",
+    "untitled": "Operation plan without description",
+    "assigned": "Assigned: {names}"
+  },
+  "mine": {
+    "title": "My operations",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "nextDays": "Next days",
+    "open": "Open plan"
+  },
+  "map": {
+    "title": "Situation map",
+    "open": "Open map",
+    "openLarge": "Open the large map",
+    "previewLabel": "Situation map of your area"
+  },
+  "setup": {
+    "title": "Set up your depot",
+    "intro": "Every step builds a piece of your town. After that, the start page shows you each morning what is due and where it is urgent.",
+    "progress": "{done} of {total} steps done",
+    "progressLabel": "Setup progress",
+    "done": "Done",
+    "open": "Open",
+    "recommended": "Recommended",
+    "noRight": "Your depot administration can take care of this.",
+    "close": "Close setup",
+    "closed": "Setup closed",
+    "undo": "Undo",
+    "modules": {
+      "title": "Switch on a task area",
+      "text": "The instance administration releases the task areas first, then you switch on the ones you use.",
+      "action": "Switch on"
     },
-    "sensors": {
-      "headline": "Sensors",
-      "description": "Readings, battery and links."
+    "station": {
+      "title": "Add a station",
+      "text": "Tours start and end here.",
+      "action": "Add a station",
+      "done": "The station is up. Your tours start and end here."
     },
-    "plans": {
-      "headline": "Operation plans",
-      "description": "Plan and track trips."
+    "vehicle": {
+      "title": "Add a vehicle",
+      "text": "With capacity and driving licence class.",
+      "action": "Add a vehicle",
+      "done": "The first vehicle is ready."
     },
-    "settings": {
-      "headline": "Settings",
-      "description": "Organisation, team and roles."
+    "sensor": {
+      "title": "Connect a sensor",
+      "text": "Sensors report their readings straight to Green Ecolution.",
+      "action": "Set up a sensor",
+      "done": "The first sensor is transmitting."
     },
-    "profile": {
-      "headline": "Your profile",
-      "description": "View and change your details."
+    "message": {
+      "continue": "Continue",
+      "next": "Next step: {title}"
+    },
+    "announce": {
+      "title": "New in your town: {module}"
+    },
+    "finale": {
+      "title": "Your town is running",
+      "text": "Everything is set up. From now on the start page shows you each morning what is due and where it is urgent.",
+      "action": "Go to the start page"
+    },
+    "pending": {
+      "title": "Setup in progress",
+      "text": "Your organization is being set up. As soon as the first data is in, this page shows you what is due."
+    },
+    "town": {
+      "hint": "Pick an area of the town to see what happens there.",
+      "marker": "{place}: {title}, {state}",
+      "stateDone": "done",
+      "stateOpen": "open",
+      "modules": {
+        "place": "Town hall",
+        "text": "This is where you switch on the task areas. Only then do their objects show up in the town."
+      },
+      "station": {
+        "place": "Depot",
+        "text": "Tours start and end at the depot. Vehicles refill at the station."
+      },
+      "vehicle": {
+        "place": "Parking bay",
+        "text": "Your vehicles with capacity and driving licence class. Green Ecolution plans tours that fit each vehicle."
+      },
+      "sensor": {
+        "place": "Measuring point",
+        "text": "Sensors measure on site and radio their readings through the gateway. That way you see where something needs doing."
+      }
     }
   }
 }

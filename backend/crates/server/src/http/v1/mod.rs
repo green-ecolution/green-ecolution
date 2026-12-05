@@ -9,6 +9,7 @@ use crate::{
 };
 
 pub mod comment;
+pub mod dashboard;
 pub mod dto;
 pub mod error;
 pub mod gpx;
@@ -43,6 +44,7 @@ pub fn protected_router() -> OpenApiRouter<Arc<AppState>> {
     OpenApiRouter::new()
         .merge(region::routes())
         .merge(comment::routes())
+        .merge(dashboard::routes())
         .merge(info::protected_routes())
         .merge(module::routes())
         .merge(module_settings::routes())

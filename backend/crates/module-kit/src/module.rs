@@ -7,7 +7,7 @@ use domain::{
     authorization::ResourceKey,
     capacity::CapacityKindSpec,
     event_bus::{EventBus, EventHandler},
-    module::{ModuleKey, ModuleStatistics},
+    module::{DashboardProvider, ModuleKey, ModuleStatistics},
     organization::OrganizationReader,
     planning::PlanningProvider,
     region::RegionReader,
@@ -166,6 +166,7 @@ pub struct ModuleRuntime {
     pub targets: Option<Arc<dyn TargetCatalog>>,
     pub planning: Option<Arc<dyn PlanningProvider>>,
     pub statistics: Option<Arc<dyn ModuleStatistics>>,
+    pub dashboard: Option<Arc<dyn DashboardProvider>>,
     /// Decoders for the module's own sensor models, used by the MQTT ingestor.
     pub sensor_parsers: Vec<Arc<dyn SensorPayloadParser>>,
 }
@@ -179,6 +180,7 @@ impl ModuleRuntime {
             targets: None,
             planning: None,
             statistics: None,
+            dashboard: None,
             sensor_parsers: Vec::new(),
         }
     }

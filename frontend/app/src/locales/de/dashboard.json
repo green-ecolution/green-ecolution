@@ -1,40 +1,125 @@
 {
-  "welcomeTitle": "Willkommen zurück, {name}!",
-  "overviewTitle": "Auf einen Blick",
-  "quickLinksTitle": "Schnellzugriff",
-  "overview": {
-    "plans": {
-      "label": "Einsätze unterwegs",
-      "description_zero": "Heute ist kein Einsatz geplant",
-      "description_one": "{count} Einsatz heute geplant",
-      "description_other": "{count} Einsätze heute geplant"
-    },
-    "sensors": {
-      "label": "Sensoren offline",
-      "description_one": "von {count} aktivierten Sensor",
-      "description_other": "von {count} aktivierten Sensoren"
-    }
+  "greeting": {
+    "morning": "Guten Morgen",
+    "day": "Guten Tag",
+    "evening": "Guten Abend",
+    "withName": "{greeting}, {name}"
   },
-  "cards": {
-    "map": {
-      "headline": "Karte",
-      "description": "Alle erfassten Objekte auf der Karte."
+  "figures": {
+    "title": "Auf einen Blick",
+    "openList": "{label}: {count}, Liste öffnen",
+    "openListDescribed": "{label}: {count}, {description}, Liste öffnen",
+    "sensorOffline": "Sensoren offline",
+    "plansToday": "Einsatzpläne heute",
+    "plansTodayDescription": "{active} aktiv, {planned} geplant"
+  },
+  "severity": {
+    "critical": "Kritisch",
+    "warning": "Warnung"
+  },
+  "attention": {
+    "title": "Braucht Aufmerksamkeit",
+    "hint": "Dringendste zuerst",
+    "sensor": "Sensor",
+    "sensorOffline_one": "Seit {count} Stunde ohne Messwert",
+    "sensorOffline_other": "Seit {count} Stunden ohne Messwert",
+    "sensorOffline_days_other": "Seit {count} Tagen ohne Messwert",
+    "sensorNeverReported": "Hat noch nie gemeldet",
+    "sensorSuspect": "Messwerte wirken unplausibel"
+  },
+  "today": {
+    "title": "Heute",
+    "create": "Plan anlegen",
+    "empty": "Für heute ist kein Einsatz geplant.",
+    "loadFailed": "Die Einsatzpläne von heute konnten nicht geladen werden. Lade die Seite neu, um es noch einmal zu versuchen.",
+    "untitled": "Einsatzplan ohne Beschreibung",
+    "assigned": "Eingeteilt: {names}"
+  },
+  "mine": {
+    "title": "Meine Einsätze",
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "nextDays": "Nächste Tage",
+    "open": "Plan öffnen"
+  },
+  "map": {
+    "title": "Lagekarte",
+    "open": "Karte öffnen",
+    "openLarge": "Große Karte öffnen",
+    "previewLabel": "Lagekarte deines Gebiets"
+  },
+  "setup": {
+    "title": "Richte deinen Betriebshof ein",
+    "intro": "Jeder Schritt baut ein Stück deiner Stadt. Danach zeigt dir die Startseite jeden Morgen, was ansteht und wo es brennt.",
+    "progress": "{done} von {total} Schritten erledigt",
+    "progressLabel": "Fortschritt der Einrichtung",
+    "done": "Erledigt",
+    "open": "Offen",
+    "recommended": "Empfohlen",
+    "noRight": "Das kann die Verwaltung deines Betriebshofs erledigen.",
+    "close": "Einrichtung schließen",
+    "closed": "Einrichtung geschlossen",
+    "undo": "Rückgängig",
+    "modules": {
+      "title": "Aufgabenbereich einschalten",
+      "text": "Die Verwaltung der Instanz gibt die Aufgabenbereiche frei, danach schaltest du die ein, die ihr nutzt.",
+      "action": "Einschalten"
     },
-    "sensors": {
-      "headline": "Sensoren",
-      "description": "Messwerte, Akkustand und Verknüpfung."
+    "station": {
+      "title": "Station anlegen",
+      "text": "Hier starten und enden die Touren.",
+      "action": "Station anlegen",
+      "done": "Die Station steht. Hier starten und enden eure Touren."
     },
-    "plans": {
-      "headline": "Einsatzpläne",
-      "description": "Einsätze planen und verfolgen."
+    "vehicle": {
+      "title": "Fahrzeug anlegen",
+      "text": "Mit Kapazität und Führerscheinklasse.",
+      "action": "Fahrzeug anlegen",
+      "done": "Das erste Fahrzeug steht bereit."
     },
-    "settings": {
-      "headline": "Einstellungen",
-      "description": "Organisation, Team und Rollen."
+    "sensor": {
+      "title": "Sensor anbinden",
+      "text": "Sensoren melden ihre Messwerte direkt an Green Ecolution.",
+      "action": "Sensor einrichten",
+      "done": "Der erste Sensor funkt."
     },
-    "profile": {
-      "headline": "Eigenes Profil",
-      "description": "Persönliche Angaben ansehen und ändern."
+    "message": {
+      "continue": "Weiter",
+      "next": "Nächster Schritt: {title}"
+    },
+    "announce": {
+      "title": "Neu in deiner Stadt: {module}"
+    },
+    "finale": {
+      "title": "Deine Stadt läuft",
+      "text": "Alles ist eingerichtet. Ab jetzt zeigt dir die Startseite jeden Morgen, was ansteht und wo es brennt.",
+      "action": "Zur Startseite"
+    },
+    "pending": {
+      "title": "Einrichtung läuft",
+      "text": "Dein Betrieb wird gerade eingerichtet. Sobald erste Daten da sind, zeigt dir diese Seite, was ansteht."
+    },
+    "town": {
+      "hint": "Wähle einen Bereich der Stadt, um zu sehen, was dort passiert.",
+      "marker": "{place}: {title}, {state}",
+      "stateDone": "erledigt",
+      "stateOpen": "offen",
+      "modules": {
+        "place": "Rathaus",
+        "text": "Hier schaltest du die Aufgabenbereiche ein. Erst dann tauchen ihre Objekte in der Stadt auf."
+      },
+      "station": {
+        "place": "Betriebshof",
+        "text": "Am Betriebshof beginnen und enden die Touren. An der Station füllen die Fahrzeuge wieder auf."
+      },
+      "vehicle": {
+        "place": "Stellplatz",
+        "text": "Deine Fahrzeuge mit Kapazität und Führerscheinklasse. Daraus plant Green Ecolution Touren, die zum Fahrzeug passen."
+      },
+      "sensor": {
+        "place": "Messstelle",
+        "text": "Sensoren messen vor Ort und funken ihre Werte über das Gateway. So siehst du, wo etwas zu tun ist."
+      }
     }
   }
 }

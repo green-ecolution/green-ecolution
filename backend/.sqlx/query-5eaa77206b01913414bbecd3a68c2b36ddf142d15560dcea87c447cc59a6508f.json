@@ -1,0 +1,72 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n                id AS \"id!\",\n                name AS \"name!\",\n                organization_id AS \"organization_id!\",\n                watering_status AS \"watering_status!: WateringStatus\",\n                bad_trees AS \"bad_trees!: i64\",\n                moderate_trees AS \"moderate_trees!: i64\",\n                total_trees AS \"total_trees!: i64\"\n            FROM (\n                SELECT tc.id, tc.name, tc.organization_id, tc.watering_status,\n                       COUNT(t.id) FILTER (WHERE t.watering_status = 'bad')      AS bad_trees,\n                       COUNT(t.id) FILTER (WHERE t.watering_status = 'moderate') AS moderate_trees,\n                       COUNT(t.id)                                               AS total_trees\n                FROM tree_clusters tc\n                LEFT JOIN trees t ON t.tree_cluster_id = tc.id\n                WHERE tc.archived = false\n                  AND tc.watering_status IN ('bad', 'moderate')\n                  AND ($1::uuid[] IS NULL OR tc.organization_id = ANY($1))\n                GROUP BY tc.id\n            ) dry\n            ORDER BY\n                (watering_status <> 'bad'),\n                CASE WHEN total_trees = 0 THEN 0\n                     ELSE (bad_trees + CASE WHEN watering_status = 'moderate'\n                                            THEN moderate_trees ELSE 0 END)::float8\n                          / total_trees\n                END DESC,\n                name COLLATE \"C\"\n            LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "organization_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "watering_status!: WateringStatus",
+        "type_info": {
+          "Custom": {
+            "name": "watering_status",
+            "kind": {
+              "Enum": [
+                "good",
+                "moderate",
+                "bad",
+                "unknown",
+                "just_watered"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "bad_trees!: i64",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "moderate_trees!: i64",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 6,
+        "name": "total_trees!: i64",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "5eaa77206b01913414bbecd3a68c2b36ddf142d15560dcea87c447cc59a6508f"
+}

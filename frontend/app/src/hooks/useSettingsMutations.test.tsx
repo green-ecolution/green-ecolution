@@ -73,6 +73,17 @@ describe('useUpdateOrganizationModules', () => {
     expect(invalidate).toHaveBeenCalledWith({ predicate: isOrganizationModulesQuery })
   })
 
+  it('marks the cached active modules stale so the next visit refetches them', async () => {
+    updateOrganizationModules.mockResolvedValue({ modules: [] })
+    const { result, queryClient } = renderHookWithClient(() => useUpdateOrganizationModules())
+    queryClient.setQueryDefaults(['modules'], { gcTime: Infinity })
+    queryClient.setQueryData(['modules'], { modules: [] })
+
+    await act(() => result.current.mutateAsync({ orgId: 'org-1', modules: { alpha: true } }))
+
+    expect(queryClient.getQueryState(['modules'])?.isInvalidated).toBe(true)
+  })
+
   it('marks the cached switches of a sub-organization stale after the tenant switch', async () => {
     updateOrganizationModules.mockResolvedValue({ modules: [] })
     const { result, queryClient } = renderHookWithClient(() => useUpdateOrganizationModules())

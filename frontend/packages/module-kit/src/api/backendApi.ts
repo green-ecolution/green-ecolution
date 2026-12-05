@@ -1,5 +1,6 @@
 import {
   CommentsApi,
+  DashboardApi,
   Configuration,
   ConfigurationParameters,
   FetchAPI,
@@ -113,6 +114,7 @@ export const organizationApi = new OrganizationsApi(configuration)
 export const commentApi = new CommentsApi(configuration)
 export const settingsApi = new SettingsApi(configuration)
 export const moduleApi = new ModulesApi(configuration)
+export const dashboardApi = new DashboardApi(configuration)
 
 export * from '@green-ecolution/backend-client'
 

@@ -241,6 +241,9 @@ impl Module for IrrigationModule {
         runtime.statistics = Some(Arc::new(infra::statistics::IrrigationStatistics::new(
             ctx.pool.clone(),
         )));
+        runtime.dashboard = Some(Arc::new(infra::pg_dashboard::IrrigationDashboard::new(
+            ctx.pool.clone(),
+        )));
         Ok(runtime)
     }
 }

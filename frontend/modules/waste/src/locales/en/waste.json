@@ -344,5 +344,27 @@
     "transporterUnused": "Stays empty, only the trailer is loaded",
     "transporterUsedFormLabel": "Use the vehicle's cargo space",
     "transporterUsedHint": "Clear this if only the trailer is loaded. The route then plans with the trailer's capacity alone."
+  },
+  "dashboard": {
+    "figures": {
+      "binFull": "Bins full"
+    },
+    "attention": {
+      "title": "Bin {label}",
+      "kind": "Waste bin",
+      "binFull": "{percent} % full",
+      "state": "Full"
+    },
+    "setup": {
+      "title": "Add waste bins",
+      "text": "Add your bins so their fill level and collection tours show up here.",
+      "action": "Add a bin",
+      "town": {
+        "place": "Waste bins",
+        "placeText": "Your bins stand here. The collection truck empties them on its tour.",
+        "announce": "Add bins, then they stand here in the town and the collection truck empties them.",
+        "done": "The first bins are standing."
+      }
+    }
   }
 }

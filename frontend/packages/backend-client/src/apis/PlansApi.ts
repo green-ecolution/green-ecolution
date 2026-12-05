@@ -103,6 +103,7 @@ export interface ListPlansRequest {
     page?: number;
     perPage?: number;
     status?: Array<PlanStatus>;
+    date?: Date | null;
 }
 
 export interface NavigatePlanRequest {
@@ -504,7 +505,7 @@ export class PlansApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns a paginated list of one module\'s plans with embedded vehicles. Plans of organizations in which the module is switched off are left out. Optional filter parameter (status) narrows the result; the array parameter is repeatable.
+     * Returns a paginated list of one module\'s plans with embedded vehicles. Plans of organizations in which the module is switched off are left out. Optional filter parameters (status, date) narrow the result; the status parameter is repeatable.
      * List the plans of a module
      */
     async listPlansRaw(requestParameters: ListPlansRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListResponsePlanInListResponse>> {
@@ -533,6 +534,10 @@ export class PlansApi extends runtime.BaseAPI {
             queryParameters['status'] = requestParameters['status'];
         }
 
+        if (requestParameters['date'] != null) {
+            queryParameters['date'] = (requestParameters['date'] as any).toISOString().substring(0,10);
+        }
+
         const headerParameters: runtime.HTTPHeaders = {};
 
 
@@ -549,7 +554,7 @@ export class PlansApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns a paginated list of one module\'s plans with embedded vehicles. Plans of organizations in which the module is switched off are left out. Optional filter parameter (status) narrows the result; the array parameter is repeatable.
+     * Returns a paginated list of one module\'s plans with embedded vehicles. Plans of organizations in which the module is switched off are left out. Optional filter parameters (status, date) narrow the result; the status parameter is repeatable.
      * List the plans of a module
      */
     async listPlans(requestParameters: ListPlansRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ListResponsePlanInListResponse> {

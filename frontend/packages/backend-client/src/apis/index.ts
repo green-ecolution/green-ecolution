@@ -1,6 +1,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export * from './CommentsApi';
+export * from './DashboardApi';
 export * from './EvaluationApi';
 export * from './InfoApi';
 export * from './ModulesApi';

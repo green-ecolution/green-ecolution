@@ -1,3 +1,4 @@
+pub mod dashboard;
 pub mod helpers;
 pub mod module_release;
 pub mod module_release_migration;

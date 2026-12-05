@@ -15,6 +15,8 @@ import {
   MapInfoResponse,
   ReachableOrganizationResponse,
   moduleApi,
+  dashboardApi,
+  DashboardResponse,
   ModuleListResponse,
   ModuleReleasesResponse,
   organizationApi,
@@ -50,7 +52,9 @@ import {
   VehicleResponse,
   RouteResponse,
 } from './backendApi'
-import type { TargetRefDto } from '@green-ecolution/backend-client'
+import type { PlanInListResponse, TargetRefDto } from '@green-ecolution/backend-client'
+import { addDays } from 'date-fns'
+import { utcCalendarDay } from '../lib/calendarDay'
 import { DONE_STATUSES } from '../lib/planBoard'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -169,6 +173,18 @@ export const sensorQueries = {
     }),
 }
 
+export const OWN_PLANS_DAYS_AHEAD = 7
+
+const isoDay = (date: Date): string => date.toISOString().slice(0, 10)
+
+export const dashboardQuery = () =>
+  queryOptions<DashboardResponse>({
+    queryKey: ['dashboard'],
+    queryFn: () => dashboardApi.getDashboard(),
+    // Totals change through mutations elsewhere in the app; never serve the cached ones as fresh.
+    staleTime: 0,
+  })
+
 export const planQueries = {
   detail: (id: string) =>
     queryOptions<PlanResponse>({
@@ -192,6 +208,24 @@ export const planQueries = {
       },
       enabled: isValidUuid(id),
     }),
+
+  listForDate: (module: string, day: Date, statuses?: PlanStatus[]) => {
+    const date = utcCalendarDay(day)
+    return queryOptions<ListResponsePlanInListResponse>({
+      queryKey: ['plans', 'date', module, isoDay(date), statuses ?? null],
+      queryFn: () => planApi.listPlans({ module, date, status: statuses, page: 1, perPage: 100 }),
+    })
+  },
+
+  /** The caller's own plans from `today` through the next `OWN_PLANS_DAYS_AHEAD` days. */
+  mine: (today: Date) => {
+    const from = utcCalendarDay(today)
+    const to = utcCalendarDay(addDays(today, OWN_PLANS_DAYS_AHEAD))
+    return queryOptions<PlanInListResponse[]>({
+      queryKey: ['plans', 'mine', isoDay(from), isoDay(to)],
+      queryFn: () => planApi.listMyPlans({ from, to }),
+    })
+  },
 
   boardColumn: (module: string, statuses: PlanStatus[]) =>
     queryOptions<ListResponsePlanInListResponse>({

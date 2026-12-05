@@ -9,6 +9,7 @@ import type {
 } from '@green-ecolution/backend-client'
 import { planQueries } from '@green-ecolution/module-kit/api/queries'
 import { format } from 'date-fns'
+import { planDay } from '@green-ecolution/module-kit/lib/calendarDay'
 import { MoveRight } from 'lucide-react'
 import FormError from '@green-ecolution/module-kit/components/general/form/FormError'
 import {
@@ -99,7 +100,7 @@ const PlanStatusUpdate = ({ planId }: PlanStatusUpdateProps) => {
     throwOnError: true,
   })
 
-  const date = format(new Date(loadedData.date), 'dd.MM.yyyy', { locale: dateLocale })
+  const date = format(planDay(loadedData.date), 'dd.MM.yyyy', { locale: dateLocale })
 
   const formByStatus = useCallback(
     (status: PlanStatus) => {

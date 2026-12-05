@@ -1096,6 +1096,58 @@
         }
       }
     },
+    "/v1/dashboard": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Get the start page figures",
+        "description": "Returns the figures, the ranked attention list and the object totals of the start page. Every part is limited to what the caller may read inside the current organization scope; a part the caller may not read, or whose module is off, is absent.",
+        "operationId": "getDashboard",
+        "responses": {
+          "200": {
+            "description": "Start page data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid organization scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/evaluation": {
       "get": {
         "tags": [
@@ -2742,7 +2794,7 @@
           "Plans"
         ],
         "summary": "List the plans of a module",
-        "description": "Returns a paginated list of one module's plans with embedded vehicles. Plans of organizations in which the module is switched off are left out. Optional filter parameter (status) narrows the result; the array parameter is repeatable.",
+        "description": "Returns a paginated list of one module's plans with embedded vehicles. Plans of organizations in which the module is switched off are left out. Optional filter parameters (status, date) narrow the result; the status parameter is repeatable.",
         "operationId": "listPlans",
         "parameters": [
           {
@@ -2793,6 +2845,20 @@
                 "$ref": "#/components/schemas/PlanStatus"
               }
             }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "description": "Only plans on this day, the plan's calendar day (`YYYY-MM-DD`).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "example": "2026-12-04"
           }
         ],
         "responses": {
@@ -11151,6 +11217,162 @@
           }
         }
       },
+      "DashboardAttentionResponse": {
+        "type": "object",
+        "required": [
+          "label",
+          "organization_id",
+          "severity",
+          "weight",
+          "reason_code",
+          "reason_values"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "module": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Key of the module that delivers the item; `null` for the core."
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason_code": {
+            "type": "string",
+            "example": "sensor_offline"
+          },
+          "reason_values": {
+            "type": "object",
+            "description": "Numbers the client puts into the reason text, e.g. `hours`.",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "sensor_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set for a core sensor item, which has no UUID target.",
+            "example": "a81758fffe0c3b52"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/SeverityResponse"
+          },
+          "target": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TargetRefDto",
+                "description": "The module's object the item is about; `null` for a core sensor."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weight": {
+            "type": "number",
+            "format": "double",
+            "description": "0.0 to 1.0; higher comes first within one severity."
+          }
+        }
+      },
+      "DashboardFigureResponse": {
+        "type": "object",
+        "required": [
+          "kind",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "example": "sensor_offline"
+          },
+          "module": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Key of the module that delivers the figure; `null` for the core."
+          },
+          "severity": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SeverityResponse",
+                "description": "Set when the figure asks for attention."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "DashboardResponse": {
+        "type": "object",
+        "required": [
+          "figures",
+          "attention",
+          "totals"
+        ],
+        "properties": {
+          "attention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardAttentionResponse"
+            }
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardFigureResponse"
+            }
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardTotalResponse"
+            }
+          }
+        }
+      },
+      "DashboardTotalResponse": {
+        "type": "object",
+        "required": [
+          "kind",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "example": "vehicle"
+          },
+          "module": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Key of the module that delivers the total; `null` for the core."
+          }
+        }
+      },
       "DataHealth": {
         "type": "string",
         "description": "Whether a sensor's recent readings look trustworthy.",
@@ -15519,6 +15741,13 @@
           }
         }
       },
+      "SeverityResponse": {
+        "type": "string",
+        "enum": [
+          "critical",
+          "warning"
+        ]
+      },
       "SignalResponse": {
         "type": "object",
         "description": "LoRaWAN radio quality of the strongest receiving gateway for a reading.",
@@ -17902,6 +18131,10 @@
     {
       "name": "Plans",
       "description": "Create and manage a module's operation plans that combine stops, vehicles, and optimized routes. Plans track status from planning through execution."
+    },
+    {
+      "name": "Dashboard",
+      "description": "Figures, attention list and object totals of the start page, assembled from the core and the active modules."
     },
     {
       "name": "Info",

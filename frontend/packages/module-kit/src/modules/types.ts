@@ -4,6 +4,7 @@ import type { z } from 'zod'
 import type { ValidationIssue } from '@green-ecolution/domain-wasm'
 import type {
   PlanInListResponse,
+  SeverityResponse,
   PlanResponse,
   SensorResponse,
   StopOutcomeDto,
@@ -14,6 +15,7 @@ import type { PermissionRequirement, Resource } from '../lib/auth/permissions'
 import type { AreaGroup } from '../lib/auth/permissionAreas'
 import type { ParseKeys } from 'i18next'
 import type { AllNamespaces, Language } from '../lib/i18n/languages'
+import type { TownModuleParts, TownPlaceKind } from '../components/town/types'
 
 export type I18nKey = ParseKeys<AllNamespaces>
 
@@ -54,8 +56,6 @@ export interface ModuleStatistic {
 
 export interface ModuleMap {
   permissions: PermissionRequirement
-  /** Replaces the core description of the dashboard's map card while no other active module draws on the map. */
-  cardDescriptionKey?: I18nKey
   /** Sidebar section of the map link; the first active module with a map decides. Defaults to `assets`. */
   navSection?: NavSectionKey
   searchSchema: z.ZodObject
@@ -64,6 +64,8 @@ export interface ModuleMap {
   Overview: ComponentType
   Toolbar?: ComponentType
   Overlay?: ComponentType
+  /** Layer of the start page's map preview. */
+  PreviewLayer?: ComponentType
 }
 
 export interface OutcomeInputProps {
@@ -106,8 +108,6 @@ export interface ModulePlanTexts {
 
 export interface ModulePlanning {
   planResource: Resource
-  /** Replaces the core description of the dashboard's plans card while the module is active. */
-  cardDescriptionKey?: I18nKey
   /** Names every plan on the system info page while it is the only active planning module. */
   plansLabelKey?: I18nKey
   texts?: ModulePlanTexts
@@ -286,6 +286,63 @@ export interface SensorAbility {
   depthColor?: (depthCm: number, index: number) => string
 }
 
+/** A router link as data: the start page renders it, the module only names the target. */
+export interface DashboardLink {
+  to: string
+  params?: Record<string, string>
+  search?: Record<string, unknown>
+}
+
+export interface DashboardFigureSlot {
+  labelKey: I18nKey
+  link: DashboardLink
+}
+
+export interface AttentionSlot {
+  icon: ComponentType<{ className?: string }>
+  /** Replaces the row's label as the title; receives `{label}`. */
+  titleKey?: I18nKey
+  kindLabelKey: I18nKey
+  /** The module's own state word, one key or one per severity; the neutral severity word shows without it. */
+  stateKey?: I18nKey | Readonly<Record<SeverityResponse, I18nKey>>
+  /** Interpolates the row's `reasonValues`, or what `reasonOptions` makes of them. */
+  reasonKey: I18nKey
+  /** Turns `reasonValues` into the options of `reasonKey`, e.g. a plural `count` or a `context`. */
+  reasonOptions?: (values: Readonly<Record<string, number>>) => Record<string, string | number>
+  link: (targetId: string) => DashboardLink
+}
+
+export interface ModuleDashboard {
+  figures?: Readonly<Record<string, DashboardFigureSlot>>
+  /** Keyed by the reason code of the row. */
+  attention?: Readonly<Record<string, AttentionSlot>>
+  setupStep?: {
+    titleKey: I18nKey
+    textKey: I18nKey
+    actionKey: I18nKey
+    link: DashboardLink
+    totalKind: string
+    /** Right needed to create the module's objects; the step shows without link where it is missing. */
+    permission: string
+    /** The module's place in the setup town; without it the step has no place there. */
+    town?: ModuleTown
+  }
+}
+
+export interface ModuleTown {
+  /** Name and explanation of the place for its marker and card. */
+  placeKey: I18nKey
+  placeTextKey: I18nKey
+  /** Announces the module when it newly joins the town. */
+  announceKey: I18nKey
+  /** Success message once the step is done. */
+  doneKey: I18nKey
+  /** The kind of place the module's objects need; `kerb` without one. */
+  place?: TownPlaceKind
+  /** Kept behind a dynamic import so three stays out of the start bundle. */
+  load: () => Promise<TownModuleParts>
+}
+
 export interface ModuleManifest {
   key: string
   /** Sorts the modules wherever their order shows: error lookup, dashboard texts, chart colors. Ties fall back to the key. */
@@ -301,8 +358,8 @@ export interface ModuleManifest {
   resources?: readonly ModuleResource[]
   /** Names and icons of the role templates the module ships; the stored name shows without one. */
   roleTemplates?: readonly ModuleRoleTemplate[]
-  /** Figures for the dashboard's overview; each renders one `<li>` or nothing. */
-  dashboardTiles?: readonly ComponentType[]
+  /** What the module contributes to the start page: figure and attention slots, and its setup step. */
+  dashboard?: ModuleDashboard
   statistics?: Readonly<Record<string, ModuleStatistic>>
   map?: ModuleMap
   planning?: ModulePlanning

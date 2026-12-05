@@ -76,6 +76,9 @@ pub struct PlanListParams {
     /// Repeatable: `?status=planned&status=active`.
     #[serde(default)]
     pub status: Vec<PlanStatus>,
+    /// Only plans on this day, the plan's calendar day (`YYYY-MM-DD`).
+    #[param(example = "2026-12-04")]
+    pub date: Option<chrono::NaiveDate>,
 }
 
 /// Result recorded for one stop when a plan is finished.

@@ -7,12 +7,26 @@
     "evaluations": "Evaluation"
   },
   "dashboard": {
-    "clusters": {
-      "label": "Groups very dry",
-      "description": "{moderate} slightly dry · {total} groups in total"
+    "figures": {
+      "clusterBad": "Groups very dry"
     },
-    "mapCardDescription": "All trees and watering groups on the map.",
-    "plansCardDescription": "Plan and track watering trips."
+    "attention": {
+      "kind": "Watering group",
+      "clusterDry": "{affected} of {total} trees",
+      "stateCritical": "Very dry",
+      "stateWarning": "Slightly dry"
+    },
+    "setup": {
+      "title": "Add or import trees",
+      "text": "Add your trees or import them so watering groups and trips can be planned.",
+      "action": "Add a tree",
+      "town": {
+        "place": "Street trees",
+        "placeText": "Your trees stand here. The watering truck drives to them and waters them.",
+        "announce": "Add trees, then they grow here in the town and the watering truck drives to them.",
+        "done": "The first trees are standing."
+      }
+    }
   },
   "statistics": {
     "tree": {

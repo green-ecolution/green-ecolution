@@ -2,38 +2,12 @@ use uuid::Uuid;
 
 use domain::{
     Id, RepositoryError,
-    authorization::{AccessContext, Caller, Permission},
-    organization::{Organization, root_organization_id},
+    authorization::{AccessContext, Permission},
 };
 
-use crate::{
-    error::ServiceError,
-    ports::{Authorizer, UserDirectory},
-};
+use crate::error::ServiceError;
 
-/// Target org for a create: explicit payload wins, then the scope the caller
-/// picked, then the acting user's own organization; the demo bypass falls
-/// back to the root org.
-pub async fn resolve_target_org(
-    users: &dyn UserDirectory,
-    authorization: &dyn Authorizer,
-    caller: Caller,
-    payload_org: Option<Uuid>,
-) -> Result<Id<Organization>, ServiceError> {
-    if let Some(org) = payload_org {
-        return Ok(Id::new(org));
-    }
-    if let Some(scope) = caller.scope {
-        return Ok(scope);
-    }
-    if let Some(org) = users.organization_of(caller.user_id).await? {
-        return Ok(org);
-    }
-    if !authorization.enforced() {
-        return Ok(root_organization_id());
-    }
-    Err(ServiceError::MissingOrganization)
-}
+pub use crate::ports::resolve_target_org;
 
 /// Detail-endpoint gate: an invisible resource reads as 404, never 403,
 /// so callers cannot probe for existence.

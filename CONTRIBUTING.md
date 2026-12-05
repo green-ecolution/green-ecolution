@@ -774,6 +774,14 @@ counts as `kind`/`count` pairs; `GET /api/v1/info/statistics` adds the module ke
 lists them under `modules` next to the core counts. The labels come from the frontend,
 not from the backend.
 
+`DashboardProvider` (in `domain/src/module/dashboard.rs`) is how a module contributes to the
+start page: figures (a count with a severity), attention items (a target with a severity,
+a weight and a reason code) and object totals for the setup checklist, all limited to the
+organizations the caller may see. The core merges and ranks them for `GET /api/v1/dashboard`,
+leaves out a module the caller may not read and logs a failing provider instead of failing
+the request. The module's frontend manifest labels them through its `dashboard` field,
+keyed by figure kind and reason code.
+
 A module's own domain events travel the core event bus wrapped in
 `DomainEvent::Module(ModuleEvent)`; its handlers recover them with `downcast_ref`
 (irrigation wraps this in `IrrigationEvent::into_domain` / `from_domain`). Errors with a
@@ -852,7 +860,7 @@ A module package consists of:
 - `src/manifest.tsx`: the `ModuleManifest` (type in `@green-ecolution/module-kit/modules/types`)
   as the default export, with `key` (equal to the directory name), `order` (where the module
   sorts among the others), navigation, route permissions, resources, role templates,
-  statistics, map, planning, capacity kinds, sensor target and settings slots, and the
+  statistics, dashboard slots (including the optional `setupStep.town`), map, planning, capacity kinds, sensor target and settings slots, and the
   module's i18n namespaces. `capacities` gives each capacity kind the module declares in
   the backend its icon, wording (unit, vehicle field, station action, plan texts) and a
   range check for one amount; vehicle form, vehicle card and station dialog show the kinds
@@ -865,6 +873,54 @@ A module package consists of:
   translated name and icon (without an entry a role shows its stored name), and
   `map.navSection` says under which sidebar headline the map link appears while the module
   is the first one drawing on the map (`assets` by default).
+  `dashboard.setupStep.town` gives the module a place in the living town of the start page's
+  setup: `placeKey` and `placeTextKey` (name and explanation of the place), `announceKey` (the
+  sentence announcing the module when it is switched on later), `doneKey` (the success message
+  once the step is done), `place` (the kind of place it asks for, see below) and `load`, a
+  dynamic import that returns `TownModuleParts`: `Objects` (the module's objects at its
+  places, required), `Truck` (the body on the kit's `VehicleBase`; the app places and turns
+  the vehicle) and `Work` (what happens at a stop), both optional. A module without `Truck`
+  has no vehicle, no turn on the tour and no berth.
+
+  `place` is `kerb` (the default), `plot` or `line`, and every part receives `sites`, `plot`
+  and `line` with only the one of its kind filled. A `kerb` module gets sites at the roadside,
+  each with `at`, `gutter` (on the carriageway at the kerb) and `stop` (where the vehicle
+  stands). A `plot` module gets one plot with `at`, `width`, `depth` and `stop`; the app draws
+  the flat ground and the module the rest, and without a module the plot keeps the town's own
+  scenery. A `line` module gets the tour's `path` and its share of `posts`, fixed spots beside
+  the road. The ground is dealt in the order of the modules. There are sixteen kerb sites: a
+  `kerb` module gets at most four, evenly spread, fewer the more such modules there are but
+  one while sites last, and a lone `kerb` module gets eight. There are four plots, one per
+  `plot` module. The posts are shared round robin among the `line` modules. A module beyond
+  the places of its kind, such as a seventeenth `kerb` module or a fifth `plot` module, gets
+  no ground: its step stays in the list, but it has no marker and draws nothing.
+
+  Every frame the app writes a `state` the parts read in `useFrame`: `grown` and `sensor`
+  (0 to 1, how far the objects and the sensor have come up), `site` (the index into the
+  module's `sites` the vehicle works at, 0 while a `plot` module's vehicle works at its plot,
+  whose `sites` is empty, null otherwise), `work` (0 to 1 over the stop), `along` (the
+  vehicle's fraction along the tour while it is on the tour, null during the manoeuvres at
+  the depot and while it is home), `due` (one entry per `kerb` site, one for a `plot`
+  module's plot and none for a `line` module; 0 right after it was served, rising to 1 until
+  the next visit) and `time`. A vehicle without stops, which is that of a `line` module,
+  never sets `site`, and `work` runs from 0 to 1 over its whole lap. Two rules apply to frame
+  code: it must not throw, since `useFrame` runs outside every error boundary and a throw
+  freezes the whole town, and it must not trust an index it has not checked, so test `due[i]`
+  before reading it. Up to three vehicles are
+  out at once, all the same way round; with one or two vehicles one is out at a time. Up to
+  three vehicles each have a bay. From four vehicles on, the bay beside the gate stays free as
+  room to manoeuvre, two vehicles park in the other two bays and every further vehicle waits
+  in the hall, where it is not drawn, and drives out and in through its gate. The module
+  decides the tone of its sensor's `Pin` itself and derives it from the object's state, so
+  the light follows what the town shows. `due` at the moment the vehicle sets off is not a
+  guaranteed value, it depends on how many vehicles share the tour, so a threshold on `due`
+  is a choice the module has to make with a margin.
+  The parts are built from the kit's blocks under
+  `@green-ecolution/module-kit/components/town/` (`geometry`, `palette`, `VehicleBase`, `Pin`,
+  `SignalRings`, `damp`, `growth`, `measures`, `path`, `pinSize` and the types) and stay behind
+  `load`, so three and `@react-three/fiber` are not part of the start bundle. A module without
+  `town` keeps its step in the list but has no place in the town.
+
 - `src/locales/catalog.ts`: adds the module's German catalog to the `Catalogs` interface of
   `@green-ecolution/module-kit/lib/i18n/catalogs`, which makes its translation keys
   type-checked.
