@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { pathLength, vehiclePose } from '@green-ecolution/module-kit/components/town/path'
+import {
+  fractionNear,
+  pathLength,
+  vehiclePose,
+} from '@green-ecolution/module-kit/components/town/path'
 import type { TownPlaceKind, TownSite } from '@green-ecolution/module-kit/components/town/types'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
-import { cycleSeconds, tourFrame } from './choreography'
+import { tourFrames, tourSchedule } from './choreography'
+import { berthPaths, usedBays } from './parking'
 import {
   dealGround,
   LONE_MODULE_SITES,
@@ -158,13 +163,15 @@ describe('shotFor', () => {
 })
 
 describe('turnsOf', () => {
+  const Truck = () => null
   const modulesOf = (keys: string[]) =>
-    Object.entries(dealGround(of('kerb', ...keys))).map(([key, { sites }]) => ({
+    Object.entries(dealGround(of('kerb', ...keys))).map(([key, ground]) => ({
+      ...ground,
       key,
-      sites,
       done: true,
-      parts: { Truck: () => null },
+      parts: { Truck },
     }))
+  const length = pathLength(tourPath)
 
   it('sends only the modules whose step is done, and none without a vehicle', () => {
     const [a, b] = modulesOf(['a', 'b'])
@@ -177,23 +184,70 @@ describe('turnsOf', () => {
     expect(turnsOf([{ ...a, parts: {} }, b], true).map(({ module }) => module)).toEqual(['b'])
   })
 
+  it('takes the times and the ends of the tour from the berth the vehicle lives in', () => {
+    const turns = turnsOf(modulesOf(['a', 'b', 'c']), true)
+    const berths = [usedBays[0], usedBays[1], 'hall' as const]
+    turns.forEach((turn, index) => {
+      const paths = berthPaths(berths[index])
+      expect(turn).toMatchObject({
+        from: paths.from,
+        to: paths.to,
+        leave: paths.leave.seconds,
+        enter: paths.enter.seconds,
+        berth: index < 2 ? 'bay' : 'hall',
+        enterApart: paths.enterApart,
+        leaveApart: paths.leaveApart,
+      })
+    })
+  })
+
+  it('holds a plot module at its plot and takes a line module round without holding', () => {
+    const ground = dealGround([
+      { key: 'p', place: 'plot' },
+      { key: 'l', place: 'line' },
+    ])
+    const modules = ['p', 'l'].map((key) => ({ ...ground[key], key, done: true, parts: { Truck } }))
+    const [plot, line] = turnsOf(modules, true)
+    const stop = ground.p.plot?.stop.at
+    const stands = vehiclePose(tourPath, plot.stops[0], WHEELBASE).at
+
+    expect(plot.stops).toHaveLength(1)
+    expect(stands[0]).toBeCloseTo(stop?.[0] ?? NaN, 1)
+    expect(stands[1]).toBeCloseTo(stop?.[1] ?? NaN, 1)
+    expect(line.stops).toEqual([])
+  })
+
+  it('finds every site and plot between where a vehicle joins the tour and leaves it', () => {
+    const ends = [...usedBays, 'hall' as const].map(berthPaths)
+    const from = Math.max(...ends.map((paths) => paths.from))
+    const to = Math.min(...ends.map((paths) => paths.to))
+    for (const stop of [
+      ...SITES.map(siteFraction),
+      ...PLOTS.map(({ stop }) => fractionNear(tourPath, stop.at)),
+    ]) {
+      expect(stop).toBeGreaterThan(from)
+      expect(stop).toBeLessThan(to)
+    }
+  })
+
   // A module's parts read `state.site` as an index into their own `sites`.
-  it.each([[['a']], [['a', 'b']]])(
+  it.each([[['a']], [['a', 'b']], [['a', 'b', 'c', 'd', 'e']]])(
     'names the site whose stop the vehicle stands at, with modules %j',
     (keys) => {
       const modules = modulesOf(keys)
       const turns = turnsOf(modules, true)
-      const length = pathLength(tourPath)
-      const cycle = cycleSeconds(turns, length)
+      const { cycle } = tourSchedule(turns, length)
       const visits = new Set<string>()
-      for (let time = 0; time < cycle; time += 0.05) {
-        const frame = tourFrame(turns, length, time)
-        if (frame.site === null) continue
-        const own = modules.find(({ key }) => key === frame.module)!.sites
-        const stands = vehiclePose(tourPath, frame.along, WHEELBASE)
-        expect(stands.at[0]).toBeCloseTo(own[frame.site].stop.at[0])
-        expect(stands.at[1]).toBeCloseTo(own[frame.site].stop.at[1])
-        visits.add(`${frame.module}:${frame.site}`)
+      for (let time = 0; time < 2 * cycle; time += 0.05) {
+        const frames = tourFrames(turns, length, time)
+        for (const { key, sites } of modules) {
+          const frame = frames[key]
+          if (frame.site === null || frame.along === null) continue
+          const stands = vehiclePose(tourPath, frame.along, WHEELBASE)
+          expect(stands.at[0]).toBeCloseTo(sites[frame.site].stop.at[0])
+          expect(stands.at[1]).toBeCloseTo(sites[frame.site].stop.at[1])
+          visits.add(`${key}:${frame.site}`)
+        }
       }
       expect(visits.size).toBe(modules.reduce((sum, { sites }) => sum + sites.length, 0))
     },

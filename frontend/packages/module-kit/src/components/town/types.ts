@@ -37,11 +37,14 @@ export interface TownModuleState {
   grown: number
   /** 0 to 1: how far the module's sensor has come in. */
   sensor: number
-  /** Index into `sites` the vehicle works at; it matches because the core deals sites in tour order. */
+  /**
+   * Index into `sites` the vehicle works at, it matches because the core deals sites in tour
+   * order; 0 while it works at the plot. Null otherwise, and always for a vehicle without stops.
+   */
   site: number | null
-  /** 0 to 1 over the stop. */
+  /** 0 to 1 over the stop; for a vehicle without stops, over its whole lap. */
   work: number
-  /** 0 to 1 along `line.path` while the module's vehicle is out, else null. */
+  /** 0 to 1 along the tour, which `line.path` follows, while the module's vehicle is on it, else null. */
   along: number | null
   /** Per site, 0 right after it was served, rising to 1 until the next visit. */
   due: number[]

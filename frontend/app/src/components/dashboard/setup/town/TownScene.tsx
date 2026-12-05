@@ -4,13 +4,11 @@ import { DoubleSide, Vector3, type Group, type Mesh, type MeshBasicMaterial } fr
 import { damp } from '@green-ecolution/module-kit/components/town/damp'
 import { easeOut } from '@green-ecolution/module-kit/components/town/growth'
 import { townColors } from '@green-ecolution/module-kit/components/town/palette'
-import { pathLength, type PathPoint } from '@green-ecolution/module-kit/components/town/path'
+import { pathLength } from '@green-ecolution/module-kit/components/town/path'
 import { SignalRings } from '@green-ecolution/module-kit/components/town/SignalRings'
 import type {
-  TownLine,
   TownModuleParts,
   TownModuleState,
-  TownPlot,
   TownTruckProps,
 } from '@green-ecolution/module-kit/components/town/types'
 import { WHEEL_RADIUS } from '@green-ecolution/module-kit/components/town/VehicleBase'
@@ -18,18 +16,20 @@ import { SectionBoundary } from '@/components/dashboard/SectionBoundary'
 import type { SetupStepKey } from '../setupSteps'
 import { cameraGoal, overviewZoom, WORK_ZOOM, type Shot } from './camera'
 import {
-  cycleSeconds,
   firstDepartures,
+  restingFrame,
   siteDue,
-  tourFrame,
-  type TourFrame,
+  tourSchedule,
+  writeFrame,
+  type Schedule,
   type Turn,
+  type VehicleFrame,
 } from './choreography'
 import { townDressing, type TownDressing } from './dressing'
 import { placeMarker, spreadMarkers, type ScreenSpot } from './markerPlacement'
-import { baysOf, truckPose } from './parking'
+import { baysOf, truckPose, truckRolled, type Berth } from './parking'
 import { CARD_WIDTH, placeCard } from './placeCard'
-import { shotFor, turnsOf, type TourModule } from './sites'
+import { groundShot, shotFor, turnsOf, type TourModule } from './sites'
 import {
   dressedGeometry,
   groundGeometry,
@@ -41,8 +41,6 @@ import type { TownPlace } from './townPlaces'
 import { gatewayAt, roadHeight, shots, tourPath, townBox } from './townPlan'
 
 export interface TownSceneModule extends TourModule {
-  plot: TownPlot | null
-  line: TownLine | null
   parts: TownModuleParts
 }
 
@@ -72,10 +70,10 @@ interface World {
   time: number
   started: boolean
   turnsKey: string
+  plan: Schedule | null
   tourStart: number
-  frame: TourFrame
-  previous: string | null
-  turnStart: number
+  /** Per module with a turn, where its vehicle is; written in place every frame. */
+  frames: Record<string, VehicleFrame>
   /** Seconds of one round of all turns. */
   cycle: number
   /** Per module, when its vehicle leaves each stop in the first round, in `time`. */
@@ -93,10 +91,9 @@ const newWorld = (): World => ({
   time: 0,
   started: false,
   turnsKey: '',
+  plan: null,
   tourStart: 0,
-  frame: { module: null, along: 0, site: null, work: 0 },
-  previous: null,
-  turnStart: 0,
+  frames: {},
   cycle: 1,
   departures: {},
   station: 0,
@@ -127,24 +124,33 @@ function Clock({ worldRef, turns, station, vehicle, sensor, reduced }: ClockProp
     w.started = true
     if (!reduced) w.time += step
 
-    const turnsKey = turns.map(({ module }) => module).join()
-    if (turnsKey !== w.turnsKey) {
+    // `turnsOf` builds new turns on every render; the schedule is solved again only when they differ.
+    const turnsKey = turns
+      .map(
+        ({ module, stops, berth }) =>
+          `${module}:${berth}:${stops.map((at) => at.toFixed(5)).join()}`,
+      )
+      .join('|')
+    if (turnsKey !== w.turnsKey || !w.plan) {
+      const plan = tourSchedule(turns, TOUR_LENGTH)
       w.turnsKey = turnsKey
+      w.plan = plan
       w.tourStart = w.time
+      w.frames = Object.fromEntries(turns.map(({ module }) => [module, restingFrame()]))
       w.departures = Object.fromEntries(
-        turns.map(({ module }) => [
+        turns.map(({ module }, index) => [
           module,
-          firstDepartures(turns, TOUR_LENGTH, module).map((seconds) => w.tourStart + seconds),
+          firstDepartures(plan, index).map((seconds) => w.tourStart + seconds),
         ]),
       )
     }
-    w.cycle = Math.max(1, cycleSeconds(turns, TOUR_LENGTH))
-    const frame = tourFrame(turns, TOUR_LENGTH, w.time - w.tourStart)
-    if (frame.module !== w.frame.module || frame.along < w.frame.along - 0.5) {
-      w.previous = w.frame.module
-      w.turnStart = w.time
-    }
-    w.frame = frame
+    const { plan } = w
+    w.cycle = plan.cycle
+    plan.turns.forEach(({ module }, index) => {
+      const frame = (w.frames[module] ??= restingFrame())
+      if (reduced) Object.assign(frame, restingFrame())
+      else writeFrame(plan, index, w.time - w.tourStart, frame)
+    })
 
     const toward = (current: number, done: boolean, rate: number) =>
       settled ? Number(done) : damp(current, Number(done), rate, step)
@@ -168,6 +174,24 @@ interface RigProps {
   pointerInside: RefObject<boolean>
 }
 
+// The hold that began last: of the vehicles at work, the one with the least work done.
+function workingShot(
+  modules: readonly TownSceneModule[],
+  frames: Record<string, VehicleFrame>,
+): Shot | null {
+  let latest: { module: TownSceneModule; site: number; work: number } | null = null
+  for (const module of modules) {
+    const frame = frames[module.key] as VehicleFrame | undefined
+    if (frame?.site == null) continue
+    if (!latest || frame.work < latest.work) latest = { module, site: frame.site, work: frame.work }
+  }
+  if (!latest) return null
+  const { module, site } = latest
+  if (module.plot) return groundShot([module.plot.stop.at, module.plot.at], WORK_ZOOM)
+  const served = module.sites[site] as TownSceneModule['sites'][number] | undefined
+  return served ? shotFor([served], WORK_ZOOM) : null
+}
+
 function Rig({ worldRef, modules, places, hovered, focus, reduced, pointerInside }: RigProps) {
   const invalidate = useThree((state) => state.invalidate)
   const current = useRef<Shot | null>(null)
@@ -176,16 +200,11 @@ function Rig({ worldRef, modules, places, hovered, focus, reduced, pointerInside
   })
 
   useFrame(({ camera, size }, delta) => {
-    const { frame } = worldRef.current
-    const workingSite =
-      frame.site === null
-        ? undefined
-        : modules.find(({ key }) => key === frame.module)?.sites[frame.site]
     const { shot, cut } = cameraGoal(
       {
         celebrating: (focus && places[focus]?.shot) ?? null,
         hovered: (hovered && places[hovered]?.shot) ?? null,
-        working: workingSite ? shotFor([workingSite], WORK_ZOOM) : null,
+        working: workingShot(modules, worldRef.current.frames),
         pointerInside: pointerInside.current,
         reduced,
       },
@@ -321,6 +340,7 @@ interface ModuleClockProps {
 // A sibling before the module's parts, so they read this frame's state.
 function ModuleClock({ worldRef, module, stateRef, driving, reduced }: ModuleClockProps) {
   const served = useRef<(number | null)[]>([])
+  const servedSites = useRef(module.sites)
   const started = useRef(false)
 
   useFrame((_, delta) => {
@@ -328,16 +348,20 @@ function ModuleClock({ worldRef, module, stateRef, driving, reduced }: ModuleClo
     const s = stateRef.current
     const settled = reduced || !started.current
     started.current = true
-    const mine = w.frame.module === module.key
+    if (servedSites.current !== module.sites) {
+      servedSites.current = module.sites
+      served.current = []
+    }
+    const frame = w.frames[module.key] as VehicleFrame | undefined
 
     s.time = w.time
     s.grown = settled
       ? Number(module.done)
       : damp(s.grown, Number(module.done), 1.5, Math.min(delta, MAX_STEP))
     s.sensor = w.sensor
-    s.site = mine ? w.frame.site : null
-    s.along = null
-    s.work = s.site === null ? 0 : w.frame.work
+    s.site = frame?.site ?? null
+    s.along = frame?.along ?? null
+    s.work = frame?.work ?? 0
     if (s.site !== null) served.current[s.site] = w.time
     s.due = reduced
       ? module.sites.map(() => (driving ? 0 : 1))
@@ -408,32 +432,39 @@ interface TruckProps {
   worldRef: RefObject<World>
   module: TownSceneModule
   Body: ComponentType<TownTruckProps>
-  bay: PathPoint
+  berth: Berth
   state: RefObject<TownModuleState>
   reduced: boolean
 }
 
-function Truck({ worldRef, module, Body, bay, state, reduced }: TruckProps) {
+const resting = restingFrame()
+/** More ground than a vehicle covers in one frame step. */
+const MAX_ROLL = 2
+
+function Truck({ worldRef, module, Body, berth, state, reduced }: TruckProps) {
   const body = useRef<Group>(null)
   const wheels = useRef<Group[]>([])
+  const roll = useRef({ last: 0, spin: 0 })
 
   useFrame(() => {
     const w = worldRef.current
     const group = body.current
     if (!group) return
-    group.visible = w.vehicle > 0.01
+    const frame = w.frames[module.key] ?? resting
+    const pose = truckPose(berth, frame)
+    // A vehicle that lives in the hall is out of sight inside it.
+    group.visible = w.vehicle > 0.01 && pose !== null
+    if (!pose) return
     group.scale.setScalar(Math.max(0.001, easeOut(w.vehicle)))
-    const pose = truckPose(module.key, bay, {
-      frame: w.frame,
-      previous: w.previous,
-      sinceTurn: w.time - w.turnStart,
-    })
     group.position.set(pose.at[0], roadHeight, pose.at[1])
     group.rotation.y = pose.heading
-    if (w.frame.module === module.key && w.frame.along > 0) {
-      const spin = (w.frame.along * TOUR_LENGTH) / WHEEL_RADIUS
-      for (const wheel of wheels.current) wheel.rotation.x = spin
-    }
+    // Tour and manoeuvres count their distance each from their own start; a jump between them is
+    // no rolling, so the wheels add up only the steps.
+    const rolled = truckRolled(berth, frame)
+    const step = rolled - roll.current.last
+    roll.current.last = rolled
+    if (Math.abs(step) < MAX_ROLL) roll.current.spin += step / WHEEL_RADIUS
+    for (const wheel of wheels.current) wheel.rotation.x = roll.current.spin
   })
 
   return (
@@ -454,12 +485,12 @@ interface ModuleActorsProps {
   worldRef: RefObject<World>
   module: TownSceneModule
   /** Where the module's vehicle waits; none for a module without one. */
-  bay: PathPoint | undefined
+  berth: Berth | undefined
   driving: boolean
   reduced: boolean
 }
 
-function ModuleActors({ worldRef, module, bay, driving, reduced }: ModuleActorsProps) {
+function ModuleActors({ worldRef, module, berth, driving, reduced }: ModuleActorsProps) {
   const state = useRef<TownModuleState>({
     grown: 0,
     sensor: 0,
@@ -486,12 +517,12 @@ function ModuleActors({ worldRef, module, bay, driving, reduced }: ModuleActorsP
       <SectionBoundary fallback={null}>
         <Objects {...ground} state={state} isStatic={reduced} />
         {Work && <Work {...ground} state={state} isStatic={reduced} />}
-        {Body && bay && (
+        {Body && berth && (
           <Truck
             worldRef={worldRef}
             module={module}
             Body={Body}
-            bay={bay}
+            berth={berth}
             state={state}
             reduced={reduced}
           />
@@ -670,7 +701,7 @@ function TownScene({
             key={module.key}
             worldRef={worldRef}
             module={module}
-            bay={bays[module.key]}
+            berth={bays[module.key]}
             driving={turns.some((turn) => turn.module === module.key)}
             reduced={reduced}
           />

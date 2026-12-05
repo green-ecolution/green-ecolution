@@ -363,9 +363,8 @@ describe('the parking bays', () => {
   }
   const bayBoxes = parkingBays.map(padBox)
 
-  it('are six, the first three where they always were', () => {
-    expect(parkingBays).toHaveLength(6)
-    expect(parkingBays.slice(0, 3)).toEqual(
+  it('are the three the town always had', () => {
+    expect(parkingBays).toEqual(
       [-28.5, -33.5, -38.5].map((z) => ({ at: [8.6, z], heading: -Math.PI / 2 })),
     )
   })

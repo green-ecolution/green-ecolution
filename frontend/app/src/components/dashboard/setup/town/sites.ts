@@ -8,6 +8,7 @@ import type {
 } from '@green-ecolution/module-kit/components/town/types'
 import type { Shot } from './camera'
 import type { Turn } from './choreography'
+import { baysOf, berthPaths } from './parking'
 import { PLOTS, POSTS, shots, SITES, tourPath } from './townPlan'
 
 /** What a module is given in the town: ground of the kind it asked for, the rest empty. */
@@ -77,20 +78,38 @@ export function siteFraction(site: TownSite): number {
 export interface TourModule {
   key: string
   sites: readonly TownSite[]
+  plot: TownPlot | null
+  line: TownLine | null
   /** The module's own step is done: its objects stand and its vehicle may drive. */
   done: boolean
   parts: Pick<TownModuleParts, 'Truck'>
 }
 
 /**
- * The turns on the tour once a vehicle exists. The stops keep the order of `sites`, which
- * `dealGround` gives in tour order, so a frame's site indexes the module's sites.
+ * The turns on the tour once a vehicle exists: a kerb module's vehicle holds at its sites, a
+ * plot module's at its plot, a line module's drives round without holding. The stops keep the
+ * order of `sites`, which `dealGround` gives in tour order, so a frame's site indexes them.
  */
 export function turnsOf(modules: readonly TourModule[], vehicle: boolean): Turn[] {
   if (!vehicle) return []
+  const berths = baysOf(modules)
   return modules
     .filter(({ done, parts }) => done && parts.Truck !== undefined)
-    .map(({ key, sites }) => ({ module: key, stops: sites.map(siteFraction) }))
+    .map(({ key, sites, plot }) => {
+      const berth = berths[key] ?? 'hall'
+      const { leave, enter, from, to, enterApart, leaveApart } = berthPaths(berth)
+      return {
+        module: key,
+        stops: plot ? [fractionNear(tourPath, plot.stop.at)] : sites.map(siteFraction),
+        from,
+        to,
+        leave: leave.seconds,
+        enter: enter.seconds,
+        berth: berth === 'hall' ? ('hall' as const) : ('bay' as const),
+        enterApart,
+        leaveApart,
+      }
+    })
 }
 
 const SHOT_HEIGHT = 1.5

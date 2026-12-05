@@ -12,10 +12,10 @@ import { SetupPointerContext } from '../setupPointer'
 import { setupSteps, type SetupStep, type SetupStepKey } from '../setupSteps'
 import { placeMarker } from './markerPlacement'
 import { townDressing } from './dressing'
-import { baysOf } from './parking'
+import { baysOf, usedBays } from './parking'
 import type { TownSceneProps } from './TownScene'
 import { dealGround, turnsOf } from './sites'
-import { blocks, parkingBays, PLOTS, scenery } from './townPlan'
+import { blocks, PLOTS, scenery } from './townPlan'
 
 const scene = vi.hoisted(() => ({
   props: undefined as TownSceneProps | undefined,
@@ -398,7 +398,7 @@ describe('SetupTown', () => {
     const modules = scene.props?.modules ?? []
     expect(modules.map(({ key }) => key)).toEqual(['alpha', 'beta'])
     expect(Object.keys(modules[0].parts)).toEqual(['Objects'])
-    expect(baysOf(modules)).toEqual({ beta: parkingBays[0] })
+    expect(baysOf(modules)).toEqual({ beta: usedBays[0] })
     expect(turnsOf(modules, true).map(({ module }) => module)).toEqual(['beta'])
   })
 

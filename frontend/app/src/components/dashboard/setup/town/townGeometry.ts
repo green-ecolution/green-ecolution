@@ -21,7 +21,6 @@ import {
   lawn,
   lawnHeight,
   bayPad,
-  PAINTED_BAYS,
   parkingBays,
   plate,
   roadHeight,
@@ -344,7 +343,7 @@ export function dressedGeometry({ blocks, scenery, pads }: TownDressing): Dresse
       ),
       ...scenery.flatMap(sceneryGeometry),
       ...pads.map(padGeometry),
-      ...parkingBays.slice(0, PAINTED_BAYS).map(bayGeometry),
+      ...parkingBays.map(bayGeometry),
     ]),
     // Nothing to merge once a claimed lawn has taken every plant.
     shadow: scenery.length > 0 ? merged(scenery.map(shadowOf)) : new BufferGeometry(),

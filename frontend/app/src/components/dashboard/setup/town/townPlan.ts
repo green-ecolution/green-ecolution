@@ -121,8 +121,7 @@ export const blocks: readonly CityBlock[] = [
   block(-26, -30, 12, 10, 2, 'gable', 0, '+z'),
   block(-28, -14, 9, 9, 3, 'flat', 1, '+x'),
   townHall,
-  // Far enough east to clear the pad of the fourth depot bay.
-  block(21, -18, 13, 10, 3, 'flat', 3, '+z'),
+  block(20, -18, 13, 10, 3, 'flat', 3, '+z'),
   block(33, -27, 10, 12, 2, 'gable', 0, '+z'),
   block(19, -34, 10, 8, 2, 'gable', 1, '+z'),
   gatewayRoof,
@@ -187,21 +186,15 @@ const siteSpots: readonly GroundPoint[] = [
   [-6.5, 5],
 ]
 
-// Where the vehicles wait for their turn: a row of bays across the depot road
-// from the hall, nose to the road. A vehicle goes between its bay and the gate
-// along the road, so it never crosses another bay.
 /** The painted pad of a bay, set back from the bay point so the vehicle's nose stays off the kerb. */
 export const bayPad = { offset: 0.2, length: 10.2, width: 4.4 } as const
 
-// Six bays: the row of three the town always had, a fourth at its head, and
-// two across the depot road behind the hall, facing the road as well.
-export const parkingBays: readonly PathPoint[] = [
-  ...[-28.5, -33.5, -38.5, -23.5].map((z) => ({ at: [8.6, z] as const, heading: -Math.PI / 2 })),
-  ...[-33.5, -38.5].map((z) => ({ at: [-8.6, z] as const, heading: Math.PI / 2 })),
-]
-
-/** Every bay is used; only the first three have a painted pad, as `bayGeometry` draws only bays on that side of the road so far. */
-export const PAINTED_BAYS = 3
+// Where the vehicles wait for their turn: a row of bays across the depot road
+// from the hall, nose to the road.
+export const parkingBays: readonly PathPoint[] = [-28.5, -33.5, -38.5].map((z) => ({
+  at: [8.6, z],
+  heading: -Math.PI / 2,
+}))
 
 const onCarriageway = ([x, z]: GroundPoint) =>
   roads.some(({ from, to }) => {
