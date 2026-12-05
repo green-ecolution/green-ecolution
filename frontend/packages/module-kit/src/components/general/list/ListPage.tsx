@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { Button, Loading } from '@green-ecolution/ui'
 import type { Pagination as PaginationObject } from '../../../api/backendApi'
 import EntityList from '../EntityList'
@@ -25,6 +25,8 @@ interface ListPageProps<T> {
   search: { value: string; onChange: (q: string) => void; label: string; placeholder: string }
   filters?: ListFilterSpec[]
   extraChips?: FilterChipDescriptor[]
+  /** Filters a module renders itself: control in the toolbar, chips in the active-filter row. */
+  customFilters?: { id: string; control: ReactNode; chips: ReactNode; active: boolean }[]
   sort?: ReactNode
   layout?: 'list' | 'grid'
   /** Shown directly above the items, not while loading or when a filter matched nothing. */
@@ -58,6 +60,7 @@ const ListPage = <T,>({
   search,
   filters = [],
   extraChips = [],
+  customFilters = [],
   sort = null,
   layout,
   listHeader,
@@ -71,7 +74,8 @@ const ListPage = <T,>({
   texts,
 }: ListPageProps<T>) => {
   const chips = [...filterChips(filters), ...extraChips]
-  const isFiltered = search.value.length > 0 || chips.length > 0
+  const customActive = customFilters.some((filter) => filter.active)
+  const isFiltered = search.value.length > 0 || chips.length > 0 || customActive
   const filtered = page?.pagination.totalRecords ?? 0
   const total = totalUnfiltered ?? page?.pagination.totalUnfiltered ?? undefined
   const resultLabel =
@@ -96,21 +100,37 @@ const ListPage = <T,>({
               placeholder={search.placeholder}
             />
           }
-          filters={filters.map((filter) => (
-            <ListFilterDropdown
-              key={filter.id}
-              label={filter.label}
-              mode={filter.mode}
-              icon={filter.icon}
-              options={filter.options}
-              value={filter.value}
-              onChange={filter.onChange}
-              emptyText={texts.filterNoOptions}
-            />
-          ))}
+          filters={
+            <>
+              {filters.map((filter) => (
+                <ListFilterDropdown
+                  key={filter.id}
+                  label={filter.label}
+                  mode={filter.mode}
+                  icon={filter.icon}
+                  options={filter.options}
+                  value={filter.value}
+                  onChange={filter.onChange}
+                  emptyText={texts.filterNoOptions}
+                />
+              ))}
+              {customFilters.map((filter) => (
+                <Fragment key={filter.id}>{filter.control}</Fragment>
+              ))}
+            </>
+          }
           sort={sort}
         />
-        <ActiveFilterChips chips={chips} onReset={onReset} resultLabel={resultLabel} />
+        <ActiveFilterChips
+          chips={chips}
+          active={customActive}
+          onReset={onReset}
+          resultLabel={resultLabel}
+        >
+          {customFilters.map((filter) => (
+            <Fragment key={filter.id}>{filter.chips}</Fragment>
+          ))}
+        </ActiveFilterChips>
 
         {!page ? (
           <Loading className="mt-10 justify-center" label={texts.loading} />

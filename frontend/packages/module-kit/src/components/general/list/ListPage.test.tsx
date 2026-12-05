@@ -181,4 +181,40 @@ describe('ListPage', () => {
     renderPage({ page: { data: items, pagination: pagination({ totalPages: 3 }) } })
     expect(screen.getByTestId('pagination')).toBeInTheDocument()
   })
+
+  describe('customFilters', () => {
+    const custom = (active: boolean) => [
+      {
+        id: 'probe',
+        control: <button type="button">probe-control</button>,
+        chips: <span>probe-chip</span>,
+        active,
+      },
+    ]
+
+    it('renders the control in the toolbar and the chips in the active row', () => {
+      renderPage({ customFilters: custom(true) })
+      expect(screen.getByRole('button', { name: 'probe-control' })).toBeInTheDocument()
+      expect(screen.getByText('probe-chip')).toBeInTheDocument()
+    })
+
+    it('treats only an active custom filter as filtered', () => {
+      const onReset = vi.fn()
+      renderPage({
+        customFilters: custom(true),
+        onReset,
+        page: { data: [], pagination: pagination({ totalRecords: 0 }) },
+        totalUnfiltered: 4,
+      })
+      expect(screen.getByText('Nichts passt')).toBeInTheDocument()
+      expect(screen.getByText('0 von 4 Einträgen')).toBeInTheDocument()
+      fireEvent.click(screen.getAllByRole('button', { name: 'Zurücksetzen' })[0])
+      expect(onReset).toHaveBeenCalled()
+    })
+
+    it('shows no reset link while the custom filter is inactive', () => {
+      renderPage({ customFilters: custom(false) })
+      expect(screen.queryByRole('button', { name: /zurücksetzen/i })).not.toBeInTheDocument()
+    })
+  })
 })
