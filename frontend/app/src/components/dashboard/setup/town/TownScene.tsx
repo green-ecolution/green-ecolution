@@ -28,7 +28,7 @@ import { townDressing, type TownDressing } from './dressing'
 import { placeMarker, spreadMarkers, type ScreenSpot } from './markerPlacement'
 import { baysOf, truckPose, truckRolled, type Berth } from './parking'
 import { CARD_WIDTH, placeCard } from './placeCard'
-import { groundShot, shotFor, turnsOf, type TourModule } from './sites'
+import { groundShot, servedAt, shotFor, turnsOf, type ServedLog, type TourModule } from './sites'
 import {
   dressedGeometry,
   groundGeometry,
@@ -328,8 +328,7 @@ interface ModuleClockProps {
 
 // A sibling before the module's parts, so they read this frame's state.
 function ModuleClock({ worldRef, module, stateRef, driving, reduced }: ModuleClockProps) {
-  const served = useRef<(number | null)[]>([])
-  const servedSites = useRef(module.sites)
+  const log = useRef<ServedLog>({ sites: module.sites, served: [] })
   const started = useRef(false)
 
   useFrame((_, delta) => {
@@ -337,10 +336,7 @@ function ModuleClock({ worldRef, module, stateRef, driving, reduced }: ModuleClo
     const s = stateRef.current
     const settled = reduced || !started.current
     started.current = true
-    if (servedSites.current !== module.sites) {
-      servedSites.current = module.sites
-      served.current = []
-    }
+    const served = servedAt(log.current, module.sites)
     const frame = w.frames[module.key] as VehicleFrame | undefined
 
     s.time = w.time
@@ -351,16 +347,10 @@ function ModuleClock({ worldRef, module, stateRef, driving, reduced }: ModuleClo
     s.site = frame?.site ?? null
     s.along = frame?.along ?? null
     s.work = frame?.work ?? 0
-    if (s.site !== null) served.current[s.site] = w.time
+    if (s.site !== null) served[s.site] = w.time
     s.due = reduced
       ? module.sites.map(() => (driving ? 0 : 1))
-      : siteDue(
-          served.current,
-          w.departures[module.key] ?? [],
-          module.sites.length,
-          w.time,
-          w.cycle,
-        )
+      : siteDue(served, w.departures[module.key] ?? [], module.sites.length, w.time, w.cycle)
   })
 
   return null

@@ -18,6 +18,34 @@ export interface TownGround {
   line: TownLine | null
 }
 
+/** When the vehicle last stood at each site, kept for as long as the sites stay where they are. */
+export interface ServedLog {
+  sites: readonly TownSite[]
+  served: (number | null)[]
+}
+
+function sameSites(a: readonly TownSite[], b: readonly TownSite[]): boolean {
+  if (a.length !== b.length) return false
+  for (let index = 0; index < a.length; index++) {
+    const [ax, az] = a[index].at
+    const [bx, bz] = b[index].at
+    if (ax !== bx || az !== bz) return false
+  }
+  return true
+}
+
+/**
+ * The log's served times for `sites`, emptied only when the sites differ in place or number:
+ * dealing the ground builds new arrays for the same sites, which must not make every site due.
+ */
+export function servedAt(log: ServedLog, sites: readonly TownSite[]): (number | null)[] {
+  if (log.sites !== sites) {
+    if (!sameSites(log.sites, sites)) log.served = []
+    log.sites = sites
+  }
+  return log.served
+}
+
 /** A module dealt nothing has no place in the town: more modules of its kind came first. */
 export const hasGround = ({ sites, plot, line }: TownGround) =>
   sites.length > 0 || plot !== null || line !== null

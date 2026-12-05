@@ -6,15 +6,17 @@ import {
 } from '@green-ecolution/module-kit/components/town/path'
 import type { TownPlaceKind, TownSite } from '@green-ecolution/module-kit/components/town/types'
 import { WHEELBASE } from '@green-ecolution/module-kit/components/town/VehicleBase'
-import { scheduleKey, tourFrames, tourSchedule } from './choreography'
+import { scheduleKey, siteDue, tourFrames, tourSchedule } from './choreography'
 import { bayLayout, berthPaths } from './parking'
 import {
   dealGround,
   LONE_MODULE_SITES,
+  servedAt,
   shotFor,
   siteFraction,
   SITES_PER_MODULE,
   turnsOf,
+  type ServedLog,
 } from './sites'
 import { parkingBays, PLOTS, POSTS, shots, SITES, tourPath } from './townPlan'
 
@@ -159,6 +161,31 @@ describe('shotFor', () => {
 
   it('shows the town without sites', () => {
     expect(shotFor([], 2.2)).toEqual(shots.town)
+  })
+})
+
+describe('servedAt', () => {
+  const sitesOf = () => dealGround([{ key: 'k', place: 'kerb' }]).k.sites
+
+  it('keeps the served times and what is due when the same sites arrive in a new array', () => {
+    const log: ServedLog = { sites: sitesOf(), served: [] }
+    servedAt(log, log.sites)[1] = 40
+    const departures = [10, 20, 30, 50]
+    const due = siteDue(log.served, departures, log.sites.length, 45, 100)
+
+    const again = sitesOf()
+    expect(again).not.toBe(log.sites)
+    expect(servedAt(log, again)).toEqual([undefined, 40])
+    expect(siteDue(log.served, departures, again.length, 45, 100)).toEqual(due)
+  })
+
+  it('forgets the served times once the sites change', () => {
+    const log: ServedLog = { sites: sitesOf(), served: [] }
+    servedAt(log, log.sites)[0] = 12
+    const moved = log.sites.map((site) => ({ ...site, at: [site.at[0] + 1, site.at[1]] as const }))
+
+    expect(servedAt(log, moved)).toEqual([])
+    expect(servedAt(log, moved.slice(1))).toEqual([])
   })
 })
 
