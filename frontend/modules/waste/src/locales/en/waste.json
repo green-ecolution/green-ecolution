@@ -153,10 +153,10 @@
     "percent_other": "{count} percent"
   },
   "map": {
+    "legendHeading": "Fill state",
     "popup": {
       "ariaLabel": "Waste bin {number} on the map",
       "title": "Bin {number}",
-      "close": "Close",
       "detailLink": "Open bin",
       "notFound": "Bin not found",
       "notFoundHint": "The bin no longer exists or is not visible to you."

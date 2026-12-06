@@ -1,5 +1,9 @@
 import type { WateringStatus } from '@green-ecolution/backend-client'
 import type { ExpressionSpecification } from 'maplibre-gl'
+import {
+  colorExpression,
+  type MapColoring,
+} from '@green-ecolution/module-kit/components/map-gl/coloring'
 import type { MapImage } from '@green-ecolution/module-kit/components/map-gl/mapImages'
 
 export const STATUS_COLORS: Record<WateringStatus, string> = {
@@ -10,27 +14,50 @@ export const STATUS_COLORS: Record<WateringStatus, string> = {
   unknown: '#A2A2A2',
 }
 
-// Reads the `status` feature property (a WateringStatus wire value) → colorHex.
-export const STATUS_COLOR_EXPRESSION: ExpressionSpecification = [
-  'match',
-  ['get', 'status'],
-  'good',
-  STATUS_COLORS.good,
-  'moderate',
-  STATUS_COLORS.moderate,
-  'bad',
-  STATUS_COLORS.bad,
-  'just_watered',
-  STATUS_COLORS.just_watered,
-  STATUS_COLORS.unknown,
-]
+export const wateringStatusColoring: MapColoring = {
+  property: 'status',
+  fallback: STATUS_COLORS.unknown,
+  groups: [
+    [
+      {
+        value: 'bad',
+        color: STATUS_COLORS.bad,
+        labelKey: 'irrigation:enums.wateringStatus.bad.label',
+      },
+      {
+        value: 'moderate',
+        color: STATUS_COLORS.moderate,
+        labelKey: 'irrigation:enums.wateringStatus.moderate.label',
+      },
+      {
+        value: 'good',
+        color: STATUS_COLORS.good,
+        labelKey: 'irrigation:enums.wateringStatus.good.label',
+      },
+    ],
+    [
+      {
+        value: 'just_watered',
+        color: STATUS_COLORS.just_watered,
+        labelKey: 'irrigation:enums.wateringStatus.just_watered.label',
+      },
+      {
+        value: 'unknown',
+        color: STATUS_COLORS.unknown,
+        labelKey: 'irrigation:enums.wateringStatus.unknown.label',
+      },
+    ],
+  ],
+}
+
+export const STATUS_COLOR_EXPRESSION: ExpressionSpecification =
+  colorExpression(wateringStatusColoring)
 
 // Below this zoom the map shows one marker per watering group; at/above it the
 // groups give way to individual tree points.
 export const TREE_ZOOM_THRESHOLD = 17
 
 export const SOURCES = {
-  treePoints: 'gec-tree-points',
   clusterMarkers: 'gec-cluster-markers',
   clusterBoundaries: 'gec-cluster-boundaries',
   selectTrees: 'gec-select-trees',
@@ -39,7 +66,6 @@ export const SOURCES = {
 
 export const LAYERS = {
   treePoints: 'gec-tree-points',
-  treeIcon: 'gec-tree-icon',
   clusterMarkers: 'gec-cluster-markers',
   clusterMarkerCount: 'gec-cluster-marker-count',
   boundaryFill: 'gec-boundary-fill',

@@ -131,6 +131,16 @@
       "currentPositionAriaLabel": "Map with current GPS position"
     }
   },
+  "map": {
+    "legend": {
+      "regionAriaLabel": "Legend",
+      "show": "Show legend",
+      "hide": "Hide legend"
+    },
+    "popup": {
+      "close": "Close"
+    }
+  },
   "scanner": {
     "permission": {
       "denied": {

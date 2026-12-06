@@ -7,7 +7,8 @@ import FormError from '@green-ecolution/module-kit/components/general/form/FormE
 import OrganizationField from '@green-ecolution/module-kit/components/general/form/OrganizationField'
 import FormSubmitButton from '@green-ecolution/module-kit/components/general/form/FormSubmitButton'
 import { parseDecimalInput } from '@green-ecolution/module-kit/lib/utils'
-import WasteBinPositionPicker, { type WasteBinPosition } from './WasteBinPositionPicker'
+import PositionField from '@green-ecolution/module-kit/components/general/form/PositionField'
+import type { LngLat } from '@green-ecolution/module-kit/components/map-gl/MapPlacement'
 
 interface FormForWasteBinProps {
   onSubmit: SubmitHandler<WasteBinForm>
@@ -37,7 +38,7 @@ const FormForWasteBin = ({
   const latitude = useWatch({ control, name: 'latitude' })
   const longitude = useWatch({ control, name: 'longitude' })
 
-  const placeBin = ({ lat, lng }: WasteBinPosition) => {
+  const placeBin = ({ lat, lng }: LngLat) => {
     setValue('latitude', lat, { shouldValidate: true, shouldDirty: true })
     setValue('longitude', lng, { shouldValidate: true, shouldDirty: true })
   }
@@ -87,10 +88,14 @@ const FormForWasteBin = ({
         <OrganizationField organizations={organizations} hint={t('form.organizationHint')} />
       </div>
 
-      <WasteBinPositionPicker
+      <PositionField
         lat={latitude}
         lng={longitude}
         onChange={placeBin}
+        label={t('form.positionLabel')}
+        hint={t('form.positionHint')}
+        moveHint={t('form.positionMoveHint')}
+        mapAriaLabel={t('form.mapAriaLabel')}
         error={positionMessage}
       />
 

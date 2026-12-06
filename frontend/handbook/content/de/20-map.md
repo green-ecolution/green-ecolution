@@ -30,8 +30,10 @@ Schaltfläche **Gruppe anlegen**.
 
 ## Ebenen und Legende
 
-Über die Schaltfläche mit dem Fragezeichen unten links blendest du die Legende
-**Bewässerungsstatus** ein und wieder aus. Sie zeigt dieselben fünf Zustände, die auch
+Über die Schaltfläche mit dem Fragezeichen unten links blendest du die Legende ein und
+wieder aus. Sie hat einen Abschnitt für jeden eingeschalteten Aufgabenbereich, der auf
+der Karte zeichnet: **Bewässerungsstatus** für Bäume und Gruppen, **Füllzustand** für
+Abfallbehälter. Der Abschnitt Bewässerungsstatus zeigt dieselben fünf Zustände, die auch
 Baum- und Gruppensymbole einfärben:
 
 | Zustand          | Bedeutung                                                      |
@@ -43,8 +45,9 @@ Baum- und Gruppensymbole einfärben:
 | Unbekannt        | Der Bewässerungsstatus ist unbekannt.                          |
 
 Die ersten drei Zustände bilden die eigentliche Ampel von grün über gelb nach rot, die
-beiden übrigen sind neutral eingefärbt. Wie ein Baum und eine Gruppe zu ihrem jeweiligen
-Zustand kommen, erklärt das [Gruppendashboard](./treecluster.md#bewasserungsstatus-und-wie-er-zustande-kommt).
+beiden übrigen sind neutral eingefärbt. Der Abschnitt Füllzustand erklärt die Farben der
+Behälter und steht dort, sobald der Aufgabenbereich Abfall eingeschaltet ist. Wie ein Baum
+und eine Gruppe zu ihrem jeweiligen Zustand kommen, erklärt das [Gruppendashboard](./treecluster.md#bewasserungsstatus-und-wie-er-zustande-kommt).
 
 ![Die eingeblendete Legende Bewässerungsstatus mit ihren fünf Zuständen](../images/map-legend.png)
 

@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react'
 import type { QueryClient, QueryKey, UseQueryOptions } from '@tanstack/react-query'
 import type { z } from 'zod'
+import type { MapColoring } from '../components/map-gl/coloring'
 import type { ValidationIssue } from '@green-ecolution/domain-wasm'
 import type {
   PlanInListResponse,
@@ -54,6 +55,11 @@ export interface ModuleStatistic {
   hero?: { companionKind: string; companionKey: I18nKey; linkLabelKey: I18nKey }
 }
 
+export interface MapLegendSpec {
+  headingKey: I18nKey
+  coloring: MapColoring
+}
+
 export interface ModuleMap {
   permissions: PermissionRequirement
   /** Sidebar section of the map link; the first active module with a map decides. Defaults to `assets`. */
@@ -61,6 +67,8 @@ export interface ModuleMap {
   searchSchema: z.ZodObject
   interactiveLayerIds: readonly string[]
   prefetch?: (queryClient: QueryClient) => void
+  /** Listed in the one legend the core map renders for all active modules. */
+  legend?: MapLegendSpec
   Overview: ComponentType
   Toolbar?: ComponentType
   Overlay?: ComponentType

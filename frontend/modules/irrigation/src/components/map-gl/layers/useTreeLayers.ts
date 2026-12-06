@@ -4,7 +4,7 @@ import type { TreeMarkerResponse, WateringStatus } from '@green-ecolution/backen
 import useViewportBBox from '@green-ecolution/module-kit/components/map-gl/hooks/useViewportBBox'
 import { useMapZoom } from '@green-ecolution/module-kit/components/map-gl/useMapView'
 import { treeQueries } from '../../../api/queries'
-import { LAYERS, SOURCES, TREE_ZOOM_THRESHOLD } from '../../../lib/mapStyle'
+import { LAYERS, TREE_ZOOM_THRESHOLD } from '../../../lib/mapStyle'
 import useTreeMarkerLayer, { type TreeMarkerPoint } from './useTreeMarkerLayer'
 
 export interface UseTreeLayersOptions {
@@ -37,9 +37,7 @@ const useTreeLayers = ({
 
   useTreeMarkerLayer({
     trees,
-    sourceId: SOURCES.treePoints,
-    circleLayerId: LAYERS.treePoints,
-    iconLayerId: LAYERS.treeIcon,
+    id: LAYERS.treePoints,
     minZoom: TREE_ZOOM_THRESHOLD,
     onTreeClick,
     interactive,

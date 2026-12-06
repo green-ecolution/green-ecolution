@@ -95,9 +95,7 @@ const DialogTreeMarkers = ({
   )
   useTreeMarkerLayer({
     trees: points,
-    sourceId: 'gec-dialog-trees',
-    circleLayerId: 'gec-dialog-tree-circle',
-    iconLayerId: 'gec-dialog-tree-icon',
+    id: 'gec-dialog-trees',
     circleRadius: DIALOG_CIRCLE_RADIUS,
     iconSize: DIALOG_ICON_SIZE,
     onTreeClick: onSelect,

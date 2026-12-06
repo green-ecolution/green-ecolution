@@ -10,11 +10,9 @@ import { useTreeForm } from '../../../../../hooks/form/useTreeForm'
 import { TreeForm } from '../../../../../schema/treeSchema'
 import FormForTree from '../../../../../components/general/form/FormForTree'
 import UnsavedChangesDialog from '@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog'
-import {
-  useMapClick,
-  type MapClickLngLat,
-} from '@green-ecolution/module-kit/components/map-gl/useMapClick'
-import DraggableMarker from '@green-ecolution/module-kit/components/map-gl/DraggableMarker'
+import MapPlacement, {
+  type LngLat,
+} from '@green-ecolution/module-kit/components/map-gl/MapPlacement'
 import MapPanel from '@green-ecolution/module-kit/components/map-gl/MapPanel'
 import useClusterBoundaryLayer from '../../../../../components/map-gl/layers/useClusterBoundaryLayer'
 import useClusterMarkerLayer from '../../../../../components/map-gl/layers/useClusterMarkerLayer'
@@ -35,16 +33,12 @@ const defaultForm = () => ({
 function NewTree() {
   const { t } = useTranslation('irrigation', { keyPrefix: 'map' })
   const navigate = useNavigate({ from: Route.fullPath })
-  const [pos, setPos] = useState<MapClickLngLat>()
+  const [pos, setPos] = useState<LngLat>()
   const { data: treeClusters } = useSuspenseQuery(clusterQueries.list())
 
   useClusterBoundaryLayer({ interactive: false })
   useClusterMarkerLayer({ interactive: false })
   useTreeLayers({ interactive: false })
-
-  // Only the first map click sets the location; afterwards the tree is moved by
-  // dragging its marker, so a stray background click must not relocate it.
-  useMapClick((p) => setPos((prev) => prev ?? p))
 
   const { mutate, isError, error, form, navigationBlocker, saveDraft } = useTreeForm('create', {
     initForm: defaultForm(),
@@ -103,7 +97,7 @@ function NewTree() {
         )}
       </MapPanel>
 
-      {pos && <DraggableMarker lng={pos.lng} lat={pos.lat} onDragEnd={setPos} />}
+      <MapPlacement position={pos} onChange={setPos} />
 
       <UnsavedChangesDialog blocker={navigationBlocker} />
     </>
