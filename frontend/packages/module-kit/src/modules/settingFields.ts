@@ -18,15 +18,12 @@ import type {
   ModuleSettingsSectionProps,
 } from './types'
 
-// Manifests import this file eagerly, next to the registry the i18n setup
-// imports. So nothing here may pull in the i18n instance, a translating
-// component or the API client at module level: the section is lazy and the
-// client is imported on demand.
+// Manifests import this file eagerly: no i18n instance, translating component
+// or API client at module level (the section is lazy, the client on demand).
 
 export interface SettingFieldSpec {
-  /** Draft-local key of the field. */
   name: string
-  /** Key of the value in the settings the source reads and writes. */
+  /** Key of the value in what the source reads and writes. */
   wireKey: string
   label: I18nKey
   description: I18nKey

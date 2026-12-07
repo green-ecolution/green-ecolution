@@ -59,22 +59,28 @@ const values = (amount = 120, holdSecs = 86_400): SettingFieldValues => ({
 describe('useSettingFieldsDraft', () => {
   const read = vi.fn<() => Promise<SettingFieldValues>>()
   const save = vi.fn<(changes: Record<string, number>) => Promise<unknown>>()
+  // Without structural sharing every refetch hands back a new object, as the
+  // fingerprint has to cope with when a source maps its answer.
   const query = (orgId: string) =>
-    queryOptions({ queryKey: ['probe-settings', orgId], queryFn: () => read() })
+    queryOptions({
+      queryKey: ['probe-settings', orgId],
+      queryFn: () => read(),
+      structuralSharing: false,
+    })
 
   beforeEach(() => {
     vi.clearAllMocks()
-    read.mockResolvedValue(values())
+    read.mockImplementation(() => Promise.resolve(values()))
     save.mockResolvedValue(undefined)
   })
 
-  const renderDraft = ({ enabled = true } = {}) =>
+  const renderDraft = ({ enabled = true, organizationId = (): string => 'nord' } = {}) =>
     renderHookWithClient(() =>
       useSettingFieldsDraft({
         fields,
-        organizationId: 'nord',
+        organizationId: organizationId(),
         enabled,
-        query: query('nord'),
+        query: query(organizationId()),
         save,
       }),
     )
@@ -145,6 +151,19 @@ describe('useSettingFieldsDraft', () => {
     expect(save).not.toHaveBeenCalled()
   })
 
+  it('leaves a fractional text on an unscaled field to its validator, unrounded', async () => {
+    const { result } = await loaded()
+
+    act(() => result.current.setText('amount', '90.5'))
+
+    expect(result.current.texts?.amount).toBe('90.5')
+    expect(result.current.issues.amount).toEqual(issue('amount'))
+    expect(result.current.valid).toBe(false)
+    expect(result.current.dirty).toBe(false)
+    await act(() => result.current.save())
+    expect(save).not.toHaveBeenCalled()
+  })
+
   it('is invalid and not dirty while a text is not numeric', async () => {
     const { result } = await loaded()
 
@@ -181,12 +200,28 @@ describe('useSettingFieldsDraft', () => {
   it('keeps a typed value when the settings come back unchanged', async () => {
     const { result, queryClient } = await loaded()
 
-    act(() => result.current.setText('holdHours', '48'))
-    act(() => {
-      queryClient.setQueryData(query('nord').queryKey, values())
-    })
+    const before = result.current.values
 
+    act(() => result.current.setText('holdHours', '48'))
+    await act(() => queryClient.refetchQueries({ queryKey: query('nord').queryKey }))
+
+    await waitFor(() => expect(result.current.values).not.toBe(before))
+    expect(read).toHaveBeenCalledTimes(2)
     expect(result.current.texts?.holdHours).toBe('48')
+  })
+
+  it('reloads the draft for another organization, even with equal values', async () => {
+    let organizationId = 'nord'
+    const { result, queryClient, rerender } = renderDraft({ organizationId: () => organizationId })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    queryClient.setQueryData(query('sued').queryKey, values())
+
+    act(() => result.current.setText('holdHours', '48'))
+    organizationId = 'sued'
+    rerender()
+
+    expect(result.current.texts?.holdHours).toBe('24')
+    expect(result.current.dirty).toBe(false)
   })
 
   it('takes over a value that changed on the server', async () => {
