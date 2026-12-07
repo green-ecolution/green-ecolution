@@ -4,7 +4,7 @@ import { API_BASE } from '../api'
 export const handlers = [
   http.get(`${API_BASE}/v1/modules`, () =>
     HttpResponse.json({
-      modules: ['alpha'],
+      modules: [{ key: 'alpha', kind: 'task' }],
       organizations: [{ organizationId: 'org-1', active: ['alpha'] }],
     }),
   ),

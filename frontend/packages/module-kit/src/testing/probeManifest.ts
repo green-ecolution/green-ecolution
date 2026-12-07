@@ -137,6 +137,7 @@ export function probeCapacity(kind: 'liquid' | 'bulk'): ModuleCapacityKind {
 export function probeModule(key: string, overrides: Partial<ModuleManifest> = {}): ModuleManifest {
   return {
     key,
+    kind: { type: 'task' },
     order: 0,
     labelKey: probeKey('label'),
     icon: () => null,

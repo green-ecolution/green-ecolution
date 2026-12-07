@@ -14,6 +14,7 @@ import { treeSensorTarget } from './sensorTargets'
 
 export const irrigationManifest: ModuleManifest = {
   key: IRRIGATION,
+  kind: { type: 'task' },
   order: 10,
   labelKey: 'irrigation:label',
   icon: Droplets,

@@ -80,11 +80,13 @@ models/LorawanInfoResponse.ts
 models/MapInfoResponse.ts
 models/MapViewDto.ts
 models/ModuleCountResponse.ts
+models/ModuleKindDto.ts
 models/ModuleListResponse.ts
 models/ModuleReleaseResponse.ts
 models/ModuleReleasesResponse.ts
 models/ModuleReleasesUpdateRequest.ts
 models/ModuleSettingField.ts
+models/ModuleSummary.ts
 models/NavigationRequest.ts
 models/NearestTreeListResponse.ts
 models/OrganizationCreateRequest.ts

@@ -14,6 +14,9 @@ const updateOrganizationModules = vi.spyOn(moduleApi, 'updateOrganizationModules
 const modules = (rows: Partial<OrganizationModuleResponse>[]): OrganizationModulesResponse => ({
   modules: rows.map((row) => ({
     key: 'alpha',
+    kind: 'task',
+    ownEnabled: true,
+    requiredBy: [],
     enabled: true,
     switchable: true,
     ...row,

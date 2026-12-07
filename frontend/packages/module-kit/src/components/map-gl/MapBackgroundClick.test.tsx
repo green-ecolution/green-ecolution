@@ -50,7 +50,10 @@ const renderWithActive = (active: string[], hits: unknown[] = []) => {
   server.use(
     http.get('*/v1/modules', () =>
       HttpResponse.json({
-        modules: ['alpha', 'beta'],
+        modules: [
+          { key: 'alpha', kind: 'task' },
+          { key: 'beta', kind: 'task' },
+        ],
         organizations: [{ organizationId: 'org', active }],
       }),
     ),

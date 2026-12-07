@@ -115,7 +115,11 @@ const respondWithActive = (active: string[]) =>
   server.use(
     http.get('*/v1/modules', () =>
       HttpResponse.json({
-        modules: ['green', 'boxes', 'probe'],
+        modules: [
+          { key: 'green', kind: 'task' },
+          { key: 'boxes', kind: 'task' },
+          { key: 'probe', kind: 'task' },
+        ],
         organizations: [{ organizationId: 'a', active }],
       }),
     ),

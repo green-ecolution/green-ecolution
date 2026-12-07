@@ -98,6 +98,7 @@ vi.mock('./useSettingsOrganization', () => ({
 
 const probeManifest = (key: string): ModuleManifest => ({
   key,
+  kind: { type: 'task' },
   order: 0,
   labelKey: `probe:${key}` as ModuleManifest['labelKey'],
   icon: () => null,

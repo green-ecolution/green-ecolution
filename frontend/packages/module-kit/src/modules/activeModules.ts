@@ -9,7 +9,7 @@ export function activeManifestsFrom(
   manifests: readonly ModuleManifest[],
   response: ModuleListResponse,
 ): ModuleManifest[] {
-  const registered = new Set(response.modules)
+  const registered = new Set(response.modules.map((module) => module.key))
   const active = activeModuleKeys(response)
   return manifests.filter(({ key }) => registered.has(key) && active.has(key))
 }
@@ -19,7 +19,7 @@ export function activeManifestsIn(
   response: ModuleListResponse,
   organizationId: string,
 ): ModuleManifest[] {
-  const registered = new Set(response.modules)
+  const registered = new Set(response.modules.map((module) => module.key))
   const active = new Set(
     response.organizations.find((entry) => entry.organizationId === organizationId)?.active ?? [],
   )

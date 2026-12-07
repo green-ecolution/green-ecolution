@@ -27,7 +27,7 @@ const respondWith = (active: string[]) =>
   server.use(
     http.get('*/v1/modules', () =>
       HttpResponse.json({
-        modules: ['beta'],
+        modules: [{ key: 'beta', kind: 'task' }],
         organizations: [{ organizationId: 'a', active }],
       }),
     ),
@@ -78,7 +78,10 @@ describe('moduleRoute', () => {
     respondWith([])
     const queryClient = renderRoute(
       {},
-      { modules: ['beta'], organizations: [{ organizationId: 'a', active: ['beta'] }] },
+      {
+        modules: [{ key: 'beta', kind: 'task' }],
+        organizations: [{ organizationId: 'a', active: ['beta'] }],
+      },
     )
 
     await waitFor(() =>

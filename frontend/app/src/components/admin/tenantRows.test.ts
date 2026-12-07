@@ -56,13 +56,16 @@ describe('tenantRows', () => {
     const rows = tenantRows(
       ORGS,
       {
-        modules: ['alpha', 'beta'],
+        modules: [
+          { key: 'alpha', kind: 'task' },
+          { key: 'beta', kind: 'task' },
+        ],
         tenants: [
           {
             organizationId: 'tbz',
             modules: [
-              { key: 'alpha', released: true, enabled: true },
-              { key: 'beta', released: false, enabled: false },
+              { key: 'alpha', released: true, ownReleased: true, enabled: true, requiredBy: [] },
+              { key: 'beta', released: false, ownReleased: false, enabled: false, requiredBy: [] },
             ],
           },
         ],
@@ -70,13 +73,17 @@ describe('tenantRows', () => {
       undefined,
     )
     expect(rows.find((row) => row.id === 'tbz')?.modules).toEqual([
-      { key: 'alpha', released: true, enabled: true },
-      { key: 'beta', released: false, enabled: false },
+      { key: 'alpha', released: true, ownReleased: true, enabled: true, requiredBy: [] },
+      { key: 'beta', released: false, ownReleased: false, enabled: false, requiredBy: [] },
     ])
   })
 
   it('gives a tenant without an entry an empty module list once the releases are loaded', () => {
-    const [andere] = tenantRows(ORGS, { modules: ['alpha'], tenants: [] }, undefined)
+    const [andere] = tenantRows(
+      ORGS,
+      { modules: [{ key: 'alpha', kind: 'task' }], tenants: [] },
+      undefined,
+    )
     expect(andere.modules).toEqual([])
   })
 

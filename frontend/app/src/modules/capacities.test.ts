@@ -14,7 +14,10 @@ const manifest = (key: string, kinds: string[] = []) =>
   ({ key, order: 0, capacities: kinds.map(capacity) }) as unknown as ModuleManifest
 
 const response: ModuleListResponse = {
-  modules: ['alpha', 'beta'],
+  modules: [
+    { key: 'alpha', kind: 'task' },
+    { key: 'beta', kind: 'task' },
+  ],
   organizations: [
     { organizationId: 'a', active: ['alpha'] },
     { organizationId: 'b', active: ['alpha', 'beta'] },
@@ -51,7 +54,11 @@ describe('activeManifestsIn', () => {
 
   it('drops modules the backend does not register', () => {
     expect(
-      activeManifestsIn(manifests, { ...response, modules: ['beta'] }, 'b').map((m) => m.key),
+      activeManifestsIn(
+        manifests,
+        { ...response, modules: [{ key: 'beta', kind: 'task' }] },
+        'b',
+      ).map((m) => m.key),
     ).toEqual(['beta'])
   })
 })

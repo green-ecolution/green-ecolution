@@ -27,6 +27,9 @@ const modulesOf = (
 ): OrganizationModulesResponse => ({
   modules: rows.map((row) => ({
     key: 'probe',
+    kind: 'task',
+    ownEnabled: true,
+    requiredBy: [],
     enabled: true,
     switchable: true,
     ...row,

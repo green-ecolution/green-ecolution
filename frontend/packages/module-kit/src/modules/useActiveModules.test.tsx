@@ -6,7 +6,10 @@ import type { ModuleManifest } from './types'
 const manifest = (key: string) => ({ key }) as ModuleManifest
 
 const response: ModuleListResponse = {
-  modules: ['alpha', 'beta'],
+  modules: [
+    { key: 'alpha', kind: 'task' },
+    { key: 'beta', kind: 'task' },
+  ],
   organizations: [
     { organizationId: 'a', active: ['alpha'] },
     { organizationId: 'b', active: [] },
@@ -19,7 +22,9 @@ describe('activeModuleKeys', () => {
   })
 
   it('is empty when no organization has a module', () => {
-    expect(activeModuleKeys({ modules: ['beta'], organizations: [] })).toEqual(new Set())
+    expect(
+      activeModuleKeys({ modules: [{ key: 'beta', kind: 'task' }], organizations: [] }),
+    ).toEqual(new Set())
   })
 })
 
@@ -32,7 +37,7 @@ describe('activeManifestsFrom', () => {
 
   it('drops manifests of modules the backend does not register', () => {
     const active = activeManifestsFrom(manifests, {
-      modules: ['alpha'],
+      modules: [{ key: 'alpha', kind: 'task' }],
       organizations: [{ organizationId: 'a', active: ['alpha', 'beta'] }],
     })
     expect(active.map((m) => m.key)).toEqual(['alpha'])

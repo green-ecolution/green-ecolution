@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
+import type { ModuleSummary } from './ModuleSummary';
+import {
+    ModuleSummaryFromJSON,
+    ModuleSummaryFromJSONTyped,
+    ModuleSummaryToJSON,
+    ModuleSummaryToJSONTyped,
+} from './ModuleSummary';
 import type { OrganizationModulesEntry } from './OrganizationModulesEntry';
 import {
     OrganizationModulesEntryFromJSON,
@@ -29,10 +36,10 @@ import {
 export interface ModuleListResponse {
     /**
      * Modules released in at least one organization the caller works in.
-     * @type {Array<string>}
+     * @type {Array<ModuleSummary>}
      * @memberof ModuleListResponse
      */
-    modules: Array<string>;
+    modules: Array<ModuleSummary>;
     /**
      * One entry per organization the caller works in.
      * @type {Array<OrganizationModulesEntry>}
@@ -60,7 +67,7 @@ export function ModuleListResponseFromJSONTyped(json: any, ignoreDiscriminator: 
     }
     return {
         
-        'modules': json['modules'],
+        'modules': ((json['modules'] as Array<any>).map(ModuleSummaryFromJSON)),
         'organizations': ((json['organizations'] as Array<any>).map(OrganizationModulesEntryFromJSON)),
     };
 }
@@ -76,7 +83,7 @@ export function ModuleListResponseToJSONTyped(value?: ModuleListResponse | null,
 
     return {
         
-        'modules': value['modules'],
+        'modules': ((value['modules'] as Array<any>).map(ModuleSummaryToJSON)),
         'organizations': ((value['organizations'] as Array<any>).map(OrganizationModulesEntryToJSON)),
     };
 }

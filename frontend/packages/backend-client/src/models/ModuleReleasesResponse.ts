@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
+import type { ModuleSummary } from './ModuleSummary';
+import {
+    ModuleSummaryFromJSON,
+    ModuleSummaryFromJSONTyped,
+    ModuleSummaryToJSON,
+    ModuleSummaryToJSONTyped,
+} from './ModuleSummary';
 import type { TenantModuleReleasesResponse } from './TenantModuleReleasesResponse';
 import {
     TenantModuleReleasesResponseFromJSON,
@@ -29,10 +36,10 @@ import {
 export interface ModuleReleasesResponse {
     /**
      * Every module this instance ships.
-     * @type {Array<string>}
+     * @type {Array<ModuleSummary>}
      * @memberof ModuleReleasesResponse
      */
-    modules: Array<string>;
+    modules: Array<ModuleSummary>;
     /**
      * 
      * @type {Array<TenantModuleReleasesResponse>}
@@ -60,7 +67,7 @@ export function ModuleReleasesResponseFromJSONTyped(json: any, ignoreDiscriminat
     }
     return {
         
-        'modules': json['modules'],
+        'modules': ((json['modules'] as Array<any>).map(ModuleSummaryFromJSON)),
         'tenants': ((json['tenants'] as Array<any>).map(TenantModuleReleasesResponseFromJSON)),
     };
 }
@@ -76,7 +83,7 @@ export function ModuleReleasesResponseToJSONTyped(value?: ModuleReleasesResponse
 
     return {
         
-        'modules': value['modules'],
+        'modules': ((value['modules'] as Array<any>).map(ModuleSummaryToJSON)),
         'tenants': ((value['tenants'] as Array<any>).map(TenantModuleReleasesResponseToJSON)),
     };
 }

@@ -72,7 +72,10 @@ const respondWith = (organizations: unknown[], releases: Release[] = DEFAULT_REL
     ),
     http.get('*/v1/modules/releases', () =>
       HttpResponse.json({
-        modules: ['alpha', 'beta'],
+        modules: [
+          { key: 'alpha', kind: 'task' },
+          { key: 'beta', kind: 'task' },
+        ],
         tenants: [{ organization_id: TBZ, modules: releases }],
       }),
     ),
@@ -366,7 +369,10 @@ describe('TenantOverview', () => {
           reads += 1
           if (reads > 1) await delay('infinite')
           return HttpResponse.json({
-            modules: ['alpha', 'beta'],
+            modules: [
+              { key: 'alpha', kind: 'task' },
+              { key: 'beta', kind: 'task' },
+            ],
             tenants: [{ organization_id: TBZ, modules: DEFAULT_RELEASES }],
           })
         }),

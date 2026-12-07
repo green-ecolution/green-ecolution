@@ -6,6 +6,19 @@ import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 const fake = (key: string, order: number) => ({ key, order }) as ModuleManifest
 
+const kinded = (key: string, kind: ModuleManifest['kind']) => ({ key, kind }) as ModuleManifest
+
+function kindViolations(manifests: readonly ModuleManifest[]): string[] {
+  return manifests.flatMap((manifest) => {
+    if (manifest.kind.type !== 'task' || !manifest.kind.buildsOn) return []
+    const { buildsOn } = manifest.kind
+    const inventory = manifests.find((other) => other.key === buildsOn)
+    return inventory?.kind.type === 'inventory'
+      ? []
+      : [`${manifest.key} builds on ${buildsOn}, which is not a selected inventory`]
+  })
+}
+
 describe('module registry', () => {
   // CI runs the core suite with GE_MODULES empty; an unset variable would select every module
   it.runIf(process.env.GE_MODULES === '')('holds no module when GE_MODULES is empty', () => {
@@ -40,5 +53,34 @@ describe('registered modules', () => {
       ({ ability }) => ability,
     )
     expect(new Set(abilities).size).toBe(abilities.length)
+  })
+
+  it('has every task build on a selected inventory', () => {
+    expect(kindViolations(moduleManifests)).toEqual([])
+  })
+})
+
+describe('kindViolations', () => {
+  it('accepts a task on a selected inventory and a task without one', () => {
+    expect(
+      kindViolations([
+        kinded('stock', { type: 'inventory' }),
+        kinded('work', { type: 'task', buildsOn: 'stock' }),
+        kinded('free', { type: 'task' }),
+      ]),
+    ).toEqual([])
+  })
+
+  it('flags a task on a key that is not selected', () => {
+    expect(kindViolations([kinded('work', { type: 'task', buildsOn: 'stock' })])).toHaveLength(1)
+  })
+
+  it('flags a task on another task', () => {
+    expect(
+      kindViolations([
+        kinded('base', { type: 'task' }),
+        kinded('work', { type: 'task', buildsOn: 'base' }),
+      ]),
+    ).toHaveLength(1)
   })
 })

@@ -53,6 +53,7 @@ vi.mock('./useSettingsOrganization', () => ({
 
 const probeManifest: ModuleManifest = {
   key: 'alpha',
+  kind: { type: 'task' },
   order: 0,
   labelKey: 'probe:label' as ModuleManifest['labelKey'],
   icon: () => null,
@@ -111,7 +112,7 @@ vi.mock('@tanstack/react-query', async () => {
       if (scope === 'modules') {
         return {
           data: {
-            modules: ['alpha'],
+            modules: [{ key: 'alpha', kind: 'task' }],
             organizations: [{ organizationId: 'amt', active: ['alpha'] }],
           },
         }
