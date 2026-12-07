@@ -1,3 +1,7 @@
+use std::collections::{BTreeMap, BTreeSet};
+
+use super::ModuleKey;
+
 /// A module's state in one organization: what the root allows and what the
 /// tenant chose. Both live on the tenant's row; sub-organizations follow it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,6 +43,75 @@ pub fn module_state(
             enabled: false,
         },
     }
+}
+
+/// What a module is for the activation derivation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ModuleKind {
+    Inventory,
+    Task { builds_on: Option<ModuleKey> },
+}
+
+impl ModuleKind {
+    pub fn builds_on(&self) -> Option<&ModuleKey> {
+        match self {
+            Self::Inventory => None,
+            Self::Task { builds_on } => builds_on.as_ref(),
+        }
+    }
+}
+
+/// A module as a build registers it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegisteredModule {
+    pub default_enabled: bool,
+    pub kind: ModuleKind,
+}
+
+/// A module's own state next to the state it effectively has once the task
+/// modules built on it are counted in. `own` is kept because writes compare
+/// against what was set for the module itself, not against what is carried.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedModule {
+    pub own: ModuleState,
+    pub effective: ModuleState,
+    pub required_by_released: BTreeSet<ModuleKey>,
+    pub required_by_active: BTreeSet<ModuleKey>,
+}
+
+/// A released task releases its inventory, an active task activates it. One
+/// pass, no chains. A key missing in `kinds` counts as a task without
+/// inventory.
+pub fn resolve_requirements(
+    own: &BTreeMap<ModuleKey, ModuleState>,
+    kinds: &BTreeMap<ModuleKey, ModuleKind>,
+) -> BTreeMap<ModuleKey, ResolvedModule> {
+    own.iter()
+        .map(|(key, &state)| {
+            let requiring = |keep: fn(ModuleState) -> bool| -> BTreeSet<ModuleKey> {
+                own.iter()
+                    .filter(|(task, task_state)| {
+                        keep(**task_state)
+                            && kinds.get(*task).and_then(ModuleKind::builds_on) == Some(key)
+                    })
+                    .map(|(task, _)| task.clone())
+                    .collect()
+            };
+            let required_by_released = requiring(|s| s.released);
+            let required_by_active = requiring(ModuleState::active);
+            let effective = ModuleState {
+                released: state.released || !required_by_released.is_empty(),
+                enabled: state.enabled || !required_by_active.is_empty(),
+            };
+            let resolved = ResolvedModule {
+                own: state,
+                effective,
+                required_by_released,
+                required_by_active,
+            };
+            (key.clone(), resolved)
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -90,5 +163,164 @@ mod tests {
             enabled: true,
         };
         assert!(!module_state(SwitchHolder::Tenant, true, Some(locked)).active());
+    }
+
+    fn key(value: &str) -> ModuleKey {
+        ModuleKey::new(value).unwrap()
+    }
+
+    const LOCKED: ModuleState = ModuleState {
+        released: false,
+        enabled: false,
+    };
+    const RELEASED_OFF: ModuleState = ModuleState {
+        released: true,
+        enabled: false,
+    };
+
+    fn task_on(inventory: &str) -> ModuleKind {
+        ModuleKind::Task {
+            builds_on: Some(key(inventory)),
+        }
+    }
+
+    fn kinds(entries: &[(&str, ModuleKind)]) -> BTreeMap<ModuleKey, ModuleKind> {
+        entries
+            .iter()
+            .map(|(k, kind)| (key(k), kind.clone()))
+            .collect()
+    }
+
+    fn own(entries: &[(&str, ModuleState)]) -> BTreeMap<ModuleKey, ModuleState> {
+        entries.iter().map(|(k, s)| (key(k), *s)).collect()
+    }
+
+    fn keys(entries: &[&str]) -> BTreeSet<ModuleKey> {
+        entries.iter().map(|k| key(k)).collect()
+    }
+
+    #[test]
+    fn a_released_task_releases_its_inventory() {
+        let resolved = resolve_requirements(
+            &own(&[("b", LOCKED), ("t", RELEASED_OFF)]),
+            &kinds(&[("b", ModuleKind::Inventory), ("t", task_on("b"))]),
+        );
+        let b = &resolved[&key("b")];
+        assert!(b.effective.released);
+        assert!(!b.effective.enabled);
+        assert_eq!(b.required_by_released, keys(&["t"]));
+        assert!(b.required_by_active.is_empty());
+    }
+
+    #[test]
+    fn an_active_task_activates_its_inventory() {
+        let resolved = resolve_requirements(
+            &own(&[("b", LOCKED), ("t", ON)]),
+            &kinds(&[("b", ModuleKind::Inventory), ("t", task_on("b"))]),
+        );
+        let b = &resolved[&key("b")];
+        assert!(b.effective.active());
+        assert_eq!(b.own, LOCKED);
+        assert_eq!(b.required_by_released, keys(&["t"]));
+        assert_eq!(b.required_by_active, keys(&["t"]));
+    }
+
+    #[test]
+    fn the_own_value_survives_carrying() {
+        let resolved = resolve_requirements(
+            &own(&[("b", RELEASED_OFF), ("t", ON)]),
+            &kinds(&[("b", ModuleKind::Inventory), ("t", task_on("b"))]),
+        );
+        let b = &resolved[&key("b")];
+        assert_eq!(b.own, RELEASED_OFF);
+        assert!(b.effective.active());
+    }
+
+    #[test]
+    fn a_task_without_inventory_and_an_unrequired_inventory_stay_as_they_are() {
+        let resolved = resolve_requirements(
+            &own(&[("b", RELEASED_OFF), ("t", ON)]),
+            &kinds(&[
+                ("b", ModuleKind::Inventory),
+                ("t", ModuleKind::Task { builds_on: None }),
+            ]),
+        );
+        for k in ["b", "t"] {
+            let r = &resolved[&key(k)];
+            assert_eq!(r.effective, r.own);
+            assert!(r.required_by_released.is_empty());
+            assert!(r.required_by_active.is_empty());
+        }
+    }
+
+    #[test]
+    fn a_task_never_carries_another_module_than_its_inventory() {
+        let resolved = resolve_requirements(
+            &own(&[("b1", LOCKED), ("b2", LOCKED), ("t", ON)]),
+            &kinds(&[
+                ("b1", ModuleKind::Inventory),
+                ("b2", ModuleKind::Inventory),
+                ("t", task_on("b1")),
+            ]),
+        );
+        let b2 = &resolved[&key("b2")];
+        assert_eq!(b2.effective, b2.own);
+        assert!(resolved[&key("b1")].effective.active());
+    }
+
+    #[derive(Debug, Clone)]
+    enum Op {
+        Release(bool, bool),
+        Switch(bool, bool),
+    }
+
+    impl quickcheck::Arbitrary for Op {
+        fn arbitrary(g: &mut quickcheck::Gen) -> Self {
+            let (module, value) = (bool::arbitrary(g), bool::arbitrary(g));
+            if bool::arbitrary(g) {
+                Op::Release(module, value)
+            } else {
+                Op::Switch(module, value)
+            }
+        }
+    }
+
+    fn fold(ops: &[Op]) -> BTreeMap<ModuleKey, ModuleState> {
+        let mut state: BTreeMap<ModuleKey, ModuleState> = BTreeMap::new();
+        for op in ops {
+            match *op {
+                Op::Release(module, value) => {
+                    let k = key(if module { "b" } else { "t" });
+                    match state.get_mut(&k) {
+                        Some(row) => row.released = value,
+                        None if value => {
+                            state.insert(k, ON);
+                        }
+                        None => {}
+                    }
+                }
+                Op::Switch(module, value) => {
+                    let k = key(if module { "b" } else { "t" });
+                    state.entry(k).or_insert(LOCKED).enabled = value;
+                }
+            }
+        }
+        state
+    }
+
+    #[quickcheck_macros::quickcheck]
+    fn derivation_depends_only_on_the_final_own_values(ops: Vec<Op>) -> bool {
+        let mut folded = fold(&ops);
+        for k in ["b", "t"] {
+            folded.entry(key(k)).or_insert(LOCKED);
+        }
+        let kinds = kinds(&[("b", ModuleKind::Inventory), ("t", task_on("b"))]);
+        let resolved = resolve_requirements(&folded, &kinds);
+        let (b, t) = (&resolved[&key("b")], &resolved[&key("t")]);
+
+        let carried_up = !t.effective.active() || b.effective.active();
+        let untouched = folded[&key("t")].released || b.effective == folded[&key("b")];
+        let rebuilt: BTreeMap<_, _> = folded.iter().map(|(k, s)| (k.clone(), *s)).collect();
+        carried_up && untouched && resolved == resolve_requirements(&rebuilt, &kinds)
     }
 }

@@ -16,7 +16,10 @@ use crate::shared::{
     key::{KEY_MAX_LEN, validate_key},
 };
 
-pub use activation::{ModuleState, SwitchHolder, module_state};
+pub use activation::{
+    ModuleKind, ModuleState, RegisteredModule, ResolvedModule, SwitchHolder, module_state,
+    resolve_requirements,
+};
 pub use dashboard::{
     AttentionItem, DashboardFigure, DashboardProvider, ObjectTotal, Severity, rank_attention,
     rank_by,
