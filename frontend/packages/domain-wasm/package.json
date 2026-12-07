@@ -17,7 +17,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "react-hook-form": "^7.92.0"
+    "react-hook-form": "^7.93.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
