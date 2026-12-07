@@ -14,6 +14,11 @@
       "stock": "Assets",
       "actions": "Actions"
     },
+    "groups": {
+      "inventory": "Inventory",
+      "tasks": "Areas of work"
+    },
+    "buildsOn": "builds on {module}",
     "summary": {
       "subOrganizations_one": "{count} sub-organization",
       "subOrganizations_other": "{count} sub-organizations",
@@ -33,6 +38,8 @@
       "locked": "Locked",
       "enabledByTenant": "Switched on by the tenant",
       "disabledByTenant": "Switched off by the tenant",
+      "requiredBy": "Needed by {modules}",
+      "lockedWithout": "Locked without {modules}",
       "hidden": "Not visible to {name}",
       "note": "Locking applies to the tenant and all of its sub-organizations. The module disappears from their navigation and areas of work. Existing data stays stored.",
       "saveError": "The release could not be changed.",

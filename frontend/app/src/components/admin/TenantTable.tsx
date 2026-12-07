@@ -1,3 +1,4 @@
+import type { ModuleSummary } from '@green-ecolution/backend-client'
 import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -15,7 +16,7 @@ import type { TenantModuleCell, TenantRow } from './tenantRows'
 
 interface TenantTableProps {
   rows: TenantRow[]
-  moduleKeys: string[] | null
+  modules: ModuleSummary[] | null
   canRelease: boolean
   releasePending: boolean
   pendingOpen: boolean
@@ -25,7 +26,7 @@ interface TenantTableProps {
 
 const TenantTable = ({
   rows,
-  moduleKeys,
+  modules,
   canRelease,
   releasePending,
   pendingOpen,
@@ -38,6 +39,14 @@ const TenantTable = ({
     const manifest = moduleManifests.find((entry) => entry.key === key)
     return manifest ? i18n.t(manifest.labelKey) : null
   }
+
+  const ordered = [
+    ...(modules ?? []).filter((module) => module.kind === 'inventory'),
+    ...(modules ?? []).filter((module) => module.kind !== 'inventory'),
+  ]
+  const inventoryCount = ordered.filter((module) => module.kind === 'inventory').length
+  const grouped = inventoryCount > 0 && inventoryCount < ordered.length
+  const labelOrKey = (key: string) => moduleLabel(key) ?? key
 
   const stock = (row: TenantRow) => {
     const parts = [
@@ -52,6 +61,22 @@ const TenantTable = ({
     <div className="overflow-hidden rounded-xl border border-dark-100 bg-white shadow-sm">
       <Table className="min-w-[900px]">
         <TableHeader>
+          {grouped && (
+            <TableRow className="hover:bg-transparent">
+              <TableHead colSpan={2} aria-hidden />
+              <TableHead scope="colgroup" colSpan={inventoryCount} className="font-bold">
+                {t('tenants.groups.inventory')}
+              </TableHead>
+              <TableHead
+                scope="colgroup"
+                colSpan={ordered.length - inventoryCount}
+                className="font-bold"
+              >
+                {t('tenants.groups.tasks')}
+              </TableHead>
+              <TableHead aria-hidden />
+            </TableRow>
+          )}
           <TableRow className="hover:bg-transparent">
             <TableHead scope="col" className="px-6 font-bold">
               {t('tenants.columns.tenant')}
@@ -59,13 +84,18 @@ const TenantTable = ({
             <TableHead scope="col" className="font-bold">
               {t('tenants.columns.stock')}
             </TableHead>
-            {moduleKeys?.map((key) => {
+            {ordered.map(({ key, kind, buildsOn }) => {
               const label = moduleLabel(key)
               return (
                 <TableHead key={key} scope="col" className="min-w-52 py-3">
                   <span className="flex flex-col">
                     {label && <span className="font-bold text-dark">{label}</span>}
                     <span className="font-mono text-xs font-normal">{key}</span>
+                    {grouped && kind === 'task' && buildsOn && (
+                      <span className="text-xs font-normal">
+                        {t('tenants.buildsOn', { module: labelOrKey(buildsOn) })}
+                      </span>
+                    )}
                   </span>
                 </TableHead>
               )
@@ -99,13 +129,14 @@ const TenantTable = ({
               <TableCell className="whitespace-normal text-sm text-dark-600">
                 {stock(row)}
               </TableCell>
-              {moduleKeys?.map((key) => {
+              {ordered.map(({ key }) => {
                 const cell = row.modules?.find((entry) => entry.key === key)
                 return (
                   <TableCell key={key}>
                     {cell && (
                       <ModuleReleaseSwitch
-                        moduleLabel={moduleLabel(key) ?? key}
+                        moduleLabel={labelOrKey(key)}
+                        requiredByLabels={cell.requiredBy.map(labelOrKey)}
                         tenantName={row.name}
                         cell={cell}
                         disabled={!canRelease || releasePending}

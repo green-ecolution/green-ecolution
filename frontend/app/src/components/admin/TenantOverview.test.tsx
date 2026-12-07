@@ -76,7 +76,16 @@ const respondWith = (organizations: unknown[], releases: Release[] = DEFAULT_REL
           { key: 'alpha', kind: 'task' },
           { key: 'beta', kind: 'task' },
         ],
-        tenants: [{ organization_id: TBZ, modules: releases }],
+        tenants: [
+          {
+            organization_id: TBZ,
+            modules: releases.map((release) => ({
+              ...release,
+              own_released: release.released,
+              required_by: [],
+            })),
+          },
+        ],
       }),
     ),
   )
@@ -373,15 +382,24 @@ describe('TenantOverview', () => {
               { key: 'alpha', kind: 'task' },
               { key: 'beta', kind: 'task' },
             ],
-            tenants: [{ organization_id: TBZ, modules: DEFAULT_RELEASES }],
+            tenants: [
+              {
+                organization_id: TBZ,
+                modules: DEFAULT_RELEASES.map((release) => ({
+                  ...release,
+                  own_released: release.released,
+                  required_by: [],
+                })),
+              },
+            ],
           })
         }),
         http.put('*/v1/organizations/:id/module-releases', ({ params }) =>
           HttpResponse.json({
             organization_id: params.id,
             modules: [
-              { key: 'alpha', released: true, enabled: true },
-              { key: 'beta', released: true, enabled: true },
+              { key: 'alpha', released: true, enabled: true, own_released: true, required_by: [] },
+              { key: 'beta', released: true, enabled: true, own_released: true, required_by: [] },
             ],
           }),
         ),
