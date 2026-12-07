@@ -13,12 +13,12 @@ export interface SettingFieldsProps {
   locked: boolean
   fields: readonly SettingFieldSpec[]
   /** Key of the module whose validation texts come first; the core passes none. */
-  module?: string
+  moduleKey?: string
 }
 
-const SettingFields = ({ draft, locked, fields, module }: SettingFieldsProps) => {
+const SettingFields = ({ draft, locked, fields, moduleKey }: SettingFieldsProps) => {
   const { i18n } = useTranslation()
-  const translate = useIssueTranslator(module)
+  const translate = useIssueTranslator(moduleKey)
   const { values, texts, issues } = draft
   if (!values || !texts) return null
 

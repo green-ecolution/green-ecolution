@@ -17,13 +17,16 @@ const { defineRouteOverlay } = await import('./defineRouteOverlay')
 const plan = { id: 'p1', stops: ['a'] } as unknown as PlanResponse
 const coloring = {} as MapColoring
 
+const stops = (ids: string[]) => ids
+
 const renderOverlay = (route: RouteResponse | null, open = vi.fn()) => {
+  const openStop = () => open
   const Overlay = defineRouteOverlay({
     id: 'test-stops',
-    useStops: (ids: string[]) => ids,
+    useStops: stops,
     toPoints: (ids) => ids.map((id) => ({ id, longitude: 9, latitude: 54 })),
     coloring,
-    useOpenStop: () => open,
+    useOpenStop: openStop,
   })
   const client = new QueryClient()
   client.setQueryData(planQueries.route('p1').queryKey, route)

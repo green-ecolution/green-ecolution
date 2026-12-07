@@ -62,7 +62,7 @@ describe('TargetWizardStepFrame', () => {
     const onRelocate = vi.fn()
     render(element({ geolocationStatus: status, geolocationError: 'boom', onRelocate }))
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button'))
+    await userEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
     expect(onRelocate).toHaveBeenCalledOnce()
   })
 

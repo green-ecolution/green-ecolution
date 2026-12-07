@@ -3,7 +3,7 @@ import { useState, type ComponentProps } from 'react'
 import { render, screen, userEvent } from '../../testing/utils'
 import type { SensorResponse } from '@green-ecolution/backend-client'
 import type { TargetPickerDialogProps } from '../../modules/types'
-import { targetAssignDialog } from './targetAssignDialog'
+import { defineTargetAssignDialog } from './defineTargetAssignDialog'
 
 const sensor = { id: 'eui-1', target: null, location: null } as unknown as SensorResponse
 const picked = { target: { module: 'm', kind: 'k', id: 'x' }, label: 'X' }
@@ -19,7 +19,7 @@ const Picker = ({ mode, selectedId, onSelect }: TargetPickerDialogProps) => {
   )
 }
 
-const Dialog = targetAssignDialog({
+const Dialog = defineTargetAssignDialog({
   Picker,
   size: 'default',
   texts: {
@@ -50,7 +50,7 @@ const element = (props: Partial<ComponentProps<typeof Dialog>> = {}) => (
   />
 )
 
-describe('targetAssignDialog', () => {
+describe('defineTargetAssignDialog', () => {
   it('words the activate mode', () => {
     render(element())
     expect(screen.getByText('Speichern')).toBeInTheDocument()

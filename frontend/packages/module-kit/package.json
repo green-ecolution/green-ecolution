@@ -80,7 +80,7 @@
     "./components/planning/defineRouteOverlay": "./src/components/planning/defineRouteOverlay.tsx",
     "./components/planning/defineStopList": "./src/components/planning/defineStopList.tsx",
     "./components/planning/useFitStopsWithoutRoute": "./src/components/planning/useFitStopsWithoutRoute.ts",
-    "./components/sensor/targetAssignDialog": "./src/components/sensor/targetAssignDialog.tsx",
+    "./components/sensor/defineTargetAssignDialog": "./src/components/sensor/defineTargetAssignDialog.tsx",
     "./components/sensor/TargetWizardStepFrame": "./src/components/sensor/TargetWizardStepFrame.tsx",
     "./components/sensor/detail/PlacementRow": "./src/components/sensor/detail/PlacementRow.tsx",
     "./components/sensor/detail/cardDensity": "./src/components/sensor/detail/cardDensity.ts",

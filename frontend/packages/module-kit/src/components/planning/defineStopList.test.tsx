@@ -7,13 +7,15 @@ import { defineStopList } from './defineStopList'
 const EMPTY = 'common:actions.save' as never
 const plan = { id: 'p', stops: ['a', 'b'] } as unknown as PlanResponse
 
-const make = (items: { id: string }[]) =>
-  defineStopList({
-    useStops: (ids: string[]) => items.filter((i) => ids.includes(i.id)),
+const make = (items: { id: string }[]) => {
+  const stops = (ids: string[]) => items.filter((i) => ids.includes(i.id))
+  return defineStopList({
+    useStops: stops,
     getKey: (i) => i.id,
     Item: ({ item }) => <span>stop {item.id}</span>,
     emptyMessage: EMPTY,
   })
+}
 
 describe('defineStopList', () => {
   it('renders every stop through Item', () => {

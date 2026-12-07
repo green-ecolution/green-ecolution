@@ -9,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
   InlineAlert,
-  cn,
 } from '@green-ecolution/ui'
 import type {
   I18nKey,
@@ -25,6 +24,7 @@ interface ModeTexts {
 }
 
 interface TargetAssignDialogConfig {
+  /** Remounted on every open, so its local state starts fresh. */
   Picker: ComponentType<TargetPickerDialogProps>
   texts: { activate: ModeTexts; reassign: ModeTexts; saving: I18nKey }
   size: 'default' | 'wide'
@@ -35,7 +35,7 @@ const SIZE_CLASSES = {
   wide: 'flex h-[88vh] max-w-md flex-col gap-0 p-0 sm:h-[78vh] sm:max-w-3xl',
 }
 
-export const targetAssignDialog = ({
+export const defineTargetAssignDialog = ({
   Picker,
   texts,
   size,
@@ -60,7 +60,7 @@ export const targetAssignDialog = ({
 
     return (
       <Dialog open={open} onOpenChange={changeOpen}>
-        <DialogContent className={cn(SIZE_CLASSES[size])}>
+        <DialogContent className={SIZE_CLASSES[size]}>
           <DialogHeader className="px-6 pb-3 pt-6">
             <DialogTitle>{translate(copy.title)}</DialogTitle>
             <DialogDescription>{translate(copy.description)}</DialogDescription>

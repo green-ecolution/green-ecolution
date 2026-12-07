@@ -8,7 +8,7 @@ import type { TreeResponse } from '@green-ecolution/backend-client'
 import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 import MapPreview from '@green-ecolution/module-kit/components/map-gl/MapPreview'
 import { useMapCenter, useMapZoom } from '@green-ecolution/module-kit/components/map-gl/useMapView'
-import { targetAssignDialog } from '@green-ecolution/module-kit/components/sensor/targetAssignDialog'
+import { defineTargetAssignDialog } from '@green-ecolution/module-kit/components/sensor/defineTargetAssignDialog'
 import type { TargetPickerDialogProps } from '@green-ecolution/module-kit/modules/types'
 import { treeQueries } from '../../api/queries'
 import { useTreeSearch } from '../../hooks/useTreeSearch'
@@ -202,7 +202,7 @@ const TreePicker = ({
   )
 }
 
-const SensorTreeAssignDialog = targetAssignDialog({
+const SensorTreeAssignDialog = defineTargetAssignDialog({
   Picker: TreePicker,
   size: 'wide',
   texts: {

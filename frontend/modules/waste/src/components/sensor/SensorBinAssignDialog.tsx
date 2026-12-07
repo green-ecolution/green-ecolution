@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { targetAssignDialog } from '@green-ecolution/module-kit/components/sensor/targetAssignDialog'
+import { defineTargetAssignDialog } from '@green-ecolution/module-kit/components/sensor/defineTargetAssignDialog'
 import type { TargetPickerDialogProps } from '@green-ecolution/module-kit/modules/types'
 import { wasteBinQueries } from '../../api/queries'
 import BinPickList from './BinPickList'
@@ -21,7 +21,7 @@ const BinPicker = ({ sensor, selectedId, onSelect }: TargetPickerDialogProps) =>
   )
 }
 
-const SensorBinAssignDialog = targetAssignDialog({
+const SensorBinAssignDialog = defineTargetAssignDialog({
   Picker: BinPicker,
   size: 'default',
   texts: {

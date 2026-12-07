@@ -204,7 +204,7 @@ export const defineModuleSettings = ({
     import('../components/settings/organization/SettingFields').then(
       ({ default: SettingFields }) => ({
         default: (props: ModuleSettingsSectionProps<SettingFieldsDraft>) =>
-          createElement(SettingFields, { ...props, fields, module: moduleKey }),
+          createElement(SettingFields, { ...props, fields, moduleKey }),
       }),
     ),
   )

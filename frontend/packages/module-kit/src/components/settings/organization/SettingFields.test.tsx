@@ -118,7 +118,7 @@ describe('SettingFields', () => {
         draft={draft({ issues: { amount: null, holdHours: holdIssue } })}
         locked={false}
         fields={fields}
-        module="probe"
+        moduleKey="probe"
       />,
     )
 
