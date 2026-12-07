@@ -58,14 +58,6 @@ impl ModuleActivationService {
     }
 
     #[tracing::instrument(level = "debug", skip(self))]
-    pub async fn states(
-        &self,
-        org: Id<Organization>,
-    ) -> Result<BTreeMap<ModuleKey, ModuleState>, ServiceError> {
-        Ok(self.reader.resolve(org).await?)
-    }
-
-    #[tracing::instrument(level = "debug", skip(self))]
     pub async fn detailed(
         &self,
         org: Id<Organization>,
@@ -88,7 +80,7 @@ impl ModuleActivationService {
     fn parse_keys(
         &self,
         changes: BTreeMap<String, bool>,
-    ) -> Result<Vec<(ModuleKey, bool)>, ServiceError> {
+    ) -> Result<BTreeMap<ModuleKey, bool>, ServiceError> {
         changes
             .into_iter()
             .map(|(raw, value)| {
@@ -142,7 +134,7 @@ impl ModuleActivationService {
         org: Id<Organization>,
         changes: BTreeMap<String, bool>,
     ) -> Result<(), ServiceError> {
-        let mut parsed: BTreeMap<ModuleKey, bool> = self.parse_keys(changes)?.into_iter().collect();
+        let mut parsed = self.parse_keys(changes)?;
 
         if parsed.is_empty() {
             return Ok(());
@@ -189,7 +181,7 @@ impl ModuleActivationService {
         tenant: Id<Organization>,
         changes: BTreeMap<String, bool>,
     ) -> Result<BTreeMap<ModuleKey, ResolvedModule>, ServiceError> {
-        let mut parsed: BTreeMap<ModuleKey, bool> = self.parse_keys(changes)?.into_iter().collect();
+        let mut parsed = self.parse_keys(changes)?;
 
         let hierarchy = self.organizations.hierarchy().await?;
         if !hierarchy.knows(tenant) {

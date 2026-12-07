@@ -56,6 +56,15 @@ pub fn module_keys(extra: &[&str]) -> Vec<String> {
     keys
 }
 
+pub fn listed_keys(summaries: &serde_json::Value) -> Vec<String> {
+    summaries
+        .as_array()
+        .expect("module summaries are a list")
+        .iter()
+        .map(|m| m["key"].as_str().expect("summary has a key").to_string())
+        .collect()
+}
+
 pub fn default_on_module_keys() -> Vec<String> {
     let mut keys: Vec<String> = app::modules::registered()
         .iter()

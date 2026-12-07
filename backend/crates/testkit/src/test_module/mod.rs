@@ -624,6 +624,47 @@ impl Module for ParserOnlyModule {
     }
 }
 
+macro_rules! bare_module {
+    ($(#[$doc:meta])* $name:ident, $key:literal, $kind:expr) => {
+        $(#[$doc])*
+        pub struct $name;
+
+        impl Module for $name {
+            fn kind(&self) -> domain::module::ModuleKind {
+                $kind
+            }
+            fn key(&self) -> ModuleKey {
+                ModuleKey::new($key).expect("valid key")
+            }
+            fn default_enabled(&self) -> bool {
+                false
+            }
+            fn openapi(&self) -> utoipa::openapi::OpenApi {
+                OpenApiRouter::<()>::new().into_openapi()
+            }
+            fn build(&self, _ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
+                Ok(ModuleRuntime::new(ModuleRoutes::empty()))
+            }
+        }
+    };
+}
+
+bare_module!(
+    /// An inventory without routes or resources.
+    StockModule,
+    "stock",
+    domain::module::ModuleKind::Inventory
+);
+
+bare_module!(
+    /// A task that builds on [`StockModule`].
+    ChoreModule,
+    "chore",
+    domain::module::ModuleKind::Task {
+        builds_on: Some(ModuleKey::new("stock").expect("valid key")),
+    }
+);
+
 /// Declares capacity kinds and may plan with one; used to prove the startup
 /// checks on capacity kinds.
 pub struct CapacityModule {

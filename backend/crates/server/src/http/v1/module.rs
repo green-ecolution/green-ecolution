@@ -15,7 +15,7 @@ use crate::{
         auth::extractor::AuthUserExtractor,
         extractors::{Json, Path},
         v1::dto::module::{
-            ModuleListResponse, ModuleReleasesResponse, ModuleReleasesUpdateRequest,
+            ModuleListResponse, ModuleReleasesResponse, ModuleReleasesUpdateRequest, ModuleSummary,
             OrganizationModulesEntry, OrganizationModulesResponse,
             OrganizationModulesUpdateRequest, TenantModuleReleasesResponse,
         },
@@ -57,7 +57,11 @@ pub async fn list_modules(
         .reachable_orgs();
     let listing = state.module_activation_service.listing(&reachable).await?;
     Ok(Json(ModuleListResponse {
-        modules: listing.released.iter().map(ToString::to_string).collect(),
+        modules: listing
+            .released
+            .iter()
+            .map(|key| ModuleSummary::of(&state.module_activation_service, key))
+            .collect(),
         organizations: listing
             .active
             .into_iter()
@@ -100,30 +104,22 @@ pub async fn get_organization_modules(
     respond(&state, org).await
 }
 
-fn effective_states(
-    resolved: std::collections::BTreeMap<domain::module::ModuleKey, domain::module::ResolvedModule>,
-) -> std::collections::BTreeMap<domain::module::ModuleKey, domain::module::ModuleState> {
-    resolved
-        .into_iter()
-        .map(|(key, module)| (key, module.effective))
-        .collect()
-}
-
 async fn respond(
     state: &AppState,
     org: Id<domain::organization::Organization>,
 ) -> Result<Json<OrganizationModulesResponse>, ServiceError> {
-    let states = effective_states(state.module_activation_service.detailed(org).await?);
-    let switchable = state.module_activation_service.switchable(org).await?;
+    let service = &state.module_activation_service;
+    let resolved = service.detailed(org).await?;
+    let switchable = service.switchable(org).await?;
     Ok(Json(OrganizationModulesResponse::build(
-        &states, switchable,
+        service, &resolved, switchable,
     )))
 }
 
 #[utoipa::path(put, path = "/organizations/{org_id}/modules", tag = "Modules",
     operation_id = "updateOrganizationModules",
     summary = "Switch modules for an organization",
-    description = "Switches released modules on or off. Only a tenant and the root organization hold switches; a sub-organization answers 422 `module.not_switchable`. A locked module answers like an unknown one. Requires setting:update.",
+    description = "Switches released modules on or off. Only a tenant and the root organization hold switches; a sub-organization answers 422 `module.not_switchable`. A locked module answers like an unknown one. An inventory that an active task builds on cannot be switched off. Requires setting:update.",
     params(("org_id" = Uuid, Path, description = "Organization id")),
     request_body = OrganizationModulesUpdateRequest,
     responses(
@@ -131,7 +127,7 @@ async fn respond(
         (status = 401, description = "Unauthorized", body = ErrorBody),
         (status = 403, description = "Forbidden", body = ErrorBody),
         (status = 404, description = "Not found", body = ErrorBody),
-        (status = 422, description = "Unknown or locked module (code `module.unknown`) or an organization that holds no switches (code `module.not_switchable`)", body = ErrorBody),
+        (status = 422, description = "Unknown or locked module (code `module.unknown`) an organization that holds no switches (code `module.not_switchable`) or an inventory an active task still needs (code `module.required_by`)", body = ErrorBody),
         (status = 500, description = "Internal server error", body = ErrorBody),
     )
 )]
@@ -204,16 +200,11 @@ pub async fn list_module_releases(
             .module_activation_service
             .registered()
             .iter()
-            .map(ToString::to_string)
+            .map(|key| ModuleSummary::of(&state.module_activation_service, key))
             .collect(),
         tenants: tenants
             .iter()
-            .map(|(tenant, states)| {
-                TenantModuleReleasesResponse::build(
-                    tenant.value(),
-                    &effective_states(states.clone()),
-                )
-            })
+            .map(|(tenant, resolved)| TenantModuleReleasesResponse::build(tenant.value(), resolved))
             .collect(),
     }))
 }
@@ -221,7 +212,7 @@ pub async fn list_module_releases(
 #[utoipa::path(put, path = "/organizations/{org_id}/module-releases", tag = "Modules",
     operation_id = "updateOrganizationModuleReleases",
     summary = "Release or lock modules for a tenant",
-    description = "Releases or locks modules for a tenant. The first release switches the module on; locking keeps the tenant's switch. Requires setting:update at the root organization.",
+    description = "Releases or locks modules for a tenant. The first release switches the module on; locking keeps the tenant's switch. Releasing a task releases its inventory too; an inventory a released task builds on cannot be locked. Requires setting:update at the root organization.",
     params(("org_id" = Uuid, Path, description = "Tenant id")),
     request_body = ModuleReleasesUpdateRequest,
     responses(
@@ -229,7 +220,7 @@ pub async fn list_module_releases(
         (status = 401, description = "Unauthorized", body = ErrorBody),
         (status = 403, description = "Forbidden", body = ErrorBody),
         (status = 404, description = "Not found", body = ErrorBody),
-        (status = 422, description = "Unknown module (code `module.unknown`) or a target that is no tenant (code `module.not_a_tenant`)", body = ErrorBody),
+        (status = 422, description = "Unknown module (code `module.unknown`) a target that is no tenant (code `module.not_a_tenant`) or an inventory a released task still needs (code `module.required_by`)", body = ErrorBody),
         (status = 500, description = "Internal server error", body = ErrorBody),
     )
 )]
@@ -246,8 +237,5 @@ pub async fn update_organization_module_releases(
         .module_activation_service
         .release(tenant, req.modules)
         .await?;
-    Ok(Json(TenantModuleReleasesResponse::build(
-        org_id,
-        &effective_states(states),
-    )))
+    Ok(Json(TenantModuleReleasesResponse::build(org_id, &states)))
 }
