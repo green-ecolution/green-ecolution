@@ -129,7 +129,7 @@ impl TenantModuleReleasesResponse {
                     released: module.effective.released,
                     own_released: module.own.released,
                     required_by: names(&module.required_by_released),
-                    enabled: module.effective.enabled,
+                    enabled: module.own.enabled,
                 })
                 .collect(),
         }

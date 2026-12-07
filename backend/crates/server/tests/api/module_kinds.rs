@@ -108,6 +108,7 @@ async fn releasing_a_task_releases_and_activates_its_inventory() {
     assert_eq!(cell["released"], true);
     assert_eq!(cell["own_released"], false);
     assert_eq!(cell["required_by"], json!(["chore"]));
+    assert_eq!(cell["enabled"], false);
 }
 
 #[tokio::test]
