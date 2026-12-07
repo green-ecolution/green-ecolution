@@ -200,7 +200,7 @@ async fn tenants_lists_every_tenant_with_every_registered_module() {
         .await
         .unwrap();
 
-    let tenants = repo.tenants().await.unwrap();
+    let tenants = repo.tenants_detailed().await.unwrap();
     assert_eq!(
         tenants.keys().copied().collect::<BTreeSet<_>>(),
         BTreeSet::from([org(first), org(second)])
@@ -213,8 +213,8 @@ async fn tenants_lists_every_tenant_with_every_registered_module() {
             vec![key("alpha"), key("beta")]
         );
     }
-    assert_eq!(tenants[&org(first)][&key("alpha")], ON);
-    assert_eq!(tenants[&org(second)][&key("alpha")], LOCKED);
+    assert_eq!(tenants[&org(first)][&key("alpha")].effective, ON);
+    assert_eq!(tenants[&org(second)][&key("alpha")].effective, LOCKED);
 }
 
 #[tokio::test]

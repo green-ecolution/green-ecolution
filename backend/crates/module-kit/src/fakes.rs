@@ -460,12 +460,6 @@ impl ModuleActivationReader for AlwaysActive {
     ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
         self.active_orgs(key).await
     }
-
-    async fn tenants(
-        &self,
-    ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ModuleState>>, RepositoryError> {
-        Ok(self.orgs.iter().map(|org| (*org, self.states())).collect())
-    }
 }
 
 /// Released and switched on per organization, unlike [`AlwaysActive`], so a test
@@ -533,16 +527,6 @@ impl ModuleActivationReader for ActiveOnly {
         key: &ModuleKey,
     ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
         Ok(self.orgs_of(key, |state| state.released))
-    }
-
-    async fn tenants(
-        &self,
-    ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ModuleState>>, RepositoryError> {
-        Ok(self
-            .released
-            .union(&self.enabled)
-            .map(|org| (*org, BTreeMap::from([(self.key.clone(), self.state(*org))])))
-            .collect())
     }
 }
 

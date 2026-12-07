@@ -27,10 +27,6 @@ pub trait ModuleActivationReader: Send + Sync {
         &self,
         key: &ModuleKey,
     ) -> Result<BTreeSet<Id<Organization>>, RepositoryError>;
-    /// Every tenant with the state of each registered module.
-    async fn tenants(
-        &self,
-    ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ModuleState>>, RepositoryError>;
 }
 
 /// The reader's states with the derivation spelled out: each module's own

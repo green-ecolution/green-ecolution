@@ -165,20 +165,6 @@ impl ModuleActivationReader for PgModuleActivationRepository {
     ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
         self.orgs_where(key, |state| state.released).await
     }
-
-    #[tracing::instrument(level = "debug", skip(self))]
-    async fn tenants(
-        &self,
-    ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ModuleState>>, RepositoryError> {
-        let snapshot = self.snapshot().await?;
-        let orgs = self.org_reader.all().await?;
-        Ok(orgs
-            .into_iter()
-            .map(|org| org.id)
-            .filter(|id| snapshot.hierarchy.tenant_of(*id) == Some(*id))
-            .map(|id| (id, snapshot.states(&self.registered, &self.kinds, id)))
-            .collect())
-    }
 }
 
 #[async_trait]

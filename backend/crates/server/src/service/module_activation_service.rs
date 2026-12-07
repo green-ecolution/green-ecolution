@@ -308,12 +308,6 @@ mod tests {
         ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
             Ok(BTreeSet::new())
         }
-        async fn tenants(
-            &self,
-        ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ModuleState>>, RepositoryError>
-        {
-            Ok(BTreeMap::new())
-        }
     }
 
     #[async_trait]
