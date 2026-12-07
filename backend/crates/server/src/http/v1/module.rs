@@ -127,7 +127,7 @@ async fn respond(
         (status = 401, description = "Unauthorized", body = ErrorBody),
         (status = 403, description = "Forbidden", body = ErrorBody),
         (status = 404, description = "Not found", body = ErrorBody),
-        (status = 422, description = "Unknown or locked module (code `module.unknown`) an organization that holds no switches (code `module.not_switchable`) or an inventory an active task still needs (code `module.required_by`)", body = ErrorBody),
+        (status = 422, description = "Unknown or locked module (code `module.unknown`), an organization that holds no switches (code `module.not_switchable`) or an inventory an active task still needs (code `module.required_by`)", body = ErrorBody),
         (status = 500, description = "Internal server error", body = ErrorBody),
     )
 )]
@@ -220,7 +220,7 @@ pub async fn list_module_releases(
         (status = 401, description = "Unauthorized", body = ErrorBody),
         (status = 403, description = "Forbidden", body = ErrorBody),
         (status = 404, description = "Not found", body = ErrorBody),
-        (status = 422, description = "Unknown module (code `module.unknown`) a target that is no tenant (code `module.not_a_tenant`) or an inventory a released task still needs (code `module.required_by`)", body = ErrorBody),
+        (status = 422, description = "Unknown module (code `module.unknown`), a target that is no tenant (code `module.not_a_tenant`) or an inventory a released task still needs (code `module.required_by`)", body = ErrorBody),
         (status = 500, description = "Internal server error", body = ErrorBody),
     )
 )]

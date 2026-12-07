@@ -134,7 +134,37 @@ async fn task_and_inventory_off_together_pass() {
     assert_eq!(res.status(), 200);
     let list = modules_of(&app, tenant).await;
     assert_eq!(entry(&list, "stock").unwrap()["enabled"], false);
+    assert_eq!(entry(&list, "stock").unwrap()["own_enabled"], false);
     assert_eq!(entry(&list, "chore").unwrap()["enabled"], false);
+    assert_eq!(entry(&list, "chore").unwrap()["own_enabled"], false);
+}
+
+#[tokio::test]
+async fn the_own_switch_of_a_carried_inventory_survives_its_task() {
+    let app = app().await;
+    let tenant = child_org(&app, "Mandant", ROOT_ORG_ID).await;
+    assert_eq!(
+        release(&app, tenant, json!({ "chore": true }))
+            .await
+            .status(),
+        200
+    );
+
+    let res = switch(&app, tenant, json!({ "stock": true })).await;
+    assert_eq!(res.status(), 200);
+    let body: Value = res.json().await.unwrap();
+    assert_eq!(entry(&body, "stock").unwrap()["own_enabled"], true);
+
+    assert_eq!(
+        switch(&app, tenant, json!({ "chore": false }))
+            .await
+            .status(),
+        200
+    );
+    let list = modules_of(&app, tenant).await;
+    let stock = entry(&list, "stock").unwrap();
+    assert_eq!(stock["enabled"], true);
+    assert_eq!(stock["own_enabled"], true);
 }
 
 #[tokio::test]
