@@ -7,7 +7,7 @@ use domain::{
     authorization::ResourceKey,
     capacity::CapacityKindSpec,
     event_bus::{EventBus, EventHandler},
-    module::{DashboardProvider, ModuleKey, ModuleStatistics},
+    module::{DashboardProvider, ModuleKey, ModuleKind, ModuleStatistics},
     organization::OrganizationReader,
     planning::PlanningProvider,
     region::RegionReader,
@@ -35,6 +35,7 @@ pub type BackgroundTask = Pin<Box<dyn Future<Output = ()> + Send + 'static>>;
 
 pub trait Module: Send + Sync {
     fn key(&self) -> ModuleKey;
+    fn kind(&self) -> ModuleKind;
     /// The root organization's switch where it stored none of its own; tenants
     /// do not inherit it.
     fn default_enabled(&self) -> bool;

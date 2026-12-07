@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use domain::{
     capacity::{CapacityCatalog, CapacityKind},
-    module::ModuleKey,
+    module::{ModuleKey, ModuleKind},
     planning::PlanningProvider,
 };
 
@@ -38,6 +38,16 @@ pub enum ModuleSetupError {
         module: ModuleKey,
         existing: String,
         owner: String,
+    },
+    #[error("module {module} builds on {builds_on}, which is not registered")]
+    UnknownInventory {
+        module: ModuleKey,
+        builds_on: ModuleKey,
+    },
+    #[error("module {module} builds on {builds_on}, which is not an inventory module")]
+    BuildsOnTask {
+        module: ModuleKey,
+        builds_on: ModuleKey,
     },
     #[error("module {module} plans with capacity kind {kind} but does not declare it")]
     UndeclaredCapacityKind {
@@ -93,6 +103,28 @@ pub fn check_modules(
                 });
             }
             owners.insert(shape, (path.clone(), format!("module {key}")));
+        }
+    }
+    let kinds: BTreeMap<ModuleKey, ModuleKind> =
+        modules.iter().map(|m| (m.key(), m.kind())).collect();
+    for (module, kind) in &kinds {
+        let Some(builds_on) = kind.builds_on() else {
+            continue;
+        };
+        match kinds.get(builds_on) {
+            None => {
+                return Err(ModuleSetupError::UnknownInventory {
+                    module: module.clone(),
+                    builds_on: builds_on.clone(),
+                });
+            }
+            Some(ModuleKind::Task { .. }) => {
+                return Err(ModuleSetupError::BuildsOnTask {
+                    module: module.clone(),
+                    builds_on: builds_on.clone(),
+                });
+            }
+            Some(ModuleKind::Inventory) => {}
         }
     }
     Ok(())
@@ -158,6 +190,7 @@ pub(crate) mod test_support {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use domain::module::ModuleKind;
     use module_kit::module::ModuleBuildError;
     use test_support::{PlansWith, catalog};
     use utoipa_axum::{router::OpenApiRouter, routes};
@@ -180,11 +213,15 @@ mod tests {
     struct Fake {
         key: &'static str,
         api: fn() -> utoipa::openapi::OpenApi,
+        kind: ModuleKind,
     }
 
     impl Module for Fake {
         fn key(&self) -> ModuleKey {
             ModuleKey::new(self.key).unwrap()
+        }
+        fn kind(&self) -> ModuleKind {
+            self.kind.clone()
         }
         fn default_enabled(&self) -> bool {
             false
@@ -195,6 +232,73 @@ mod tests {
         fn build(&self, _ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
             unreachable!("startup checks never build a module")
         }
+    }
+
+    fn task() -> ModuleKind {
+        ModuleKind::Task { builds_on: None }
+    }
+
+    fn task_on(key: &str) -> ModuleKind {
+        ModuleKind::Task {
+            builds_on: Some(ModuleKey::new(key).unwrap()),
+        }
+    }
+
+    fn module(key: &'static str, kind: ModuleKind) -> Box<dyn Module> {
+        Box::new(Fake {
+            key,
+            api: noroutes,
+            kind,
+        })
+    }
+
+    fn noroutes() -> utoipa::openapi::OpenApi {
+        OpenApiRouter::<()>::new().into_openapi()
+    }
+
+    #[test]
+    fn a_task_on_an_unregistered_inventory_is_rejected() {
+        let modules = vec![module("alpha", task_on("stock"))];
+        let err = check_modules(&core(), &modules).unwrap_err();
+        assert!(
+            matches!(err, ModuleSetupError::UnknownInventory { .. }),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn a_task_on_a_task_is_rejected() {
+        let modules = vec![module("beta", task()), module("alpha", task_on("beta"))];
+        let err = check_modules(&core(), &modules).unwrap_err();
+        assert!(
+            matches!(err, ModuleSetupError::BuildsOnTask { .. }),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn a_task_on_itself_is_rejected() {
+        let modules = vec![module("alpha", task_on("alpha"))];
+        let err = check_modules(&core(), &modules).unwrap_err();
+        assert!(
+            matches!(err, ModuleSetupError::BuildsOnTask { .. }),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn a_task_on_a_registered_inventory_passes() {
+        let modules = vec![
+            module("stock", ModuleKind::Inventory),
+            module("alpha", task_on("stock")),
+        ];
+        assert!(check_modules(&core(), &modules).is_ok());
+    }
+
+    #[test]
+    fn a_task_without_inventory_passes() {
+        let modules = vec![module("alpha", task())];
+        assert!(check_modules(&core(), &modules).is_ok());
     }
 
     fn things() -> utoipa::openapi::OpenApi {
@@ -236,6 +340,7 @@ mod tests {
         let modules: Vec<Box<dyn Module>> = vec![Box::new(Fake {
             key: "alpha",
             api: renamed_shadow,
+            kind: task(),
         })];
         let err = check_modules(&core(), &modules).unwrap_err();
         assert!(matches!(
@@ -253,10 +358,12 @@ mod tests {
             Box::new(Fake {
                 key: "alpha",
                 api: thing,
+                kind: task(),
             }),
             Box::new(Fake {
                 key: "beta",
                 api: thing_parts,
+                kind: task(),
             }),
         ];
         assert!(check_modules(&core(), &modules).is_ok());
@@ -292,6 +399,7 @@ mod tests {
         let modules: Vec<Box<dyn Module>> = vec![Box::new(Fake {
             key: "alpha",
             api: things,
+            kind: task(),
         })];
         assert!(check_modules(&core(), &modules).is_ok());
     }
@@ -301,6 +409,7 @@ mod tests {
         let modules: Vec<Box<dyn Module>> = vec![Box::new(Fake {
             key: "alpha",
             api: shadow,
+            kind: task(),
         })];
         let err = check_modules(&core(), &modules).unwrap_err();
         assert!(matches!(
@@ -316,10 +425,12 @@ mod tests {
             Box::new(Fake {
                 key: "alpha",
                 api: things,
+                kind: task(),
             }),
             Box::new(Fake {
                 key: "beta",
                 api: things,
+                kind: task(),
             }),
         ];
         let err = check_modules(&core(), &modules).unwrap_err();
@@ -336,10 +447,12 @@ mod tests {
             Box::new(Fake {
                 key: "alpha",
                 api: things,
+                kind: task(),
             }),
             Box::new(Fake {
                 key: "alpha",
                 api: shadow,
+                kind: task(),
             }),
         ];
         assert!(matches!(

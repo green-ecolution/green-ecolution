@@ -96,6 +96,9 @@ mod tests {
     }
 
     impl Module for SeedModule {
+        fn kind(&self) -> domain::module::ModuleKind {
+            domain::module::ModuleKind::Task { builds_on: None }
+        }
         fn key(&self) -> domain::module::ModuleKey {
             domain::module::ModuleKey::new(self.key).unwrap()
         }

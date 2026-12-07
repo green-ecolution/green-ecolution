@@ -147,6 +147,11 @@ pub enum ServiceError {
     /// Only a tenant and the root switch modules; everything below follows.
     #[error("modules are switched by the tenant, not by this organization")]
     ModuleNotSwitchable,
+    #[error("module {key} is required by {}", required_by.join(", "))]
+    ModuleRequiredBy {
+        key: String,
+        required_by: Vec<String>,
+    },
     #[error("modules are released for tenants only")]
     ModuleNotATenant,
     /// The module exists but is switched off for the organization the request
@@ -230,6 +235,7 @@ impl ServiceError {
             Self::InvalidOrganizationScope => ORGANIZATION_SCOPE_INVALID,
             Self::ModuleUnknown { .. } => "module.unknown",
             Self::ModuleNotSwitchable => "module.not_switchable",
+            Self::ModuleRequiredBy { .. } => "module.required_by",
             Self::ModuleNotATenant => "module.not_a_tenant",
             Self::ModuleDisabled { .. } => "module.disabled",
             Self::TargetNotAccepted { .. } => "target.not_accepted",
@@ -525,6 +531,10 @@ mod tests {
             ServiceError::CannotRevokeOwnAdministration,
             ServiceError::ModuleUnknown { key: "x".into() },
             ServiceError::ModuleNotSwitchable,
+            ServiceError::ModuleRequiredBy {
+                key: "x".into(),
+                required_by: vec!["y".into()],
+            },
             ServiceError::ModuleNotATenant,
             ServiceError::ModuleDisabled { module: "x".into() },
             ServiceError::Module {

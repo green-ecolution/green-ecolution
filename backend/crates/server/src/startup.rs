@@ -930,6 +930,9 @@ mod tests {
     }
 
     impl Module for Fake {
+        fn kind(&self) -> domain::module::ModuleKind {
+            domain::module::ModuleKind::Task { builds_on: None }
+        }
         fn key(&self) -> ModuleKey {
             ModuleKey::new(self.key).unwrap()
         }

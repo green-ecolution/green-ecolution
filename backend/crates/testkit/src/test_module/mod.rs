@@ -414,6 +414,9 @@ impl EventHandler for CountOrganizations {
 }
 
 impl Module for TestModule {
+    fn kind(&self) -> domain::module::ModuleKind {
+        domain::module::ModuleKind::Task { builds_on: None }
+    }
     fn key(&self) -> ModuleKey {
         ModuleKey::new(KEY).expect("the test module key is valid")
     }
@@ -518,6 +521,9 @@ pub struct CollidingModule;
 async fn shadow() {}
 
 impl Module for CollidingModule {
+    fn kind(&self) -> domain::module::ModuleKind {
+        domain::module::ModuleKind::Task { builds_on: None }
+    }
     fn key(&self) -> ModuleKey {
         ModuleKey::new("colliding").expect("valid key")
     }
@@ -597,6 +603,9 @@ impl SensorPayloadParser for FixedModelParser {
 }
 
 impl Module for ParserOnlyModule {
+    fn kind(&self) -> domain::module::ModuleKind {
+        domain::module::ModuleKind::Task { builds_on: None }
+    }
     fn key(&self) -> ModuleKey {
         ModuleKey::new(self.key).expect("valid key")
     }
@@ -659,6 +668,9 @@ impl PlanningProvider for FixedKindPlanning {
 }
 
 impl Module for CapacityModule {
+    fn kind(&self) -> domain::module::ModuleKind {
+        domain::module::ModuleKind::Task { builds_on: None }
+    }
     fn key(&self) -> ModuleKey {
         ModuleKey::new(self.key).expect("valid key")
     }
