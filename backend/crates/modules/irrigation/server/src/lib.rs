@@ -92,6 +92,9 @@ static SEEDS: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../seeds");
 pub struct IrrigationModule;
 
 impl Module for IrrigationModule {
+    fn kind(&self) -> domain::module::ModuleKind {
+        domain::module::ModuleKind::Task { builds_on: None }
+    }
     fn key(&self) -> ModuleKey {
         key()
     }

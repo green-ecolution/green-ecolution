@@ -16,6 +16,7 @@ mod map_view;
 mod module_access;
 mod module_activation_repo;
 mod module_host;
+mod module_kinds;
 mod module_plans;
 mod module_settings;
 mod module_settings_repo;

@@ -359,8 +359,11 @@ export interface ModuleTown {
   load: () => Promise<TownModuleParts>
 }
 
+export type ModuleKindDeclaration = { type: 'inventory' } | { type: 'task'; buildsOn?: string }
+
 export interface ModuleManifest {
   key: string
+  kind: ModuleKindDeclaration
   /** Sorts the modules wherever their order shows: error lookup, dashboard texts, chart colors. Ties fall back to the key. */
   order: number
   labelKey: I18nKey

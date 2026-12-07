@@ -180,7 +180,11 @@ const activate = (...keys: string[]) =>
   server.use(
     http.get('*/v1/modules', () =>
       HttpResponse.json({
-        modules: ['alpha', 'beta', 'gamma'],
+        modules: [
+          { key: 'alpha', kind: 'task' },
+          { key: 'beta', kind: 'task' },
+          { key: 'gamma', kind: 'task' },
+        ],
         organizations: [{ organization_id: 'org-1', active: keys }],
       }),
     ),

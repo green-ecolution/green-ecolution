@@ -32,11 +32,23 @@ export interface ModuleReleaseResponse {
      */
     key: string;
     /**
-     * 
+     * The root's own release, without what tasks add.
+     * @type {boolean}
+     * @memberof ModuleReleaseResponse
+     */
+    ownReleased: boolean;
+    /**
+     * Effective: released by the root or because a released task needs it.
      * @type {boolean}
      * @memberof ModuleReleaseResponse
      */
     released: boolean;
+    /**
+     * Released tasks that keep this inventory released.
+     * @type {Array<string>}
+     * @memberof ModuleReleaseResponse
+     */
+    requiredBy: Array<string>;
 }
 
 /**
@@ -45,7 +57,9 @@ export interface ModuleReleaseResponse {
 export function instanceOfModuleReleaseResponse(value: object): value is ModuleReleaseResponse {
     if (!('enabled' in value) || value['enabled'] === undefined) return false;
     if (!('key' in value) || value['key'] === undefined) return false;
+    if (!('ownReleased' in value) || value['ownReleased'] === undefined) return false;
     if (!('released' in value) || value['released'] === undefined) return false;
+    if (!('requiredBy' in value) || value['requiredBy'] === undefined) return false;
     return true;
 }
 
@@ -61,7 +75,9 @@ export function ModuleReleaseResponseFromJSONTyped(json: any, ignoreDiscriminato
         
         'enabled': json['enabled'],
         'key': json['key'],
+        'ownReleased': json['own_released'],
         'released': json['released'],
+        'requiredBy': json['required_by'],
     };
 }
 
@@ -78,7 +94,9 @@ export function ModuleReleaseResponseToJSONTyped(value?: ModuleReleaseResponse |
         
         'enabled': value['enabled'],
         'key': value['key'],
+        'own_released': value['ownReleased'],
         'released': value['released'],
+        'required_by': value['requiredBy'],
     };
 }
 

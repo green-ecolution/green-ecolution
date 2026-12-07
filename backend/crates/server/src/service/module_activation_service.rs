@@ -4,7 +4,10 @@ use std::sync::Arc;
 use domain::{
     Id, RepositoryError,
     authorization::Visibility,
-    module::{ModuleActivationReader, ModuleActivationWriter, ModuleKey, ModuleState},
+    module::{
+        ModuleActivationOverview, ModuleActivationReader, ModuleActivationWriter, ModuleKey,
+        ModuleKind, ModuleState, ResolvedModule, resolve_requirements,
+    },
     organization::{Organization, OrganizationReader},
 };
 
@@ -20,22 +23,28 @@ pub struct ModuleListing {
 
 pub struct ModuleActivationService {
     reader: Arc<dyn ModuleActivationReader>,
+    overview: Arc<dyn ModuleActivationOverview>,
     writer: Arc<dyn ModuleActivationWriter>,
     organizations: Arc<dyn OrganizationReader>,
+    kinds: BTreeMap<ModuleKey, ModuleKind>,
     registered: BTreeSet<ModuleKey>,
 }
 
 impl ModuleActivationService {
     pub fn new(
         reader: Arc<dyn ModuleActivationReader>,
+        overview: Arc<dyn ModuleActivationOverview>,
         writer: Arc<dyn ModuleActivationWriter>,
         organizations: Arc<dyn OrganizationReader>,
-        registered: BTreeSet<ModuleKey>,
+        kinds: BTreeMap<ModuleKey, ModuleKind>,
     ) -> Self {
+        let registered = kinds.keys().cloned().collect();
         Self {
             reader,
+            overview,
             writer,
             organizations,
+            kinds,
             registered,
         }
     }
@@ -44,12 +53,16 @@ impl ModuleActivationService {
         &self.registered
     }
 
+    pub fn kind_of(&self, key: &ModuleKey) -> Option<&ModuleKind> {
+        self.kinds.get(key)
+    }
+
     #[tracing::instrument(level = "debug", skip(self))]
-    pub async fn states(
+    pub async fn detailed(
         &self,
         org: Id<Organization>,
-    ) -> Result<BTreeMap<ModuleKey, ModuleState>, ServiceError> {
-        Ok(self.reader.resolve(org).await?)
+    ) -> Result<BTreeMap<ModuleKey, ResolvedModule>, ServiceError> {
+        Ok(self.overview.resolve_detailed(org).await?)
     }
 
     /// Whether `org` holds its own switches: a tenant or the root.
@@ -64,22 +77,64 @@ impl ModuleActivationService {
         Ok(hierarchy.tenant_of(org).is_none_or(|tenant| tenant == org))
     }
 
+    fn parse_keys(
+        &self,
+        changes: BTreeMap<String, bool>,
+    ) -> Result<BTreeMap<ModuleKey, bool>, ServiceError> {
+        changes
+            .into_iter()
+            .map(|(raw, value)| {
+                ModuleKey::new(&raw)
+                    .ok()
+                    .filter(|key| self.registered.contains(key))
+                    .map(|key| (key, value))
+                    .ok_or(ServiceError::ModuleUnknown { key: raw })
+            })
+            .collect()
+    }
+
+    /// Refuses the first requested `false` on a module that the own states
+    /// after the whole request still need.
+    fn ensure_not_stranded(
+        &self,
+        before: &BTreeMap<ModuleKey, ResolvedModule>,
+        requested: &BTreeMap<ModuleKey, bool>,
+        apply: fn(&mut ModuleState, bool),
+        needed_by: fn(&ResolvedModule) -> &BTreeSet<ModuleKey>,
+    ) -> Result<(), ServiceError> {
+        let mut own: BTreeMap<ModuleKey, ModuleState> =
+            before.iter().map(|(k, m)| (k.clone(), m.own)).collect();
+        for (key, value) in requested {
+            if let Some(state) = own.get_mut(key) {
+                apply(state, *value);
+            }
+        }
+        let after = resolve_requirements(&own, &self.kinds);
+        for (key, value) in requested {
+            if *value {
+                continue;
+            }
+            let needing = after.get(key).map(needed_by).filter(|set| !set.is_empty());
+            if let Some(needing) = needing {
+                return Err(ServiceError::ModuleRequiredBy {
+                    key: key.to_string(),
+                    required_by: needing.iter().map(ToString::to_string).collect(),
+                });
+            }
+        }
+        Ok(())
+    }
+
     /// Switches released modules of a tenant or the root. A locked module
     /// answers like an unknown one, so a client cannot probe what is locked.
+    /// An inventory a task still needs cannot be switched off.
     #[tracing::instrument(level = "info", skip(self, changes))]
     pub async fn update(
         &self,
         org: Id<Organization>,
         changes: BTreeMap<String, bool>,
     ) -> Result<(), ServiceError> {
-        let mut parsed = BTreeMap::new();
-        for (raw, enabled) in changes {
-            let key = ModuleKey::new(&raw)
-                .ok()
-                .filter(|key| self.registered.contains(key))
-                .ok_or(ServiceError::ModuleUnknown { key: raw })?;
-            parsed.insert(key, enabled);
-        }
+        let mut parsed = self.parse_keys(changes)?;
 
         if parsed.is_empty() {
             return Ok(());
@@ -88,18 +143,24 @@ impl ModuleActivationService {
             return Err(ServiceError::ModuleNotSwitchable);
         }
 
-        let states = self.states(org).await?;
+        let before = self.detailed(org).await?;
         for key in parsed.keys() {
-            if !states.get(key).is_some_and(|state| state.released) {
+            if !before.get(key).is_some_and(|m| m.effective.released) {
                 return Err(ServiceError::ModuleUnknown {
                     key: key.to_string(),
                 });
             }
         }
-        parsed.retain(|key, enabled| states.get(key).map(|s| s.enabled) != Some(*enabled));
+        parsed.retain(|key, enabled| before.get(key).map(|m| m.own.enabled) != Some(*enabled));
         if parsed.is_empty() {
             return Ok(());
         }
+        self.ensure_not_stranded(
+            &before,
+            &parsed,
+            |state, enabled| state.enabled = enabled,
+            |module| &module.required_by_active,
+        )?;
         Ok(self.writer.switch(org, &parsed).await?)
     }
 
@@ -107,26 +168,20 @@ impl ModuleActivationService {
     #[tracing::instrument(level = "debug", skip(self))]
     pub async fn releases(
         &self,
-    ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ModuleState>>, ServiceError> {
-        Ok(self.reader.tenants().await?)
+    ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ResolvedModule>>, ServiceError> {
+        Ok(self.overview.tenants_detailed().await?)
     }
 
     /// Releases (`true`) or locks (`false`) modules for a tenant. Locking keeps
-    /// the tenant's own switch, so a later release restores it.
+    /// the tenant's own switch, so a later release restores it. An inventory a
+    /// released task builds on cannot be locked.
     #[tracing::instrument(level = "info", skip(self, changes))]
     pub async fn release(
         &self,
         tenant: Id<Organization>,
         changes: BTreeMap<String, bool>,
-    ) -> Result<BTreeMap<ModuleKey, ModuleState>, ServiceError> {
-        let mut parsed = BTreeMap::new();
-        for (raw, release) in changes {
-            let key = ModuleKey::new(&raw)
-                .ok()
-                .filter(|key| self.registered.contains(key))
-                .ok_or(ServiceError::ModuleUnknown { key: raw })?;
-            parsed.insert(key, release);
-        }
+    ) -> Result<BTreeMap<ModuleKey, ResolvedModule>, ServiceError> {
+        let mut parsed = self.parse_keys(changes)?;
 
         let hierarchy = self.organizations.hierarchy().await?;
         if !hierarchy.knows(tenant) {
@@ -136,12 +191,20 @@ impl ModuleActivationService {
             return Err(ServiceError::ModuleNotATenant);
         }
 
-        let states = self.states(tenant).await?;
-        parsed.retain(|key, release| states.get(key).map(|s| s.released) != Some(*release));
+        let before = self.detailed(tenant).await?;
+        parsed.retain(|key, release| before.get(key).map(|m| m.own.released) != Some(*release));
         if !parsed.is_empty() {
+            // Only `released` matters for the check: the first release's
+            // switch-on cannot change which inventories are still needed.
+            self.ensure_not_stranded(
+                &before,
+                &parsed,
+                |state, released| state.released = released,
+                |module| &module.required_by_released,
+            )?;
             self.writer.release(tenant, &parsed).await?;
         }
-        self.states(tenant).await
+        self.detailed(tenant).await
     }
 
     #[tracing::instrument(level = "debug", skip(self))]
@@ -196,7 +259,28 @@ mod tests {
     struct Fake {
         hierarchy: OrgHierarchy,
         states: Mutex<BTreeMap<ModuleKey, ModuleState>>,
+        kinds: BTreeMap<ModuleKey, ModuleKind>,
         switched: Mutex<Switched>,
+        released: Mutex<Switched>,
+    }
+
+    #[async_trait]
+    impl ModuleActivationOverview for Fake {
+        async fn resolve_detailed(
+            &self,
+            _org: Id<Organization>,
+        ) -> Result<BTreeMap<ModuleKey, ResolvedModule>, RepositoryError> {
+            Ok(resolve_requirements(
+                &self.states.lock().unwrap(),
+                &self.kinds,
+            ))
+        }
+        async fn tenants_detailed(
+            &self,
+        ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ResolvedModule>>, RepositoryError>
+        {
+            Ok(BTreeMap::new())
+        }
     }
 
     #[async_trait]
@@ -205,7 +289,12 @@ mod tests {
             &self,
             _org: Id<Organization>,
         ) -> Result<BTreeMap<ModuleKey, ModuleState>, RepositoryError> {
-            Ok(self.states.lock().unwrap().clone())
+            Ok(
+                resolve_requirements(&self.states.lock().unwrap(), &self.kinds)
+                    .into_iter()
+                    .map(|(key, module)| (key, module.effective))
+                    .collect(),
+            )
         }
         async fn active_orgs(
             &self,
@@ -218,12 +307,6 @@ mod tests {
             _key: &ModuleKey,
         ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
             Ok(BTreeSet::new())
-        }
-        async fn tenants(
-            &self,
-        ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ModuleState>>, RepositoryError>
-        {
-            Ok(BTreeMap::new())
         }
     }
 
@@ -242,9 +325,13 @@ mod tests {
         }
         async fn release(
             &self,
-            _tenant: Id<Organization>,
-            _changes: &BTreeMap<ModuleKey, bool>,
+            tenant: Id<Organization>,
+            changes: &BTreeMap<ModuleKey, bool>,
         ) -> Result<(), RepositoryError> {
+            self.released
+                .lock()
+                .unwrap()
+                .push((tenant, changes.clone()));
             Ok(())
         }
     }
@@ -286,6 +373,22 @@ mod tests {
     }
 
     fn setup(states: &[(&str, ModuleState)]) -> Setup {
+        setup_with_kinds(states, &[])
+    }
+
+    fn setup_with_kinds(states: &[(&str, ModuleState)], tasks: &[(&str, &str)]) -> Setup {
+        let kinds: BTreeMap<ModuleKey, ModuleKind> = states
+            .iter()
+            .map(|(k, _)| {
+                let kind = tasks.iter().find(|(task, _)| task == k).map_or(
+                    ModuleKind::Inventory,
+                    |(_, inventory)| ModuleKind::Task {
+                        builds_on: Some(key(inventory)),
+                    },
+                );
+                (key(k), kind)
+            })
+            .collect();
         let root = Id::new_v7();
         let tenant = Id::new_v7();
         let sub = Id::new_v7();
@@ -296,13 +399,16 @@ mod tests {
                 (sub, Some(tenant)),
             ]),
             states: Mutex::new(states.iter().map(|(k, s)| (key(k), *s)).collect()),
+            kinds: kinds.clone(),
             switched: Mutex::new(Vec::new()),
+            released: Mutex::new(Vec::new()),
         });
         let service = ModuleActivationService::new(
             fake.clone(),
             fake.clone(),
             fake.clone(),
-            states.iter().map(|(k, _)| key(k)).collect(),
+            fake.clone(),
+            kinds,
         );
         Setup {
             fake,
@@ -370,5 +476,88 @@ mod tests {
             err,
             Err(ServiceError::Repository(RepositoryError::NotFound))
         ));
+    }
+
+    const OFF: ModuleState = ModuleState {
+        released: true,
+        enabled: false,
+    };
+
+    fn required_by(err: Result<(), ServiceError>) -> (String, Vec<String>) {
+        match err {
+            Err(ServiceError::ModuleRequiredBy { key, required_by }) => (key, required_by),
+            other => panic!("expected ModuleRequiredBy, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn switching_off_an_inventory_under_an_active_task_is_refused() {
+        let s = setup_with_kinds(&[("stock", ON), ("chore", ON)], &[("chore", "stock")]);
+        let err = s.service.update(s.tenant, change("stock", false)).await;
+        assert_eq!(
+            required_by(err),
+            ("stock".to_string(), vec!["chore".to_string()])
+        );
+        assert!(s.fake.switched.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn locking_an_inventory_under_a_released_task_is_refused() {
+        let s = setup_with_kinds(&[("stock", ON), ("chore", OFF)], &[("chore", "stock")]);
+        let err = s
+            .service
+            .release(s.tenant, change("stock", false))
+            .await
+            .map(|_| ());
+        assert_eq!(
+            required_by(err),
+            ("stock".to_string(), vec!["chore".to_string()])
+        );
+        assert!(s.fake.released.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn task_and_inventory_locked_in_one_release_pass() {
+        let s = setup_with_kinds(&[("stock", ON), ("chore", ON)], &[("chore", "stock")]);
+        let changes = BTreeMap::from([("stock".to_string(), false), ("chore".to_string(), false)]);
+        s.service.release(s.tenant, changes).await.unwrap();
+        assert_eq!(
+            s.fake.released.lock().unwrap()[0].1,
+            BTreeMap::from([(key("stock"), false), (key("chore"), false)])
+        );
+    }
+
+    #[tokio::test]
+    async fn task_and_inventory_off_in_one_request_pass() {
+        let s = setup_with_kinds(&[("stock", ON), ("chore", ON)], &[("chore", "stock")]);
+        let changes = BTreeMap::from([("stock".to_string(), false), ("chore".to_string(), false)]);
+        s.service.update(s.tenant, changes).await.unwrap();
+        assert_eq!(
+            s.fake.switched.lock().unwrap()[0].1,
+            BTreeMap::from([(key("stock"), false), (key("chore"), false)])
+        );
+    }
+
+    #[tokio::test]
+    async fn switching_on_a_carried_inventory_stores_the_own_switch() {
+        let s = setup_with_kinds(&[("stock", OFF), ("chore", ON)], &[("chore", "stock")]);
+        s.service
+            .update(s.tenant, change("stock", true))
+            .await
+            .unwrap();
+        assert_eq!(
+            s.fake.switched.lock().unwrap()[0].1,
+            BTreeMap::from([(key("stock"), true)])
+        );
+    }
+
+    #[tokio::test]
+    async fn a_carried_inventory_is_switchable_although_its_own_row_is_locked() {
+        let s = setup_with_kinds(&[("stock", LOCKED), ("chore", ON)], &[("chore", "stock")]);
+        s.service
+            .update(s.tenant, change("stock", true))
+            .await
+            .unwrap();
+        assert_eq!(s.fake.switched.lock().unwrap().len(), 1);
     }
 }

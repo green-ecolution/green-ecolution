@@ -14,6 +14,11 @@
       "stock": "Bestand",
       "actions": "Aktionen"
     },
+    "groups": {
+      "inventory": "Bestand",
+      "tasks": "Aufgabenbereiche"
+    },
+    "buildsOn": "baut auf {module} auf",
     "summary": {
       "subOrganizations_one": "{count} Unterorganisation",
       "subOrganizations_other": "{count} Unterorganisationen",
@@ -33,6 +38,8 @@
       "locked": "Gesperrt",
       "enabledByTenant": "Vom Mandanten eingeschaltet",
       "disabledByTenant": "Vom Mandanten ausgeschaltet",
+      "requiredBy": "Benötigt von {modules}",
+      "lockedWithout": "Ohne {modules} gesperrt",
       "hidden": "Für {name} nicht sichtbar",
       "note": "Sperren wirkt für den Mandanten und alle seine Unterorganisationen. Das Modul verschwindet dort aus der Navigation und aus den Aufgabenbereichen. Vorhandene Daten bleiben gespeichert.",
       "saveError": "Die Freigabe konnte nicht geändert werden.",

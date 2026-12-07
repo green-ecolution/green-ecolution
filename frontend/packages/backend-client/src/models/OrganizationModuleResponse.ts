@@ -13,6 +13,14 @@
  */
 
 import { mapValues } from '../runtime';
+import type { ModuleKindDto } from './ModuleKindDto';
+import {
+    ModuleKindDtoFromJSON,
+    ModuleKindDtoFromJSONTyped,
+    ModuleKindDtoToJSON,
+    ModuleKindDtoToJSONTyped,
+} from './ModuleKindDto';
+
 /**
  * 
  * @export
@@ -21,6 +29,12 @@ import { mapValues } from '../runtime';
 export interface OrganizationModuleResponse {
     /**
      * 
+     * @type {string}
+     * @memberof OrganizationModuleResponse
+     */
+    buildsOn?: string | null;
+    /**
+     * Effective: on by its own switch or because an active task needs it.
      * @type {boolean}
      * @memberof OrganizationModuleResponse
      */
@@ -32,6 +46,24 @@ export interface OrganizationModuleResponse {
      */
     key: string;
     /**
+     * 
+     * @type {ModuleKindDto}
+     * @memberof OrganizationModuleResponse
+     */
+    kind: ModuleKindDto;
+    /**
+     * The organization's own switch, without what tasks add.
+     * @type {boolean}
+     * @memberof OrganizationModuleResponse
+     */
+    ownEnabled: boolean;
+    /**
+     * Active tasks that keep this inventory on.
+     * @type {Array<string>}
+     * @memberof OrganizationModuleResponse
+     */
+    requiredBy: Array<string>;
+    /**
      * The organization switches this module itself. Sub-organizations
      * follow their tenant and report `false`.
      * @type {boolean}
@@ -40,12 +72,17 @@ export interface OrganizationModuleResponse {
     switchable: boolean;
 }
 
+
+
 /**
  * Check if a given object implements the OrganizationModuleResponse interface.
  */
 export function instanceOfOrganizationModuleResponse(value: object): value is OrganizationModuleResponse {
     if (!('enabled' in value) || value['enabled'] === undefined) return false;
     if (!('key' in value) || value['key'] === undefined) return false;
+    if (!('kind' in value) || value['kind'] === undefined) return false;
+    if (!('ownEnabled' in value) || value['ownEnabled'] === undefined) return false;
+    if (!('requiredBy' in value) || value['requiredBy'] === undefined) return false;
     if (!('switchable' in value) || value['switchable'] === undefined) return false;
     return true;
 }
@@ -60,8 +97,12 @@ export function OrganizationModuleResponseFromJSONTyped(json: any, ignoreDiscrim
     }
     return {
         
+        'buildsOn': json['builds_on'] == null ? undefined : json['builds_on'],
         'enabled': json['enabled'],
         'key': json['key'],
+        'kind': ModuleKindDtoFromJSON(json['kind']),
+        'ownEnabled': json['own_enabled'],
+        'requiredBy': json['required_by'],
         'switchable': json['switchable'],
     };
 }
@@ -77,8 +118,12 @@ export function OrganizationModuleResponseToJSONTyped(value?: OrganizationModule
 
     return {
         
+        'builds_on': value['buildsOn'],
         'enabled': value['enabled'],
         'key': value['key'],
+        'kind': ModuleKindDtoToJSON(value['kind']),
+        'own_enabled': value['ownEnabled'],
+        'required_by': value['requiredBy'],
         'switchable': value['switchable'],
     };
 }

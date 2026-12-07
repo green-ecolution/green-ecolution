@@ -95,7 +95,7 @@ async fn a_new_tenant_has_no_module_released() {
 
     let releases = get_json(&app, "/api/v1/modules/releases").await;
     let keys = crate::helpers::module_keys(&[]);
-    assert_eq!(releases["modules"], json!(keys));
+    assert_eq!(crate::helpers::listed_keys(&releases["modules"]), keys);
     let entry = tenant_entry(&releases, tenant);
     for key in &keys {
         assert_eq!(module_of(entry, key).unwrap()["released"], false, "{key}");

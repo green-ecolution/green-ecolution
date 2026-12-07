@@ -43,7 +43,11 @@ const renderWithActive = (active: string[], ui: ReactNode) => {
   server.use(
     http.get('*/v1/modules', () =>
       HttpResponse.json({
-        modules: ['alpha', 'beta', 'gamma'],
+        modules: [
+          { key: 'alpha', kind: 'task' },
+          { key: 'beta', kind: 'task' },
+          { key: 'gamma', kind: 'task' },
+        ],
         organizations: [{ organizationId: 'org', active }],
       }),
     ),

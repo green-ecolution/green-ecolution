@@ -4,13 +4,13 @@ use async_trait::async_trait;
 
 use crate::{
     Id, RepositoryError,
-    module::{ModuleKey, ModuleState},
+    module::{ModuleKey, ModuleState, ResolvedModule},
     organization::Organization,
 };
 
 #[async_trait]
 pub trait ModuleActivationReader: Send + Sync {
-    /// One state per registered module, taken from the organization's tenant;
+    /// One effective state per registered module, taken from the organization's tenant;
     /// `NotFound` for an unknown organization.
     async fn resolve(
         &self,
@@ -27,10 +27,20 @@ pub trait ModuleActivationReader: Send + Sync {
         &self,
         key: &ModuleKey,
     ) -> Result<BTreeSet<Id<Organization>>, RepositoryError>;
-    /// Every tenant with the state of each registered module.
-    async fn tenants(
+}
+
+/// The reader's states with the derivation spelled out: each module's own
+/// state next to the tasks that carry it.
+#[async_trait]
+pub trait ModuleActivationOverview: Send + Sync {
+    /// `NotFound` for an unknown organization.
+    async fn resolve_detailed(
         &self,
-    ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ModuleState>>, RepositoryError>;
+        org: Id<Organization>,
+    ) -> Result<BTreeMap<ModuleKey, ResolvedModule>, RepositoryError>;
+    async fn tenants_detailed(
+        &self,
+    ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ResolvedModule>>, RepositoryError>;
 }
 
 #[async_trait]

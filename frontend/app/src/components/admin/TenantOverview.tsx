@@ -106,7 +106,7 @@ const TenantOverview = () => {
         <>
           <TenantTable
             rows={rows}
-            moduleKeys={releases?.modules ?? null}
+            modules={releases?.modules ?? null}
             canRelease={canRelease}
             releasePending={updateRelease.isPending}
             pendingOpen={pendingId !== null}

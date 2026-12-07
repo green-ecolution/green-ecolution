@@ -661,6 +661,19 @@ it. The first release switches the module on, locking keeps the tenant's switch 
 deletes no data. The root is no tenant: its modules are always released and its own
 switch concerns only the root itself, it does not reach the tenants.
 
+A module is either an inventory module, which describes objects, or a task module, which
+describes what is done to objects. `Module::kind()` returns `ModuleKind::Inventory` or
+`ModuleKind::Task { builds_on }`, where `builds_on` optionally names the inventory module
+the task builds on. Startup refuses a task that builds on an unregistered module or on
+another task. An inventory counts as released while a task on it is released, and as
+switched on while a task on it is active. This is derived on every read; the stored
+release and switch of the inventory stay as they were and apply again once no task needs
+it. Locking or switching off an inventory that a released or active task still needs
+answers 422 `module.required_by`; a request that turns off task and inventory together
+passes. `GET /api/v1/modules` and the release and switch endpoints report each module's
+kind and inventory, the module's own stored values (`own_released`, `own_enabled`) and
+`required_by`. The irrigation and waste modules are task modules without an inventory.
+
 Protected module routes sit behind a release guard that answers `module.disabled` (403)
 when the module is released in no organization the caller reaches. Whether the module is
 switched on is checked per organization by the handlers through `ObjectAccess`
@@ -859,7 +872,9 @@ A module package consists of:
 
 - `src/manifest.tsx`: the `ModuleManifest` (type in `@green-ecolution/module-kit/modules/types`)
   as the default export, with `key` (equal to the directory name), `order` (where the module
-  sorts among the others), navigation, route permissions, resources, role templates,
+  sorts among the others), `kind` (`{ type: 'inventory' }` or `{ type: 'task', buildsOn? }`,
+  the same as `Module::kind()` in the backend; a test fails when a selected task builds on a
+  module the build does not ship or on another task), navigation, route permissions, resources, role templates,
   statistics, dashboard slots (including the optional `setupStep.town`), map, planning, capacity kinds, sensor target and settings slots, and the
   module's i18n namespaces. `capacities` gives each capacity kind the module declares in
   the backend its icon, wording (unit, vehicle field, station action, plan texts) and a

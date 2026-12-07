@@ -14,6 +14,9 @@ const updateOrganizationModules = vi.spyOn(moduleApi, 'updateOrganizationModules
 const modules = (rows: Partial<OrganizationModuleResponse>[]): OrganizationModulesResponse => ({
   modules: rows.map((row) => ({
     key: 'alpha',
+    kind: 'task',
+    ownEnabled: row.enabled ?? true,
+    requiredBy: [],
     enabled: true,
     switchable: true,
     ...row,
@@ -41,8 +44,8 @@ describe('useModuleActivationDraft', () => {
       modules([{ key: 'a' }, { key: 'b', enabled: false, switchable: false }]),
     )
     expect(result.current.rows).toEqual([
-      { key: 'a', enabled: true, switchable: true },
-      { key: 'b', enabled: false, switchable: false },
+      { key: 'a', kind: 'task', buildsOn: null, enabled: true, switchable: true, requiredBy: [] },
+      { key: 'b', kind: 'task', buildsOn: null, enabled: false, switchable: false, requiredBy: [] },
     ])
   })
 
@@ -86,6 +89,102 @@ describe('useModuleActivationDraft', () => {
     expect(result.current.isEnabled('a')).toBe(true)
     await act(() => result.current.saveDisabling())
     expect(updateOrganizationModules).not.toHaveBeenCalled()
+  })
+
+  describe('an inventory and a task on it', () => {
+    const stock = (row: Partial<OrganizationModuleResponse> = {}) => ({
+      key: 'stock',
+      kind: 'inventory' as const,
+      ownEnabled: false,
+      enabled: true,
+      requiredBy: ['chore'],
+      ...row,
+    })
+    const chore = (row: Partial<OrganizationModuleResponse> = {}) => ({
+      key: 'chore',
+      kind: 'task' as const,
+      buildsOn: 'stock',
+      ...row,
+    })
+    const rowOf = (rows: { key: string }[], key: string) => rows.find((row) => row.key === key)
+
+    it('shows the inventory carried by the active task', async () => {
+      const { result } = await serve(modules([chore(), stock()]))
+      expect(rowOf(result.current.rows, 'stock')).toMatchObject({
+        kind: 'inventory',
+        enabled: true,
+        requiredBy: ['chore'],
+      })
+      expect(rowOf(result.current.rows, 'chore')).toMatchObject({ buildsOn: 'stock' })
+      expect(result.current.isEnabled('stock')).toBe(true)
+    })
+
+    it('carries the inventory as soon as the task is switched on', async () => {
+      const { result } = await serve(
+        modules([
+          chore({ enabled: false, ownEnabled: false }),
+          stock({ enabled: false, requiredBy: [] }),
+        ]),
+      )
+      act(() => result.current.setEnabled('chore', true))
+      expect(rowOf(result.current.rows, 'stock')).toMatchObject({
+        enabled: true,
+        requiredBy: ['chore'],
+      })
+      expect(result.current.isEnabled('stock')).toBe(true)
+    })
+
+    it('switching a task off reveals the inventory\u2019s own value', async () => {
+      const { result } = await serve(modules([chore(), stock()]))
+      act(() => result.current.setEnabled('chore', false))
+      expect(rowOf(result.current.rows, 'stock')).toMatchObject({ enabled: false, requiredBy: [] })
+      expect(result.current.isEnabled('stock')).toBe(false)
+    })
+
+    it('a carried inventory cannot be flipped', async () => {
+      const { result } = await serve(modules([chore(), stock()]))
+      act(() => result.current.setEnabled('stock', true))
+      act(() => result.current.setEnabled('stock', false))
+      expect(result.current.dirty).toBe(false)
+      expect(rowOf(result.current.rows, 'stock')).toMatchObject({ enabled: true })
+    })
+
+    it('keeping the inventory sends it', async () => {
+      const { result } = await serve(modules([chore(), stock()]))
+      act(() => result.current.setEnabled('chore', false))
+      act(() => result.current.setEnabled('stock', true))
+      expect(rowOf(result.current.rows, 'stock')).toMatchObject({ enabled: true, requiredBy: [] })
+      await act(() => result.current.saveEnabling())
+      expect(updateOrganizationModules).toHaveBeenLastCalledWith(sent({ stock: true }))
+      await act(() => result.current.saveDisabling())
+      expect(updateOrganizationModules).toHaveBeenLastCalledWith(sent({ chore: false }))
+      expect(updateOrganizationModules).toHaveBeenCalledTimes(2)
+    })
+
+    it('compares a flip against the own value, not the shown one', async () => {
+      const { result } = await serve(modules([chore(), stock()]))
+      act(() => result.current.setEnabled('chore', false))
+      act(() => result.current.setEnabled('stock', true))
+      act(() => result.current.setEnabled('chore', true))
+      expect(result.current.enabling).toBe(true)
+      await act(() => result.current.saveEnabling())
+      expect(updateOrganizationModules).toHaveBeenLastCalledWith(sent({ stock: true }))
+    })
+
+    // The server refuses an own switch-off while an active task carries it.
+    it('sends no switch-off for an inventory a task carries again', async () => {
+      const { result } = await serve(
+        modules([
+          chore({ enabled: false, ownEnabled: false }),
+          stock({ ownEnabled: true, requiredBy: [] }),
+        ]),
+      )
+      act(() => result.current.setEnabled('stock', false))
+      act(() => result.current.setEnabled('chore', true))
+      expect(result.current.disabling).toBe(false)
+      await act(() => result.current.saveEnabling())
+      expect(updateOrganizationModules).toHaveBeenLastCalledWith(sent({ chore: true }))
+    })
   })
 
   it('asks nothing while disabled', () => {

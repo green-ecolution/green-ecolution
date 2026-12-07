@@ -44,6 +44,7 @@ const orgRoles: Role[] = [
 
 const probeManifest = (key: string): ModuleManifest => ({
   key,
+  kind: { type: 'task' },
   order: 0,
   labelKey: `${key}:label` as ModuleManifest['labelKey'],
   icon: () => null,

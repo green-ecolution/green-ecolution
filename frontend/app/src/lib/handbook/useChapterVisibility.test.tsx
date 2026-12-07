@@ -32,7 +32,7 @@ const wrapper = ({ children }: { children: ReactNode }) => {
 }
 
 const response = (active: string[]): ModuleListResponse => ({
-  modules: ['alpha'],
+  modules: [{ key: 'alpha', kind: 'task' }],
   organizations: [{ organizationId: 'org', active }],
 })
 

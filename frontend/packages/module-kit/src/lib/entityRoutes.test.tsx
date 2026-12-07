@@ -30,7 +30,7 @@ const contextWith = (permissions: string[], activeModules: string[] = ['beta']) 
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(['users', 'me'], me(permissions))
   queryClient.setQueryData(['modules'], {
-    modules: ['beta'],
+    modules: [{ key: 'beta', kind: 'task' }],
     organizations: [{ organizationId: 'a', active: activeModules }],
   })
   return { context: { queryClient } }

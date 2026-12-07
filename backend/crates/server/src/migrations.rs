@@ -87,6 +87,9 @@ mod tests {
     struct WithMigrations(Vec<Migration>);
 
     impl Module for WithMigrations {
+        fn kind(&self) -> domain::module::ModuleKind {
+            domain::module::ModuleKind::Task { builds_on: None }
+        }
         fn key(&self) -> ModuleKey {
             ModuleKey::new("fake").unwrap()
         }

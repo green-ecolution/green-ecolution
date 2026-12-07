@@ -1,7 +1,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::{default_on_module_keys, module_keys, spawn_app};
+use crate::helpers::{default_on_module_keys, listed_keys, module_keys, spawn_app};
 use testkit::ROOT_ORG_ID;
 
 #[tokio::test]
@@ -10,7 +10,7 @@ async fn list_holds_the_registered_modules() {
     let resp = app.get("/api/v1/modules").await;
     assert_eq!(resp.status(), 200);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["modules"], json!(module_keys(&[])));
+    assert_eq!(listed_keys(&body["modules"]), module_keys(&[]));
     assert!(
         body["organizations"]
             .as_array()

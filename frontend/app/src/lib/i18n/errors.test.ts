@@ -51,6 +51,10 @@ function placeholdersIn(value: string): Set<string> {
   return new Set(value.match(PLACEHOLDER) ?? [])
 }
 
+it('words the required-by refusal of a module switch', () => {
+  expect(flatten(de)).toContain('code.module.required_by')
+})
+
 it('has the same key set in German and English', () => {
   expect(flatten(en).sort()).toEqual(flatten(de).sort())
 })

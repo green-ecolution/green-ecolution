@@ -185,6 +185,7 @@ impl IntoResponse for ServiceError {
             }
             ServiceError::ModuleUnknown { .. }
             | ServiceError::ModuleNotSwitchable
+            | ServiceError::ModuleRequiredBy { .. }
             | ServiceError::ModuleNotATenant => {
                 (StatusCode::UNPROCESSABLE_ENTITY, self.to_string())
             }
@@ -241,6 +242,19 @@ mod tests {
             .await
             .unwrap();
         String::from_utf8(bytes.to_vec()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_required_module_answers_422_with_its_code() {
+        let response = ServiceError::ModuleRequiredBy {
+            key: "stock".into(),
+            required_by: vec!["a".into(), "b".into()],
+        }
+        .into_response();
+        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        let body = body_of(response).await;
+        assert!(body.contains("module.required_by"), "{body}");
+        assert!(body.contains("module stock is required by a, b"), "{body}");
     }
 
     #[tokio::test]

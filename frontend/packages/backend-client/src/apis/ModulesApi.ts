@@ -161,7 +161,7 @@ export class ModulesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Releases or locks modules for a tenant. The first release switches the module on; locking keeps the tenant\'s switch. Requires setting:update at the root organization.
+     * Releases or locks modules for a tenant. The first release switches the module on; locking keeps the tenant\'s switch. Releasing a task releases its inventory too; an inventory a released task builds on cannot be locked. Requires setting:update at the root organization.
      * Release or lock modules for a tenant
      */
     async updateOrganizationModuleReleasesRaw(requestParameters: UpdateOrganizationModuleReleasesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TenantModuleReleasesResponse>> {
@@ -201,7 +201,7 @@ export class ModulesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Releases or locks modules for a tenant. The first release switches the module on; locking keeps the tenant\'s switch. Requires setting:update at the root organization.
+     * Releases or locks modules for a tenant. The first release switches the module on; locking keeps the tenant\'s switch. Releasing a task releases its inventory too; an inventory a released task builds on cannot be locked. Requires setting:update at the root organization.
      * Release or lock modules for a tenant
      */
     async updateOrganizationModuleReleases(requestParameters: UpdateOrganizationModuleReleasesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TenantModuleReleasesResponse> {
@@ -210,7 +210,7 @@ export class ModulesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Switches released modules on or off. Only a tenant and the root organization hold switches; a sub-organization answers 422 `module.not_switchable`. A locked module answers like an unknown one. Requires setting:update.
+     * Switches released modules on or off. Only a tenant and the root organization hold switches; a sub-organization answers 422 `module.not_switchable`. A locked module answers like an unknown one. An inventory that an active task builds on cannot be switched off. Requires setting:update.
      * Switch modules for an organization
      */
     async updateOrganizationModulesRaw(requestParameters: UpdateOrganizationModulesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OrganizationModulesResponse>> {
@@ -250,7 +250,7 @@ export class ModulesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Switches released modules on or off. Only a tenant and the root organization hold switches; a sub-organization answers 422 `module.not_switchable`. A locked module answers like an unknown one. Requires setting:update.
+     * Switches released modules on or off. Only a tenant and the root organization hold switches; a sub-organization answers 422 `module.not_switchable`. A locked module answers like an unknown one. An inventory that an active task builds on cannot be switched off. Requires setting:update.
      * Switch modules for an organization
      */
     async updateOrganizationModules(requestParameters: UpdateOrganizationModulesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrganizationModulesResponse> {

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO organization_modules (organization_id, module_key, released, enabled)\n                   VALUES ($1, $2, FALSE, $3)\n                   ON CONFLICT (organization_id, module_key)\n                   DO UPDATE SET enabled = EXCLUDED.enabled",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3064f78018947bff9323962ae0e5fbcf8c1f34c22e29263719ba4a9d2b954b39"
+}

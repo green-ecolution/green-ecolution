@@ -12,6 +12,7 @@ import { wasteSettingsSection } from './components/settings/settingsSection'
 
 export const wasteManifest: ModuleManifest = {
   key: WASTE,
+  kind: { type: 'task' },
   order: 20,
   labelKey: 'waste:label',
   icon: Trash2,

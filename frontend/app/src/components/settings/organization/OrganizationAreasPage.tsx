@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useId, type ReactNode } from 'react'
 import { useBlocker } from '@tanstack/react-router'
 import { Blocks } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -19,10 +19,22 @@ import { statusOf } from '@/lib/httpError'
 import { moduleManifests } from '@green-ecolution/module-kit/modules/registry'
 import ModuleAreaCard from './ModuleAreaCard'
 import SensorsCard from './SensorsCard'
-import { useModuleActivationDraft } from './useModuleActivationDraft'
+import { useModuleActivationDraft, type ModuleActivationRow } from './useModuleActivationDraft'
 import { useModuleSettingsDrafts } from './useModuleSettingsDrafts'
 import { useSensorSettingsDraft } from './useSensorSettingsDraft'
 import { useSettingsOrganization } from './useSettingsOrganization'
+
+const AreaGroup = ({ title, children }: { title: string; children: ReactNode }) => {
+  const titleId = useId()
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+      <h3 id={titleId} className="font-lato text-xl font-bold text-dark">
+        {title}
+      </h3>
+      {children}
+    </section>
+  )
+}
 
 const OrganizationAreasPage = () => {
   const { t, i18n } = useTranslation(['settings', 'common'])
@@ -69,6 +81,54 @@ const OrganizationAreasPage = () => {
     shown.map(({ draft }) => draft.loadError).find((error) => error != null)
   const ready = !moduleDraft.loading && !sensors.loading
 
+  const labelOf = (key: string) => {
+    const manifest = moduleManifests.find((candidate) => candidate.key === key)
+    return manifest ? i18n.t(manifest.labelKey) : key
+  }
+  const noteOf = (row: ModuleActivationRow) => {
+    if (!row.switchable) return t('organization.areas.followsTenant')
+    if (row.requiredBy.length > 0)
+      return t('organization.areas.requiredBy', { modules: row.requiredBy.map(labelOf).join(', ') })
+    return null
+  }
+
+  const inventories = moduleDraft.rows.filter((row) => row.kind === 'inventory')
+  const tasks = moduleDraft.rows.filter((row) => row.kind === 'task')
+  const grouped = inventories.length > 0 && tasks.length > 0
+
+  const areaCard = (row: ModuleActivationRow, headingLevel: 3 | 4) => {
+    const manifest = moduleManifests.find((candidate) => candidate.key === row.key)
+    const section = shown.find((candidate) => candidate.key === row.key)
+    return (
+      <ModuleAreaCard
+        key={row.key}
+        icon={manifest?.icon ?? Blocks}
+        title={labelOf(row.key)}
+        description={manifest ? i18n.t(manifest.descriptionKey) : null}
+        detail={
+          row.buildsOn ? t('organization.areas.buildsOn', { module: labelOf(row.buildsOn) }) : null
+        }
+        headingLevel={headingLevel}
+        toggle={{
+          enabled: row.enabled,
+          note: noteOf(row),
+          control: row.switchable
+            ? {
+                disabled: !canUpdate || row.requiredBy.length > 0,
+                onChange: (enabled) => moduleDraft.setEnabled(row.key, enabled),
+              }
+            : undefined,
+        }}
+      >
+        {section && !section.draft.loading && (
+          <Suspense fallback={null}>
+            <section.Section draft={section.draft} locked={!canUpdate} />
+          </Suspense>
+        )}
+      </ModuleAreaCard>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <header>
@@ -91,34 +151,18 @@ const OrganizationAreasPage = () => {
         </p>
       ) : ready ? (
         <>
-          {moduleDraft.rows.map((row) => {
-            const manifest = moduleManifests.find((candidate) => candidate.key === row.key)
-            const section = shown.find((candidate) => candidate.key === row.key)
-            return (
-              <ModuleAreaCard
-                key={row.key}
-                icon={manifest?.icon ?? Blocks}
-                title={manifest ? i18n.t(manifest.labelKey) : row.key}
-                description={manifest ? i18n.t(manifest.descriptionKey) : null}
-                toggle={{
-                  enabled: row.enabled,
-                  note: row.switchable ? null : t('organization.areas.followsTenant'),
-                  control: row.switchable
-                    ? {
-                        disabled: !canUpdate,
-                        onChange: (enabled) => moduleDraft.setEnabled(row.key, enabled),
-                      }
-                    : undefined,
-                }}
-              >
-                {section && !section.draft.loading && (
-                  <Suspense fallback={null}>
-                    <section.Section draft={section.draft} locked={!canUpdate} />
-                  </Suspense>
-                )}
-              </ModuleAreaCard>
-            )
-          })}
+          {grouped ? (
+            <>
+              <AreaGroup title={t('organization.areas.groups.inventory')}>
+                {inventories.map((row) => areaCard(row, 4))}
+              </AreaGroup>
+              <AreaGroup title={t('organization.areas.groups.tasks')}>
+                {tasks.map((row) => areaCard(row, 4))}
+              </AreaGroup>
+            </>
+          ) : (
+            moduleDraft.rows.map((row) => areaCard(row, 3))
+          )}
           <SensorsCard draft={sensors} locked={!canUpdate} />
         </>
       ) : (

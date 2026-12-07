@@ -78,6 +78,9 @@ mod tests {
     struct Stub(RoleTemplateDeclaration);
 
     impl Module for Stub {
+        fn kind(&self) -> domain::module::ModuleKind {
+            domain::module::ModuleKind::Task { builds_on: None }
+        }
         fn key(&self) -> ModuleKey {
             ModuleKey::new("alpha").unwrap()
         }

@@ -1980,7 +1980,7 @@
           "Modules"
         ],
         "summary": "Release or lock modules for a tenant",
-        "description": "Releases or locks modules for a tenant. The first release switches the module on; locking keeps the tenant's switch. Requires setting:update at the root organization.",
+        "description": "Releases or locks modules for a tenant. The first release switches the module on; locking keeps the tenant's switch. Releasing a task releases its inventory too; an inventory a released task builds on cannot be locked. Requires setting:update at the root organization.",
         "operationId": "updateOrganizationModuleReleases",
         "parameters": [
           {
@@ -2046,7 +2046,7 @@
             }
           },
           "422": {
-            "description": "Unknown module (code `module.unknown`) or a target that is no tenant (code `module.not_a_tenant`)",
+            "description": "Unknown module (code `module.unknown`), a target that is no tenant (code `module.not_a_tenant`) or an inventory a released task still needs (code `module.required_by`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2146,7 +2146,7 @@
           "Modules"
         ],
         "summary": "Switch modules for an organization",
-        "description": "Switches released modules on or off. Only a tenant and the root organization hold switches; a sub-organization answers 422 `module.not_switchable`. A locked module answers like an unknown one. Requires setting:update.",
+        "description": "Switches released modules on or off. Only a tenant and the root organization hold switches; a sub-organization answers 422 `module.not_switchable`. A locked module answers like an unknown one. An inventory that an active task builds on cannot be switched off. Requires setting:update.",
         "operationId": "updateOrganizationModules",
         "parameters": [
           {
@@ -2212,7 +2212,7 @@
             }
           },
           "422": {
-            "description": "Unknown or locked module (code `module.unknown`) or an organization that holds no switches (code `module.not_switchable`)",
+            "description": "Unknown or locked module (code `module.unknown`), an organization that holds no switches (code `module.not_switchable`) or an inventory an active task still needs (code `module.required_by`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13150,6 +13150,13 @@
           }
         }
       },
+      "ModuleKindDto": {
+        "type": "string",
+        "enum": [
+          "inventory",
+          "task"
+        ]
+      },
       "ModuleListResponse": {
         "type": "object",
         "required": [
@@ -13160,7 +13167,7 @@
           "modules": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ModuleSummary"
             },
             "description": "Modules released in at least one organization the caller works in."
           },
@@ -13178,6 +13185,8 @@
         "required": [
           "key",
           "released",
+          "own_released",
+          "required_by",
           "enabled"
         ],
         "properties": {
@@ -13188,8 +13197,20 @@
           "key": {
             "type": "string"
           },
+          "own_released": {
+            "type": "boolean",
+            "description": "The root's own release, without what tasks add."
+          },
           "released": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Effective: released by the root or because a released task needs it."
+          },
+          "required_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Released tasks that keep this inventory released."
           }
         }
       },
@@ -13203,7 +13224,7 @@
           "modules": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ModuleSummary"
             },
             "description": "Every module this instance ships."
           },
@@ -13266,6 +13287,28 @@
         "additionalProperties": {},
         "propertyNames": {
           "type": "string"
+        }
+      },
+      "ModuleSummary": {
+        "type": "object",
+        "required": [
+          "key",
+          "kind"
+        ],
+        "properties": {
+          "builds_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The inventory a task builds on."
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ModuleKindDto"
+          }
         }
       },
       "NavigationRequest": {
@@ -13424,15 +13467,39 @@
         "type": "object",
         "required": [
           "key",
+          "kind",
           "enabled",
+          "own_enabled",
+          "required_by",
           "switchable"
         ],
         "properties": {
+          "builds_on": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "enabled": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Effective: on by its own switch or because an active task needs it."
           },
           "key": {
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ModuleKindDto"
+          },
+          "own_enabled": {
+            "type": "boolean",
+            "description": "The organization's own switch, without what tasks add."
+          },
+          "required_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Active tasks that keep this inventory on."
           },
           "switchable": {
             "type": "boolean",

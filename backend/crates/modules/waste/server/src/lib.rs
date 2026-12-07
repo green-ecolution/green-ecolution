@@ -59,6 +59,9 @@ static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../migrations");
 pub struct WasteModule;
 
 impl Module for WasteModule {
+    fn kind(&self) -> domain::module::ModuleKind {
+        domain::module::ModuleKind::Task { builds_on: None }
+    }
     fn key(&self) -> ModuleKey {
         key()
     }

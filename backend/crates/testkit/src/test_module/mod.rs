@@ -414,6 +414,9 @@ impl EventHandler for CountOrganizations {
 }
 
 impl Module for TestModule {
+    fn kind(&self) -> domain::module::ModuleKind {
+        domain::module::ModuleKind::Task { builds_on: None }
+    }
     fn key(&self) -> ModuleKey {
         ModuleKey::new(KEY).expect("the test module key is valid")
     }
@@ -518,6 +521,9 @@ pub struct CollidingModule;
 async fn shadow() {}
 
 impl Module for CollidingModule {
+    fn kind(&self) -> domain::module::ModuleKind {
+        domain::module::ModuleKind::Task { builds_on: None }
+    }
     fn key(&self) -> ModuleKey {
         ModuleKey::new("colliding").expect("valid key")
     }
@@ -597,6 +603,9 @@ impl SensorPayloadParser for FixedModelParser {
 }
 
 impl Module for ParserOnlyModule {
+    fn kind(&self) -> domain::module::ModuleKind {
+        domain::module::ModuleKind::Task { builds_on: None }
+    }
     fn key(&self) -> ModuleKey {
         ModuleKey::new(self.key).expect("valid key")
     }
@@ -614,6 +623,47 @@ impl Module for ParserOnlyModule {
         Ok(runtime)
     }
 }
+
+macro_rules! bare_module {
+    ($(#[$doc:meta])* $name:ident, $key:literal, $kind:expr) => {
+        $(#[$doc])*
+        pub struct $name;
+
+        impl Module for $name {
+            fn kind(&self) -> domain::module::ModuleKind {
+                $kind
+            }
+            fn key(&self) -> ModuleKey {
+                ModuleKey::new($key).expect("valid key")
+            }
+            fn default_enabled(&self) -> bool {
+                false
+            }
+            fn openapi(&self) -> utoipa::openapi::OpenApi {
+                OpenApiRouter::<()>::new().into_openapi()
+            }
+            fn build(&self, _ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
+                Ok(ModuleRuntime::new(ModuleRoutes::empty()))
+            }
+        }
+    };
+}
+
+bare_module!(
+    /// An inventory without routes or resources.
+    StockModule,
+    "stock",
+    domain::module::ModuleKind::Inventory
+);
+
+bare_module!(
+    /// A task that builds on [`StockModule`].
+    ChoreModule,
+    "chore",
+    domain::module::ModuleKind::Task {
+        builds_on: Some(ModuleKey::new("stock").expect("valid key")),
+    }
+);
 
 /// Declares capacity kinds and may plan with one; used to prove the startup
 /// checks on capacity kinds.
@@ -659,6 +709,9 @@ impl PlanningProvider for FixedKindPlanning {
 }
 
 impl Module for CapacityModule {
+    fn kind(&self) -> domain::module::ModuleKind {
+        domain::module::ModuleKind::Task { builds_on: None }
+    }
     fn key(&self) -> ModuleKey {
         ModuleKey::new(self.key).expect("valid key")
     }

@@ -16,12 +16,15 @@ use crate::shared::{
     key::{KEY_MAX_LEN, validate_key},
 };
 
-pub use activation::{ModuleState, SwitchHolder, module_state};
+pub use activation::{
+    ModuleKind, ModuleState, RegisteredModule, ResolvedModule, SwitchHolder, module_state,
+    resolve_requirements,
+};
 pub use dashboard::{
     AttentionItem, DashboardFigure, DashboardProvider, ObjectTotal, Severity, rank_attention,
     rank_by,
 };
-pub use repository::{ModuleActivationReader, ModuleActivationWriter};
+pub use repository::{ModuleActivationOverview, ModuleActivationReader, ModuleActivationWriter};
 pub use statistics::{ModuleCount, ModuleStatistics};
 
 /// Stable identifier of a module. Once shipped it never changes: stored

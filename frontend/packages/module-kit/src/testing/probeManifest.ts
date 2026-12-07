@@ -46,6 +46,8 @@ export const probeCatalog = {
   description: 'Prüfmodul für Tests',
   alpha: { label: 'Alpha', description: 'Erstes Prüfmodul' },
   beta: { label: 'Beta', description: 'Zweites Prüfmodul' },
+  stock: { label: 'Bestand', description: 'Prüfmodul für einen Bestand' },
+  chore: { label: 'Aufgabe', description: 'Prüfmodul für eine Aufgabe auf dem Bestand' },
   planning: {
     stopsLabel: 'Prüfstopps',
     stopCountLabel: 'Anzahl der Prüfstopps',
@@ -137,6 +139,7 @@ export function probeCapacity(kind: 'liquid' | 'bulk'): ModuleCapacityKind {
 export function probeModule(key: string, overrides: Partial<ModuleManifest> = {}): ModuleManifest {
   return {
     key,
+    kind: { type: 'task' },
     order: 0,
     labelKey: probeKey('label'),
     icon: () => null,
@@ -145,6 +148,22 @@ export function probeModule(key: string, overrides: Partial<ModuleManifest> = {}
     ...overrides,
   }
 }
+
+/** Inventory module `stock`, for tests of the kind groups; not registered anywhere, a test opts in. */
+export const probeInventoryModule = (): ModuleManifest =>
+  probeModule('stock', {
+    kind: { type: 'inventory' },
+    labelKey: probeKey('stock.label'),
+    descriptionKey: probeKey('stock.description'),
+  })
+
+/** Task module `chore` building on `stock`. */
+export const probeTaskModule = (): ModuleManifest =>
+  probeModule('chore', {
+    kind: { type: 'task', buildsOn: 'stock' },
+    labelKey: probeKey('chore.label'),
+    descriptionKey: probeKey('chore.description'),
+  })
 
 /** `alpha` owns the liquid kind, `beta` the bulk kind; for core code that looks a kind's owner up in the registry. */
 export function probeCapacityModules(): ModuleManifest[] {
