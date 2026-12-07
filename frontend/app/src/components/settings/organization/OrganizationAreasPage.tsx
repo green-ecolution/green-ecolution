@@ -112,13 +112,12 @@ const OrganizationAreasPage = () => {
         toggle={{
           enabled: row.enabled,
           note: noteOf(row),
-          control:
-            row.switchable && row.requiredBy.length === 0
-              ? {
-                  disabled: !canUpdate,
-                  onChange: (enabled) => moduleDraft.setEnabled(row.key, enabled),
-                }
-              : undefined,
+          control: row.switchable
+            ? {
+                disabled: !canUpdate || row.requiredBy.length > 0,
+                onChange: (enabled) => moduleDraft.setEnabled(row.key, enabled),
+              }
+            : undefined,
         }}
       >
         {section && !section.draft.loading && (

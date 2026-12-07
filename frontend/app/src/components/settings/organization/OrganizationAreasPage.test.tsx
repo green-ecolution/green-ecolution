@@ -301,7 +301,9 @@ describe('OrganizationAreasPage', () => {
 
     it('shows a carried inventory fixed on with the task that needs it', async () => {
       await renderLoaded()
-      expect(screen.queryByRole('switch', { name: 'Bestand' })).toBeNull()
+      const inventory = screen.getByRole('switch', { name: 'Bestand' })
+      expect(inventory).toBeChecked()
+      expect(inventory).toBeDisabled()
       expect(screen.getByText('Benötigt von Aufgabe')).toBeInTheDocument()
       expect(screen.getByRole('switch', { name: 'Aufgabe' })).toBeChecked()
     })
