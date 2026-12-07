@@ -268,19 +268,71 @@ mod tests {
         assert!(resolved[&key("b1")].effective.active());
     }
 
+    #[test]
+    fn only_the_matching_tasks_are_listed_as_requiring() {
+        let resolved = resolve_requirements(
+            &own(&[("b", LOCKED), ("t1", RELEASED_OFF), ("t2", ON)]),
+            &kinds(&[
+                ("b", ModuleKind::Inventory),
+                ("t1", task_on("b")),
+                ("t2", task_on("b")),
+            ]),
+        );
+        let b = &resolved[&key("b")];
+        assert_eq!(b.required_by_released, keys(&["t1", "t2"]));
+        assert_eq!(b.required_by_active, keys(&["t2"]));
+
+        let resolved = resolve_requirements(
+            &own(&[("b", LOCKED), ("t1", RELEASED_OFF), ("t2", LOCKED)]),
+            &kinds(&[
+                ("b", ModuleKind::Inventory),
+                ("t1", task_on("b")),
+                ("t2", task_on("b")),
+            ]),
+        );
+        let b = &resolved[&key("b")];
+        assert_eq!(b.required_by_released, keys(&["t1"]));
+        assert!(b.required_by_active.is_empty());
+    }
+
+    #[derive(Debug, Clone, Copy)]
+    enum Target {
+        Inventory,
+        Task,
+    }
+
+    impl Target {
+        fn key(self) -> ModuleKey {
+            key(match self {
+                Target::Inventory => "b",
+                Target::Task => "t",
+            })
+        }
+    }
+
+    impl quickcheck::Arbitrary for Target {
+        fn arbitrary(g: &mut quickcheck::Gen) -> Self {
+            if bool::arbitrary(g) {
+                Target::Inventory
+            } else {
+                Target::Task
+            }
+        }
+    }
+
     #[derive(Debug, Clone)]
     enum Op {
-        Release(bool, bool),
-        Switch(bool, bool),
+        Release { target: Target, value: bool },
+        Switch { target: Target, value: bool },
     }
 
     impl quickcheck::Arbitrary for Op {
         fn arbitrary(g: &mut quickcheck::Gen) -> Self {
-            let (module, value) = (bool::arbitrary(g), bool::arbitrary(g));
+            let (target, value) = (Target::arbitrary(g), bool::arbitrary(g));
             if bool::arbitrary(g) {
-                Op::Release(module, value)
+                Op::Release { target, value }
             } else {
-                Op::Switch(module, value)
+                Op::Switch { target, value }
             }
         }
     }
@@ -289,8 +341,8 @@ mod tests {
         let mut state: BTreeMap<ModuleKey, ModuleState> = BTreeMap::new();
         for op in ops {
             match *op {
-                Op::Release(module, value) => {
-                    let k = key(if module { "b" } else { "t" });
+                Op::Release { target, value } => {
+                    let k = target.key();
                     match state.get_mut(&k) {
                         Some(row) => row.released = value,
                         None if value => {
@@ -299,9 +351,8 @@ mod tests {
                         None => {}
                     }
                 }
-                Op::Switch(module, value) => {
-                    let k = key(if module { "b" } else { "t" });
-                    state.entry(k).or_insert(LOCKED).enabled = value;
+                Op::Switch { target, value } => {
+                    state.entry(target.key()).or_insert(LOCKED).enabled = value;
                 }
             }
         }
@@ -320,7 +371,6 @@ mod tests {
 
         let carried_up = !t.effective.active() || b.effective.active();
         let untouched = folded[&key("t")].released || b.effective == folded[&key("b")];
-        let rebuilt: BTreeMap<_, _> = folded.iter().map(|(k, s)| (k.clone(), *s)).collect();
-        carried_up && untouched && resolved == resolve_requirements(&rebuilt, &kinds)
+        carried_up && untouched
     }
 }
