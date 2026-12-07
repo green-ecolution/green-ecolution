@@ -419,6 +419,12 @@
       "enabled": "Switched on",
       "disabled": "Switched off",
       "followsTenant": "This area of work is switched by the parent organization.",
+      "requiredBy": "Needed by {modules}",
+      "buildsOn": "Builds on {module}",
+      "groups": {
+        "inventory": "Inventory",
+        "tasks": "Areas of work"
+      },
       "saveHint": "Changes apply only after saving.",
       "save": "Save",
       "readOnlyNotice": "You can view the areas of work but not change them.",

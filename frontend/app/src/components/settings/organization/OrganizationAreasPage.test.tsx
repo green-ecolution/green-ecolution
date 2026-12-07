@@ -14,7 +14,11 @@ import type {
 } from '@/hooks/useSettingsMutations'
 import { defineSettingsSection } from '@green-ecolution/module-kit/modules/settings'
 import type { ModuleManifest, ModuleSettingsDraft } from '@green-ecolution/module-kit/modules/types'
-import { probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
+import {
+  probeInventoryModule,
+  probeModule,
+  probeTaskModule,
+} from '@green-ecolution/module-kit/testing/probeManifest'
 
 const BASE_ORGS: OrganizationResponse[] = [
   { id: 'root', name: 'Stadt Flensburg', memberCount: 1 },
@@ -28,7 +32,7 @@ const modulesOf = (
   modules: rows.map((row) => ({
     key: 'probe',
     kind: 'task',
-    ownEnabled: true,
+    ownEnabled: row.enabled ?? true,
     requiredBy: [],
     enabled: true,
     switchable: true,
@@ -118,7 +122,7 @@ const probeManifest: ModuleManifest = {
 const lockedManifest: ModuleManifest = { ...probeManifest, key: 'locked' }
 
 vi.mock('@green-ecolution/module-kit/modules/registry', () => ({
-  moduleManifests: [probeManifest, lockedManifest],
+  moduleManifests: [probeManifest, lockedManifest, probeInventoryModule(), probeTaskModule()],
 }))
 
 const updateSettingsMutate = vi.fn((_vars: UpdateSettingsVariables) => Promise.resolve())
@@ -196,7 +200,7 @@ describe('OrganizationAreasPage', () => {
 
   const renderLoaded = async () => {
     const view = renderPage()
-    await screen.findByRole('heading', { name: 'Aufgabenbereiche' })
+    await screen.findByRole('heading', { name: 'Aufgabenbereiche', level: 2 })
     return view
   }
 
@@ -270,6 +274,59 @@ describe('OrganizationAreasPage', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Eingeschaltet')).toBeInTheDocument()
     expect(screen.queryByRole('switch', { name: 'Probe' })).toBeNull()
+  })
+
+  describe('with an inventory and a task on it', () => {
+    beforeEach(() => {
+      modulesMap.nord = modulesOf([
+        { key: 'chore', kind: 'task', buildsOn: 'stock' },
+        { key: 'stock', kind: 'inventory', ownEnabled: false, requiredBy: ['chore'] },
+      ])
+    })
+
+    it('groups the cards, inventory first', async () => {
+      await renderLoaded()
+      expect(
+        screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+      ).toEqual(['Bestand', 'Aufgabenbereiche', 'Sensoren'])
+      expect(
+        screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent),
+      ).toEqual(['Bestand', 'Aufgabe'])
+    })
+
+    it('names what a task builds on', async () => {
+      await renderLoaded()
+      expect(screen.getByText('Baut auf Bestand auf')).toBeInTheDocument()
+    })
+
+    it('shows a carried inventory fixed on with the task that needs it', async () => {
+      await renderLoaded()
+      expect(screen.queryByRole('switch', { name: 'Bestand' })).toBeNull()
+      expect(screen.getByText('Benötigt von Aufgabe')).toBeInTheDocument()
+      expect(screen.getByRole('switch', { name: 'Aufgabe' })).toBeChecked()
+    })
+
+    it('frees the inventory switch once the task is off and keeps it on request', async () => {
+      await renderLoaded()
+      await userEvent.click(screen.getByRole('switch', { name: 'Aufgabe' }))
+      const inventory = await screen.findByRole('switch', { name: 'Bestand' })
+      expect(inventory).not.toBeChecked()
+      expect(screen.queryByText('Benötigt von Aufgabe')).toBeNull()
+      await userEvent.click(inventory)
+      await userEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+      await waitFor(() => expect(calls).toHaveLength(2))
+      expect(calls).toEqual([
+        ['modules', { stock: true }],
+        ['modules', { chore: false }],
+      ])
+    })
+  })
+
+  it('shows no group heading with tasks only', async () => {
+    await renderLoaded()
+    await screen.findByRole('switch', { name: 'Probe' })
+    expect(screen.queryByRole('heading', { name: 'Bestand' })).toBeNull()
+    expect(screen.getAllByRole('heading', { name: 'Aufgabenbereiche' })).toHaveLength(1)
   })
 
   it('shows no card for a module the response does not list', async () => {

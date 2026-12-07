@@ -7,6 +7,10 @@ interface ModuleAreaCardProps {
   icon: ComponentType<{ className?: string }>
   title: string
   description: string | null
+  /** A second line under the description, e.g. what a task builds on. */
+  detail?: string | null
+  /** 4 inside a group heading of the page. */
+  headingLevel?: 3 | 4
   /** Without a switch the card has no on/off state (the sensors card). */
   toggle?: {
     enabled: boolean
@@ -24,10 +28,13 @@ const ModuleAreaCard = ({
   icon: Icon,
   title,
   description,
+  detail,
+  headingLevel = 3,
   toggle,
   children,
 }: ModuleAreaCardProps) => {
   const { t } = useTranslation('settings')
+  const Heading = headingLevel === 4 ? 'h4' : 'h3'
   const titleId = useId()
   const noteId = useId()
 
@@ -41,10 +48,11 @@ const ModuleAreaCard = ({
           <Icon className="size-5" />
         </span>
         <div className="min-w-0 flex-[1_1_14rem]">
-          <h3 id={titleId} className="font-lato text-lg font-bold text-dark">
+          <Heading id={titleId} className="font-lato text-lg font-bold text-dark">
             {title}
-          </h3>
+          </Heading>
           {description && <p className="text-sm text-dark-600">{description}</p>}
+          {detail && <p className="text-sm text-dark-600">{detail}</p>}
         </div>
         {toggle && (
           <>

@@ -64,4 +64,18 @@ describe('ModuleAreaCard', () => {
     expect(screen.queryByRole('switch')).toBeNull()
     expect(screen.getByText('Feld')).toBeInTheDocument()
   })
+
+  it('shows a detail line and titles at the given heading level', () => {
+    render(
+      <ModuleAreaCard
+        icon={Icon}
+        title="Aufgabe"
+        description="Prüfaufgabe"
+        detail="Baut auf Bestand auf"
+        headingLevel={4}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'Aufgabe', level: 4 })).toBeInTheDocument()
+    expect(screen.getByText('Baut auf Bestand auf')).toBeInTheDocument()
+  })
 })

@@ -419,6 +419,12 @@
       "enabled": "Eingeschaltet",
       "disabled": "Ausgeschaltet",
       "followsTenant": "Diesen Aufgabenbereich schaltet die übergeordnete Organisation.",
+      "requiredBy": "Benötigt von {modules}",
+      "buildsOn": "Baut auf {module} auf",
+      "groups": {
+        "inventory": "Bestand",
+        "tasks": "Aufgabenbereiche"
+      },
       "saveHint": "Änderungen gelten erst nach dem Speichern.",
       "save": "Speichern",
       "readOnlyNotice": "Du kannst die Aufgabenbereiche ansehen, aber nicht ändern.",
