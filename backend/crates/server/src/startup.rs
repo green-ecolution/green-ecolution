@@ -197,8 +197,12 @@ impl Application {
             crate::service::module_activation_service::ModuleActivationService::new(
                 module_activation_repo.clone(),
                 module_activation_repo.clone(),
+                module_activation_repo.clone(),
                 repos.organization_reader.clone(),
-                registered_modules.into_keys().collect(),
+                registered_modules
+                    .into_iter()
+                    .map(|(key, registered)| (key, registered.kind))
+                    .collect(),
             ),
         );
         let user_service = Arc::new(UserService::new(

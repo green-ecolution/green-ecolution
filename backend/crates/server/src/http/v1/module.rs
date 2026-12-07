@@ -100,11 +100,20 @@ pub async fn get_organization_modules(
     respond(&state, org).await
 }
 
+fn effective_states(
+    resolved: std::collections::BTreeMap<domain::module::ModuleKey, domain::module::ResolvedModule>,
+) -> std::collections::BTreeMap<domain::module::ModuleKey, domain::module::ModuleState> {
+    resolved
+        .into_iter()
+        .map(|(key, module)| (key, module.effective))
+        .collect()
+}
+
 async fn respond(
     state: &AppState,
     org: Id<domain::organization::Organization>,
 ) -> Result<Json<OrganizationModulesResponse>, ServiceError> {
-    let states = state.module_activation_service.states(org).await?;
+    let states = effective_states(state.module_activation_service.detailed(org).await?);
     let switchable = state.module_activation_service.switchable(org).await?;
     Ok(Json(OrganizationModulesResponse::build(
         &states, switchable,
@@ -199,7 +208,12 @@ pub async fn list_module_releases(
             .collect(),
         tenants: tenants
             .iter()
-            .map(|(tenant, states)| TenantModuleReleasesResponse::build(tenant.value(), states))
+            .map(|(tenant, states)| {
+                TenantModuleReleasesResponse::build(
+                    tenant.value(),
+                    &effective_states(states.clone()),
+                )
+            })
             .collect(),
     }))
 }
@@ -232,5 +246,8 @@ pub async fn update_organization_module_releases(
         .module_activation_service
         .release(tenant, req.modules)
         .await?;
-    Ok(Json(TenantModuleReleasesResponse::build(org_id, &states)))
+    Ok(Json(TenantModuleReleasesResponse::build(
+        org_id,
+        &effective_states(states),
+    )))
 }
