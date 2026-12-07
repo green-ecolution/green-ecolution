@@ -55,10 +55,7 @@
       "addTreeManually": "Neuen Baum manuell hinzufügen"
     },
     "statusLegend": {
-      "regionAriaLabel": "Legende Bewässerungsstatus",
-      "heading": "Bewässerungsstatus",
-      "show": "Legende anzeigen",
-      "hide": "Legende ausblenden"
+      "heading": "Bewässerungsstatus"
     },
     "cluster": {
       "editAriaLabel": "Gruppe bearbeiten",

@@ -103,11 +103,11 @@ vorschlägt. Bereits geplante Touren bleiben bei einer Änderung unverändert.
 
 ## Behälter auf der Karte
 
-Wenn das Modul aktiv ist, zeigt die Karte die Behälter nach Füllstufe eingefärbt. Ein
-Klick auf einen Behälter öffnet ein Fenster mit der Behälternummer und dem Link **Zum
-Behälter**, der zur Detailseite führt. Führt ein gespeicherter Link auf einen Behälter, der
-inzwischen gelöscht oder für dich nicht sichtbar ist, meldet das Fenster stattdessen, dass
-der Behälter nicht gefunden wurde.
+Wenn das Modul aktiv ist, zeigt die Karte die Behälter nach Füllstufe eingefärbt. Was die Farben bedeuten, erklärt
+der Abschnitt **Füllzustand** in der Legende, die du über das Fragezeichen unten links einblendest. Ein Klick auf
+einen Behälter öffnet ein Fenster mit der Behälternummer und dem Link **Zum Behälter**, der zur Detailseite führt.
+Führt ein gespeicherter Link auf einen Behälter, der inzwischen gelöscht oder für dich nicht sichtbar ist, meldet
+das Fenster stattdessen, dass der Behälter nicht gefunden wurde.
 
 ## Leerungstouren planen
 

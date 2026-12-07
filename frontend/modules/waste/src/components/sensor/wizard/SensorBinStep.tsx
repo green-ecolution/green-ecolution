@@ -7,7 +7,7 @@ import GeolocationPermissionNotice from '@green-ecolution/module-kit/components/
 import LocationMapPreview from '@green-ecolution/module-kit/components/geolocation/LocationMapPreview'
 import type { TargetWizardStepProps } from '@green-ecolution/module-kit/modules/types'
 import { wasteBinQueries } from '../../../api/queries'
-import { distanceMeters } from '../../../lib/geo'
+import { distanceMeters } from '@green-ecolution/module-kit/lib/geo'
 import { isBinTarget } from '../../../lib/targets'
 import BinPickList from '../BinPickList'
 import { binSelection } from '../useBinSelection'

@@ -26,9 +26,7 @@ const TreeMarkerLayer = ({ tree }: { tree: Tree }) => {
         status: tree.wateringStatus,
       },
     ],
-    sourceId: 'tree-detail-marker',
-    circleLayerId: 'tree-detail-marker-circle',
-    iconLayerId: 'tree-detail-marker-icon',
+    id: 'tree-detail-marker',
     interactive: false,
   })
   return null

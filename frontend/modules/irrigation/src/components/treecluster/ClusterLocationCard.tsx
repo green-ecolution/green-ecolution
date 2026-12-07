@@ -25,9 +25,7 @@ const ClusterTreesLayer = ({ trees }: { trees: Tree[] }) => {
       latitude: tree.latitude,
       status: tree.wateringStatus,
     })),
-    sourceId: 'cluster-detail-trees',
-    circleLayerId: 'cluster-detail-trees-circle',
-    iconLayerId: 'cluster-detail-trees-icon',
+    id: 'cluster-detail-trees',
     interactive: false,
   })
   return null

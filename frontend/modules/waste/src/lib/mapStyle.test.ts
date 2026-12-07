@@ -1,26 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { wasteBinFixtures } from '../test/handlers'
-import { binsToGeoJson } from './mapStyle'
+import { binPoints } from './mapStyle'
 
-describe('binsToGeoJson', () => {
-  it('orders coordinates as [lon, lat] and keeps id, number and fill state', () => {
+describe('binPoints', () => {
+  it('keeps id, coordinates, number and fill state', () => {
     const [bin] = wasteBinFixtures
-    const { type, features } = binsToGeoJson([bin])
+    const [point] = binPoints([bin])
 
-    expect(type).toBe('FeatureCollection')
-    expect(features).toHaveLength(1)
-    expect(features[0].geometry).toEqual({
-      type: 'Point',
-      coordinates: [bin.longitude, bin.latitude],
-    })
-    expect(features[0].properties).toEqual({
+    expect(point).toEqual({
       id: bin.id,
-      number: bin.number,
-      fillState: bin.fillState,
+      latitude: bin.latitude,
+      longitude: bin.longitude,
+      properties: { number: bin.number, fillState: bin.fillState },
+      selected: false,
     })
   })
 
-  it('returns an empty collection for no bins', () => {
-    expect(binsToGeoJson([]).features).toEqual([])
+  it('marks only the selected bin', () => {
+    const [first, second] = wasteBinFixtures
+    const points = binPoints([first, second], second.id)
+
+    expect(points.map((p) => p.selected)).toEqual([false, true])
+  })
+
+  it('returns no points for no bins', () => {
+    expect(binPoints([])).toEqual([])
   })
 })
