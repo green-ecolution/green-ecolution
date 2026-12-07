@@ -6,7 +6,7 @@ import { Toaster } from '@green-ecolution/ui'
 import { ResponseError } from '@green-ecolution/backend-client'
 import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
 import { wasteBinApi } from '../api/client'
-import { wasteBinFixtures } from '../test/handlers'
+import { wasteBinFixtures } from '../testing/bins'
 
 const navigate = vi.fn().mockResolvedValue(undefined)
 vi.mock('@tanstack/react-router', () => ({

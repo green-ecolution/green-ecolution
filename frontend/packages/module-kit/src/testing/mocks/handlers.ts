@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
+import { API_BASE } from '../api'
 
-const baseUrl = '/api-local'
+const baseUrl = API_BASE
 
 export const handlers = [
   http.get(`${baseUrl}/v1/modules`, () =>

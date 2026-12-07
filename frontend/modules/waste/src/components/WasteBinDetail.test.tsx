@@ -3,8 +3,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { CommentSubject } from '@green-ecolution/module-kit/api/queries'
 import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
-import { renderInRouter } from '../test/renderInRouter'
-import { BIN_FULL_ID, wasteBinFixtures } from '../test/handlers'
+import { renderInRouter } from '@green-ecolution/module-kit/testing/router'
+import { BIN_FULL_ID, wasteBinFixtures } from '../testing/bins'
 import { wasteBinApi } from '../api/client'
 
 const permissions = vi.fn((): Permissions => new Set<string>())

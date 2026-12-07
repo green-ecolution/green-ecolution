@@ -169,10 +169,12 @@
     "./store/form/formDraftStore": "./src/store/form/formDraftStore.ts",
     "./store/form/useFormDraft": "./src/store/form/useFormDraft.ts",
     "./store/mapViewStore": "./src/store/mapViewStore.ts",
+    "./testing/api": "./src/testing/api.ts",
     "./testing/mocks/server": "./src/testing/mocks/server.ts",
     "./testing/planningManifest": "./src/testing/planningManifest.tsx",
     "./testing/plans": "./src/testing/plans.ts",
     "./testing/probeManifest": "./src/testing/probeManifest.ts",
+    "./testing/router": "./src/testing/router.tsx",
     "./testing/targetManifest": "./src/testing/targetManifest.tsx",
     "./testing/utils": "./src/testing/utils.tsx"
   },

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
-import { wasteBinFixtures } from '../../test/handlers'
+import { wasteBinFixtures } from '../../testing/bins'
 
 const setData = vi.fn(() => Promise.resolve())
 const layers = new Map<string, unknown>()
