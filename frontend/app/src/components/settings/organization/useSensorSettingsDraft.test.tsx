@@ -29,7 +29,7 @@ describe('useSensorSettingsDraft', () => {
   it('shows the offline time in hours and the streak as a count', async () => {
     const { result } = renderDraft()
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.draft).toEqual({ offlineAfterHours: '48', defectStreak: '3' })
+    expect(result.current.texts).toEqual({ offlineAfterHours: '48', defectStreak: '3' })
     expect(result.current.dirty).toBe(false)
   })
 

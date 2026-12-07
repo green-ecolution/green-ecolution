@@ -1,21 +1,20 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@green-ecolution/module-kit/testing/utils'
-import type { OrganizationSettingsResponse } from '@green-ecolution/module-kit/api/backendApi'
+import type { SettingFieldsDraft } from '@green-ecolution/module-kit/modules/settingFields'
 import SensorsCard from './SensorsCard'
-import type { SensorSettingsDraft } from './useSensorSettingsDraft'
 
-const draftOf = (): SensorSettingsDraft => ({
+const draftOf = (): SettingFieldsDraft => ({
   loading: false,
   loadError: null,
   dirty: false,
   valid: true,
   reset: vi.fn(),
   save: vi.fn(() => Promise.resolve()),
-  server: {
+  values: {
     sensorOfflineAfterSecs: { value: 172_800, inheritedValue: 86_400 },
     defectStreak: { value: 3, inheritedValue: 3 },
-  } as OrganizationSettingsResponse,
-  draft: { offlineAfterHours: '48', defectStreak: '3' },
+  },
+  texts: { offlineAfterHours: '48', defectStreak: '3' },
   issues: { offlineAfterHours: null, defectStreak: null },
   setText: vi.fn(),
 })

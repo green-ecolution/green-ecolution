@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { server } from '@green-ecolution/module-kit/testing/mocks/server'
-import { renderInRouter } from '../../test/renderInRouter'
-import { BIN_FULL_ID, wasteBinFixtures, wasteHandlers } from '../../test/handlers'
+import { renderInRouter } from '@green-ecolution/module-kit/testing/router'
+import { BIN_FULL_ID, wasteBinFixtures, wasteHandlers } from '../../testing/bins'
 import WasteBinPopup, { WasteBinPopupView } from './WasteBinPopup'
 
 // The real session needs OIDC settings the test environment does not have.

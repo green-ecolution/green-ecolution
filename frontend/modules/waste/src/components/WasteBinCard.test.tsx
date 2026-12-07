@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
-import { renderInRouter } from '../test/renderInRouter'
-import { BIN_FULL_ID, wasteBinFixtures } from '../test/handlers'
+import { renderInRouter } from '@green-ecolution/module-kit/testing/router'
+import { BIN_FULL_ID, wasteBinFixtures } from '../testing/bins'
 import WasteBinCard from './WasteBinCard'
 
 describe('WasteBinCard', () => {

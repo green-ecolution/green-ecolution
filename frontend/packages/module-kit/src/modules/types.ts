@@ -172,6 +172,14 @@ export interface TargetAssignDialogProps {
   onConfirm: (selected: SelectedTarget) => void
 }
 
+/** What a module's picker gets from the shared assign dialog frame. */
+export interface TargetPickerDialogProps {
+  mode: TargetAssignMode
+  sensor: SensorResponse
+  selectedId: string | null
+  onSelect: (selected: SelectedTarget) => void
+}
+
 /** Sensor texts a module words for its target kind; a missing one keeps the neutral core text. */
 export interface ModuleTargetTexts {
   activateAction?: I18nKey

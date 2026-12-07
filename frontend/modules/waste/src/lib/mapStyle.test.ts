@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { wasteBinFixtures } from '../test/handlers'
+import { wasteBinFixtures } from '../testing/bins'
 import { binPoints } from './mapStyle'
 
 describe('binPoints', () => {

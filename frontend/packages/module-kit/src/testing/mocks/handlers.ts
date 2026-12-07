@@ -1,19 +1,18 @@
 import { http, HttpResponse } from 'msw'
-
-const baseUrl = '/api-local'
+import { API_BASE } from '../api'
 
 export const handlers = [
-  http.get(`${baseUrl}/v1/modules`, () =>
+  http.get(`${API_BASE}/v1/modules`, () =>
     HttpResponse.json({
       modules: ['alpha'],
       organizations: [{ organizationId: 'org-1', active: ['alpha'] }],
     }),
   ),
 
-  http.get(`${baseUrl}/v1/plugins/views`, () => HttpResponse.json([])),
+  http.get(`${API_BASE}/v1/plugins/views`, () => HttpResponse.json([])),
 
   // Sensor API handlers
-  http.get(`${baseUrl}/v1/sensor`, () => {
+  http.get(`${API_BASE}/v1/sensor`, () => {
     return HttpResponse.json({
       data: [
         { id: 'sensor-1', status: 'online' },

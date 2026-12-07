@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import type { SensorResponse } from '@green-ecolution/backend-client'
 import { wasteBinApi } from '../../api/client'
-import { renderInRouter } from '../../test/renderInRouter'
-import { BIN_FULL_ID, wasteBinFixtures } from '../../test/handlers'
+import { renderInRouter } from '@green-ecolution/module-kit/testing/router'
+import { BIN_FULL_ID, wasteBinFixtures } from '../../testing/bins'
 import BinPlacement from './BinPlacement'
 
 vi.mock('@green-ecolution/module-kit/components/map-gl/MapPreview', () => ({

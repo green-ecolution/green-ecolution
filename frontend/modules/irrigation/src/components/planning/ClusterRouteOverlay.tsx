@@ -1,15 +1,22 @@
-import { Suspense, useCallback, useState } from 'react'
+import { Suspense, useCallback, useMemo, useState } from 'react'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type { PlanResponse } from '@green-ecolution/backend-client'
 import { LAYERS as CORE_LAYERS } from '@green-ecolution/module-kit/components/map-gl/mapStyle'
+import useFitStopsWithoutRoute from '@green-ecolution/module-kit/components/planning/useFitStopsWithoutRoute'
+import { clusterQueries } from '../../api/queries'
 import useClusterBoundaryLayer from '../map-gl/layers/useClusterBoundaryLayer'
 import useClusterMarkerLayer from '../map-gl/layers/useClusterMarkerLayer'
 import ClusterPanel from '../map/cluster-panel/ClusterPanel'
-import useFitStopsWithoutRoute from './useFitStopsWithoutRoute'
 
 const ClusterRouteOverlay = ({ plan }: { plan: PlanResponse }) => {
   const [selectedClusterId, setSelectedClusterId] = useState<string | null>(null)
   const navigate = useNavigate()
+  const { data: markers } = useSuspenseQuery(clusterQueries.markers())
+  const stopMarkers = useMemo(() => {
+    const ids = new Set(plan.stops)
+    return markers.data.filter((marker) => ids.has(marker.id))
+  }, [markers, plan.stops])
 
   const handleSelectCluster = useCallback((id: string) => setSelectedClusterId(id), [])
 
@@ -24,7 +31,7 @@ const ClusterRouteOverlay = ({ plan }: { plan: PlanResponse }) => {
     clusterIds: plan.stops,
     flyToOnClick: false,
   })
-  useFitStopsWithoutRoute(plan.id, plan.stops)
+  useFitStopsWithoutRoute(plan.id, stopMarkers)
 
   if (!selectedClusterId) return null
 

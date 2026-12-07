@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, userEvent } from '@green-ecolution/module-kit/testing/utils'
 import type { SensorResponse } from '@green-ecolution/backend-client'
 import { wasteBinApi } from '../../api/client'
-import { wasteBinFixtures } from '../../test/handlers'
+import { wasteBinFixtures } from '../../testing/bins'
 import SensorBinAssignDialog from './SensorBinAssignDialog'
 
 const sensor = { id: 'eui-1', target: null, location: null } as unknown as SensorResponse

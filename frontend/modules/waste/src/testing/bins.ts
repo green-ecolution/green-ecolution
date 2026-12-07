@@ -1,7 +1,8 @@
 import { http, HttpResponse } from 'msw'
 import type { WasteBinResponse } from '@green-ecolution/backend-client'
+import { API_BASE, wirePage } from '@green-ecolution/module-kit/testing/api'
 
-const baseUrl = '/api-local/v1'
+const baseUrl = `${API_BASE}/v1`
 
 export const BIN_FULL_ID = '0190a8e9-7c4f-7000-8000-00000000b001'
 export const BIN_NORMAL_ID = '0190a8e9-7c4f-7000-8000-00000000b002'
@@ -60,18 +61,8 @@ export const wasteBinFixtures: WasteBinResponse[] = [
   },
 ]
 
-const page = (data: WasteBinResponse[]) => ({
-  data: data.map(wireBin),
-  pagination: {
-    current_page: 1,
-    next_page: null,
-    per_page: 25,
-    prev_page: null,
-    total_pages: 1,
-    total_records: data.length,
-    total_unfiltered: wasteBinFixtures.length,
-  },
-})
+const page = (bins: WasteBinResponse[]) =>
+  wirePage(bins.map(wireBin), { totalUnfiltered: wasteBinFixtures.length })
 
 export const wasteHandlers = [
   http.get(`${baseUrl}/waste-bins`, ({ request }) => {

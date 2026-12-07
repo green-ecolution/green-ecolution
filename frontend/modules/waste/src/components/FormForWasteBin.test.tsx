@@ -10,8 +10,8 @@ import type { MapClickLngLat } from '@green-ecolution/module-kit/components/map-
 import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
 import { wasteBinApi } from '../api/client'
-import { wasteBinFixtures } from '../test/handlers'
-import { renderInRouter } from '../test/renderInRouter'
+import { wasteBinFixtures } from '../testing/bins'
+import { renderInRouter } from '@green-ecolution/module-kit/testing/router'
 
 const mapClick: { current?: (pos: MapClickLngLat) => void } = {}
 

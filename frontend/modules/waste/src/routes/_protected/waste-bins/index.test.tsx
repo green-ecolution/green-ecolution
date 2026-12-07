@@ -5,8 +5,8 @@ import userEvent from '@testing-library/user-event'
 import type { z } from 'zod'
 import { server } from '@green-ecolution/module-kit/testing/mocks/server'
 import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
-import { wasteHandlers } from '../../../test/handlers'
-import { renderInRouter } from '../../../test/renderInRouter'
+import { wasteHandlers } from '../../../testing/bins'
+import { renderInRouter } from '@green-ecolution/module-kit/testing/router'
 
 type Search = Record<string, unknown>
 interface SearchUpdate {

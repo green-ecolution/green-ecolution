@@ -1,8 +1,7 @@
-import GeolocationPermissionNotice from '@green-ecolution/module-kit/components/geolocation/GeolocationPermissionNotice'
+import TargetWizardStepFrame from '@green-ecolution/module-kit/components/sensor/TargetWizardStepFrame'
 import LocationMapPreview from '@green-ecolution/module-kit/components/geolocation/LocationMapPreview'
 import type { TargetWizardStepProps } from '@green-ecolution/module-kit/modules/types'
 import {
-  AccuracyBadge,
   Alert,
   AlertContent,
   AlertDescription,
@@ -13,7 +12,7 @@ import {
 } from '@green-ecolution/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Loader2, MapPin, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { treeQueries } from '../../../api/queries'
 import { isTreeTarget } from '../../../lib/targets'
@@ -63,50 +62,19 @@ const SensorTreeStep = ({
     if (tree) onSelect(treeSelection(tree))
   }
 
-  const gpsNotice: 'denied' | 'unsupported' | 'error' | null =
-    status === 'denied' || status === 'unsupported' || status === 'error' ? status : null
-  const gpsPending = !position && !gpsNotice
-
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <h1 className="font-lato font-bold text-3xl lg:text-4xl">
-          {t('sensor.wizard.tree.header.title')}
-        </h1>
-        <p className="text-sm text-muted-foreground max-w-prose">
-          {t('sensor.wizard.tree.header.description')}
-        </p>
-      </header>
-
-      {position && (
-        <div className="flex items-center gap-3 text-sm">
-          <AccuracyBadge accuracyMeters={position.accuracy} />
-          <Button variant="link" size="sm" className="h-auto px-0" onClick={onRelocate}>
-            <MapPin className="size-4" />
-            {t('sensor.wizard.tree.relocateButton')}
-          </Button>
-        </div>
-      )}
-
-      {gpsPending && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex items-center gap-3 text-sm text-muted-foreground"
-        >
-          <Loader2 className="size-5 animate-spin" aria-hidden />
-          {t('sensor.wizard.tree.locatingNotice')}
-        </div>
-      )}
-
-      {gpsNotice && (
-        <GeolocationPermissionNotice
-          status={gpsNotice}
-          errorMessage={errorMessage}
-          onRetry={gpsNotice === 'unsupported' ? undefined : onRelocate}
-        />
-      )}
-
+    <TargetWizardStepFrame
+      position={position}
+      geolocationStatus={status}
+      geolocationError={errorMessage}
+      onRelocate={onRelocate}
+      texts={{
+        title: 'irrigation:sensor.wizard.tree.header.title',
+        description: 'irrigation:sensor.wizard.tree.header.description',
+        relocate: 'irrigation:sensor.wizard.tree.relocateButton',
+        locating: 'irrigation:sensor.wizard.tree.locatingNotice',
+      }}
+    >
       {position && (
         <div>
           {trees.length > 0 ? (
@@ -183,7 +151,7 @@ const SensorTreeStep = ({
           </div>
         </div>
       )}
-    </div>
+    </TargetWizardStepFrame>
   )
 }
 
