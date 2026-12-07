@@ -73,14 +73,33 @@ const textsOf = (fields: readonly SettingFieldSpec[], values: SettingFieldValues
     fields.map((spec) => [spec.name, String(shownValue(spec, values[spec.wireKey].value))]),
   )
 
+export interface SettingFieldsStateOptions {
+  fields: readonly SettingFieldSpec[]
+  organizationId: string
+  enabled: boolean
+  values: SettingFieldValues | undefined
+  error: unknown
+  save: (changes: Record<string, number>) => Promise<unknown>
+}
+
 export const useSettingFieldsDraft = <TQueryFnData, TQueryKey extends QueryKey>({
+  query,
+  enabled,
+  ...rest
+}: SettingFieldsDraftOptions<TQueryFnData, TQueryKey>): SettingFieldsDraft => {
+  const { data, error } = useQuery({ ...query, enabled })
+  return useSettingFieldsState({ ...rest, enabled, values: data, error })
+}
+
+/** The draft over values the caller already reads, for a source that owns its query. */
+export const useSettingFieldsState = ({
   fields,
   organizationId,
   enabled,
-  query,
+  values,
+  error,
   save,
-}: SettingFieldsDraftOptions<TQueryFnData, TQueryKey>): SettingFieldsDraft => {
-  const { data: values, error } = useQuery({ ...query, enabled })
+}: SettingFieldsStateOptions): SettingFieldsDraft => {
   const [texts, setTexts] = useState<Record<string, string> | null>(null)
   const [loadedKey, setLoadedKey] = useState<string | null>(null)
   const valuesKey = values ? JSON.stringify([organizationId, values]) : null
