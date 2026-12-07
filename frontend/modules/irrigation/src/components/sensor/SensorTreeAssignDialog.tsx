@@ -1,29 +1,15 @@
-import {
-  Button,
-  Checkbox,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  InlineAlert,
-  cn,
-} from '@green-ecolution/ui'
+import { Checkbox, cn } from '@green-ecolution/ui'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { ExpressionSpecification, LngLatBoundsLike } from 'maplibre-gl'
 import { WateringStatus } from '@green-ecolution/backend-client'
-import type { SensorResponse, TreeResponse } from '@green-ecolution/backend-client'
+import type { TreeResponse } from '@green-ecolution/backend-client'
 import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 import MapPreview from '@green-ecolution/module-kit/components/map-gl/MapPreview'
 import { useMapCenter, useMapZoom } from '@green-ecolution/module-kit/components/map-gl/useMapView'
-import type {
-  SelectedTarget,
-  TargetAssignDialogProps,
-  TargetAssignMode,
-} from '@green-ecolution/module-kit/modules/types'
+import { targetAssignDialog } from '@green-ecolution/module-kit/components/sensor/targetAssignDialog'
+import type { TargetPickerDialogProps } from '@green-ecolution/module-kit/modules/types'
 import { treeQueries } from '../../api/queries'
 import { useTreeSearch } from '../../hooks/useTreeSearch'
 import { isTreeTarget } from '../../lib/targets'
@@ -103,17 +89,12 @@ const DialogTreeMarkers = ({
   return null
 }
 
-const DialogBody = ({
+const TreePicker = ({
   mode,
   sensor,
-  selectedTreeId,
+  selectedId: selectedTreeId,
   onSelect,
-}: {
-  mode: TargetAssignMode
-  sensor: SensorResponse
-  selectedTreeId: string | null
-  onSelect: (selected: SelectedTarget) => void
-}) => {
+}: TargetPickerDialogProps) => {
   const { t } = useTranslation('irrigation')
   const treeSelection = useTreeSelection()
   const linkedTreeId = isTreeTarget(sensor.target) ? sensor.target.id : null
@@ -177,7 +158,7 @@ const DialogBody = ({
     : [mapCenter[1], mapCenter[0]]
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 px-6 pb-2 sm:flex-row">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 sm:flex-row">
       <div className="flex min-h-0 flex-1 flex-col gap-3">
         <SensorTreeSearchInput value={q} onChange={setQ} />
         <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-dark-700">
@@ -221,64 +202,22 @@ const DialogBody = ({
   )
 }
 
-const SensorTreeAssignDialog = ({
-  open,
-  onOpenChange,
-  mode,
-  sensor,
-  pending,
-  error,
-  onConfirm,
-}: TargetAssignDialogProps) => {
-  const { t } = useTranslation(['irrigation', 'sensor', 'common'])
-  const [selected, setSelected] = useState<SelectedTarget | null>(null)
-  const copy =
-    mode === 'activate'
-      ? {
-          title: t('sensor.treeAssignDialog.activate.title'),
-          description: t('sensor.treeAssignDialog.activate.description'),
-          confirm: t('sensor.treeAssignDialog.activate.confirm'),
-        }
-      : {
-          title: t('sensor.treeTexts.reassignAction'),
-          description: t('sensor.treeAssignDialog.reassign.description'),
-          confirm: t('sensor.treeAssignDialog.reassign.confirm'),
-        }
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) setSelected(null)
-        onOpenChange(next)
-      }}
-    >
-      <DialogContent className="max-w-md sm:max-w-3xl h-[88vh] sm:h-[78vh] flex flex-col gap-0 p-0">
-        <DialogHeader className="px-6 pt-6 pb-3">
-          <DialogTitle>{copy.title}</DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
-        </DialogHeader>
-
-        <DialogBody
-          key={open ? 'open' : 'closed'}
-          mode={mode}
-          sensor={sensor}
-          selectedTreeId={selected?.target.id ?? null}
-          onSelect={setSelected}
-        />
-
-        <DialogFooter className="flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-end">
-          {error && <InlineAlert variant="destructive" description={error} />}
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
-            {t('common:actions.cancel')}
-          </Button>
-          <Button disabled={!selected || pending} onClick={() => selected && onConfirm(selected)}>
-            {pending ? t('sensor.treeAssignDialog.savingButton') : copy.confirm}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
+const SensorTreeAssignDialog = targetAssignDialog({
+  Picker: TreePicker,
+  size: 'wide',
+  texts: {
+    activate: {
+      title: 'irrigation:sensor.treeAssignDialog.activate.title',
+      description: 'irrigation:sensor.treeAssignDialog.activate.description',
+      confirm: 'irrigation:sensor.treeAssignDialog.activate.confirm',
+    },
+    reassign: {
+      title: 'irrigation:sensor.treeTexts.reassignAction',
+      description: 'irrigation:sensor.treeAssignDialog.reassign.description',
+      confirm: 'irrigation:sensor.treeAssignDialog.reassign.confirm',
+    },
+    saving: 'irrigation:sensor.treeAssignDialog.savingButton',
+  },
+})
 
 export default SensorTreeAssignDialog
