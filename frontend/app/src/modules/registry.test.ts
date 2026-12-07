@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { CORE_ABILITIES } from '@/components/sensor/detail/abilityMapping'
 import { MODULE_BUILDS } from '../../modules.config'
 import { moduleManifests, sortManifests } from '@green-ecolution/module-kit/modules/registry'
+import {
+  probeInventoryModule,
+  probeTaskModule,
+} from '@green-ecolution/module-kit/testing/probeManifest'
 import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
 const fake = (key: string, order: number) => ({ key, order }) as ModuleManifest
@@ -69,6 +73,11 @@ describe('kindViolations', () => {
         kinded('free', { type: 'task' }),
       ]),
     ).toEqual([])
+  })
+
+  it('accepts the neutral inventory and task probes together and flags the task alone', () => {
+    expect(kindViolations([probeInventoryModule(), probeTaskModule()])).toEqual([])
+    expect(kindViolations([probeTaskModule()])).toHaveLength(1)
   })
 
   it('flags a task on a key that is not selected', () => {
