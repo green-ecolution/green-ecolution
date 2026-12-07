@@ -78,6 +78,7 @@
     "./components/map-gl/useMapClick": "./src/components/map-gl/useMapClick.ts",
     "./components/map-gl/useMapView": "./src/components/map-gl/useMapView.ts",
     "./components/sensor/targetAssignDialog": "./src/components/sensor/targetAssignDialog.tsx",
+    "./components/sensor/TargetWizardStepFrame": "./src/components/sensor/TargetWizardStepFrame.tsx",
     "./components/sensor/detail/PlacementRow": "./src/components/sensor/detail/PlacementRow.tsx",
     "./components/sensor/detail/cardDensity": "./src/components/sensor/detail/cardDensity.ts",
     "./components/sensor/detail/latestDataParsing": "./src/components/sensor/detail/latestDataParsing.ts",
