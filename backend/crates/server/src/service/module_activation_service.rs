@@ -517,6 +517,17 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn task_and_inventory_locked_in_one_release_pass() {
+        let s = setup_with_kinds(&[("stock", ON), ("chore", ON)], &[("chore", "stock")]);
+        let changes = BTreeMap::from([("stock".to_string(), false), ("chore".to_string(), false)]);
+        s.service.release(s.tenant, changes).await.unwrap();
+        assert_eq!(
+            s.fake.released.lock().unwrap()[0].1,
+            BTreeMap::from([(key("stock"), false), (key("chore"), false)])
+        );
+    }
+
+    #[tokio::test]
     async fn task_and_inventory_off_in_one_request_pass() {
         let s = setup_with_kinds(&[("stock", ON), ("chore", ON)], &[("chore", "stock")]);
         let changes = BTreeMap::from([("stock".to_string(), false), ("chore".to_string(), false)]);
