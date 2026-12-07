@@ -185,12 +185,12 @@ impl Application {
             profile_repo.clone(),
             defaults,
         ));
-        let activation_defaults = activation_defaults(&modules, &settings.modules);
+        let registered_modules = registered_modules(&modules, &settings.modules);
         let module_activation_repo = Arc::new(
             crate::infra::pg_module_activation::PgModuleActivationRepository::new(
                 pool.clone(),
                 repos.organization_reader.clone(),
-                activation_defaults.clone(),
+                registered_modules.clone(),
             ),
         );
         let module_activation_service = Arc::new(
@@ -198,7 +198,7 @@ impl Application {
                 module_activation_repo.clone(),
                 module_activation_repo.clone(),
                 repos.organization_reader.clone(),
-                activation_defaults.into_keys().collect(),
+                registered_modules.into_keys().collect(),
             ),
         );
         let user_service = Arc::new(UserService::new(
@@ -902,10 +902,10 @@ async fn spawn_health_probes(
 /// The root organization's switch where it stored none of its own:
 /// `modules.<key>.default_enabled` from the config, else the module's own.
 /// Tenants do not inherit it.
-fn activation_defaults(
+fn registered_modules(
     modules: &[Box<dyn Module>],
     configured: &BTreeMap<String, ModuleSettings>,
-) -> BTreeMap<ModuleKey, bool> {
+) -> BTreeMap<ModuleKey, domain::module::RegisteredModule> {
     modules
         .iter()
         .map(|module| {
@@ -914,7 +914,11 @@ fn activation_defaults(
                 .get(key.as_str())
                 .and_then(|m| m.default_enabled)
                 .unwrap_or(module.default_enabled());
-            (key, default)
+            let registered = domain::module::RegisteredModule {
+                default_enabled: default,
+                kind: module.kind(),
+            };
+            (key, registered)
         })
         .collect()
 }
@@ -968,9 +972,9 @@ mod tests {
     }
 
     fn resolved(configured: BTreeMap<String, ModuleSettings>) -> Vec<(String, bool)> {
-        activation_defaults(&modules(), &configured)
+        registered_modules(&modules(), &configured)
             .into_iter()
-            .map(|(key, enabled)| (key.to_string(), enabled))
+            .map(|(key, module)| (key.to_string(), module.default_enabled))
             .collect()
     }
 

@@ -3,7 +3,10 @@ use std::sync::Arc;
 
 use domain::{
     Id, RepositoryError,
-    module::{ModuleActivationReader, ModuleActivationWriter, ModuleKey, ModuleState},
+    module::{
+        ModuleActivationOverview, ModuleActivationReader, ModuleActivationWriter, ModuleKey,
+        ModuleKind, ModuleState, RegisteredModule,
+    },
     organization::Organization,
 };
 use server::infra::{
@@ -23,6 +26,10 @@ const ON: ModuleState = ModuleState {
     released: true,
     enabled: true,
 };
+const ON_LOCKED: ModuleState = ModuleState {
+    released: false,
+    enabled: true,
+};
 const OFF: ModuleState = ModuleState {
     released: true,
     enabled: false,
@@ -36,11 +43,53 @@ fn org(id: Uuid) -> Id<Organization> {
     Id::new(id)
 }
 
-fn repo(app: &testkit::TestApp, defaults: &[(&str, bool)]) -> PgModuleActivationRepository {
+fn repo_with(
+    app: &testkit::TestApp,
+    modules: &[(&str, bool, ModuleKind)],
+) -> PgModuleActivationRepository {
     PgModuleActivationRepository::new(
         app.db_pool.clone(),
         Arc::new(PgOrganizationRepository::new(app.db_pool.clone())),
-        defaults.iter().map(|(k, v)| (key(k), *v)).collect(),
+        modules
+            .iter()
+            .map(|(k, default_enabled, kind)| {
+                (
+                    key(k),
+                    RegisteredModule {
+                        default_enabled: *default_enabled,
+                        kind: kind.clone(),
+                    },
+                )
+            })
+            .collect(),
+    )
+}
+
+fn repo(app: &testkit::TestApp, defaults: &[(&str, bool)]) -> PgModuleActivationRepository {
+    let modules: Vec<_> = defaults
+        .iter()
+        .map(|(k, v)| (*k, *v, ModuleKind::Task { builds_on: None }))
+        .collect();
+    repo_with(app, &modules)
+}
+
+fn stock_and_chore(
+    app: &testkit::TestApp,
+    stock_default: bool,
+    chore_default: bool,
+) -> PgModuleActivationRepository {
+    repo_with(
+        app,
+        &[
+            ("stock", stock_default, ModuleKind::Inventory),
+            (
+                "chore",
+                chore_default,
+                ModuleKind::Task {
+                    builds_on: Some(key("stock")),
+                },
+            ),
+        ],
     )
 }
 
@@ -174,5 +223,81 @@ async fn unknown_organization_is_not_found() {
     let repo = repo(&app, &[("alpha", false)]);
 
     let result = repo.resolve(Id::new(Uuid::now_v7())).await;
+    assert!(matches!(result, Err(RepositoryError::NotFound)));
+}
+
+#[tokio::test]
+async fn a_released_task_carries_its_locked_inventory() {
+    let app = spawn_app().await;
+    let tenant = child_org(&app, "Mandant", ROOT_ORG_ID).await;
+    let repo = stock_and_chore(&app, false, false);
+
+    repo.release(org(tenant), &changes(&[("chore", true)]))
+        .await
+        .unwrap();
+
+    assert!(repo.resolve(org(tenant)).await.unwrap()[&key("stock")].active());
+    let detailed = repo.resolve_detailed(org(tenant)).await.unwrap();
+    assert_eq!(detailed[&key("stock")].own, LOCKED);
+    assert_eq!(
+        detailed[&key("stock")].required_by_active,
+        BTreeSet::from([key("chore")])
+    );
+    let tenants = repo.tenants_detailed().await.unwrap();
+    assert_eq!(tenants[&org(tenant)][&key("stock")].own, LOCKED);
+}
+
+#[tokio::test]
+async fn a_sub_organization_follows_the_effective_state() {
+    let app = spawn_app().await;
+    let tenant = child_org(&app, "Mandant", ROOT_ORG_ID).await;
+    let sub = child_org(&app, "Unter", tenant).await;
+    let repo = stock_and_chore(&app, false, false);
+
+    repo.release(org(tenant), &changes(&[("chore", true)]))
+        .await
+        .unwrap();
+
+    assert!(repo.resolve(org(sub)).await.unwrap()[&key("stock")].active());
+    let active = repo.active_orgs(&key("stock")).await.unwrap();
+    assert!(active.contains(&org(tenant)) && active.contains(&org(sub)));
+}
+
+#[tokio::test]
+async fn switching_a_carried_inventory_does_not_release_it() {
+    let app = spawn_app().await;
+    let tenant = child_org(&app, "Mandant", ROOT_ORG_ID).await;
+    let repo = stock_and_chore(&app, false, false);
+
+    repo.release(org(tenant), &changes(&[("chore", true)]))
+        .await
+        .unwrap();
+    repo.switch(org(tenant), &changes(&[("stock", true)]))
+        .await
+        .unwrap();
+    repo.release(org(tenant), &changes(&[("chore", false)]))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        repo.resolve(org(tenant)).await.unwrap()[&key("stock")],
+        ON_LOCKED
+    );
+}
+
+#[tokio::test]
+async fn the_root_carries_too() {
+    let app = spawn_app().await;
+    let repo = stock_and_chore(&app, false, true);
+
+    assert!(repo.resolve(org(ROOT_ORG_ID)).await.unwrap()[&key("stock")].active());
+}
+
+#[tokio::test]
+async fn resolve_detailed_rejects_an_unknown_organization() {
+    let app = spawn_app().await;
+    let repo = stock_and_chore(&app, false, false);
+
+    let result = repo.resolve_detailed(Id::new(Uuid::now_v7())).await;
     assert!(matches!(result, Err(RepositoryError::NotFound)));
 }

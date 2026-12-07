@@ -6,8 +6,9 @@ use domain::{
     Id, RepositoryError,
     authorization::OrgHierarchy,
     module::{
-        ModuleActivationReader, ModuleActivationWriter, ModuleKey, ModuleState, SwitchHolder,
-        module_state,
+        ModuleActivationOverview, ModuleActivationReader, ModuleActivationWriter, ModuleKey,
+        ModuleKind, ModuleState, RegisteredModule, ResolvedModule, SwitchHolder, module_state,
+        resolve_requirements,
     },
     organization::{Organization, OrganizationReader},
 };
@@ -16,7 +17,8 @@ use sqlx::PgPool;
 pub struct PgModuleActivationRepository {
     pool: PgPool,
     org_reader: Arc<dyn OrganizationReader>,
-    defaults: BTreeMap<ModuleKey, bool>,
+    registered: BTreeMap<ModuleKey, RegisteredModule>,
+    kinds: BTreeMap<ModuleKey, ModuleKind>,
 }
 
 /// Everything a resolution needs, loaded once per call. Organization trees
@@ -27,37 +29,58 @@ struct Snapshot {
 }
 
 impl Snapshot {
-    fn state(&self, key: &ModuleKey, default_enabled: bool, org: Id<Organization>) -> ModuleState {
+    fn resolved(
+        &self,
+        registered: &BTreeMap<ModuleKey, RegisteredModule>,
+        kinds: &BTreeMap<ModuleKey, ModuleKind>,
+        org: Id<Organization>,
+    ) -> BTreeMap<ModuleKey, ResolvedModule> {
         let (holder, kind) = match self.hierarchy.tenant_of(org) {
             Some(tenant) => (tenant, SwitchHolder::Tenant),
             None => (org, SwitchHolder::Root),
         };
-        let row = self.rows.get(&holder).and_then(|m| m.get(key)).copied();
-        module_state(kind, default_enabled, row)
+        let own = registered
+            .iter()
+            .map(|(key, module)| {
+                let row = self.rows.get(&holder).and_then(|m| m.get(key)).copied();
+                (key.clone(), module_state(kind, module.default_enabled, row))
+            })
+            .collect();
+        resolve_requirements(&own, kinds)
     }
 
     fn states(
         &self,
-        defaults: &BTreeMap<ModuleKey, bool>,
+        registered: &BTreeMap<ModuleKey, RegisteredModule>,
+        kinds: &BTreeMap<ModuleKey, ModuleKind>,
         org: Id<Organization>,
     ) -> BTreeMap<ModuleKey, ModuleState> {
-        defaults
-            .iter()
-            .map(|(key, default)| (key.clone(), self.state(key, *default, org)))
-            .collect()
+        effective(self.resolved(registered, kinds, org))
     }
+}
+
+fn effective(resolved: BTreeMap<ModuleKey, ResolvedModule>) -> BTreeMap<ModuleKey, ModuleState> {
+    resolved
+        .into_iter()
+        .map(|(key, module)| (key, module.effective))
+        .collect()
 }
 
 impl PgModuleActivationRepository {
     pub fn new(
         pool: PgPool,
         org_reader: Arc<dyn OrganizationReader>,
-        defaults: BTreeMap<ModuleKey, bool>,
+        registered: BTreeMap<ModuleKey, RegisteredModule>,
     ) -> Self {
+        let kinds = registered
+            .iter()
+            .map(|(key, module)| (key.clone(), module.kind.clone()))
+            .collect();
         Self {
             pool,
             org_reader,
-            defaults,
+            registered,
+            kinds,
         }
     }
 
@@ -94,15 +117,20 @@ impl PgModuleActivationRepository {
         key: &ModuleKey,
         pred: fn(ModuleState) -> bool,
     ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
-        let Some(default) = self.defaults.get(key).copied() else {
+        if !self.registered.contains_key(key) {
             return Ok(BTreeSet::new());
-        };
+        }
         let snapshot = self.snapshot().await?;
         let orgs = self.org_reader.all().await?;
         Ok(orgs
             .into_iter()
             .map(|org| org.id)
-            .filter(|id| pred(snapshot.state(key, default, *id)))
+            .filter(|id| {
+                snapshot
+                    .states(&self.registered, &self.kinds, *id)
+                    .get(key)
+                    .is_some_and(|state| pred(*state))
+            })
             .collect())
     }
 }
@@ -119,7 +147,7 @@ impl ModuleActivationReader for PgModuleActivationRepository {
         if !snapshot.hierarchy.knows(org) {
             return Err(RepositoryError::NotFound);
         }
-        Ok(snapshot.states(&self.defaults, org))
+        Ok(snapshot.states(&self.registered, &self.kinds, org))
     }
 
     #[tracing::instrument(level = "debug", skip(self))]
@@ -148,7 +176,37 @@ impl ModuleActivationReader for PgModuleActivationRepository {
             .into_iter()
             .map(|org| org.id)
             .filter(|id| snapshot.hierarchy.tenant_of(*id) == Some(*id))
-            .map(|id| (id, snapshot.states(&self.defaults, id)))
+            .map(|id| (id, snapshot.states(&self.registered, &self.kinds, id)))
+            .collect())
+    }
+}
+
+#[async_trait]
+impl ModuleActivationOverview for PgModuleActivationRepository {
+    #[tracing::instrument(level = "debug", skip(self))]
+    async fn resolve_detailed(
+        &self,
+        org: Id<Organization>,
+    ) -> Result<BTreeMap<ModuleKey, ResolvedModule>, RepositoryError> {
+        let snapshot = self.snapshot().await?;
+        if !snapshot.hierarchy.knows(org) {
+            return Err(RepositoryError::NotFound);
+        }
+        Ok(snapshot.resolved(&self.registered, &self.kinds, org))
+    }
+
+    #[tracing::instrument(level = "debug", skip(self))]
+    async fn tenants_detailed(
+        &self,
+    ) -> Result<BTreeMap<Id<Organization>, BTreeMap<ModuleKey, ResolvedModule>>, RepositoryError>
+    {
+        let snapshot = self.snapshot().await?;
+        let orgs = self.org_reader.all().await?;
+        Ok(orgs
+            .into_iter()
+            .map(|org| org.id)
+            .filter(|id| snapshot.hierarchy.tenant_of(*id) == Some(*id))
+            .map(|id| (id, snapshot.resolved(&self.registered, &self.kinds, id)))
             .collect())
     }
 }
@@ -165,7 +223,7 @@ impl ModuleActivationWriter for PgModuleActivationRepository {
         for (key, enabled) in changes {
             sqlx::query!(
                 r#"INSERT INTO organization_modules (organization_id, module_key, released, enabled)
-                   VALUES ($1, $2, TRUE, $3)
+                   VALUES ($1, $2, FALSE, $3)
                    ON CONFLICT (organization_id, module_key)
                    DO UPDATE SET enabled = EXCLUDED.enabled"#,
                 holder.value(),
