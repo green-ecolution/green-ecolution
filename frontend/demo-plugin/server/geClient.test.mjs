@@ -25,7 +25,7 @@ describe('createGeClient', () => {
     await client.upsertTrees('key', { items: [{ external_id: 'demo-001' }] })
 
     const [url, init] = fetchImpl.mock.calls[0]
-    expect(url).toBe('http://api.test/api/v1/plugins/ingest/trees')
+    expect(url).toBe('http://api.test/api/v1/trees/plugins/ingest')
     expect(init.method).toBe('POST')
     expect(init.headers['Content-Type']).toBe('application/json')
     expect(JSON.parse(init.body)).toEqual({ items: [{ external_id: 'demo-001' }] })
@@ -38,7 +38,7 @@ describe('createGeClient', () => {
     const result = await client.deleteTree('key', 'demo/006')
 
     expect(fetchImpl.mock.calls[0][0]).toBe(
-      'http://api.test/api/v1/plugins/ingest/trees/demo%2F006',
+      'http://api.test/api/v1/trees/plugins/ingest/demo%2F006',
     )
     expect(result).toEqual({ status: 204, body: null })
   })
@@ -49,7 +49,7 @@ describe('createGeClient', () => {
 
     await client.listRefs('key', 50)
 
-    expect(fetchImpl.mock.calls[0][0]).toBe('http://api.test/api/v1/plugins/ingest/trees?limit=50')
+    expect(fetchImpl.mock.calls[0][0]).toBe('http://api.test/api/v1/trees/plugins/ingest?limit=50')
   })
 
   it('reports a non-json answer as raw text instead of throwing', async () => {

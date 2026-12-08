@@ -20,16 +20,9 @@ import {
     SensorResponseToJSON,
     SensorResponseToJSONTyped,
 } from './SensorResponse';
-import type { WateringStatus } from './WateringStatus';
-import {
-    WateringStatusFromJSON,
-    WateringStatusFromJSONTyped,
-    WateringStatusToJSON,
-    WateringStatusToJSONTyped,
-} from './WateringStatus';
 
 /**
- * An individual tree managed by the system.
+ * A street or park tree as inventory: what it is and where it stands.
  * @export
  * @interface ListResponseTreeResponseDataInner
  */
@@ -58,12 +51,6 @@ export interface ListResponseTreeResponseDataInner {
      * @memberof ListResponseTreeResponseDataInner
      */
     id: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof ListResponseTreeResponseDataInner
-     */
-    lastWatered?: string | null;
     /**
      * 
      * @type {number}
@@ -117,28 +104,8 @@ export interface ListResponseTreeResponseDataInner {
      * @type {string}
      * @memberof ListResponseTreeResponseDataInner
      */
-    treeClusterId?: string | null;
-    /**
-     * 
-     * @type {string}
-     * @memberof ListResponseTreeResponseDataInner
-     */
-    treeClusterName?: string | null;
-    /**
-     * 
-     * @type {string}
-     * @memberof ListResponseTreeResponseDataInner
-     */
     updatedAt: string;
-    /**
-     * 
-     * @type {WateringStatus}
-     * @memberof ListResponseTreeResponseDataInner
-     */
-    wateringStatus: WateringStatus;
 }
-
-
 
 /**
  * Check if a given object implements the ListResponseTreeResponseDataInner interface.
@@ -154,7 +121,6 @@ export function instanceOfListResponseTreeResponseDataInner(value: object): valu
     if (!('plantingYear' in value) || value['plantingYear'] === undefined) return false;
     if (!('species' in value) || value['species'] === undefined) return false;
     if (!('updatedAt' in value) || value['updatedAt'] === undefined) return false;
-    if (!('wateringStatus' in value) || value['wateringStatus'] === undefined) return false;
     return true;
 }
 
@@ -172,7 +138,6 @@ export function ListResponseTreeResponseDataInnerFromJSONTyped(json: any, ignore
         'createdAt': json['created_at'],
         'description': json['description'],
         'id': json['id'],
-        'lastWatered': json['last_watered'] == null ? undefined : json['last_watered'],
         'latitude': json['latitude'],
         'longitude': json['longitude'],
         'number': json['number'],
@@ -181,10 +146,7 @@ export function ListResponseTreeResponseDataInnerFromJSONTyped(json: any, ignore
         'provider': json['provider'] == null ? undefined : json['provider'],
         'sensor': json['sensor'] == null ? undefined : SensorResponseFromJSON(json['sensor']),
         'species': json['species'],
-        'treeClusterId': json['tree_cluster_id'] == null ? undefined : json['tree_cluster_id'],
-        'treeClusterName': json['tree_cluster_name'] == null ? undefined : json['tree_cluster_name'],
         'updatedAt': json['updated_at'],
-        'wateringStatus': WateringStatusFromJSON(json['watering_status']),
     };
 }
 
@@ -203,7 +165,6 @@ export function ListResponseTreeResponseDataInnerToJSONTyped(value?: ListRespons
         'created_at': value['createdAt'],
         'description': value['description'],
         'id': value['id'],
-        'last_watered': value['lastWatered'],
         'latitude': value['latitude'],
         'longitude': value['longitude'],
         'number': value['number'],
@@ -212,10 +173,7 @@ export function ListResponseTreeResponseDataInnerToJSONTyped(value?: ListRespons
         'provider': value['provider'],
         'sensor': SensorResponseToJSON(value['sensor']),
         'species': value['species'],
-        'tree_cluster_id': value['treeClusterId'],
-        'tree_cluster_name': value['treeClusterName'],
         'updated_at': value['updatedAt'],
-        'watering_status': WateringStatusToJSON(value['wateringStatus']),
     };
 }
 

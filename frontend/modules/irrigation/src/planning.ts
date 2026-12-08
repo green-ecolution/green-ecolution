@@ -37,13 +37,9 @@ export const irrigationPlanning: ModulePlanning = {
   stopCountLabelKey: 'irrigation:planning.stopCountLabel',
   stopCountKey: 'irrigation:planning.stopCount',
   stopIcon: FolderClosed,
-  // Finishing a plan flags its clusters and their trees as just watered, and
-  // the evaluation aggregates finished plans.
-  invalidateOnStatusChange: [
-    ...irrigationRoots.cluster,
-    ...irrigationRoots.tree,
-    ...irrigationRoots.evaluation,
-  ],
+  // Finishing a plan flags its clusters as just watered, and the evaluation
+  // aggregates finished plans. The trees' own data stays as it was.
+  invalidateOnStatusChange: [...irrigationRoots.cluster, ...irrigationRoots.evaluation],
   stopPickerPaths: ['/map/watering-plan/select/cluster'],
   prefetch,
   SuggestionsColumn: lazy(loadSuggestionsColumn),

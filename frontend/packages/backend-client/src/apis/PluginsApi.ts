@@ -157,7 +157,7 @@ export class PluginsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Deletes the tree the plugin\'s external_id resolves to, through the same path as the regular tree deletion so cluster centroid and status are recalculated. Requires tree:delete in the plugin\'s organization.
+     * Deletes the tree the plugin\'s external_id resolves to, through the same path as the regular tree deletion, so the modules built on trees take part. Requires tree:delete in the plugin\'s organization.
      * Delete a tree linked by a plugin
      */
     async deletePluginTreeRaw(requestParameters: DeletePluginTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
@@ -173,7 +173,7 @@ export class PluginsApi extends runtime.BaseAPI {
         const headerParameters: runtime.HTTPHeaders = {};
 
 
-        let urlPath = `/v1/plugins/ingest/trees/{external_id}`;
+        let urlPath = `/v1/trees/plugins/ingest/{external_id}`;
         urlPath = urlPath.replace(`{${"external_id"}}`, encodeURIComponent(String(requestParameters['externalId'])));
 
         const response = await this.request({
@@ -187,7 +187,7 @@ export class PluginsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Deletes the tree the plugin\'s external_id resolves to, through the same path as the regular tree deletion so cluster centroid and status are recalculated. Requires tree:delete in the plugin\'s organization.
+     * Deletes the tree the plugin\'s external_id resolves to, through the same path as the regular tree deletion, so the modules built on trees take part. Requires tree:delete in the plugin\'s organization.
      * Delete a tree linked by a plugin
      */
     async deletePluginTree(requestParameters: DeletePluginTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
@@ -393,7 +393,7 @@ export class PluginsApi extends runtime.BaseAPI {
         const headerParameters: runtime.HTTPHeaders = {};
 
 
-        let urlPath = `/v1/plugins/ingest/trees`;
+        let urlPath = `/v1/trees/plugins/ingest`;
 
         const response = await this.request({
             path: urlPath,
@@ -662,7 +662,7 @@ export class PluginsApi extends runtime.BaseAPI {
         headerParameters['Content-Type'] = 'application/json';
 
 
-        let urlPath = `/v1/plugins/ingest/trees`;
+        let urlPath = `/v1/trees/plugins/ingest`;
 
         const response = await this.request({
             path: urlPath,

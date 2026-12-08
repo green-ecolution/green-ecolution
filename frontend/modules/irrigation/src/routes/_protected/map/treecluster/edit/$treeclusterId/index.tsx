@@ -22,9 +22,7 @@ import MapPanel from '@green-ecolution/module-kit/components/map-gl/MapPanel'
 import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 import { isMapAlive } from '@green-ecolution/module-kit/components/map-gl/mapReady'
 import useClusterBoundaryLayer from '../../../../../../components/map-gl/layers/useClusterBoundaryLayer'
-import useSelectableTreeLayer, {
-  type ForeignTree,
-} from '../../../../../../components/map-gl/layers/useSelectableTreeLayer'
+import { useSelectableTreeLayer, type ForeignTree } from '@green-ecolution/module-trees/public'
 
 export const Route = createFileRoute('/_protected/map/treecluster/edit/$treeclusterId/')({
   ...moduleRoute('irrigation', {

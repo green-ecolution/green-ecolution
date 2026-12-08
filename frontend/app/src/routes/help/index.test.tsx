@@ -56,15 +56,15 @@ describe('handbook overview', () => {
     renderOverview()
 
     expect(await screen.findByText(new RegExp(`^${total} Kapitel in`))).toBeInTheDocument()
-    expect(hrefs()).toContain('/help/trees')
+    expect(hrefs()).toContain('/help/sensors')
   })
 
   it('leaves out a hidden chapter and counts only the visible ones', async () => {
-    visible.filter = (slug) => slug !== 'trees'
+    visible.filter = (slug) => slug !== 'sensors'
     renderOverview()
 
     expect(await screen.findByText(new RegExp(`^${total - 1} Kapitel in`))).toBeInTheDocument()
-    expect(hrefs()).not.toContain('/help/trees')
+    expect(hrefs()).not.toContain('/help/sensors')
   })
 
   it('starts reading at the first visible chapter', async () => {

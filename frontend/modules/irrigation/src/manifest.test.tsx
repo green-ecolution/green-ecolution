@@ -11,16 +11,14 @@ describe('irrigation map', () => {
   it('keeps existing irrigation links with ?cluster= valid', () => {
     const search = mapSearchSchemaFor([irrigationManifest]).parse({
       cluster: 'c-1',
-      tree: 't-1',
       wateringStatuses: ['bad'],
       q: 'Nord',
     })
-    expect(search).toEqual({ cluster: 'c-1', tree: 't-1', wateringStatuses: ['bad'], q: 'Nord' })
+    expect(search).toEqual({ cluster: 'c-1', wateringStatuses: ['bad'], q: 'Nord' })
   })
 
-  it('names the irrigation tree, cluster and boundary layers', () => {
+  it('names the irrigation cluster and boundary layers', () => {
     expect(interactiveLayerIdsFor([irrigationManifest])).toEqual([
-      'gec-tree-points',
       'gec-cluster-markers',
       'gec-boundary-fill',
     ])
@@ -45,19 +43,12 @@ describe('irrigation dashboard contribution', () => {
       slot.reasonKey,
       ...(typeof slot.stateKey === 'object' ? Object.values(slot.stateKey) : [slot.stateKey]),
     ]),
-    dashboard.setupStep!.titleKey,
-    dashboard.setupStep!.textKey,
-    dashboard.setupStep!.actionKey,
-    dashboard.setupStep!.town!.placeKey,
-    dashboard.setupStep!.town!.placeTextKey,
-    dashboard.setupStep!.town!.announceKey,
-    dashboard.setupStep!.town!.doneKey,
   ].filter((key): key is I18nKey => !!key)
 
   it('contributes the figures and the attention reason the backend sends', () => {
     expect(Object.keys(dashboard.figures ?? {})).toEqual(['cluster_bad'])
     expect(Object.keys(dashboard.attention ?? {})).toEqual(['cluster_dry'])
-    expect(dashboard.setupStep?.totalKind).toBe('tree')
+    expect(dashboard.setupStep).toBeUndefined()
   })
 
   it.each(slotKeys)('has a German and an English text for %s', (key) => {
@@ -87,13 +78,6 @@ describe('irrigation dashboard contribution', () => {
     expect(t(states.warning)).toBe('Leicht trocken')
   })
 
-  it('brings its trees, the watering truck and the watering to the setup town', async () => {
-    const parts = await dashboard.setupStep!.town!.load()
-    expect(parts.Objects).toBeTypeOf('function')
-    expect(parts.Truck).toBeTypeOf('function')
-    expect(parts.Work).toBeTypeOf('function')
-  })
-
   it('draws a lazy preview layer on the map', () => {
     expect(irrigationManifest.map?.PreviewLayer).toMatchObject({
       $$typeof: Symbol.for('react.lazy'),
@@ -104,11 +88,8 @@ describe('irrigation dashboard contribution', () => {
 describe('irrigation statistics', () => {
   it('words the counts the system info page shows', () => {
     const t = getI18n().t
-    const { tree, cluster } = irrigationManifest.statistics ?? {}
-    expect(t(tree.labelKey)).toBe('Bäume gesamt')
-    expect(t(tree.hero!.companionKey!, { count: 30 })).toBe('in 30 Bewässerungsgruppen verwaltet')
-    expect(t(tree.hero!.linkLabelKey!)).toBe('Alle Bewässerungsgruppen ansehen')
-    expect(tree.to).toBe('/treecluster')
+    const { cluster } = irrigationManifest.statistics ?? {}
+    expect(Object.keys(irrigationManifest.statistics ?? {})).toEqual(['cluster'])
     expect(t(cluster.subtitleKey!)).toBe('Verwaltete Bewässerungsgruppen')
   })
 })
@@ -148,7 +129,6 @@ describe('irrigation navigation', () => {
       irrigationManifest.nav?.links.map(({ to, section, labelKey }) => [to, section, t(labelKey)]),
     ).toEqual([
       ['/treecluster', 'greenspaces', 'Bewässerungsgruppen'],
-      ['/trees', 'greenspaces', 'Bäume'],
       ['/evaluations', 'analysis', 'Auswertung'],
     ])
   })
@@ -164,9 +144,5 @@ describe('irrigation catalogs', () => {
     expect(getI18n().options.ns).toEqual(
       expect.arrayContaining([...irrigationManifest.i18n.namespaces]),
     )
-  })
-
-  it('names the tree detail page after its number', () => {
-    expect(getI18n().t('tree:detail.title', { number: 1234 })).toBe('Baum: 1234')
   })
 })

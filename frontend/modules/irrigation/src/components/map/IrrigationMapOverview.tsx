@@ -3,22 +3,12 @@ import { useNavigate } from '@tanstack/react-router'
 import MapBackgroundClick from '@green-ecolution/module-kit/components/map-gl/MapBackgroundClick'
 import useClusterBoundaryLayer from '../map-gl/layers/useClusterBoundaryLayer'
 import useClusterMarkerLayer from '../map-gl/layers/useClusterMarkerLayer'
-import useTreeLayers from '../map-gl/layers/useTreeLayers'
 import { useIrrigationMapSearch } from '../../lib/mapSearch'
 
 const IrrigationMapOverview = () => {
   const navigate = useNavigate({ from: '/map' })
   const search = useIrrigationMapSearch()
   const searchTerm = search.q ?? ''
-
-  const handleTreeClick = useCallback(
-    (treeId: string) => {
-      navigate({ to: '/trees/$treeId', params: { treeId } }).catch((error) =>
-        console.error('Navigation failed:', error),
-      )
-    },
-    [navigate],
-  )
 
   const handleOpenCluster = useCallback(
     (clusterId: string) => {
@@ -46,7 +36,6 @@ const IrrigationMapOverview = () => {
     wateringStatuses: search.wateringStatuses,
     nameFilter: searchTerm,
   })
-  useTreeLayers({ onTreeClick: handleTreeClick, wateringStatuses: search.wateringStatuses })
 
   return <MapBackgroundClick onBackground={handleClosePanel} />
 }

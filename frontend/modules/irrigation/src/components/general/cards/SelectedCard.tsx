@@ -1,5 +1,5 @@
 import React from 'react'
-import SelectedCardTree from './selected_card/SelectedCardTree'
+import { SelectedCardTree } from '@green-ecolution/module-trees/public'
 import SelectedCardCluster from './selected_card/SelectedCardTreeCluster'
 
 export interface SelectedCardProps {

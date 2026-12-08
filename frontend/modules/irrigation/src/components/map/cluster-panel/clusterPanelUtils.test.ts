@@ -19,7 +19,6 @@ const tree = (over: Partial<TreeResponse>): TreeResponse => ({
   organizationId: '',
   plantingYear: 2000,
   species: over.species ?? 'Stieleiche',
-  wateringStatus: 'unknown',
   sensor: over.sensor ?? null,
   ...over,
 })

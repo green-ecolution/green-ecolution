@@ -1,10 +1,11 @@
-import { Suspense } from 'react'
+import { Suspense, useMemo } from 'react'
 import type { LngLatBoundsLike } from 'maplibre-gl'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from '@green-ecolution/ui'
 import MapPreview from '@green-ecolution/module-kit/components/map-gl/MapPreview'
 import useClusterBoundaryLayer from '../map-gl/layers/useClusterBoundaryLayer'
-import useTreeMarkerLayer from '../map-gl/layers/useTreeMarkerLayer'
+import { useTreeMarkerLayer, type TreeMarkerPoint } from '@green-ecolution/module-trees/public'
+import { wateringStatusColoring } from '../../lib/mapStyle'
 import GeneralLink from '@green-ecolution/module-kit/components/general/links/GeneralLink'
 import type { Tree, TreeCluster } from '../../api/client'
 
@@ -18,14 +19,20 @@ const ClusterBoundaryLayer = ({ clusterId }: { clusterId: string }) => {
 }
 
 const ClusterTreesLayer = ({ trees }: { trees: Tree[] }) => {
+  const points = useMemo<TreeMarkerPoint[]>(
+    () =>
+      trees.map((tree) => ({
+        id: tree.id,
+        longitude: tree.longitude,
+        latitude: tree.latitude,
+        properties: { status: tree.wateringStatus },
+      })),
+    [trees],
+  )
   useTreeMarkerLayer({
-    trees: trees.map((tree) => ({
-      id: tree.id,
-      longitude: tree.longitude,
-      latitude: tree.latitude,
-      status: tree.wateringStatus,
-    })),
+    trees: points,
     id: 'cluster-detail-trees',
+    coloring: wateringStatusColoring,
     interactive: false,
   })
   return null

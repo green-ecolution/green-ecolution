@@ -1975,6 +1975,98 @@
         }
       }
     },
+    "/v1/irrigation/trees/states": {
+      "get": {
+        "tags": [
+          "IrrigationTreeStates"
+        ],
+        "summary": "Watering states of the trees in a map section",
+        "operationId": "treeStatesInBbox",
+        "parameters": [
+          {
+            "name": "bbox",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Watering state per tree ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/TreeStateResponse"
+                  },
+                  "propertyNames": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed bbox",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "IrrigationTreeStates"
+        ],
+        "summary": "Watering states of the given trees",
+        "operationId": "treeStatesByIds",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObjectIdsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Watering state per tree ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/TreeStateResponse"
+                  },
+                  "propertyNames": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No ids, or more than 1000",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/modules": {
       "get": {
         "tags": [
@@ -5031,222 +5123,6 @@
         }
       }
     },
-    "/v1/plugins/ingest/trees": {
-      "get": {
-        "tags": [
-          "Plugins"
-        ],
-        "summary": "List a plugin's own tree references",
-        "description": "Keyset page over the calling plugin's external_id-to-tree mappings, ordered by external_id. A plugin never sees another plugin's references.",
-        "operationId": "listPluginTreeRefs",
-        "parameters": [
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
-              "format": "int32",
-              "minimum": 1
-            },
-            "example": 100
-          },
-          {
-            "name": "cursor",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "example": "12344"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page of tree references",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TreeRefPageResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Plugin is disabled",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Plugins feature is disabled (code `feature.plugins_disabled`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Plugins"
-        ],
-        "summary": "Upsert trees from a plugin",
-        "description": "Creates or updates up to 500 trees per request, matched by the plugin's own external_id. Every entry is processed independently: one bad entry fails only itself, never the batch. Requires tree:create and tree:update in the plugin's organization.",
-        "operationId": "upsertPluginTrees",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TreeIngestBatchRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Per-item results plus a summary",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IngestBatchResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden or plugin disabled",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Batch too large (code `plugin.batch_too_large`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Plugins feature is disabled (code `feature.plugins_disabled`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/plugins/ingest/trees/{external_id}": {
-      "delete": {
-        "tags": [
-          "Plugins"
-        ],
-        "summary": "Delete a tree linked by a plugin",
-        "description": "Deletes the tree the plugin's external_id resolves to, through the same path as the regular tree deletion so cluster centroid and status are recalculated. Requires tree:delete in the plugin's organization.",
-        "operationId": "deletePluginTree",
-        "parameters": [
-          {
-            "name": "external_id",
-            "in": "path",
-            "description": "The plugin's own external identifier for the tree",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden or plugin disabled",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No tree is linked under this external_id",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Plugins feature is disabled (code `feature.plugins_disabled`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/plugins/me": {
       "get": {
         "tags": [
@@ -7776,89 +7652,6 @@
         }
       }
     },
-    "/v1/sensors/{sensor_id}/tree": {
-      "get": {
-        "tags": [
-          "Trees"
-        ],
-        "summary": "Get the tree associated with a sensor",
-        "description": "Retrieves the tree linked to the given sensor. Returns 404 if the sensor or its associated tree does not exist.",
-        "operationId": "getTreeBySensor",
-        "parameters": [
-          {
-            "name": "sensor_id",
-            "in": "path",
-            "description": "Sensor ID",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Tree found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TreeResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found, not visible to the caller, or the module is off in its organization",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/targets/{module}/{kind}/{target_id}/comments": {
       "get": {
         "tags": [
@@ -8309,7 +8102,7 @@
           "Trees"
         ],
         "summary": "List all trees",
-        "description": "Returns a paginated list of all trees with their associated sensor data. Optional `q` parameter case-insensitively filters by tree number or species. Optional filter parameters (watering_status, has_cluster, has_sensor, cluster_id, planting_year) narrow the result; array parameters are repeatable. Optional `sort` (number, species, status, planting_year, last_watered, cluster) and `order` (asc, desc) control the result order; the default is number ascending.",
+        "description": "Returns a paginated list of the trees visible to the caller in organizations where the trees module is active, with their sensor. Optional `q` case-insensitively filters by tree number or species; `has_sensor` and the repeatable `planting_year` narrow the result. `sort` takes `number`, `species`, `planting_year` or a sort a task module contributes (`<module>.<name>`); `order` is `asc` or `desc`; the default is number ascending. Task modules built on trees add filters as `<module>.<name>` parameters.",
         "operationId": "listTrees",
         "parameters": [
           {
@@ -8350,42 +8143,6 @@
             "example": "Eiche"
           },
           {
-            "name": "watering_status",
-            "in": "query",
-            "description": "Repeatable: `?watering_status=good&watering_status=bad`.",
-            "required": false,
-            "schema": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/WateringStatus"
-              }
-            }
-          },
-          {
-            "name": "has_cluster",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": [
-                "boolean",
-                "null"
-              ]
-            }
-          },
-          {
-            "name": "cluster_id",
-            "in": "query",
-            "description": "Repeatable: `?cluster_id=<uuid>&cluster_id=<uuid>`.",
-            "required": false,
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "format": "uuid"
-              }
-            }
-          },
-          {
             "name": "has_sensor",
             "in": "query",
             "required": false,
@@ -8404,18 +8161,17 @@
               "oneOf": [
                 {
                   "type": "string",
-                  "description": "Sortable columns of the tree list.",
+                  "description": "The tree list's own sortable columns.",
                   "enum": [
                     "number",
                     "species",
-                    "status",
-                    "planting_year",
-                    "last_watered",
-                    "cluster"
+                    "planting_year"
                   ]
                 },
                 {
-                  "type": "null"
+                  "type": "string",
+                  "description": "A sort another module contributes, as `<module key>.<name>`.",
+                  "pattern": "^[a-z][a-z0-9_]*\\..+$"
                 }
               ]
             }
@@ -8511,7 +8267,7 @@
           "Trees"
         ],
         "summary": "Create a new tree",
-        "description": "Creates a new tree with location and optional cluster association. A sensor is attached through the sensor endpoints once the tree exists.",
+        "description": "Creates a tree in `organization_id`, or in the caller's own organization when none is given. A sensor is attached through the sensor endpoints once the tree exists.",
         "operationId": "createTree",
         "requestBody": {
           "content": {
@@ -8565,7 +8321,7 @@
             }
           },
           "422": {
-            "description": "Malformed body, or the given cluster belongs to a different organization (code `organization_mismatch.cluster_vs_tree`)",
+            "description": "Request body of the wrong shape (code `request.malformed_body`), or no organization to create in (code `organization.missing`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8593,7 +8349,7 @@
           "Trees"
         ],
         "summary": "List tree markers in a bounding box",
-        "description": "Returns minimal tree markers (id, lat, lng, watering_status, number, has_sensor) intersecting the given bounding box. Optional filter parameters narrow the result. Not paginated — the bounding box bounds the result.",
+        "description": "Returns minimal tree markers (id, lat, lng, number, has_sensor, organization) intersecting the given bounding box. Optional filter parameters narrow the result; task modules built on trees add filters as `<module>.<name>` parameters. Not paginated — the bounding box bounds the result.",
         "operationId": "listTreeMarkers",
         "parameters": [
           {
@@ -8607,17 +8363,6 @@
             "example": "54.78,9.40,54.81,9.46"
           },
           {
-            "name": "has_cluster",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": [
-                "boolean",
-                "null"
-              ]
-            }
-          },
-          {
             "name": "planting_year",
             "in": "query",
             "description": "Repeatable: `?planting_year=2018&planting_year=2020`.",
@@ -8627,18 +8372,6 @@
               "items": {
                 "type": "integer",
                 "format": "int32"
-              }
-            }
-          },
-          {
-            "name": "watering_status",
-            "in": "query",
-            "description": "Repeatable: `?watering_status=good&watering_status=bad`.",
-            "required": false,
-            "schema": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/WateringStatus"
               }
             }
           },
@@ -8820,7 +8553,7 @@
           "Trees"
         ],
         "summary": "List distinct planting years",
-        "description": "Returns a list of distinct planting years across all trees.",
+        "description": "Returns the distinct planting years of the trees visible to the caller.",
         "operationId": "listPlantingYears",
         "responses": {
           "200": {
@@ -8880,13 +8613,229 @@
         }
       }
     },
+    "/v1/trees/plugins/ingest": {
+      "get": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "List a plugin's own tree references",
+        "description": "Keyset page over the calling plugin's external_id-to-tree mappings, ordered by external_id. A plugin never sees another plugin's references.",
+        "operationId": "listPluginTreeRefs",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 1
+            },
+            "example": 100
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "example": "12344"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of tree references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreeRefPageResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Plugin is disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Plugins feature is disabled (code `feature.plugins_disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Upsert trees from a plugin",
+        "description": "Creates or updates up to 500 trees per request, matched by the plugin's own external_id. Every entry is processed independently: one bad entry fails only itself, never the batch. Requires tree:create and tree:update in the plugin's organization.",
+        "operationId": "upsertPluginTrees",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TreeIngestBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Per-item results plus a summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestBatchResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden or plugin disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Batch too large (code `plugin.batch_too_large`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Plugins feature is disabled (code `feature.plugins_disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trees/plugins/ingest/{external_id}": {
+      "delete": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Delete a tree linked by a plugin",
+        "description": "Deletes the tree the plugin's external_id resolves to, through the same path as the regular tree deletion, so the modules built on trees take part. Requires tree:delete in the plugin's organization.",
+        "operationId": "deletePluginTree",
+        "parameters": [
+          {
+            "name": "external_id",
+            "in": "path",
+            "description": "The plugin's own external identifier for the tree",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden or plugin disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No tree is linked under this external_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Plugins feature is disabled (code `feature.plugins_disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/trees/{tree_id}": {
       "get": {
         "tags": [
           "Trees"
         ],
         "summary": "Get a tree by ID",
-        "description": "Returns a single tree by its ID, including associated sensor data.",
+        "description": "Returns a single tree by its ID, including its sensor.",
         "operationId": "getTree",
         "parameters": [
           {
@@ -8968,7 +8917,7 @@
           "Trees"
         ],
         "summary": "Update a tree",
-        "description": "Performs a full replacement update of a tree by its ID.",
+        "description": "Performs a full replacement update of a tree's master data by its ID.",
         "operationId": "updateTree",
         "parameters": [
           {
@@ -9044,7 +8993,7 @@
             }
           },
           "422": {
-            "description": "Malformed body, the given cluster belongs to a different organization, or the planting year moves into the future while a sensor measures the tree (codes `organization_mismatch.cluster_vs_tree`, `tree.not_yet_planted`)",
+            "description": "Malformed body, or the planting year moves into the future while a sensor measures the tree (code `trees.tree.not_yet_planted`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9070,7 +9019,7 @@
           "Trees"
         ],
         "summary": "Delete a tree",
-        "description": "Permanently deletes a tree by its ID.",
+        "description": "Permanently deletes a tree by its ID; an attached sensor is released.",
         "operationId": "deleteTree",
         "parameters": [
           {
@@ -9147,7 +9096,7 @@
           "Trees"
         ],
         "summary": "Transfer a tree's ownership to another organization",
-        "description": "Moves a clusterless tree (and any attached sensor) to a different owning organization. Requires `tree:update` in both the source and target organization.",
+        "description": "Moves a tree (and any attached sensor) to a different owning organization. Requires `tree:update` in both the source and target organization. A task module built on trees may refuse it.",
         "operationId": "transferTree",
         "parameters": [
           {
@@ -9216,7 +9165,7 @@
             }
           },
           "409": {
-            "description": "Tree is part of a cluster (code `conflict.tree_in_cluster`)",
+            "description": "A task module refused the transfer (the refusing module's code)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11346,6 +11295,116 @@
           }
         }
       },
+      "ClusterTreeResponse": {
+        "type": "object",
+        "description": "A member tree of a cluster with its irrigation state.",
+        "required": [
+          "id",
+          "created_at",
+          "updated_at",
+          "species",
+          "number",
+          "planting_year",
+          "latitude",
+          "longitude",
+          "watering_status",
+          "description",
+          "organization_id"
+        ],
+        "properties": {
+          "additional_information": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "example": "2024-01-15T10:30:00+00:00"
+          },
+          "description": {
+            "type": "string",
+            "example": "Standort nahe Spielplatz"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0190a8e9-7c4f-7000-8000-000000000000"
+          },
+          "last_watered": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "2024-07-10T08:00:00+00:00"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "example": 54.7937,
+            "maximum": 90,
+            "minimum": -90
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "example": 9.4469,
+            "maximum": 180,
+            "minimum": -180
+          },
+          "number": {
+            "type": "string",
+            "example": "T-2024-0042"
+          },
+          "organization_id": {
+            "type": "string",
+            "example": "0190a8e9-7c4f-7000-8000-000000000000"
+          },
+          "planting_year": {
+            "type": "integer",
+            "format": "int32",
+            "example": 2020,
+            "maximum": 2100,
+            "minimum": 1900
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "green-ecolution"
+          },
+          "sensor": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SensorResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "species": {
+            "type": "string",
+            "example": "Quercus robur"
+          },
+          "tree_cluster_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "example": "0190a8e9-7c4f-7000-8000-000000000000"
+          },
+          "updated_at": {
+            "type": "string",
+            "example": "2024-06-20T14:00:00+00:00"
+          },
+          "watering_status": {
+            "$ref": "#/components/schemas/WateringStatus"
+          }
+        }
+      },
       "ClusterWateringEventResponse": {
         "type": "object",
         "description": "A finished watering-plan run that included this cluster.",
@@ -12786,7 +12845,7 @@
             "type": "array",
             "items": {
               "type": "object",
-              "description": "An individual tree managed by the system.",
+              "description": "A street or park tree as inventory: what it is and where it stands.",
               "required": [
                 "id",
                 "created_at",
@@ -12796,7 +12855,6 @@
                 "planting_year",
                 "latitude",
                 "longitude",
-                "watering_status",
                 "description",
                 "organization_id"
               ],
@@ -12819,13 +12877,6 @@
                   "type": "string",
                   "format": "uuid",
                   "example": "0190a8e9-7c4f-7000-8000-000000000000"
-                },
-                "last_watered": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "example": "2024-07-10T08:00:00+00:00"
                 },
                 "latitude": {
                   "type": "number",
@@ -12877,27 +12928,9 @@
                   "type": "string",
                   "example": "Quercus robur"
                 },
-                "tree_cluster_id": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "format": "uuid",
-                  "example": "0190a8e9-7c4f-7000-8000-000000000000"
-                },
-                "tree_cluster_name": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "example": "Solitüde Strand"
-                },
                 "updated_at": {
                   "type": "string",
                   "example": "2024-06-20T14:00:00+00:00"
-                },
-                "watering_status": {
-                  "$ref": "#/components/schemas/WateringStatus"
                 }
               }
             }
@@ -16850,7 +16883,7 @@
           "trees": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TreeResponse"
+              "$ref": "#/components/schemas/ClusterTreeResponse"
             }
           },
           "updated_at": {
@@ -16978,14 +17011,6 @@
           "species": {
             "type": "string",
             "example": "Quercus robur"
-          },
-          "tree_cluster_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "example": "0190a8e9-7c4f-7000-8000-000000000000"
           }
         }
       },
@@ -17090,7 +17115,6 @@
           "id",
           "latitude",
           "longitude",
-          "watering_status",
           "number",
           "has_sensor",
           "organization_id"
@@ -17125,11 +17149,8 @@
           "organization_id": {
             "type": "string",
             "format": "uuid",
-            "description": "Owning organization. Lets the cluster forms tell selectable trees from\nforeign ones without a second request.",
+            "description": "Owning organization, so a map can tell selectable trees from foreign\nones without a second request.",
             "example": "0190a8e9-7c4f-7000-8000-000000000000"
-          },
-          "watering_status": {
-            "$ref": "#/components/schemas/WateringStatus"
           }
         }
       },
@@ -17173,7 +17194,7 @@
       },
       "TreeResponse": {
         "type": "object",
-        "description": "An individual tree managed by the system.",
+        "description": "A street or park tree as inventory: what it is and where it stands.",
         "required": [
           "id",
           "created_at",
@@ -17183,7 +17204,6 @@
           "planting_year",
           "latitude",
           "longitude",
-          "watering_status",
           "description",
           "organization_id"
         ],
@@ -17206,13 +17226,6 @@
             "type": "string",
             "format": "uuid",
             "example": "0190a8e9-7c4f-7000-8000-000000000000"
-          },
-          "last_watered": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "example": "2024-07-10T08:00:00+00:00"
           },
           "latitude": {
             "type": "number",
@@ -17264,7 +17277,20 @@
             "type": "string",
             "example": "Quercus robur"
           },
-          "tree_cluster_id": {
+          "updated_at": {
+            "type": "string",
+            "example": "2024-06-20T14:00:00+00:00"
+          }
+        }
+      },
+      "TreeStateResponse": {
+        "type": "object",
+        "description": "What irrigation knows about one tree.",
+        "required": [
+          "watering_status"
+        ],
+        "properties": {
+          "cluster_id": {
             "type": [
               "string",
               "null"
@@ -17272,16 +17298,19 @@
             "format": "uuid",
             "example": "0190a8e9-7c4f-7000-8000-000000000000"
           },
-          "tree_cluster_name": {
+          "cluster_name": {
             "type": [
               "string",
               "null"
             ],
-            "example": "Solitüde Strand"
+            "example": "Stadtpark"
           },
-          "updated_at": {
-            "type": "string",
-            "example": "2024-06-20T14:00:00+00:00"
+          "last_watered": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "2024-07-10T08:00:00+00:00"
           },
           "watering_status": {
             "$ref": "#/components/schemas/WateringStatus"
@@ -17345,14 +17374,6 @@
           "species": {
             "type": "string",
             "example": "Quercus robur"
-          },
-          "tree_cluster_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "example": "0190a8e9-7c4f-7000-8000-000000000000"
           }
         }
       },
@@ -18322,16 +18343,20 @@
       "description": "Manage containers as inventory: their number, location, volume and depth. Task modules built on bins, such as waste collection, keep their own state per bin."
     },
     {
+      "name": "Trees",
+      "description": "Manage street and park trees as inventory: species, number, planting year, location and the attached sensor. Task modules built on trees keep their own state per tree."
+    },
+    {
       "name": "Tree Clusters",
       "description": "Manage tree clusters — logical groupings of trees that share soil conditions and watering schedules. Clusters are the primary unit for watering plan assignments."
     },
     {
-      "name": "Trees",
-      "description": "Manage individual trees including their species, location, planting year, and associated sensors. Trees can be assigned to clusters for grouped watering management."
-    },
-    {
       "name": "Evaluation",
       "description": "Aggregated statistics and evaluation data across all managed resources. Provides insights on watering plan coverage by region and vehicle usage."
+    },
+    {
+      "name": "IrrigationTreeStates",
+      "description": "Watering status, last watering and cluster of trees, for the tree views of the inventory."
     },
     {
       "name": "Irrigation",

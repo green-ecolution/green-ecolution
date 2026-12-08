@@ -3,8 +3,8 @@ slug: trees
 title: Bäume
 part: greenspaces
 summary: Die Baumliste mit Suche, Filtern und Sortierung, die Detailseite eines Baums und die Besonderheit von Bäumen aus dem Baumkataster.
-routes: ['/trees', '/trees/$treeId', '/map/tree/new']
-module: irrigation
+routes: ['/trees', '/trees/$treeId', '/map/trees/new']
+module: trees
 ---
 
 ## Die Baumliste und ihre Filter

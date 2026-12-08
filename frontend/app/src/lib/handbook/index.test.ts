@@ -29,18 +29,18 @@ describe('handbook index', () => {
 
 describe('chapterNeighbours', () => {
   it('points at the chapters around one in the middle of a part', () => {
-    const { previous, next } = chapterNeighbours('trees')
+    const { previous, next } = chapterNeighbours('sensor-readings')
 
     expect(previous).toEqual({
-      slug: 'map',
-      title: 'Die Karte',
-      partTitle: 'Grünflächen',
+      slug: 'sensors',
+      title: 'Sensoren im Blick behalten',
+      partTitle: 'Sensorik',
       entersNewPart: false,
     })
     expect(next).toEqual({
-      slug: 'treecluster',
-      title: 'Bewässerungsgruppen',
-      partTitle: 'Grünflächen',
+      slug: 'sensor-installation',
+      title: 'Sensor einbauen und aktivieren',
+      partTitle: 'Sensorik',
       entersNewPart: false,
     })
   })
@@ -70,17 +70,23 @@ describe('chapterNeighbours', () => {
   })
 
   it('steps over chapters the filter hides', () => {
-    const { previous, next } = chapterNeighbours('trees', (slug) => slug !== 'treecluster')
+    const { previous, next } = chapterNeighbours(
+      'sensor-readings',
+      (slug) => slug !== 'sensor-installation',
+    )
 
-    expect(previous?.slug).toBe('map')
-    expect(next?.slug).toBe('watering-plans')
+    expect(previous?.slug).toBe('sensors')
+    expect(next?.slug).toBe('settings-profile')
   })
 
   it('keeps a hidden chapter itself in the order', () => {
-    const { previous, next } = chapterNeighbours('trees', (slug) => slug !== 'trees')
+    const { previous, next } = chapterNeighbours(
+      'sensor-readings',
+      (slug) => slug !== 'sensor-readings',
+    )
 
-    expect(previous?.slug).toBe('map')
-    expect(next?.slug).toBe('treecluster')
+    expect(previous?.slug).toBe('sensors')
+    expect(next?.slug).toBe('sensor-installation')
   })
 
   it('rejects an unknown chapter', () => {

@@ -3,11 +3,10 @@ import { QueryClient } from '@tanstack/react-query'
 import type { QueryKey } from '@tanstack/react-query'
 import { invalidateRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
 import { irrigationPlanning } from '../planning'
-import { clusterQueries, treeQueries } from './queries'
+import { clusterQueries } from './queries'
 import { irrigationRoots } from './roots'
 
 const CLUSTER_ID = '0190a8e9-7c4f-7000-8000-000000000001'
-const TREE_ID = '0190a8e9-7c4f-7000-8000-000000000002'
 
 const makeClient = () =>
   new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: false } } })
@@ -38,28 +37,11 @@ describe('irrigationRoots', () => {
     keys.forEach((key) => expect(isInvalidated(queryClient, key)).toBe(true))
   })
 
-  it('reaches every key root a tree query can live under', async () => {
-    const queryClient = makeClient()
-    const keys: QueryKey[] = [
-      treeQueries.detail(TREE_ID).queryKey,
-      treeQueries.list().queryKey,
-      treeQueries.plantingYears().queryKey,
-      treeQueries.nearest({ lat: 54.78, lng: 9.44 }).queryKey,
-      treeQueries.markers({ bbox: { swLat: 54.7, swLng: 9.4, neLat: 54.8, neLng: 9.5 } }).queryKey,
-    ]
-    seed(queryClient, keys)
-
-    await invalidateRoots(queryClient, routerStub(), irrigationRoots.tree)
-
-    keys.forEach((key) => expect(isInvalidated(queryClient, key)).toBe(true))
-  })
-
-  it('lets a plan status change reach clusters, trees and the evaluation', async () => {
+  it('lets a plan status change reach clusters and the evaluation', async () => {
     const queryClient = makeClient()
     const keys: QueryKey[] = [
       clusterQueries.list().queryKey,
       clusterQueries.stops([CLUSTER_ID]).queryKey,
-      treeQueries.detail(TREE_ID).queryKey,
       ['evaluation'],
     ]
     seed(queryClient, keys)

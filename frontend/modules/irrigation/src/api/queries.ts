@@ -1,4 +1,4 @@
-import { queryOptions, keepPreviousData } from '@tanstack/react-query'
+import { queryOptions } from '@tanstack/react-query'
 import {
   ClusterBoundaryListResponse,
   ClusterMarkerListResponse,
@@ -6,34 +6,18 @@ import {
   EvaluationResponse,
   ListClustersRequest,
   ListResponseTreeClusterInListResponse,
-  ListResponseTreeResponse,
-  ListTreeMarkersRequest,
-  ListTreesRequest,
-  NearestTreeListResponse,
   SoilMoistureSeriesResponse,
   TreeClusterInListResponse,
   TreeClusterResponse,
-  TreeMarkerListResponse,
-  TreeResponse,
   WateringStatus,
 } from '@green-ecolution/backend-client'
 import { sensorApi } from '@green-ecolution/module-kit/api/backendApi'
 import { detailQuery, listQuery } from '@green-ecolution/module-kit/api/entityQueries'
-import { isValidUuid, type BoundingBox } from '@green-ecolution/module-kit/api/queries'
-import { clusterApi, evaluationApi, treeApi } from './client'
+import { isValidUuid } from '@green-ecolution/module-kit/api/queries'
+import { clusterApi, evaluationApi } from './client'
 import { loadStopClusters } from './plans'
 
-const formatBBox = (b: BoundingBox): string =>
-  `${b.swLat.toFixed(5)},${b.swLng.toFixed(5)},${b.neLat.toFixed(5)},${b.neLng.toFixed(5)}`
-
 export { irrigationRoots } from './roots'
-
-export interface TreeMarkersFilters {
-  hasCluster?: boolean
-  plantingYears?: number[]
-  wateringStatuses?: WateringStatus[]
-  organizationId?: string
-}
 
 export const clusterQueries = {
   list: listQuery<ListClustersRequest, ListResponseTreeClusterInListResponse>(
@@ -103,58 +87,11 @@ export const clusterQueries = {
     }),
 }
 
-/** Feeds the sensor list's cluster filter, see `sensorTargets.ts`. */
 export const fetchSensorIdsOfClusters = async (clusterIds: string[]): Promise<string[]> => {
   const perCluster = await Promise.all(
     clusterIds.map((clusterId) => clusterApi.listClusterSensorIds({ clusterId })),
   )
   return [...new Set(perCluster.flat())]
-}
-
-export const treeQueries = {
-  list: listQuery<ListTreesRequest, ListResponseTreeResponse>(['trees', 'list'], (params) =>
-    treeApi.listTrees(params),
-  ),
-
-  detail: detailQuery<TreeResponse>(['tree'], (id) => treeApi.getTree({ treeId: id })),
-
-  markers: (params: { bbox: BoundingBox } & TreeMarkersFilters) =>
-    queryOptions<TreeMarkerListResponse>({
-      queryKey: [
-        'trees',
-        'markers',
-        formatBBox(params.bbox),
-        {
-          hasCluster: params.hasCluster,
-          plantingYears: params.plantingYears,
-          wateringStatuses: params.wateringStatuses,
-          organizationId: params.organizationId,
-        },
-      ],
-      queryFn: () =>
-        treeApi.listTreeMarkers({
-          bbox: formatBBox(params.bbox),
-          hasCluster: params.hasCluster,
-          plantingYear: params.plantingYears,
-          wateringStatus: params.wateringStatuses,
-          organizationId: params.organizationId,
-        } satisfies ListTreeMarkersRequest),
-      placeholderData: keepPreviousData,
-      staleTime: 30_000,
-    }),
-
-  plantingYears: () =>
-    queryOptions<number[]>({
-      queryKey: ['planting-years'],
-      queryFn: () => treeApi.listPlantingYears(),
-    }),
-
-  nearest: (params: { lat: number; lng: number; limit?: number }) =>
-    queryOptions<NearestTreeListResponse>({
-      queryKey: ['trees', 'nearest', params.lat, params.lng, params.limit],
-      queryFn: () =>
-        treeApi.getNearestTrees({ lat: params.lat, lng: params.lng, limit: params.limit }),
-    }),
 }
 
 /** A module route, read against the soil of the tree's cluster; keyed below the sensor so its invalidation reaches it. */

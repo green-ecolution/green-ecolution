@@ -26,7 +26,7 @@ const prefetch: NonNullable<ModuleMap['prefetch']> = (queryClient) => {
 }
 
 export const irrigationMap: ModuleMap = {
-  permissions: ['tree:read', 'tree_cluster:read'],
+  permissions: ['tree_cluster:read'],
   navSection: 'greenspaces',
   searchSchema: irrigationMapSearchSchema,
   interactiveLayerIds: INTERACTIVE_LAYERS,

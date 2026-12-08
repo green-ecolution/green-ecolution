@@ -67,12 +67,6 @@ export interface TreeUpdateRequest {
      * @memberof TreeUpdateRequest
      */
     species: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof TreeUpdateRequest
-     */
-    treeClusterId?: string | null;
 }
 
 /**
@@ -106,7 +100,6 @@ export function TreeUpdateRequestFromJSONTyped(json: any, ignoreDiscriminator: b
         'plantingYear': json['planting_year'],
         'provider': json['provider'] == null ? undefined : json['provider'],
         'species': json['species'],
-        'treeClusterId': json['tree_cluster_id'] == null ? undefined : json['tree_cluster_id'],
     };
 }
 
@@ -129,7 +122,6 @@ export function TreeUpdateRequestToJSONTyped(value?: TreeUpdateRequest | null, i
         'planting_year': value['plantingYear'],
         'provider': value['provider'],
         'species': value['species'],
-        'tree_cluster_id': value['treeClusterId'],
     };
 }
 

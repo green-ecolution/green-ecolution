@@ -5,7 +5,6 @@ import { filterSearchSchema } from './filterSearchSchema'
 export const irrigationMapSearchSchema = filterSearchSchema
   .pick({ wateringStatuses: true })
   .extend({
-    tree: z.string().optional(),
     cluster: z.string().optional(),
     clusterId: z.string().optional(),
     q: z.string().optional().catch(undefined),

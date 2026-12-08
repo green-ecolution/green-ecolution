@@ -33,7 +33,7 @@ const MapButtons = () => {
             <DialogDescription>{t('toolbar.katasterSettingsDescription')}</DialogDescription>
           </DialogHeader>
           <Link
-            to="/map/tree/new"
+            to="/map/trees/new"
             preload="intent"
             search={(prev) => prev}
             onClick={() => setIsModalOpen(false)}

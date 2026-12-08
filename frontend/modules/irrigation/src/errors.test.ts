@@ -74,17 +74,11 @@ describe('irrigation validation texts in backend errors', () => {
   const violation = (validation: unknown) =>
     respond(400, { error: 'invalid', code: 'request.validation_failed', validation })
 
-  it('render the broken rule of a cluster or tree field', async () => {
+  it('render the broken rule of a cluster field', async () => {
     const name = await resolveApiError(
       violation({ field: 'cluster.name', key: 'cluster.name.tooLong', params: { max: 255 } }),
     )
     expect(name.message).toBe('Name darf maximal 255 Zeichen lang sein.')
     expect(name.messageKey).toBe('validation:cluster.name.tooLong')
-
-    const species = await resolveApiError(
-      violation({ field: 'species', key: 'tree.species.empty', params: {} }),
-    )
-    expect(species.messageKey).toBe('validation:tree.species.empty')
-    expect(species.message).toBe('Art ist erforderlich.')
   })
 })

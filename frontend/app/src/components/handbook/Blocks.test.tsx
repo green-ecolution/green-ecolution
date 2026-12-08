@@ -141,7 +141,7 @@ describe('Blocks', () => {
           },
           {
             kind: 'link',
-            target: { kind: 'chapter', slug: 'trees', anchor: 'liste' },
+            target: { kind: 'chapter', slug: 'sensors', anchor: 'liste' },
             children: [{ kind: 'text', value: 'kapitel' }],
           },
           {
@@ -158,7 +158,7 @@ describe('Blocks', () => {
     })
     expect(screen.getByRole('link', { name: 'kapitel' })).toHaveAttribute(
       'href',
-      '/help/trees#liste',
+      '/help/sensors#liste',
     )
     expect(screen.getByRole('link', { name: 'karte' })).toHaveAttribute('href', '/map')
   })

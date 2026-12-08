@@ -1,3 +1,4 @@
+import { treesRoots } from '@green-ecolution/module-trees/public'
 import { irrigationRoots } from '../../api/queries'
 import { clusterTarget } from '../../lib/targets'
 import { useTranslation } from 'react-i18next'
@@ -63,11 +64,7 @@ const TreeClusterDashboard = ({ treecluster }: TreeClusterDashboardProps) => {
                   transferRequest: { organizationId },
                 }),
               // The trees and their sensors move along with the cluster.
-              invalidates: [
-                ...irrigationRoots.cluster,
-                ...irrigationRoots.tree,
-                ...queryRoots.sensor,
-              ],
+              invalidates: [...irrigationRoots.cluster, ...treesRoots.tree, ...queryRoots.sensor],
               texts: {
                 dialogTitle: t('dashboard.transferDialogTitle', { name: treecluster.name }),
                 dialogDescription: t('dashboard.transferDialogDescription'),
@@ -80,7 +77,7 @@ const TreeClusterDashboard = ({ treecluster }: TreeClusterDashboardProps) => {
               run: () => clusterApi.deleteCluster({ clusterId: treecluster.id.toString() }),
               leaveTo: { to: '/treecluster', search: { page: 1 } },
               // Deleting a cluster walks its trees out of it.
-              invalidates: [...irrigationRoots.cluster, ...irrigationRoots.tree],
+              invalidates: [...irrigationRoots.cluster, ...treesRoots.tree],
               texts: {
                 menuItem: t('dashboard.deleteMenuItem'),
                 dialogTitle: t('dashboard.deleteDialogTitle'),
