@@ -37,7 +37,7 @@ impl PlantingYear {
     }
 
     /// Whether the planting still lies ahead. The single definition of "not
-    /// planted yet" — the status calculations and the sensor rule share it.
+    /// planted yet", shared by every module that must refuse a tree not in the ground.
     pub fn is_future(&self, today: DateTime<Utc>) -> bool {
         (self.0 as i64) > (today.year() as i64)
     }

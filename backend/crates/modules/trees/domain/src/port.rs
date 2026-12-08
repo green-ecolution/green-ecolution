@@ -17,7 +17,18 @@ pub enum TreeCommandError {
     Repository(#[from] RepositoryError),
     /// A module vetoed the change; `code` is that module's stable error code.
     #[error("{message}")]
-    Refused { code: &'static str, message: String },
+    Refused {
+        kind: RefusalKind,
+        code: &'static str,
+        message: String,
+    },
+}
+
+/// How a refusal is answered over HTTP: 409 for `Conflict`, 422 for `Unprocessable`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefusalKind {
+    Conflict,
+    Unprocessable,
 }
 
 /// What task modules may change in the inventory. The trees server provides it
@@ -31,4 +42,27 @@ pub trait TreeCommands: Send + Sync {
         ids: &[Id<Tree>],
         to: Id<Organization>,
     ) -> Result<(), TreeCommandError>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refusal_keeps_its_kind_and_code() {
+        let err = TreeCommandError::Refused {
+            kind: RefusalKind::Unprocessable,
+            code: "x.y.z",
+            message: "nope".into(),
+        };
+        assert_eq!(err.to_string(), "nope");
+        assert!(matches!(
+            err,
+            TreeCommandError::Refused {
+                kind: RefusalKind::Unprocessable,
+                code: "x.y.z",
+                ..
+            }
+        ));
+    }
 }
