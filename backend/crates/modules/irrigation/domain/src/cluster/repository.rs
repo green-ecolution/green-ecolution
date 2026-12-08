@@ -89,7 +89,9 @@ pub trait TreeClusterReader: Send + Sync {
 /// Write-side access to tree clusters.
 #[async_trait]
 pub trait TreeClusterWriter: Send + Sync {
+    /// Writes the cluster and makes `tree_ids` its members in one transaction.
     async fn save_new(&self, draft: TreeClusterDraft) -> Result<TreeCluster, RepositoryError>;
+    /// Writes the cluster and makes `tree_ids` its members in one transaction.
     async fn save(&self, cluster: &TreeCluster) -> Result<(), RepositoryError>;
     async fn delete(&self, id: Id<TreeCluster>) -> Result<(), RepositoryError>;
     async fn archive(&self, id: Id<TreeCluster>) -> Result<(), RepositoryError>;

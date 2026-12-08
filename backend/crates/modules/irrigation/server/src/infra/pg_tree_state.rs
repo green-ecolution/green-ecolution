@@ -160,7 +160,9 @@ impl TreeStateWriter for PgTreeStateRepository {
     }
 }
 
-async fn set_members(
+/// Shared with the cluster writer, which sets the members in the transaction
+/// that saves the cluster.
+pub(crate) async fn set_members(
     conn: &mut PgConnection,
     cluster: Id<TreeCluster>,
     ids: &[Id<Tree>],

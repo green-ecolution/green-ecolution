@@ -145,13 +145,7 @@ impl ClusterService {
         self.ensure_trees_match_org(&draft.tree_ids, draft.organization_id)
             .await?;
         let source_events = self.source_cluster_events(&draft.tree_ids, None).await?;
-        let tree_ids = draft.tree_ids.clone();
-        let created = self.writer.save_new(draft).await?;
-        self.trees
-            .state_writer
-            .set_cluster_members(created.id, &tree_ids)
-            .await?;
-        let cluster = self.reader.by_id(created.id).await?;
+        let cluster = self.writer.save_new(draft).await?;
         let mut events = vec![
             IrrigationEvent::ClusterTreesChanged {
                 cluster_id: cluster.id,
@@ -184,17 +178,13 @@ impl ClusterService {
         );
         events.extend(cluster.replace_trees(update.tree_ids));
         self.writer.save(&cluster).await?;
-        self.trees
-            .state_writer
-            .set_cluster_members(id, &cluster.tree_ids)
-            .await?;
         events.extend(source_events);
         self.event_bus.publish_all(events).await;
         Ok(cluster)
     }
 
     /// Assigning trees to a cluster implicitly pulls them out of the cluster
-    /// they currently belong to (setting the members moves their state).
+    /// they currently belong to (the repo save moves their state).
     /// Those source clusters need a `ClusterTreesChanged` too, or their
     /// centroid, region, and watering status stay stale.
     async fn source_cluster_events(

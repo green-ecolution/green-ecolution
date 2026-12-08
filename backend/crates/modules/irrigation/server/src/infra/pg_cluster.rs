@@ -31,6 +31,8 @@ use module_kit::list::{ListSpec, Predicate, SortColumns};
 
 use trees_domain::tree_target;
 
+use crate::infra::pg_tree_state::set_members;
+
 /// Boundary buffer applied to a cluster's convex hull, in meters. Keeps the
 /// outermost trees inside the drawn area and rounds off the corners. A buffer
 /// also turns the degenerate hulls (1 tree → point, 2 trees → line) into a
@@ -569,6 +571,7 @@ impl TreeClusterWriter for PgTreeClusterRepository {
         )
         .execute(&mut *tx)
         .await?;
+        set_members(&mut tx, id, &draft.tree_ids).await?;
 
         tx.commit().await?;
 
@@ -622,6 +625,7 @@ impl TreeClusterWriter for PgTreeClusterRepository {
         if result.rows_affected() == 0 {
             return Err(RepositoryError::NotFound);
         }
+        set_members(&mut tx, cluster.id, &cluster.tree_ids).await?;
 
         tx.commit().await?;
         Ok(())
