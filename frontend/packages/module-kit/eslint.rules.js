@@ -4,7 +4,16 @@ const appAlias = {
   message: 'The app is not part of the module surface; use @green-ecolution/module-kit.',
 }
 
-export function moduleImportRules(ownPackage) {
+const escape = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// buildsOn: the inventory package a task builds on; only its public surface is allowed.
+// A regex, because a gitignore-style negation cannot re-include a child of an excluded package.
+export function moduleImportRules(ownPackage, { buildsOn } = {}) {
+  const allowed = [
+    '@green-ecolution/module-kit(/.*)?',
+    `${escape(ownPackage)}(/.*)?`,
+    ...(buildsOn ? [`${escape(buildsOn)}/public`] : []),
+  ]
   return {
     files: ['src/**/*.{ts,tsx}'],
     rules: {
@@ -14,13 +23,7 @@ export function moduleImportRules(ownPackage) {
           patterns: [
             appAlias,
             {
-              group: [
-                '@green-ecolution/module-*',
-                '!@green-ecolution/module-kit',
-                '!@green-ecolution/module-kit/**',
-                `!${ownPackage}`,
-                `!${ownPackage}/**`,
-              ],
+              regex: `^(?!(${allowed.join('|')})$)@green-ecolution/module-`,
               message: 'A module does not import another module package.',
             },
           ],
