@@ -10,7 +10,13 @@ interface ContributedPickerLinesProps {
 const ContributedPickerLines = ({ object, states, id }: ContributedPickerLinesProps) => {
   const entries = useObjectContributions(object)
   return entries.map(({ manifest, contribution: { PickerLine } }) =>
-    PickerLine ? <PickerLine key={manifest.key} state={states.get(manifest.key)?.[id]} /> : null,
+    PickerLine ? (
+      <PickerLine
+        key={manifest.key}
+        state={states.get(manifest.key)?.[id]}
+        loading={states.loading?.has(manifest.key)}
+      />
+    ) : null,
   )
 }
 

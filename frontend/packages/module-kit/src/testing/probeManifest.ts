@@ -11,8 +11,8 @@ import type {
   ModuleManifest,
   ModuleSensorListFilter,
   ModuleTown,
-  ObjectContribution,
 } from '../modules/types'
+import { defineObjectContribution } from '../modules/defineObjectContribution'
 
 /**
  * Probe modules stand in for real ones in core tests: the core must work with
@@ -203,7 +203,7 @@ const choreStates = (init: RequestInit, query: string, key: unknown[]) => ({
 })
 
 /** What the task `chore` adds to the `item` kind of `stock`. */
-export const probeItemContribution: ObjectContribution<ChoreState> = {
+export const probeItemContribution = defineObjectContribution<ChoreState>({
   kind: 'item',
   statesByIds: (ids) =>
     choreStates(
@@ -248,7 +248,7 @@ export const probeItemContribution: ObjectContribution<ChoreState> = {
       ],
     },
   },
-}
+})
 
 /** Inventory module `stock` offering the object kind `item`. */
 export const probeStockObjects = [
@@ -261,7 +261,7 @@ export const probeTaskModule = (): ModuleManifest =>
     kind: { type: 'task', buildsOn: 'stock' },
     labelKey: probeKey('chore.label'),
     descriptionKey: probeKey('chore.description'),
-    objectContributions: [probeItemContribution as ObjectContribution],
+    objectContributions: [probeItemContribution],
   })
 
 /** `alpha` owns the liquid kind, `beta` the bulk kind; for core code that looks a kind's owner up in the registry. */

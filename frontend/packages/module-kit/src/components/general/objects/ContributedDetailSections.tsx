@@ -11,7 +11,12 @@ const ContributedDetailSections = ({ object, id }: ContributedDetailSectionsProp
   const states = useContributedStates(object, [id])
   return entries.map(({ manifest, contribution: { DetailSection } }) =>
     DetailSection ? (
-      <DetailSection key={manifest.key} id={id} state={states.get(manifest.key)?.[id]} />
+      <DetailSection
+        key={manifest.key}
+        id={id}
+        state={states.get(manifest.key)?.[id]}
+        loading={states.loading?.has(manifest.key)}
+      />
     ) : null,
   )
 }

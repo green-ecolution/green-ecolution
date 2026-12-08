@@ -20,7 +20,11 @@ const ContributedSensorLines = ({ target, states }: ContributedSensorLinesProps)
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-dark-600">
       {lines.map(({ manifest, SensorLine }) => (
-        <SensorLine key={manifest.key} state={states?.get(manifest.key)?.[target.id]} />
+        <SensorLine
+          key={manifest.key}
+          state={states?.get(manifest.key)?.[target.id]}
+          loading={states?.loading?.has(manifest.key)}
+        />
       ))}
     </div>
   )

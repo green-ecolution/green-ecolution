@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useObjectContributions, type ObjectRef } from '../../../modules/objectContributions'
 import useMapViewStore from '../../../store/mapViewStore'
 import type { MapColoring } from '../coloring'
+import { chooseColoringEntry, coloringLegend } from './chosenColoring'
 import type { MapLegendSection } from '../MapLegend'
 import type { MapPoint } from '../layers/usePointLayer'
 
@@ -42,10 +43,7 @@ export function useContributedColoring(
   const stored = useMapViewStore((state) => state.coloringChoices[objectKey])
   const setChoice = useMapViewStore((state) => state.setColoringChoice)
 
-  const candidates = entries.filter(
-    ({ contribution }) => contribution.coloring && contribution.statesInBbox,
-  )
-  const chosen = candidates.find(({ manifest }) => manifest.key === stored) ?? candidates[0]
+  const { candidates, chosen } = chooseColoringEntry(entries, stored)
   const objectColoring = chosen?.contribution.coloring
   const statesInBbox = chosen?.contribution.statesInBbox
 
@@ -77,12 +75,7 @@ export function useContributedColoring(
     }))
   }
 
-  const legend: MapLegendSection | undefined = objectColoring && {
-    heading: i18n.t(objectColoring.labelKey),
-    groups: objectColoring.coloring.groups.map((group) =>
-      group.map(({ color, labelKey }) => ({ color, label: i18n.t(labelKey) })),
-    ),
-  }
+  const legend = objectColoring && coloringLegend(objectColoring, (key) => i18n.t(key))
 
   return {
     coloring: objectColoring?.coloring ?? fallback,

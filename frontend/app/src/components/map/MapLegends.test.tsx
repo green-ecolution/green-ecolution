@@ -13,7 +13,7 @@ vi.mock('@green-ecolution/module-kit/lib/auth/session', () => ({
 }))
 
 vi.mock('@green-ecolution/module-kit/modules/registry', async () => {
-  const { probeModule, probeKey } =
+  const { probeModule, probeKey, probeStockObjects, probeTaskModule, probeItemContribution } =
     await import('@green-ecolution/module-kit/testing/probeManifest')
   const probe = (key: string, legend: boolean): ModuleManifest => ({
     ...probeModule(key),
@@ -34,10 +34,37 @@ vi.mock('@green-ecolution/module-kit/modules/registry', async () => {
       }),
     },
   })
-  return { moduleManifests: [probe('alpha', true), probe('beta', true), probe('gamma', false)] }
+  const stock: ModuleManifest = {
+    ...probe('stock', true),
+    kind: { type: 'inventory' },
+    objects: probeStockObjects,
+  }
+  const chore = (key: string, labelKey: string): ModuleManifest => ({
+    ...probeTaskModule(),
+    key,
+    order: key === 'chore' ? 1 : 2,
+    objectContributions: [
+      {
+        ...probeItemContribution,
+        coloring: { ...probeItemContribution.coloring!, labelKey: probeKey(labelKey) },
+      },
+    ],
+  })
+  return {
+    sortManifests: (manifests: ModuleManifest[]) => manifests,
+    moduleManifests: [
+      probe('alpha', true),
+      probe('beta', true),
+      probe('gamma', false),
+      stock,
+      chore('chore', 'chore.coloring'),
+      chore('audit', 'chore.filter.status'),
+    ],
+  }
 })
 
 const { MapLegends, MapOverviews } = await import('./MapModuleSlots')
+const { default: useMapViewStore } = await import('@green-ecolution/module-kit/store/mapViewStore')
 
 const renderWithActive = (active: string[], ui: ReactNode) => {
   server.use(
@@ -47,6 +74,9 @@ const renderWithActive = (active: string[], ui: ReactNode) => {
           { key: 'alpha', kind: 'task' },
           { key: 'beta', kind: 'task' },
           { key: 'gamma', kind: 'task' },
+          { key: 'stock', kind: 'inventory' },
+          { key: 'chore', kind: 'task' },
+          { key: 'audit', kind: 'task' },
         ],
         organizations: [{ organizationId: 'org', active }],
       }),
@@ -89,5 +119,33 @@ describe('MapLegends', () => {
     renderWithActive(['alpha'], <MapOverviews />)
 
     expect(await screen.findByRole('button', { name: 'Legende anzeigen' })).toBeInTheDocument()
+  })
+
+  describe('of an inventory', () => {
+    const open = async () =>
+      userEvent.click(await screen.findByRole('button', { name: 'Legende anzeigen' }))
+
+    it('shows_the_static_legend_while_no_task_colors', async () => {
+      renderWithActive(['stock'], <MapLegends />)
+      await open()
+      expect(screen.getByText('Bestand')).toBeInTheDocument()
+    })
+
+    it('the_legend_follows_the_contributed_coloring', async () => {
+      useMapViewStore.setState({ coloringChoices: {} })
+      renderWithActive(['stock', 'chore', 'audit'], <MapLegends />)
+      await open()
+      expect(screen.getByText('Aufgabenstatus')).toBeInTheDocument()
+      expect(screen.queryByText('Bestand')).not.toBeInTheDocument()
+      expect(screen.queryByText('Status der Aufgabe')).not.toBeInTheDocument()
+    })
+
+    it('the_legend_follows_the_chosen_task', async () => {
+      useMapViewStore.setState({ coloringChoices: { 'stock.item': 'audit' } })
+      renderWithActive(['stock', 'chore', 'audit'], <MapLegends />)
+      await open()
+      expect(screen.getByText('Status der Aufgabe')).toBeInTheDocument()
+      expect(screen.queryByText('Aufgabenstatus')).not.toBeInTheDocument()
+    })
   })
 })

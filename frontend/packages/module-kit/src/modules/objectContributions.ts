@@ -4,6 +4,8 @@ import { activeManifestsFrom } from './activeModules'
 import { moduleManifests, sortManifests } from './registry'
 import type { ModuleManifest, ObjectContribution } from './types'
 
+export { defineObjectContribution } from './defineObjectContribution'
+
 export interface ObjectRef {
   module: string
   kind: string
