@@ -16,19 +16,32 @@ welchen Werten die Anwendung für sie rechnet. Jeder Aufgabenbereich hat eine ei
 Karte, darunter folgt die Karte **Sensoren**. Der Knopf **Speichern** am Ende der Seite
 übernimmt alle Änderungen gemeinsam; bis dahin gilt, was vorher galt.
 
-![Die Seite Aufgabenbereiche mit den Karten Bewässerung, Abfall und Sensoren](../images/settings-organization-values.png)
+![Die Seite Aufgabenbereiche mit den Karten Bewässerung, Abfallbehälter, Entleerung und Sensoren](../images/settings-organization-values.png)
 
 ## Aufgabenbereiche ein- und ausschalten
 
 Green Ecolution besteht aus einem gemeinsamen Kern und Aufgabenbereichen. Der Kern
 umfasst die Organisationen, Rollen, Sensoren, Fahrzeuge und Stationen. Ein
 Aufgabenbereich bringt mit, was zu einer bestimmten Aufgabe gehört: **Bewässerung**
-liefert Bäume, Bewässerungsgruppen, Einsatzpläne und die Auswertung, **Abfall** die
-Abfallbehälter und Leerungstouren.
+liefert Bäume, Bewässerungsgruppen, Einsatzpläne und die Auswertung, **Entleerung**
+Füllstand und Leerungstouren.
+
+Die Karten sind in zwei Gruppen geordnet. Unter **Bestand** steht, was an Objekten
+geführt wird, etwa **Abfallbehälter**. Unter **Aufgabenbereiche** stehen die Module, die
+mit diesen Objekten arbeiten. Die Karte der Entleerung nennt dazu „Baut auf Abfallbehälter
+auf“. Beide Gruppen gibt es nur, wenn die Instanz beides kennt. Ein Bestand ergibt sich
+aus seinen Aufgabenbereichen: Schaltest du die Entleerung ein, ist der Bestand
+Abfallbehälter damit ebenfalls eingeschaltet. Sein Schalter ist dann fest gesetzt und
+trägt den Hinweis „Benötigt von Entleerung“. Schaltest du die Entleerung aus, kannst du
+den Bestand wieder frei umlegen. Schaltest du ihn allein ein, siehst du die Behälter
+in Liste, Karte und Detailseite, aber ohne Füllstufe, ohne Filter danach, ohne
+Leerungstouren und ohne die Müllabfuhr in der Stadt der Einrichtung auf dem
+[Dashboard](./dashboard.md). Die Füllstufe kommt erst mit der Entleerung dazu.
 
 Welche Karten erscheinen, bestimmt der Betreiber der Instanz: Er gibt jedem Mandanten
 Module frei oder sperrt sie, siehe [Mandantenübersicht](./admin-tenants.md#module-freigeben-und-sperren).
-Ein Aufgabenbereich, der nicht freigegeben ist, hat hier keine Karte.
+Ein Modul, das nicht freigegeben ist, hat hier keine Karte. Die Freigabe ist die erste
+Stufe, der Schalter auf dieser Seite die zweite.
 
 Oben auf der Karte eines freigegebenen Aufgabenbereichs steht der Schalter mit dem
 Zustand **Eingeschaltet** oder **Ausgeschaltet**. Ihn bedient der Mandant, also die
@@ -66,7 +79,7 @@ sofort, und du kannst sie im selben Zug mit speichern.
   einem abgeschlossenen Einsatz den Zustand
   [Soeben bewässert](./treecluster.md#bewasserungsstatus-und-wie-er-zustande-kommt),
   bevor er auf **Unbekannt** zurückfällt.
-- **Behälter gilt als voll ab** (Abfall, in Prozent): Ab diesem Füllstand zeigt die
+- **Behälter gilt als voll ab** (Entleerung, in Prozent): Ab diesem Füllstand zeigt die
   Anwendung einen Behälter als voll und schlägt ihn der Tourenplanung zur Leerung vor.
   Bereits geplante Touren bleiben unverändert.
 

@@ -35,7 +35,7 @@ Seitennavigation, dem Navigationspfad, dem Benutzermenü sowie Kopf- und Fußzei
 
 Die Seitennavigation gliedert sich in die vier Bereiche **Grünflächen**, **Bestand**,
 **Planung** und **Weiteres**. Unter **Grünflächen** liegen Karte, Bewässerungsgruppen und
-Bäume, unter **Bestand** die Sensoren und bei aktivem Abfallmodul die Abfallbehälter,
+Bäume, unter **Bestand** die Sensoren und bei eingeschaltetem Bestand Abfallbehälter diese,
 unter **Planung** Einsatzpläne und Fahrzeuge, unter **Weiteres** das Handbuch und die
 Auswertung. Ist die Bewässerung in deiner Organisation nicht aktiv, entfällt der Bereich
 **Grünflächen**, und die Karte steht unter **Bestand**. **Einstellungen** und das Benutzermenü sind davon getrennt
