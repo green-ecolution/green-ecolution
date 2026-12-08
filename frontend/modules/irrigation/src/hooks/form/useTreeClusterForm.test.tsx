@@ -233,4 +233,32 @@ describe('useTreeClusterForm', () => {
       expect(result.current.navigationBlocker.message).toContain('Bewässerungsgruppe')
     })
   })
+
+  it('a_saved_group_refreshes_the_states_and_sensors_of_its_trees', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const statesKey = ['irrigation-trees', 'states', 'ids', ['t1']]
+    const sensorsKey = ['sensors', 'of-cluster', 'cluster-uuid-1']
+    queryClient.setQueryData(statesKey, { t1: { wateringStatus: WateringStatus.Good } })
+    queryClient.setQueryData(sensorsKey, [])
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    vi.mocked(clusterApi.updateCluster).mockResolvedValueOnce(createMockTreeCluster())
+
+    const { result } = renderHook(
+      () =>
+        useTreeClusterForm('update', { clusterId: 'cluster-uuid-1', initForm: defaultInitForm }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      },
+    )
+    act(() => {
+      result.current.mutate({ ...defaultInitForm, treeIds: ['t1'] })
+    })
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(statesKey)?.isInvalidated).toBe(true)
+      expect(queryClient.getQueryState(sensorsKey)?.isInvalidated).toBe(true)
+    })
+  })
 })

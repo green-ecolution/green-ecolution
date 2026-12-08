@@ -73,11 +73,19 @@ const renderDashboard = (cluster = treecluster, members = cluster.trees) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  return render(
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+  return { ...view, queryClient }
+}
+
+// What a group change must refresh beyond the group: the states of its trees.
+const seedTreeStates = (queryClient: QueryClient) => {
+  const key = ['irrigation-trees', 'states', 'ids', ['t1']]
+  queryClient.setQueryData(key, { t1: { wateringStatus: 'good' } })
+  return () => queryClient.getQueryState(key)?.isInvalidated
 }
 
 describe('TreeClusterDashboard actions', () => {
@@ -106,6 +114,21 @@ describe('TreeClusterDashboard actions', () => {
     await screen.findByRole('heading', { level: 1, name: /Gruppe A/ })
     expect(screen.queryByText('Gruppe bearbeiten')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Weitere Aktionen')).not.toBeInTheDocument()
+  })
+
+  it('a_deleted_group_refreshes_the_states_of_its_trees', async () => {
+    const user = userEvent.setup()
+    permissions.mockReturnValue(new Set(['tree_cluster:delete']))
+    const remove = vi.spyOn(clusterApi, 'deleteCluster').mockResolvedValue(undefined)
+    const { queryClient } = renderDashboard()
+    const treeStatesInvalidated = seedTreeStates(queryClient)
+
+    await user.click(await screen.findByLabelText('Weitere Aktionen'))
+    await user.click(await screen.findByRole('menuitem', { name: 'Gruppe löschen' }))
+    await user.click(await screen.findByRole('button', { name: 'Löschen' }))
+
+    await waitFor(() => expect(remove).toHaveBeenCalledWith({ clusterId: '1' }))
+    await waitFor(() => expect(treeStatesInvalidated()).toBe(true))
   })
 })
 
@@ -213,7 +236,8 @@ describe('TreeClusterDashboard transfer', () => {
     const user = userEvent.setup()
     getMe.mockResolvedValue(meWithUpdateIn('root'))
     const transfer = vi.spyOn(clusterApi, 'transferCluster').mockResolvedValue(undefined)
-    renderDashboard({ ...treecluster, organizationId: 'tbz' })
+    const { queryClient } = renderDashboard({ ...treecluster, organizationId: 'tbz' })
+    const treeStatesInvalidated = seedTreeStates(queryClient)
 
     await user.click(await screen.findByLabelText('Weitere Aktionen'))
     await user.click(
@@ -229,6 +253,7 @@ describe('TreeClusterDashboard transfer', () => {
         transferRequest: { organizationId: 'root' },
       }),
     )
+    await waitFor(() => expect(treeStatesInvalidated()).toBe(true))
   })
 
   it('offers no move without another organization to move to', async () => {
