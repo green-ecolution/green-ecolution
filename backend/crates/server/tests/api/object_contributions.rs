@@ -353,6 +353,21 @@ async fn deleting_an_item_recounts_its_crew_and_frees_its_sensor() {
 }
 
 #[tokio::test]
+async fn deleting_an_item_while_chore_is_off_still_recounts_its_crew() {
+    let app = app().await;
+    let a = tenant(&app, "A", true).await;
+    let doomed = item(&app, a, "A-1").await;
+    let kept = item(&app, a, "A-2").await;
+    let crew = crew_with(&app, a, &[doomed, kept]).await;
+    switch(&app, a, false).await;
+
+    let res = app.delete(&format!("/api/v1/stock/items/{doomed}")).await;
+
+    assert_eq!(res.status(), 204, "{}", res.text().await.unwrap());
+    assert_eq!(item_count(&app, crew).await, 1);
+}
+
+#[tokio::test]
 async fn state_by_ids_leaves_out_organizations_without_chore() {
     let app = app().await;
     let a = tenant(&app, "A", true).await;
