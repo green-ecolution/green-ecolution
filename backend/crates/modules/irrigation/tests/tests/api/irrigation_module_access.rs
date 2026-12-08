@@ -85,9 +85,16 @@ async fn switched_on() -> (AuthHarness, Fixture) {
     (harness, fixture)
 }
 
+/// The tree routes belong to the trees inventory, so both are switched.
+async fn set_trees_and_irrigation(app: &TestApp, org: Uuid, released: bool, enabled: bool) {
+    for key in ["irrigation", "trees"] {
+        set_module(app, org, key, released, enabled).await;
+    }
+}
+
 async fn switched_off() -> (AuthHarness, Fixture) {
     let (harness, fixture) = switched_on().await;
-    set_module(&fixture.app, fixture.tenant, "irrigation", true, false).await;
+    set_trees_and_irrigation(&fixture.app, fixture.tenant, true, false).await;
     (harness, fixture)
 }
 
@@ -352,7 +359,7 @@ async fn a_transfer_needs_irrigation_in_source_and_target() {
         .execute(&f.app.db_pool)
         .await
         .unwrap();
-    set_module(&f.app, target, "irrigation", true, false).await;
+    set_trees_and_irrigation(&f.app, target, true, false).await;
 
     let resp = reqwest::Client::new()
         .patch(format!(
@@ -383,9 +390,30 @@ async fn the_evaluation_counts_nothing_while_irrigation_is_off() {
 #[tokio::test]
 async fn everything_answers_403_while_irrigation_is_locked() {
     let (_harness, f) = switched_on().await;
-    set_module(&f.app, f.tenant, "irrigation", false, true).await;
+    set_trees_and_irrigation(&f.app, f.tenant, false, true).await;
     assert_module_disabled(f.get("/api/v1/trees").await).await;
     assert_module_disabled(f.get(&format!("/api/v1/trees/{}", f.tree)).await).await;
+}
+
+#[tokio::test]
+async fn a_tenant_with_only_trees_manages_trees() {
+    let (_harness, f) = switched_on().await;
+    set_module(&f.app, f.tenant, "irrigation", true, false).await;
+
+    let list = json_of(f.get("/api/v1/trees").await).await;
+    assert_eq!(list["data"].as_array().unwrap().len(), 2);
+    let created = f
+        .app
+        .post_json_with_bearer("/api/v1/trees", &tree_payload("ACC-003"), &f.token)
+        .await;
+    assert_eq!(created.status(), 201);
+    assert_eq!(f.tree_count().await, 3);
+    assert_eq!(
+        f.get(&format!("/api/v1/clusters/{}", f.cluster))
+            .await
+            .status(),
+        404
+    );
 }
 
 #[tokio::test]

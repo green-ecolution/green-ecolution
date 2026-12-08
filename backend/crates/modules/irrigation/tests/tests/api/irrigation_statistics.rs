@@ -1,11 +1,16 @@
 use crate::helpers::spawn_app;
 
 fn module_count(body: &serde_json::Value, kind: &str) -> Option<i64> {
+    let module = if kind == "tree" {
+        "trees"
+    } else {
+        "irrigation"
+    };
     body["modules"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|m| m["module"] == "irrigation" && m["kind"] == kind)
+        .find(|m| m["module"] == module && m["kind"] == kind)
         .map(|m| m["count"].as_i64().unwrap())
 }
 

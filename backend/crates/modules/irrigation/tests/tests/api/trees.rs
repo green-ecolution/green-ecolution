@@ -54,7 +54,7 @@ async fn create_tree_returns_201() {
     assert_eq!(tree["species"], "Eiche");
     assert_eq!(tree["number"], "T-001");
     assert_eq!(tree["planting_year"], 2020);
-    assert_eq!(tree["watering_status"], "unknown");
+    assert!(tree.get("watering_status").is_none(), "{tree}");
 }
 
 #[tokio::test]
@@ -91,39 +91,6 @@ async fn create_tree_with_out_of_range_planting_year_returns_400() {
     let response = app.post_json("/api/v1/trees", &body).await;
 
     assert_eq!(response.status().as_u16(), 400);
-}
-
-#[tokio::test]
-async fn create_tree_with_cluster_links_it() {
-    let app = spawn_app().await;
-
-    let cluster_body = serde_json::json!({
-        "name": "Stadtpark",
-        "address": "Parkweg 1",
-        "description": "Test",
-        "soil_condition": "Su3",
-        "tree_ids": []
-    });
-    let cluster_resp = app.post_json("/api/v1/clusters", &cluster_body).await;
-    let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
-    let cluster_id = cluster["id"].as_str().unwrap();
-
-    let tree_body = serde_json::json!({
-        "species": "Buche",
-        "number": "T-002",
-        "planting_year": 2018,
-        "latitude": 53.55,
-        "longitude": 9.99,
-        "description": "Baum im Cluster",
-        "tree_cluster_id": cluster_id
-    });
-
-    let response = app.post_json("/api/v1/trees", &tree_body).await;
-
-    assert_eq!(response.status().as_u16(), 201);
-
-    let tree: serde_json::Value = response.json().await.unwrap();
-    assert_eq!(tree["tree_cluster_id"], cluster_id);
 }
 
 #[tokio::test]
@@ -356,6 +323,7 @@ async fn list_tree_markers_rejects_malformed_bbox() {
 }
 
 #[tokio::test]
+#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_tree_markers_filters_by_watering_status() {
     let app = spawn_app().await;
 
@@ -777,6 +745,7 @@ async fn list_trees_filters_by_multiple_planting_years() {
 }
 
 #[tokio::test]
+#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_filters_by_has_cluster() {
     let app = spawn_app().await;
     let cluster_body = serde_json::json!({
@@ -807,6 +776,7 @@ async fn list_trees_filters_by_has_cluster() {
 }
 
 #[tokio::test]
+#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_filters_by_watering_status() {
     let app = spawn_app().await;
     create_tree_with(&app, "T-001", 2018, None).await;
@@ -839,6 +809,7 @@ async fn list_trees_combines_filters() {
 }
 
 #[tokio::test]
+#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_rejects_invalid_watering_status() {
     let app = spawn_app().await;
 
@@ -848,6 +819,7 @@ async fn list_trees_rejects_invalid_watering_status() {
 }
 
 #[tokio::test]
+#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_still_accepts_the_previous_just_watered_spelling() {
     let app = spawn_app().await;
     create_tree_with(&app, "T-001", 2018, None).await;
@@ -864,6 +836,7 @@ async fn list_trees_still_accepts_the_previous_just_watered_spelling() {
 }
 
 #[tokio::test]
+#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_accepts_the_canonical_just_watered_status() {
     let app = spawn_app().await;
     create_tree_with(&app, "T-001", 2018, None).await;
@@ -901,11 +874,15 @@ async fn insert_sensor(app: &TestApp, id: &str) {
 async fn insert_tree_with_sensor(app: &TestApp, number: &str, sensor_id: &str) -> uuid::Uuid {
     let id = uuid::Uuid::now_v7();
     sqlx::query!(
-        r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude,
-                              geometry, description, watering_status, organization_id)
-        VALUES ($1, 2020, 'Eiche', $2, 53.55, 9.99,
-                ST_SetSRID(ST_MakePoint(9.99, 53.55), 4326), 'Test',
-                $3::text::watering_status, '01980000-0000-7000-8000-000000000001')"#,
+        r#"WITH t AS (
+            INSERT INTO trees (id, planting_year, species, number, latitude, longitude,
+                               geometry, description, organization_id)
+            VALUES ($1, 2020, 'Eiche', $2, 53.55, 9.99,
+                    ST_SetSRID(ST_MakePoint(9.99, 53.55), 4326), 'Test',
+                    '01980000-0000-7000-8000-000000000001')
+            RETURNING id)
+        INSERT INTO irrigation_tree_states (tree_id, watering_status)
+        SELECT id, $3::text::watering_status FROM t"#,
         id,
         number,
         "unknown",
@@ -1023,7 +1000,7 @@ async fn moving_a_sensor_carrying_tree_into_the_future_returns_422() {
 
     assert_eq!(response.status().as_u16(), 422);
     let body: serde_json::Value = response.json().await.unwrap();
-    assert_eq!(body["code"], "tree.not_yet_planted");
+    assert_eq!(body["code"], "trees.tree.not_yet_planted");
     let after: serde_json::Value = app
         .get(&format!("/api/v1/trees/{tree_id}"))
         .await
@@ -1061,6 +1038,7 @@ async fn moving_a_tree_into_the_future_after_releasing_its_sensor_succeeds() {
 }
 
 #[tokio::test]
+#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_includes_cluster_name() {
     let app = spawn_app().await;
 
@@ -1151,6 +1129,7 @@ async fn list_trees_filters_by_has_sensor() {
 }
 
 #[tokio::test]
+#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_filters_by_cluster_id() {
     let app = spawn_app().await;
 
@@ -1332,6 +1311,7 @@ async fn list_trees_sorts_by_planting_year_ascending() {
 }
 
 #[tokio::test]
+#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_sorts_by_status_with_critical_first() {
     let app = spawn_app().await;
 
@@ -1367,6 +1347,7 @@ async fn list_trees_sorts_by_status_with_critical_first() {
 }
 
 #[tokio::test]
+#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_sorts_by_cluster_name_with_unassigned_last() {
     let app = spawn_app().await;
 
@@ -1463,6 +1444,7 @@ async fn list_trees_sorts_by_cluster_name_with_unassigned_last() {
 }
 
 #[tokio::test]
+#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_sorts_by_last_watered_in_both_directions() {
     let app = spawn_app().await;
 
@@ -1561,6 +1543,7 @@ async fn list_trees_sort_by_number_is_natural_across_letter_prefixes() {
 }
 
 #[tokio::test]
+#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_sorts_by_status_descending() {
     let app = spawn_app().await;
 

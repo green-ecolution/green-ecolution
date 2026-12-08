@@ -1,9 +1,8 @@
 use std::collections::BTreeSet;
 
 use domain::plugin::{PluginDraft, PluginName, PluginSlug, PluginWriter};
-use irrigation_domain::plugin_refs::PluginTreeRefs;
-use irrigation_server::infra::pg_plugin_tree_refs::PgPluginTreeRefs;
 use server::infra::pg_plugin::PgPluginRepository;
+use trees_server::{infra::pg_plugin_tree_refs::PgPluginTreeRefs, plugin_refs::PluginTreeRefs};
 use uuid::Uuid;
 
 use crate::helpers::{NewTree, insert_tree, irrigation_catalog, spawn_app, spawn_app_with_plugins};
@@ -81,7 +80,7 @@ async fn tree_ingest_rejects_an_unknown_key() {
     let app = spawn_app_with_plugins().await;
     let resp = app
         .post_json_with_bearer(
-            "/api/v1/plugins/ingest/trees",
+            "/api/v1/trees/plugins/ingest",
             &serde_json::json!({ "items": [] }),
             "gep_01980000-0000-7000-8000-0000000000c1.deadbeef",
         )
@@ -103,7 +102,7 @@ async fn tree_ingest_returns_503_when_disabled() {
     let app = spawn_app().await;
     assert_plugins_503(
         app.post_json(
-            "/api/v1/plugins/ingest/trees",
+            "/api/v1/trees/plugins/ingest",
             &serde_json::json!({ "items": [] }),
         )
         .await,

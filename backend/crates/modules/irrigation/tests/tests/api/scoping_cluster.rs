@@ -55,38 +55,6 @@ async fn create_cluster_with_tree_from_foreign_org_is_unprocessable() {
 }
 
 #[tokio::test]
-async fn update_tree_into_cluster_from_foreign_org_is_unprocessable() {
-    let app = spawn_app().await;
-    insert_tbz_org(&app).await;
-
-    let cluster_resp = app
-        .post_json("/api/v1/clusters", &cluster_payload(&[], Some(TBZ_ORG_ID)))
-        .await;
-    assert_eq!(cluster_resp.status(), 201);
-    let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
-    let cluster_id = cluster["id"].as_str().unwrap();
-
-    let tree_resp = app
-        .post_json("/api/v1/trees", &tree_payload("SCOPE-C-002", None))
-        .await;
-    assert_eq!(tree_resp.status(), 201);
-    let tree: serde_json::Value = tree_resp.json().await.unwrap();
-    let tree_id = tree["id"].as_str().unwrap();
-
-    let update_body = json!({
-        "species": "Quercus robur", "number": "SCOPE-C-002", "planting_year": 2024,
-        "latitude": 54.79, "longitude": 9.44, "description": "",
-        "tree_cluster_id": cluster_id,
-    });
-    let resp = app
-        .put_json(&format!("/api/v1/trees/{}", tree_id), &update_body)
-        .await;
-    assert_eq!(resp.status(), 422);
-    let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["code"], "organization_mismatch.cluster_vs_tree");
-}
-
-#[tokio::test]
 async fn create_cluster_with_matching_trees_returns_201_with_organization() {
     let app = spawn_app().await;
     insert_tbz_org(&app).await;

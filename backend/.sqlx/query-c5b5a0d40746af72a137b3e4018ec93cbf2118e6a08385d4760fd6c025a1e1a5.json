@@ -1,0 +1,78 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, planting_year, species, number AS tree_number,\n                      latitude, longitude, description, provider,\n                      additional_informations AS additional_info, organization_id\n            FROM trees\n            WHERE ST_DWithin(\n                geometry::geography,\n                ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography,\n                $3\n            )\n            ORDER BY ST_Distance(\n                geometry::geography,\n                ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography\n            ) ASC\n            LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "planting_year",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 2,
+        "name": "species",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "tree_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "latitude",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 5,
+        "name": "longitude",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 6,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "provider",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "additional_info",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 9,
+        "name": "organization_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Float8",
+        "Float8",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "c5b5a0d40746af72a137b3e4018ec93cbf2118e6a08385d4760fd6c025a1e1a5"
+}

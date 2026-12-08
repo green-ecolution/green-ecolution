@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(s.watering_status, 'unknown')::text AS \"status!\" FROM trees t LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id WHERE t.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8d9f283c2267d75fc3bceaae3aafcd5a4ec442a5596408c575e8e4daefe0c265"
+}

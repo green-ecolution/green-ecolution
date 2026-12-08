@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH t AS (\n                              INSERT INTO trees (id, planting_year, species, number,\n                                                 latitude, longitude, geometry, organization_id)\n           VALUES ($1, 2020, 'Stieleiche', $3, 54.79, 9.43,\n                   ST_SetSRID(ST_MakePoint(9.43, 54.79), 4326), '01980000-0000-7000-8000-000000000001')\n           RETURNING id)\n           INSERT INTO irrigation_tree_states (tree_id, cluster_id) SELECT id, $2 FROM t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a1250ad1d495365aa3e32c078048b4efb40fb6437be42824edf0437cfe6b3007"
+}

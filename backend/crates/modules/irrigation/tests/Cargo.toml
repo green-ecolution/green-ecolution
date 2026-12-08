@@ -18,6 +18,7 @@ name = "api"
 path = "tests/api/main.rs"
 
 [dev-dependencies]
+async-trait = { workspace = true }
 chrono = { workspace = true }
 domain = { path = "../../../domain", features = ["sqlx"] }
 irrigation-domain = { path = "../domain", features = ["sqlx"] }
@@ -29,6 +30,8 @@ serde_json = { workspace = true }
 server = { path = "../../../server" }
 sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json", "rust_decimal"] }
 testkit = { path = "../../../testkit" }
+trees-domain = { path = "../../trees/domain", features = ["sqlx"] }
+trees-server = { path = "../../trees/server" }
 tokio = { version = "1.52.3", features = ["full"] }
 urlencoding = "2"
 uuid = { workspace = true }

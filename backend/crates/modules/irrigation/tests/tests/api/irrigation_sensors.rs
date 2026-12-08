@@ -94,42 +94,6 @@ async fn insert_reading(app: &testkit::TestApp, sensor_id: &str, data: serde_jso
 }
 
 #[tokio::test]
-async fn get_tree_by_sensor_returns_linked_tree() {
-    let app = spawn_app().await;
-
-    insert_sensor(&app, "sensor-tree").await;
-    let tree_id = insert_tree(&app, sensor_tree("T-LINK")).await;
-    app.attach_sensor_to_tree("sensor-tree", tree_id).await;
-
-    let response = app.get("/api/v1/sensors/sensor-tree/tree").await;
-    assert_eq!(response.status().as_u16(), 200);
-
-    let body: serde_json::Value = response.json().await.unwrap();
-    assert_eq!(body["number"], "T-LINK");
-    assert_eq!(body["sensor"]["id"], "sensor-tree");
-}
-
-#[tokio::test]
-async fn get_tree_by_sensor_returns_404_for_unknown_sensor() {
-    let app = spawn_app().await;
-
-    let response = app.get("/api/v1/sensors/does-not-exist/tree").await;
-
-    assert_eq!(response.status().as_u16(), 404);
-}
-
-#[tokio::test]
-async fn get_tree_by_sensor_returns_404_when_no_tree_linked() {
-    let app = spawn_app().await;
-
-    insert_sensor(&app, "sensor-orphan").await;
-
-    let response = app.get("/api/v1/sensors/sensor-orphan/tree").await;
-
-    assert_eq!(response.status().as_u16(), 404);
-}
-
-#[tokio::test]
 async fn ingest_via_create_and_activate_updates_watering_status() {
     let app = spawn_app().await;
 
@@ -180,7 +144,7 @@ async fn ingest_via_create_and_activate_updates_watering_status() {
         .expect("ingest should succeed");
 
     let tree_status: String = sqlx::query_scalar!(
-        r#"SELECT watering_status::text AS "ws!" FROM trees WHERE number = 'T-MQ-1'"#,
+        r#"SELECT COALESCE(s.watering_status, 'unknown')::text AS "ws!" FROM trees t LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id WHERE t.number = 'T-MQ-1'"#,
     )
     .fetch_one(&app.db_pool)
     .await
@@ -234,7 +198,7 @@ async fn ingest_for_known_sensor_updates_tree_watering_status() {
     app.ingest_ecodrizzler("sensor-known", 5).await.unwrap();
 
     let tree_status: String = sqlx::query_scalar!(
-        r#"SELECT watering_status::text AS "ws!" FROM trees WHERE number = 'T-KN'"#,
+        r#"SELECT COALESCE(s.watering_status, 'unknown')::text AS "ws!" FROM trees t LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id WHERE t.number = 'T-KN'"#,
     )
     .fetch_one(&app.db_pool)
     .await
@@ -277,7 +241,7 @@ async fn sensor_list_filters_by_cluster_through_its_sensor_ids() {
 }
 
 #[tokio::test]
-async fn tree_sensor_is_labelled_with_its_cluster() {
+async fn a_tree_sensor_is_labelled_with_the_tree_number() {
     let app = spawn_app().await;
     insert_sensor(&app, "eui-000000000000000a").await;
     insert_sensor(&app, "eui-000000000000000b").await;
@@ -289,15 +253,14 @@ async fn tree_sensor_is_labelled_with_its_cluster() {
 
     let in_cluster = &sensors[0];
     assert_eq!(in_cluster["id"], "eui-000000000000000a");
-    assert_eq!(in_cluster["target"]["module"], "irrigation");
+    assert_eq!(in_cluster["target"]["module"], "trees");
     assert_eq!(in_cluster["target"]["kind"], "tree");
-    assert_eq!(in_cluster["target_label"], "Nord");
+    assert_eq!(in_cluster["target_label"], "T-eui-000000000000000a");
     assert_eq!(in_cluster["location"]["latitude"], 53.55);
 
-    // A tree without a cluster has no label.
     let clusterless = &sensors[1];
     assert_eq!(clusterless["id"], "eui-000000000000000b");
-    assert!(clusterless["target_label"].is_null());
+    assert_eq!(clusterless["target_label"], "T-eui-000000000000000b");
 }
 
 fn valid_create_body(id: &str, model_id: Uuid) -> serde_json::Value {

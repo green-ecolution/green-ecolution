@@ -31,7 +31,7 @@ async fn first_run_creates_a_tree_with_provenance() {
 
     let resp = app
         .post_json_with_bearer(
-            "/api/v1/plugins/ingest/trees",
+            "/api/v1/trees/plugins/ingest",
             &json!({ "items": [item("1", "Quercus robur")] }),
             &key,
         )
@@ -53,6 +53,40 @@ async fn first_run_creates_a_tree_with_provenance() {
 }
 
 #[tokio::test]
+async fn creating_and_importing_write_no_state_row() {
+    let app = spawn_app_with_plugins().await;
+    let key = install_plugin(&app, "kataster", &["tree:create", "tree:update"]).await;
+    let imported = app
+        .post_json_with_bearer(
+            "/api/v1/trees/plugins/ingest",
+            &json!({ "items": [item("1", "Quercus robur")] }),
+            &key,
+        )
+        .await;
+    assert_eq!(imported.status().as_u16(), 200);
+    let created = app
+        .post_json(
+            "/api/v1/trees",
+            &json!({
+                "species": "Eiche", "number": "T-NO-STATE", "planting_year": 2020,
+                "latitude": 54.79, "longitude": 9.44, "description": ""
+            }),
+        )
+        .await;
+    assert_eq!(created.status().as_u16(), 201);
+
+    let trees: i64 = sqlx::query_scalar("SELECT count(*) FROM trees")
+        .fetch_one(&app.db_pool)
+        .await
+        .unwrap();
+    let states: i64 = sqlx::query_scalar("SELECT count(*) FROM irrigation_tree_states")
+        .fetch_one(&app.db_pool)
+        .await
+        .unwrap();
+    assert_eq!((trees, states), (2, 0));
+}
+
+#[tokio::test]
 async fn second_run_updates_and_third_run_is_unchanged() {
     let app = spawn_app_with_plugins().await;
     let key = install_plugin(
@@ -61,7 +95,7 @@ async fn second_run_updates_and_third_run_is_unchanged() {
         &["tree:read", "tree:create", "tree:update", "tree:delete"],
     )
     .await;
-    let path = "/api/v1/plugins/ingest/trees";
+    let path = "/api/v1/trees/plugins/ingest";
 
     app.post_json_with_bearer(
         path,
@@ -109,7 +143,7 @@ async fn a_broken_item_does_not_fail_the_batch() {
 
     let body: serde_json::Value = app
         .post_json_with_bearer(
-            "/api/v1/plugins/ingest/trees",
+            "/api/v1/trees/plugins/ingest",
             &json!({ "items": [item("1", "Quercus robur"), broken] }),
             &key,
         )
@@ -135,7 +169,7 @@ async fn missing_tree_create_permission_is_forbidden() {
 
     let resp = app
         .post_json_with_bearer(
-            "/api/v1/plugins/ingest/trees",
+            "/api/v1/trees/plugins/ingest",
             &json!({ "items": [item("1", "Quercus robur")] }),
             &key,
         )
@@ -158,7 +192,7 @@ async fn oversized_batch_is_rejected() {
 
     let resp = app
         .post_json_with_bearer(
-            "/api/v1/plugins/ingest/trees",
+            "/api/v1/trees/plugins/ingest",
             &json!({ "items": items }),
             &key,
         )
@@ -176,14 +210,14 @@ async fn delete_removes_tree_and_ref() {
     )
     .await;
     app.post_json_with_bearer(
-        "/api/v1/plugins/ingest/trees",
+        "/api/v1/trees/plugins/ingest",
         &json!({ "items": [item("1", "Quercus robur")] }),
         &key,
     )
     .await;
 
     let resp = app
-        .delete_with_bearer("/api/v1/plugins/ingest/trees/1", &key)
+        .delete_with_bearer("/api/v1/trees/plugins/ingest/1", &key)
         .await;
     assert_eq!(resp.status().as_u16(), 204);
 
@@ -195,7 +229,7 @@ async fn delete_removes_tree_and_ref() {
     assert_eq!(left, 0);
 
     assert_eq!(
-        app.delete_with_bearer("/api/v1/plugins/ingest/trees/1", &key)
+        app.delete_with_bearer("/api/v1/trees/plugins/ingest/1", &key)
             .await
             .status()
             .as_u16(),
@@ -259,7 +293,7 @@ async fn transferring_the_tree_revokes_the_plugins_update_and_delete_rights() {
 
     let created: serde_json::Value = app
         .post_json_with_bearer(
-            "/api/v1/plugins/ingest/trees",
+            "/api/v1/trees/plugins/ingest",
             &json!({ "items": [item("1", "Quercus robur")] }),
             &key,
         )
@@ -280,7 +314,7 @@ async fn transferring_the_tree_revokes_the_plugins_update_and_delete_rights() {
 
     let updated: serde_json::Value = app
         .post_json_with_bearer(
-            "/api/v1/plugins/ingest/trees",
+            "/api/v1/trees/plugins/ingest",
             &json!({ "items": [item("1", "Tilia cordata")] }),
             &key,
         )
@@ -291,7 +325,7 @@ async fn transferring_the_tree_revokes_the_plugins_update_and_delete_rights() {
     assert_eq!(updated["results"][0]["status"], "failed");
 
     let delete_resp = app
-        .delete_with_bearer("/api/v1/plugins/ingest/trees/1", &key)
+        .delete_with_bearer("/api/v1/trees/plugins/ingest/1", &key)
         .await;
     assert_eq!(delete_resp.status().as_u16(), 403);
 
@@ -328,20 +362,20 @@ async fn refs_are_listed_per_plugin_and_paged() {
         .map(|i| item(&format!("ext-{i}"), "Quercus robur"))
         .collect();
     app.post_json_with_bearer(
-        "/api/v1/plugins/ingest/trees",
+        "/api/v1/trees/plugins/ingest",
         &json!({ "items": items }),
         &mine,
     )
     .await;
     app.post_json_with_bearer(
-        "/api/v1/plugins/ingest/trees",
+        "/api/v1/trees/plugins/ingest",
         &json!({ "items": [item("foreign", "Tilia")] }),
         &other,
     )
     .await;
 
     let page: serde_json::Value = app
-        .get_with_bearer("/api/v1/plugins/ingest/trees?limit=2", &mine)
+        .get_with_bearer("/api/v1/trees/plugins/ingest?limit=2", &mine)
         .await
         .json()
         .await
@@ -350,7 +384,7 @@ async fn refs_are_listed_per_plugin_and_paged() {
     assert_eq!(page["items"][0]["external_id"], "ext-0");
 
     let next: serde_json::Value = app
-        .get_with_bearer("/api/v1/plugins/ingest/trees?limit=2&cursor=ext-1", &mine)
+        .get_with_bearer("/api/v1/trees/plugins/ingest?limit=2&cursor=ext-1", &mine)
         .await
         .json()
         .await
@@ -358,7 +392,7 @@ async fn refs_are_listed_per_plugin_and_paged() {
     assert_eq!(next["items"].as_array().unwrap().len(), 1);
 
     let all_mine: serde_json::Value = app
-        .get_with_bearer("/api/v1/plugins/ingest/trees?limit=500", &mine)
+        .get_with_bearer("/api/v1/trees/plugins/ingest?limit=500", &mine)
         .await
         .json()
         .await
@@ -373,18 +407,18 @@ async fn refs_are_listed_per_plugin_and_paged() {
     );
 }
 
-async fn switch_irrigation_off(app: &testkit::TestApp) {
+async fn switch_trees_off(app: &testkit::TestApp) {
     let res = app
         .put_json(
             &format!("/api/v1/organizations/{ROOT_ORG}/modules"),
-            &json!({ "modules": { "irrigation": false } }),
+            &json!({ "modules": { "trees": false, "irrigation": false } }),
         )
         .await;
     assert_eq!(res.status().as_u16(), 200);
 }
 
 #[tokio::test]
-async fn upsert_is_refused_when_irrigation_is_off_in_the_plugins_organization() {
+async fn upsert_is_refused_when_trees_is_off_in_the_plugins_organization() {
     let app = spawn_app_with_plugins().await;
     let key = install_plugin(
         &app,
@@ -392,11 +426,11 @@ async fn upsert_is_refused_when_irrigation_is_off_in_the_plugins_organization() 
         &["tree:read", "tree:create", "tree:update", "tree:delete"],
     )
     .await;
-    switch_irrigation_off(&app).await;
+    switch_trees_off(&app).await;
 
     let resp = app
         .post_json_with_bearer(
-            "/api/v1/plugins/ingest/trees",
+            "/api/v1/trees/plugins/ingest",
             &json!({ "items": [item("1", "Quercus robur")] }),
             &key,
         )
@@ -410,7 +444,7 @@ async fn upsert_is_refused_when_irrigation_is_off_in_the_plugins_organization() 
 }
 
 #[tokio::test]
-async fn delete_is_refused_when_irrigation_is_off_in_the_trees_organization() {
+async fn delete_is_refused_when_trees_is_off_in_the_trees_organization() {
     let app = spawn_app_with_plugins().await;
     let key = install_plugin(
         &app,
@@ -419,15 +453,15 @@ async fn delete_is_refused_when_irrigation_is_off_in_the_trees_organization() {
     )
     .await;
     app.post_json_with_bearer(
-        "/api/v1/plugins/ingest/trees",
+        "/api/v1/trees/plugins/ingest",
         &json!({ "items": [item("1", "Quercus robur")] }),
         &key,
     )
     .await;
-    switch_irrigation_off(&app).await;
+    switch_trees_off(&app).await;
 
     let resp = app
-        .delete_with_bearer("/api/v1/plugins/ingest/trees/1", &key)
+        .delete_with_bearer("/api/v1/trees/plugins/ingest/1", &key)
         .await;
     assert_eq!(resp.status().as_u16(), 403);
     let body: serde_json::Value = resp.json().await.unwrap();

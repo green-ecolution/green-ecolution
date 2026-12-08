@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO irrigation_tree_states (tree_id, cluster_id, watering_status, last_watered)\n            VALUES ($1, $2, $3, $4)\n            ON CONFLICT (tree_id) DO UPDATE SET\n                cluster_id = EXCLUDED.cluster_id,\n                watering_status = EXCLUDED.watering_status,\n                last_watered = EXCLUDED.last_watered",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        {
+          "Custom": {
+            "name": "watering_status",
+            "kind": {
+              "Enum": [
+                "good",
+                "moderate",
+                "bad",
+                "unknown",
+                "just_watered"
+              ]
+            }
+          }
+        },
+        "Timestamp"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a6061b0a5b9b35e619575d1c70ed89ee87a27a97dae97d5f7a6fa00efa987eb7"
+}

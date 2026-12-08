@@ -165,7 +165,7 @@ async fn updating_a_tree_needs_no_sensor_permission_and_keeps_its_sensor() {
             app.address
         ))
         .bearer_auth(&token_admin)
-        .json(&json!({ "target": { "module": "irrigation", "kind": "tree", "id": tree_id } }))
+        .json(&json!({ "target": { "module": "trees", "kind": "tree", "id": tree_id } }))
         .send()
         .await
         .unwrap();

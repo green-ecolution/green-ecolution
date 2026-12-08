@@ -67,12 +67,13 @@ async fn create_tree_in_cluster(
         "planting_year": 2020,
         "latitude": 54.79,
         "longitude": 9.43,
-        "description": "Testbaum",
-        "tree_cluster_id": cluster_id
+        "description": "Testbaum"
     });
     let resp = app.post_json("/api/v1/trees", &body).await;
     assert_eq!(resp.status().as_u16(), 201);
-    resp.json().await.unwrap()
+    let tree: serde_json::Value = resp.json().await.unwrap();
+    crate::helpers::join_cluster(app, cluster_id, tree["id"].as_str().unwrap()).await;
+    tree
 }
 
 fn plan_body(transporter_id: &str, cluster_ids: Vec<&str>) -> serde_json::Value {
@@ -180,12 +181,7 @@ async fn finish_plan_marks_just_watered_and_persists_outcomes() {
         "cluster must be flagged just watered after plan finish"
     );
 
-    let tree_after: serde_json::Value = app
-        .get(&format!("/api/v1/trees/{}", tree_id))
-        .await
-        .json()
-        .await
-        .unwrap();
+    let tree_after = helpers::tree_state(&app, tree_id).await;
     assert_eq!(
         tree_after["watering_status"], "just_watered",
         "trees of a watered cluster must be flagged just watered"
@@ -240,12 +236,7 @@ async fn just_watered_expires_back_to_sensor_derived_status() {
         "expiry must keep last_watered"
     );
 
-    let tree_after: serde_json::Value = app
-        .get(&format!("/api/v1/trees/{}", tree_id))
-        .await
-        .json()
-        .await
-        .unwrap();
+    let tree_after = helpers::tree_state(&app, tree_id).await;
     assert_eq!(tree_after["watering_status"], "unknown");
     assert!(
         tree_after["last_watered"].is_string(),

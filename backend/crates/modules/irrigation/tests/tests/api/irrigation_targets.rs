@@ -57,12 +57,7 @@ async fn releasing_a_tree_sensor_forgets_the_measured_status() {
         .await;
     assert_eq!(res.status(), 200);
 
-    let tree: serde_json::Value = app
-        .get(&format!("/api/v1/trees/{tree_id}"))
-        .await
-        .json()
-        .await
-        .unwrap();
+    let tree = crate::helpers::tree_state(&app, tree_id).await;
     assert_eq!(tree["watering_status"], "unknown");
 }
 
