@@ -54,11 +54,22 @@ export function sensorListFiltersOf(manifests: readonly ModuleManifest[]): Senso
   const ofTargets = sensorTargetKinds(manifests).flatMap(({ module, target }) =>
     target.listFilter ? [{ module, kind: target.kind, filter: target.listFilter }] : [],
   )
-  const ofContributions = manifests.flatMap(({ key, objectContributions }) =>
-    (objectContributions ?? []).flatMap(({ kind, sensorListFilter }) =>
-      sensorListFilter ? [{ module: key, kind, filter: sensorListFilter }] : [],
-    ),
-  )
+  const declares = (inventory: string, kind: string) =>
+    manifests.some(
+      (manifest) =>
+        manifest.key === inventory &&
+        manifest.kind.type === 'inventory' &&
+        (manifest.objects ?? []).some((object) => object.kind === kind),
+    )
+  const ofContributions = manifests.flatMap(({ key, kind: moduleKind, objectContributions }) => {
+    if (moduleKind.type !== 'task' || !moduleKind.buildsOn) return []
+    const { buildsOn } = moduleKind
+    return (objectContributions ?? []).flatMap(({ kind, sensorListFilter }) =>
+      sensorListFilter && declares(buildsOn, kind)
+        ? [{ module: key, kind, filter: sensorListFilter }]
+        : [],
+    )
+  })
   return [...ofTargets, ...ofContributions]
 }
 

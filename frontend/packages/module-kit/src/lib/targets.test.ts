@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest'
+import type { ObjectContribution } from '../modules/types'
 import { probeTarget, probeTargetManifest } from '../testing/targetManifest'
-import { sensorTargetKinds, soleTargetKind, targetDescriptor, targetTextKey } from './targets'
-import { probeKey } from '../testing/probeManifest'
+import {
+  sensorListFiltersOf,
+  sensorTargetKinds,
+  soleTargetKind,
+  targetDescriptor,
+  targetTextKey,
+} from './targets'
+import {
+  probeInventoryModule,
+  probeItemContribution,
+  probeKey,
+  probeTaskModule,
+} from '../testing/probeManifest'
 
 const probe = probeTarget('probe', 'probe')
 const bin = probeTarget('beta', 'bin')
@@ -58,5 +70,27 @@ describe('targetTextKey', () => {
     expect(targetTextKey(undefined, 'reassignAction', 'sensor:actions.reassign')).toBe(
       'sensor:actions.reassign',
     )
+  })
+})
+
+describe('sensorListFiltersOf', () => {
+  it('offers the filter of a task contribution to a kind its inventory declares', () => {
+    const entries = sensorListFiltersOf([probeInventoryModule(), probeTaskModule()])
+    expect(entries).toEqual([
+      { module: 'chore', kind: 'item', filter: probeItemContribution.sensorListFilter },
+    ])
+  })
+
+  it('offers none for a kind the inventory does not declare', () => {
+    const task = probeTaskModule()
+    const misdeclared = {
+      ...task,
+      objectContributions: [{ ...probeItemContribution, kind: 'unlisted' } as ObjectContribution],
+    }
+    expect(sensorListFiltersOf([probeInventoryModule(), misdeclared])).toEqual([])
+  })
+
+  it('offers none for a task whose inventory is not among the manifests', () => {
+    expect(sensorListFiltersOf([probeTaskModule()])).toEqual([])
   })
 })
