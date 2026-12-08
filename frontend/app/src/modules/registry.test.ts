@@ -7,6 +7,7 @@ import {
   probeTaskModule,
 } from '@green-ecolution/module-kit/testing/probeManifest'
 import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
+import { contributionsFor } from '@green-ecolution/module-kit/modules/objectContributions'
 
 const fake = (key: string, order: number) => ({ key, order }) as ModuleManifest
 
@@ -91,5 +92,62 @@ describe('kindViolations', () => {
         kinded('work', { type: 'task', buildsOn: 'base' }),
       ]),
     ).toHaveLength(1)
+  })
+})
+
+describe('contributionsFor', () => {
+  const item = { module: 'stock', kind: 'item' }
+  const active = new Set(['stock', 'chore'])
+  const contributing = (
+    key: string,
+    order: number,
+    buildsOn: string,
+    kind: string,
+  ): ModuleManifest => ({
+    ...probeTaskModule(),
+    key,
+    order,
+    kind: { type: 'task', buildsOn },
+    objectContributions: [{ kind, statesByIds: () => ({ queryKey: [key] }) }],
+  })
+
+  it('returns the active task contribution for the object kind', () => {
+    const found = contributionsFor([probeInventoryModule(), probeTaskModule()], active, item)
+    expect(found.map(({ manifest }) => manifest.key)).toEqual(['chore'])
+    expect(found[0].contribution.kind).toBe('item')
+  })
+
+  it('returns nothing for an inactive task', () => {
+    expect(
+      contributionsFor([probeInventoryModule(), probeTaskModule()], new Set(['stock']), item),
+    ).toEqual([])
+  })
+
+  it('ignores a task that builds on another inventory or names another kind', () => {
+    const manifests = [contributing('a', 0, 'other', 'item'), contributing('b', 0, 'stock', 'box')]
+    expect(contributionsFor(manifests, new Set(['a', 'b']), item)).toEqual([])
+  })
+
+  it('sorts several tasks by order', () => {
+    const manifests = [
+      contributing('late', 5, 'stock', 'item'),
+      contributing('early', 1, 'stock', 'item'),
+    ]
+    const found = contributionsFor(manifests, new Set(['late', 'early']), item)
+    expect(found.map(({ manifest }) => manifest.key)).toEqual(['early', 'late'])
+  })
+})
+
+describe('probe item contribution', () => {
+  it('reads the states by ids and by bbox through the chore endpoints', async () => {
+    const { probeItemContribution } =
+      await import('@green-ecolution/module-kit/testing/probeManifest')
+    const byIds = probeItemContribution.statesByIds(['i1', 'i2'])
+    const states = await (byIds.queryFn as () => Promise<unknown>)()
+    expect(states).toEqual({ i1: { status: 'ok' }, i2: { status: 'ok' } })
+    const inBox = probeItemContribution.statesInBbox?.('1,2,3,4')
+    expect(await (inBox?.queryFn as () => Promise<unknown>)()).toEqual({
+      'item-1': { status: 'late' },
+    })
   })
 })

@@ -157,6 +157,7 @@
     "./modules/dashboard": "./src/modules/dashboard.ts",
     "./modules/map": "./src/modules/map.ts",
     "./modules/moduleRoute": "./src/modules/moduleRoute.tsx",
+    "./modules/objectContributions": "./src/modules/objectContributions.ts",
     "./modules/planning": "./src/modules/planning.ts",
     "./modules/registry": "./src/modules/registry.ts",
     "./modules/roleTemplates": "./src/modules/roleTemplates.ts",

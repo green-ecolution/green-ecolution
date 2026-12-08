@@ -9,6 +9,16 @@ export const handlers = [
     }),
   ),
 
+  http.post(`${API_BASE}/v1/chore/items/states`, async ({ request }) => {
+    const { ids } = (await request.json()) as { ids: string[] }
+    return HttpResponse.json(Object.fromEntries(ids.map((id) => [id, { status: 'ok' }])))
+  }),
+
+  http.get(`${API_BASE}/v1/chore/items/states`, ({ request }) => {
+    const bbox = new URL(request.url).searchParams.get('bbox')
+    return HttpResponse.json(bbox ? { 'item-1': { status: 'late' } } : {})
+  }),
+
   http.get(`${API_BASE}/v1/plugins/views`, () => HttpResponse.json([])),
 
   // Sensor API handlers
