@@ -15,6 +15,8 @@ const CLUSTER: Uuid = uuid!("01980000-0000-7000-8000-0000000000a1");
 const WATERED: Uuid = uuid!("01980000-0000-7000-8000-0000000000b1");
 const RATED: Uuid = uuid!("01980000-0000-7000-8000-0000000000b2");
 const BARE: Uuid = uuid!("01980000-0000-7000-8000-0000000000b3");
+const ONLY_WATERED: Uuid = uuid!("01980000-0000-7000-8000-0000000000b4");
+const ONLY_CLUSTERED: Uuid = uuid!("01980000-0000-7000-8000-0000000000b5");
 
 const PLAN: Uuid = uuid!("01980000-0000-7000-8000-0000000000e1");
 const COMMENT: Uuid = uuid!("01980000-0000-7000-8000-0000000000e2");
@@ -29,7 +31,8 @@ fn watered_at() -> NaiveDateTime {
 }
 
 /// Irrigation as it was before trees left it: a tree in a cluster with status
-/// and last watering, one with only a status, one with neither; a sensor on
+/// and last watering, one with only a status, one with only a last watering,
+/// one with only a cluster and an unknown status, one with none; a sensor on
 /// the first tree, a plugin's reference to it, a comment on the cluster and a
 /// tour stopping there; tenants with irrigation on, off, locked and unreleased.
 async fn seed(pool: &PgPool) {
@@ -89,6 +92,8 @@ async fn seed(pool: &PgPool) {
         (WATERED, "T-1", Some(CLUSTER), "good", Some(watered_at())),
         (RATED, "T-2", None, "bad", None),
         (BARE, "T-3", None, "unknown", None),
+        (ONLY_WATERED, "T-4", None, "unknown", Some(watered_at())),
+        (ONLY_CLUSTERED, "T-5", Some(CLUSTER), "unknown", None),
     ] {
         sqlx::query(
             "INSERT INTO trees (id, tree_cluster_id, number, species, planting_year, latitude,
@@ -190,6 +195,14 @@ async fn every_status_cluster_and_last_watered_survives() {
             (WATERED, "T-1".into(), "Tilia cordata".into(), 2015, ON),
             (RATED, "T-2".into(), "Tilia cordata".into(), 2015, ON),
             (BARE, "T-3".into(), "Tilia cordata".into(), 2015, ON),
+            (ONLY_WATERED, "T-4".into(), "Tilia cordata".into(), 2015, ON),
+            (
+                ONLY_CLUSTERED,
+                "T-5".into(),
+                "Tilia cordata".into(),
+                2015,
+                ON
+            ),
         ]
     );
 
@@ -205,6 +218,8 @@ async fn every_status_cluster_and_last_watered_survives() {
         [
             (WATERED, Some(CLUSTER), "good".into(), Some(watered_at())),
             (RATED, None, "bad".into(), None),
+            (ONLY_WATERED, None, "unknown".into(), Some(watered_at())),
+            (ONLY_CLUSTERED, Some(CLUSTER), "unknown".into(), None),
         ]
     );
 
