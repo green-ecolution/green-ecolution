@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { useObjectContributions, type ObjectRef } from '../../../modules/objectContributions'
 import type { I18nKey } from '../../../modules/types'
+import { listFilterValue } from '../../../lib/targets'
 import type { ListFilterSpec } from '../list/listFilters'
 
-export type ContributedFilterSearch = Record<string, string[] | undefined>
+export type ContributedFilterSearch = Record<string, unknown>
 
 export function useContributedFilters(
   object: ObjectRef,
@@ -26,14 +27,14 @@ export function useContributedFilters(
     label: translate(filter.labelKey),
     mode: filter.mode,
     options: filter.options.map(({ value, labelKey }) => ({ value, label: translate(labelKey) })),
-    value: search[param] ?? [],
+    value: listFilterValue(search, param),
     onChange: (values) => onChange(param, values),
   }))
 
   const params = Object.fromEntries(
     declared.flatMap(({ param }) => {
-      const values = search[param]
-      return values && values.length > 0 ? [[param, values]] : []
+      const values = listFilterValue(search, param)
+      return values.length > 0 ? [[param, values]] : []
     }),
   )
 

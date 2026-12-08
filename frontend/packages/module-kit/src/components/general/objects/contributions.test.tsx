@@ -118,7 +118,7 @@ describe('contributed target states', () => {
 })
 
 describe('contributed filters', () => {
-  const Probe = ({ search }: { search: Record<string, string[] | undefined> }) => {
+  const Probe = ({ search }: { search: Record<string, unknown> }) => {
     const { specs, params } = useContributedFilters(item, search, vi.fn())
     return (
       <pre data-testid="out">
@@ -134,6 +134,14 @@ describe('contributed filters', () => {
     expect(out.ids).toEqual(['chore.status'])
     expect(out.labels).toEqual(['Status der Aufgabe'])
     expect(out.params).toEqual({ 'chore.status': ['late'] })
+  })
+
+  it('a_link_with_a_plain_string_reads_as_unset', async () => {
+    activate('chore')
+    render(inSuspense(<Probe search={{ 'chore.status': 'late' }} />))
+    const out = await readOut()
+    expect(out.ids).toEqual(['chore.status'])
+    expect(out.params).toEqual({})
   })
 
   it('an_inactive_task_adds_no_filter_badge_or_section', async () => {
