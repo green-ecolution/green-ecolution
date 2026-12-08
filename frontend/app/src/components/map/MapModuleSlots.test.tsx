@@ -73,6 +73,18 @@ describe('MapToolbars', () => {
     expect(await screen.findByText('beta toolbar')).toBeInTheDocument()
     expect(screen.queryByText('alpha toolbar')).not.toBeInTheDocument()
   })
+
+  // Below lg the bar floats over the map; a toolbar placing itself would cover the other one.
+  it('stacks the toolbars of all active modules in one floating bar', async () => {
+    renderWithActive(['alpha', 'beta'], <MapToolbars />)
+
+    const alpha = await screen.findByText('alpha toolbar')
+    const beta = screen.getByText('beta toolbar')
+    const bar = alpha.parentElement
+    expect(beta.parentElement).toBe(bar)
+    expect(bar).toHaveClass('absolute', 'flex-col', 'lg:static')
+    expect(alpha.compareDocumentPosition(beta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })
 
 describe('MapOverlays', () => {

@@ -23,13 +23,19 @@ export const MapOverviews = () => {
 // Module slots may be lazy; outside the map's own Suspense they must not blank the page.
 export const MapToolbars = () => {
   const { manifests } = useActiveModules()
-  return manifests.map(
-    ({ key, map }) =>
-      map?.Toolbar && (
-        <Suspense key={key} fallback={null}>
-          <map.Toolbar />
-        </Suspense>
-      ),
+  return (
+    // Below lg the toolbars float over the map, stacked so no module covers another's;
+    // only their controls take touches, so the gaps between them still pan the map.
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col [&_a,&_button,&_input]:pointer-events-auto lg:pointer-events-auto lg:static">
+      {manifests.map(
+        ({ key, map }) =>
+          map?.Toolbar && (
+            <Suspense key={key} fallback={null}>
+              <map.Toolbar />
+            </Suspense>
+          ),
+      )}
+    </div>
   )
 }
 
