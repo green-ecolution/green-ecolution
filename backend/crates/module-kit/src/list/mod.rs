@@ -13,6 +13,7 @@
 //! covered by sqlx's compile-time checks; that split is what keeps them safe,
 //! and the integration tests are what keep the column names honest.
 
+pub mod contributed;
 pub mod order;
 pub mod predicate;
 mod sql;
@@ -23,6 +24,7 @@ use domain::{
 };
 use sqlx::{PgPool, Postgres, QueryBuilder, postgres::PgRow};
 
+pub use contributed::AppliedFilters;
 pub use order::SortColumns;
 pub use predicate::{ArchiveFilter, Predicate};
 
@@ -94,6 +96,24 @@ impl<'a> ListSpec<'a> {
 
     pub fn filter(mut self, predicate: Option<Predicate>) -> Self {
         self.filters.extend(predicate);
+        self
+    }
+
+    /// Filters other modules contributed, applied like the caller's own: they
+    /// narrow the page and `total`, not `total_unfiltered`. `id_expr` and
+    /// `org_expr` are the aliased object id and owning organization.
+    pub fn contributed(
+        mut self,
+        id_expr: &'a str,
+        org_expr: &'a str,
+        applied: AppliedFilters,
+    ) -> Self {
+        self.filters.extend(
+            applied
+                .0
+                .into_iter()
+                .map(|filter| filter.into_predicate(id_expr.to_owned(), org_expr.to_owned())),
+        );
         self
     }
 
@@ -347,6 +367,57 @@ mod tests {
         assert!(!sql.contains("ILIKE"));
         assert!(!sql.contains("ORDER BY"));
         assert!(!sql.contains("LIMIT"));
+    }
+
+    #[test]
+    fn contributed_filters_reach_both_filtered_statements_but_not_the_unfiltered_count() {
+        let applied = || {
+            AppliedFilters(vec![contributed::AppliedFilter {
+                orgs: vec![uuid::Uuid::nil()],
+                subquery: contributed::ObjectSubquery::new(|qb| {
+                    qb.push("SELECT s.item_id FROM chore_item_states s WHERE s.status = ANY(")
+                        .push_bind(vec!["late".to_owned()])
+                        .push(")");
+                }),
+            }])
+        };
+        let spec = || {
+            ListSpec::new("stock_items x", "x.id")
+                .scope(Predicate::any_of(
+                    "x.organization_id",
+                    vec![uuid::Uuid::nil()],
+                ))
+                .contributed("x.id", "x.organization_id", applied())
+                .page(Pagination::default())
+        };
+        let guarded = "(x.organization_id = ANY($2) AND x.id IN (SELECT s.item_id FROM chore_item_states s WHERE s.status = ANY($3)))";
+
+        assert!(spec().has_filters());
+        assert!(
+            spec().count_sql(true).contains(guarded),
+            "{}",
+            spec().count_sql(true)
+        );
+        assert!(
+            spec().page_sql("x.id").contains(guarded),
+            "{}",
+            spec().page_sql("x.id")
+        );
+        let unfiltered = spec().count_sql(false);
+        assert!(!unfiltered.contains("chore_item_states"), "{unfiltered}");
+        assert!(
+            unfiltered.contains("x.organization_id = ANY($1)"),
+            "{unfiltered}"
+        );
+    }
+
+    #[test]
+    fn no_contributed_filter_adds_nothing() {
+        let spec = ListSpec::new("stock_items x", "x.id")
+            .contributed("x.id", "x.organization_id", AppliedFilters::default())
+            .page(Pagination::default());
+
+        assert!(!spec.has_filters());
     }
 
     #[test]

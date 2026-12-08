@@ -21,6 +21,7 @@ mod module_plans;
 mod module_settings;
 mod module_settings_repo;
 mod my_plans;
+mod object_contributions;
 mod organization_resource_counts;
 mod organization_scope;
 mod organizations;

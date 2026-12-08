@@ -8,7 +8,9 @@ use domain::{
     capacity::{CapacityCatalog, CapacityKind},
     module::{ModuleKey, ModuleKind},
     planning::PlanningProvider,
+    target::TargetCatalog,
 };
+use module_kit::lifecycle::ObjectKindRef;
 
 pub(crate) use module_kit::module::{
     BackgroundTask, Module, ModuleContext, ModuleRoutes, ModuleRuntime,
@@ -18,6 +20,13 @@ use crate::service::module_access::ModuleAccess;
 
 pub mod contributions;
 mod ports;
+
+/// Indices into `modules` with inventories first; both groups keep their order.
+pub fn build_order(modules: &[Box<dyn Module>]) -> Vec<usize> {
+    let (inventories, tasks): (Vec<usize>, Vec<usize>) =
+        (0..modules.len()).partition(|&i| matches!(modules[i].kind(), ModuleKind::Inventory));
+    inventories.into_iter().chain(tasks).collect()
+}
 
 /// What the HTTP layer mounts for one module. The routers carry the module's
 /// paths but not its tag descriptions, which only `Module::openapi` has.
@@ -54,6 +63,107 @@ pub enum ModuleSetupError {
         module: ModuleKey,
         kind: CapacityKind,
     },
+    #[error(
+        "module {module} takes part in {object}, which is no object of the inventory it builds on"
+    )]
+    ParticipantOutsideInventory {
+        module: ModuleKey,
+        object: ObjectKindRef,
+    },
+    #[error(
+        "module {module} registers a filter on {object}, which is no object of the inventory it builds on"
+    )]
+    FilterOutsideInventory {
+        module: ModuleKey,
+        object: ObjectKindRef,
+    },
+    #[error(
+        "module {module} takes part in or filters {object}, a kind the inventory does not declare"
+    )]
+    UnknownObjectKind {
+        module: ModuleKey,
+        object: ObjectKindRef,
+    },
+    #[error("module {module} provides ports but is no inventory, so no module could fetch them")]
+    PortFromTask { module: ModuleKey },
+    #[error("module {module} provides the port {port} twice")]
+    DuplicatePort {
+        module: ModuleKey,
+        port: &'static str,
+    },
+    #[error("module {module} registers the filter {name} on {object} twice")]
+    DuplicateFilter {
+        module: ModuleKey,
+        object: ObjectKindRef,
+        name: String,
+    },
+}
+
+/// Like participants, a task filters only the objects of the inventory it
+/// builds on, and a name is unique per object kind since it is the wire key.
+pub fn check_filters<'a>(
+    module: &ModuleKey,
+    kind: &ModuleKind,
+    filters: impl IntoIterator<Item = (&'a ObjectKindRef, &'a str)>,
+) -> Result<(), ModuleSetupError> {
+    let mut seen = BTreeSet::new();
+    for (object, name) in filters {
+        if kind.builds_on() != Some(&object.module) {
+            return Err(ModuleSetupError::FilterOutsideInventory {
+                module: module.clone(),
+                object: object.clone(),
+            });
+        }
+        if !seen.insert((object, name)) {
+            return Err(ModuleSetupError::DuplicateFilter {
+                module: module.clone(),
+                object: object.clone(),
+                name: name.to_owned(),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// A task takes part only in the objects of the inventory it builds on.
+pub fn check_participants<'a>(
+    module: &ModuleKey,
+    kind: &ModuleKind,
+    objects: impl IntoIterator<Item = &'a ObjectKindRef>,
+) -> Result<(), ModuleSetupError> {
+    match objects
+        .into_iter()
+        .find(|object| kind.builds_on() != Some(&object.module))
+    {
+        Some(object) => Err(ModuleSetupError::ParticipantOutsideInventory {
+            module: module.clone(),
+            object: object.clone(),
+        }),
+        None => Ok(()),
+    }
+}
+
+/// A participant or filter on a kind the inventory's catalog does not list
+/// would never match an object, so a veto would be lost without a word.
+pub fn check_object_kind(
+    module: &ModuleKey,
+    object: &ObjectKindRef,
+    inventory: Option<&dyn TargetCatalog>,
+) -> Result<(), ModuleSetupError> {
+    let declared = inventory.is_some_and(|catalog| {
+        catalog
+            .kinds()
+            .iter()
+            .any(|spec| spec.kind == object.kind.as_str())
+    });
+    if declared {
+        Ok(())
+    } else {
+        Err(ModuleSetupError::UnknownObjectKind {
+            module: module.clone(),
+            object: object.clone(),
+        })
+    }
 }
 
 /// A module may plan only with a capacity kind it declares itself, so the
@@ -257,6 +367,18 @@ mod tests {
     }
 
     #[test]
+    fn build_order_puts_inventories_first_and_keeps_order() {
+        let modules = vec![
+            module("a", task()),
+            module("b", ModuleKind::Inventory),
+            module("c", task()),
+            module("d", ModuleKind::Inventory),
+        ];
+
+        assert_eq!(build_order(&modules), vec![1, 3, 0, 2]);
+    }
+
+    #[test]
     fn a_task_on_an_unregistered_inventory_is_rejected() {
         let modules = vec![module("alpha", task_on("stock"))];
         let err = check_modules(&core(), &modules).unwrap_err();
@@ -367,6 +489,98 @@ mod tests {
             }),
         ];
         assert!(check_modules(&core(), &modules).is_ok());
+    }
+
+    fn object(module: &str) -> ObjectKindRef {
+        ObjectKindRef {
+            module: ModuleKey::new(module).unwrap(),
+            kind: domain::target::TargetKind::new("item").unwrap(),
+        }
+    }
+
+    #[test]
+    fn a_participant_for_a_foreign_inventory_stops_the_start() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        let cases = [
+            (task_on("stock"), "other"),
+            (task(), "stock"),
+            (ModuleKind::Inventory, "stock"),
+        ];
+        for (kind, refused) in cases {
+            let err =
+                check_participants(&alpha, &kind, &[object("stock"), object("other")]).unwrap_err();
+            assert!(
+                matches!(err, ModuleSetupError::ParticipantOutsideInventory { ref module, ref object }
+                    if module == &alpha && object.module.as_str() == refused),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_participant_for_its_own_inventory_passes() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        assert!(check_participants(&alpha, &task_on("stock"), &[object("stock")]).is_ok());
+    }
+
+    fn shelf() -> ObjectKindRef {
+        ObjectKindRef {
+            module: ModuleKey::new("stock").unwrap(),
+            kind: domain::target::TargetKind::new("shelf").unwrap(),
+        }
+    }
+
+    #[test]
+    fn a_filter_for_a_foreign_inventory_stops_the_start() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        let cases = [
+            (task_on("stock"), "other"),
+            (task(), "stock"),
+            (ModuleKind::Inventory, "stock"),
+        ];
+        for (kind, refused) in cases {
+            let (stock, other) = (object("stock"), object("other"));
+            let err =
+                check_filters(&alpha, &kind, [(&stock, "status"), (&other, "status")]).unwrap_err();
+            assert!(
+                matches!(err, ModuleSetupError::FilterOutsideInventory { ref module, ref object }
+                    if module == &alpha && object.module.as_str() == refused),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
+    fn two_filters_with_one_name_on_one_kind_stop_the_start() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        let item = object("stock");
+
+        let err = check_filters(
+            &alpha,
+            &task_on("stock"),
+            [(&item, "status"), (&item, "due"), (&item, "status")],
+        )
+        .unwrap_err();
+
+        assert!(
+            matches!(err, ModuleSetupError::DuplicateFilter { ref module, ref object, ref name }
+                if module == &alpha && object == &item && name == "status"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn one_name_on_two_kinds_of_its_own_inventory_passes() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        let (item, shelf) = (object("stock"), shelf());
+        assert!(
+            check_filters(
+                &alpha,
+                &task_on("stock"),
+                [(&item, "status"), (&shelf, "status"), (&item, "due")]
+            )
+            .is_ok()
+        );
     }
 
     #[test]

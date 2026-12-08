@@ -15,7 +15,7 @@ use domain::{
     sensor::SensorReadingReader,
     sensor_model::AbilitySpec,
     settings::SettingsResolver,
-    target::TargetCatalog,
+    target::{TargetCatalog, TargetKind},
 };
 use sqlx::PgPool;
 use utoipa::{PartialSchema, ToSchema, openapi::tag::TagBuilder};
@@ -25,7 +25,10 @@ use crate::{
     access::{ModuleAccess, ObjectAccess},
     config::ModuleConfig,
     http::{error::ErrorBody, plugin::PluginAuthenticator},
+    lifecycle::{ObjectKindRef, ObjectLifecycle, ObjectParticipant},
+    list::contributed::{FilterRegistry, ObjectFilter, ObjectFilters},
     ports::{Authorizer, PlanPort, SensorPort, TargetLifecycle, UserDirectory},
+    provided::ProvidedPorts,
     seeds::{Seed, SeedSetupError},
     sensor_parsers::SensorPayloadParser,
     settings::{ModuleSettingsReader, SettingsDeclaration},
@@ -104,6 +107,18 @@ pub struct ModuleContext {
     /// Same rule as `sensors`: hold as `Weak` in event handlers.
     pub targets: Arc<dyn TargetLifecycle>,
     pub plugin_auth: PluginAuthenticator,
+    /// The ports of the inventory this task builds on, per-consumer ports
+    /// already bound to this task; empty for inventories and for tasks
+    /// without `builds_on`.
+    pub inventory_ports: ProvidedPorts,
+    /// For an inventory deleting or transferring its own objects, so the tasks
+    /// built on it take part; refuses objects of another module. It reaches the
+    /// core services like `targets`, so the same rule holds: an event handler
+    /// or participant must not hold it, or a port built on it, strongly.
+    pub lifecycle: ObjectLifecycle,
+    /// The filters tasks register on this inventory's objects; read them
+    /// through `object_filters`.
+    pub filters: FilterRegistry,
 }
 
 impl ModuleContext {
@@ -111,9 +126,46 @@ impl ModuleContext {
         ObjectAccess::new(self.access.clone(), self.users.clone(), resource)
     }
 
+    /// The filters tasks registered on `kind`, one of this inventory's own
+    /// object kinds.
+    pub fn object_filters(&self, kind: &str) -> Result<ObjectFilters, ModuleBuildError> {
+        let kind = TargetKind::new(kind).map_err(|err| ModuleBuildError {
+            module: self.config.key().clone(),
+            reason: err.to_string(),
+        })?;
+        Ok(ObjectFilters::new(
+            ObjectKindRef {
+                module: self.access.key().clone(),
+                kind,
+            },
+            self.access.authorization(),
+            self.access.activation(),
+            self.filters.clone(),
+        ))
+    }
+
+    /// A port that commands the inventory reaches the core services through
+    /// the inventory's lifecycle, which own the event bus: an event handler or
+    /// participant holds it as `Weak` or takes a separate read port.
+    pub fn port<P: ?Sized + Send + Sync + 'static>(&self) -> Result<Arc<P>, ModuleBuildError> {
+        self.inventory_ports
+            .get::<P>()
+            .ok_or_else(|| missing_port::<P>(self.config.key()))
+    }
+
     /// The module's own `modules.<key>` section, minus `default_enabled`.
     pub fn module_config<T: serde::de::DeserializeOwned>(&self) -> Result<T, ModuleBuildError> {
         self.config.parse()
+    }
+}
+
+fn missing_port<P: ?Sized>(module: &ModuleKey) -> ModuleBuildError {
+    ModuleBuildError {
+        module: module.clone(),
+        reason: format!(
+            "the inventory provides no port {}",
+            std::any::type_name::<P>()
+        ),
     }
 }
 
@@ -170,6 +222,13 @@ pub struct ModuleRuntime {
     pub dashboard: Option<Arc<dyn DashboardProvider>>,
     /// Decoders for the module's own sensor models, used by the MQTT ingestor.
     pub sensor_parsers: Vec<Arc<dyn SensorPayloadParser>>,
+    /// Ports the tasks built on this inventory can fetch with `ModuleContext::port`.
+    pub provided: ProvidedPorts,
+    /// Only for objects of the inventory this task builds on.
+    pub participants: Vec<(ObjectKindRef, Arc<dyn ObjectParticipant>)>,
+    /// Only for objects of the inventory this task builds on; the name is
+    /// unique per object kind.
+    pub filters: Vec<(ObjectKindRef, Arc<dyn ObjectFilter>)>,
 }
 
 impl ModuleRuntime {
@@ -183,7 +242,29 @@ impl ModuleRuntime {
             statistics: None,
             dashboard: None,
             sensor_parsers: Vec::new(),
+            provided: ProvidedPorts::default(),
+            participants: Vec::new(),
+            filters: Vec::new(),
         }
+    }
+
+    /// One port shared by every task built on this inventory; for ports that
+    /// do not care which task calls them. A port that commands the inventory
+    /// holds its lifecycle, so tasks keep it out of event handlers and
+    /// participants (see `ModuleContext::port`).
+    pub fn provide<P: ?Sized + Send + Sync + 'static>(&mut self, port: Arc<P>) {
+        self.provided.insert(port);
+    }
+
+    /// Called once per task at startup with the task's key, so a port that
+    /// commands the inventory knows which task started a change instead of
+    /// trusting a key the caller passes. The `Weak` rule of
+    /// `ModuleContext::port` applies to the ports it makes.
+    pub fn provide_for<P: ?Sized + Send + Sync + 'static>(
+        &mut self,
+        factory: impl Fn(&ModuleKey) -> Arc<P> + Send + Sync + 'static,
+    ) {
+        self.provided.insert_for(factory);
     }
 }
 
@@ -200,6 +281,19 @@ mod tests {
 
     #[utoipa::path(get, path = "/things", responses((status = 200, description = "ok")))]
     async fn list_things() {}
+
+    trait Probe {}
+
+    #[test]
+    fn port_names_the_missing_trait() {
+        let err = missing_port::<dyn Probe>(&ModuleKey::new("chore").unwrap());
+
+        assert!(
+            err.reason.contains("module::tests::Probe"),
+            "{}",
+            err.reason
+        );
+    }
 
     #[test]
     fn openapi_of_carries_paths_and_tags() {

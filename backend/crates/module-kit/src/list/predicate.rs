@@ -38,7 +38,9 @@ impl Predicate {
         (self.push)(qb)
     }
 
-    fn new(push: impl Fn(&mut QueryBuilder<'_, Postgres>) + Send + Sync + 'static) -> Self {
+    pub(super) fn new(
+        push: impl Fn(&mut QueryBuilder<'_, Postgres>) + Send + Sync + 'static,
+    ) -> Self {
         Self {
             push: Box::new(push),
         }

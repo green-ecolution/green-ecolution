@@ -530,6 +530,61 @@ impl ModuleActivationReader for ActiveOnly {
     }
 }
 
+/// Several modules, each released and switched on in the organizations given
+/// to `active_in` and off everywhere else; a module never named is absent.
+#[derive(Default)]
+pub struct FakeActivation {
+    active: BTreeMap<ModuleKey, BTreeSet<Id<Organization>>>,
+}
+
+impl FakeActivation {
+    pub fn active_in(
+        mut self,
+        key: ModuleKey,
+        orgs: impl IntoIterator<Item = Id<Organization>>,
+    ) -> Self {
+        self.active.entry(key).or_default().extend(orgs);
+        self
+    }
+}
+
+#[async_trait]
+impl ModuleActivationReader for FakeActivation {
+    async fn resolve(
+        &self,
+        org: Id<Organization>,
+    ) -> Result<BTreeMap<ModuleKey, ModuleState>, RepositoryError> {
+        Ok(self
+            .active
+            .iter()
+            .map(|(key, orgs)| {
+                let on = orgs.contains(&org);
+                (
+                    key.clone(),
+                    ModuleState {
+                        released: on,
+                        enabled: on,
+                    },
+                )
+            })
+            .collect())
+    }
+
+    async fn active_orgs(
+        &self,
+        key: &ModuleKey,
+    ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
+        Ok(self.active.get(key).cloned().unwrap_or_default())
+    }
+
+    async fn released_orgs(
+        &self,
+        key: &ModuleKey,
+    ) -> Result<BTreeSet<Id<Organization>>, RepositoryError> {
+        self.active_orgs(key).await
+    }
+}
+
 /// Answers the declared defaults, except where `with` set a value for one organization.
 pub struct FixedSettings {
     declaration: crate::settings::SettingsDeclaration,
