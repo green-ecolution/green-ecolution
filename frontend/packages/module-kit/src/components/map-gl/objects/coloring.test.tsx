@@ -157,6 +157,18 @@ describe('contributed map coloring', () => {
     expect(statusOf(result.current)).toBe('none')
   })
 
+  it('invalidating_the_task_prefix_refetches_the_bbox_states', async () => {
+    activate('chore')
+    const requests = trackBboxRequests()
+    const { result, queryClient } = renderHookWithClient(() =>
+      useContributedColoring(item, bbox, fallback),
+    )
+    await waitFor(() => expect(requests).toEqual([bbox]))
+    await act(() => queryClient.invalidateQueries({ queryKey: ['chore'] }))
+    await waitFor(() => expect(requests).toEqual([bbox, bbox]))
+    expect(result.current.choice).toBe('chore')
+  })
+
   it('the_legend_follows_the_choice', async () => {
     activate('chore', 'audit')
     trackBboxRequests()

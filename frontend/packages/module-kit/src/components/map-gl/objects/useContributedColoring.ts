@@ -53,10 +53,13 @@ export function useContributedColoring(
   const options = statesInBbox && bbox ? statesInBbox(bbox) : NO_STATES
   const { data: states } = useQuery({
     ...options,
-    // The task key leads the key so a pan keeps the last states but a task switch never reuses them.
-    queryKey: ['contributedColoring', taskKey, ...options.queryKey],
-    placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[1] === taskKey ? previous : undefined,
+    // The module's key stays the prefix so invalidating the task refetches; the suffix keeps a task switch from reusing states.
+    queryKey: [...options.queryKey, { coloringTask: taskKey }],
+    placeholderData: (previous, previousQuery) => {
+      const suffix = previousQuery?.queryKey[previousQuery.queryKey.length - 1] as
+        { coloringTask?: string } | undefined
+      return suffix?.coloringTask === taskKey ? previous : undefined
+    },
   })
 
   const choose = useCallback((key: string) => setChoice(objectKey, key), [setChoice, objectKey])
