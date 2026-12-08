@@ -375,10 +375,19 @@ impl ClusterService {
             .await
             .map_err(command_error)?;
         let events = cluster.transfer_to(target);
-        self.writer.save_without_members(&cluster).await?;
-        self.targets
-            .transferred(&cluster_target(id), target)
-            .await?;
+        let moved_cluster = async {
+            self.writer.save_without_members(&cluster).await?;
+            self.targets.transferred(&cluster_target(id), target).await
+        };
+        if let Err(e) = moved_cluster.await {
+            tracing::error!(
+                error = %e,
+                cluster.id = %id,
+                target.organization = %target,
+                "cluster transfer incomplete: trees moved, cluster did not"
+            );
+            return Err(e.into());
+        }
         self.event_bus.publish_all(events).await;
         Ok(())
     }
