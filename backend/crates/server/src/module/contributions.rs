@@ -11,7 +11,7 @@ use module_kit::{lifecycle::Participant, list::contributed::RegisteredFilter};
 use utoipa::openapi::OpenApi;
 
 use super::{
-    BackgroundTask, ModuleMount, ModuleRuntime, ModuleSetupError, check_filters,
+    BackgroundTask, ModuleMount, ModuleRuntime, ModuleSetupError, check_filters, check_object_kind,
     check_participants, check_planning_kind,
 };
 use crate::service::{module_access::ModuleAccess, sensor_parsers::SensorPayloadParser};
@@ -81,6 +81,17 @@ impl ModuleContributions {
                 .iter()
                 .map(|(object, filter)| (object, filter.name())),
         )?;
+        for object in participants
+            .iter()
+            .map(|(object, _)| object)
+            .chain(filters.iter().map(|(object, _)| object))
+        {
+            check_object_kind(
+                key,
+                object,
+                self.targets.get(&object.module).map(|c| c.as_ref()),
+            )?;
+        }
         if let Some(provider) = dashboard {
             self.dashboard
                 .insert(key.clone(), (provider, access.clone()));
@@ -131,6 +142,7 @@ mod tests {
 
     use domain::{
         Id, RepositoryError,
+        authorization::ResourceKey,
         event_bus::EventHandlerError,
         events::DomainEvent,
         module::ModuleCount,
@@ -169,12 +181,19 @@ mod tests {
         }
     }
 
-    struct Catalog;
+    struct Catalog(&'static [TargetKindSpec]);
+
+    const ITEMS: [TargetKindSpec; 1] = [TargetKindSpec {
+        kind: "item",
+        accepts_sensors: false,
+        commentable: false,
+        resource: ResourceKey::declare("stock_item"),
+    }];
 
     #[async_trait::async_trait]
     impl TargetCatalog for Catalog {
         fn kinds(&self) -> &'static [TargetKindSpec] {
-            &[]
+            self.0
         }
         async fn admit(
             &self,
@@ -253,10 +272,18 @@ mod tests {
     }
 
     fn items_of(module: &str) -> ObjectKindRef {
+        kind_of(module, "item")
+    }
+
+    fn kind_of(module: &str, kind: &str) -> ObjectKindRef {
         ObjectKindRef {
             module: ModuleKey::new(module).unwrap(),
-            kind: TargetKind::new("item").unwrap(),
+            kind: TargetKind::new(kind).unwrap(),
         }
+    }
+
+    fn stock() -> ModuleKey {
+        ModuleKey::new("stock").unwrap()
     }
 
     fn on_stock() -> ModuleKind {
@@ -270,11 +297,32 @@ mod tests {
     }
 
     fn access() -> ModuleAccess {
+        access_of(alpha())
+    }
+
+    fn access_of(key: ModuleKey) -> ModuleAccess {
         ModuleAccess::new(
-            alpha(),
+            key.clone(),
             Arc::new(FakeAuthorizer::unrestricted()),
-            Arc::new(AlwaysActive::new(alpha(), [])),
+            Arc::new(AlwaysActive::new(key, [])),
         )
+    }
+
+    /// Contributions that already hold the inventory `stock`, with `catalog`.
+    fn after_stock(items: Option<Arc<dyn TargetCatalog>>) -> ModuleContributions {
+        let mut contributions = ModuleContributions::new(Arc::new(catalog()));
+        let mut runtime = ModuleRuntime::new(ModuleRoutes::empty());
+        runtime.targets = items;
+        contributions
+            .absorb(
+                &stock(),
+                &ModuleKind::Inventory,
+                runtime,
+                OpenApi::default(),
+                access_of(stock()),
+            )
+            .unwrap();
+        contributions
     }
 
     fn planning_with(kind: &'static str) -> ModuleRuntime {
@@ -289,7 +337,7 @@ mod tests {
         runtime.event_handlers.push(Arc::new(Handler));
         runtime.background_tasks.push(Box::pin(async {}));
         runtime.sensor_parsers.push(Arc::new(Parser));
-        runtime.targets = Some(Arc::new(Catalog));
+        runtime.targets = Some(Arc::new(Catalog(&[])));
         runtime.statistics = Some(Arc::new(Statistics));
         runtime
             .participants
@@ -373,29 +421,68 @@ mod tests {
     }
 
     #[test]
+    fn absorb_rejects_a_participant_or_filter_on_a_kind_the_inventory_does_not_declare() {
+        let declared: Option<Arc<dyn TargetCatalog>> = Some(Arc::new(Catalog(&ITEMS)));
+        let shelf = kind_of("stock", "shelf");
+        let cases = [
+            (declared.clone(), Some(shelf.clone()), None),
+            (declared, None, Some(shelf.clone())),
+            (None, Some(items_of("stock")), None),
+            (None, None, Some(items_of("stock"))),
+        ];
+        for (inventory, participant, filter) in cases {
+            let refused = participant.clone().or(filter.clone()).unwrap();
+            let mut runtime = ModuleRuntime::new(ModuleRoutes::empty());
+            if let Some(object) = participant {
+                runtime.participants.push((object, Arc::new(Participant)));
+            }
+            if let Some(object) = filter {
+                runtime.filters.push((object, Arc::new(Status)));
+            }
+            let mut contributions = after_stock(inventory);
+
+            let err = contributions
+                .absorb(&alpha(), &on_stock(), runtime, OpenApi::default(), access())
+                .unwrap_err();
+
+            assert!(
+                matches!(err, ModuleSetupError::UnknownObjectKind { ref module, ref object }
+                    if module == &alpha() && object == &refused),
+                "{err}"
+            );
+            assert_eq!(contributions.mounts.len(), 1);
+            assert!(contributions.participants.is_empty());
+            assert!(contributions.filters.is_empty());
+        }
+    }
+
+    #[test]
     fn absorb_collects_every_contribution_under_the_module_key() {
         let mut runtime = planning_with("sand");
         runtime.event_handlers.push(Arc::new(Handler));
         runtime.background_tasks.push(Box::pin(async {}));
         runtime.sensor_parsers.push(Arc::new(Parser));
-        runtime.targets = Some(Arc::new(Catalog));
+        runtime.targets = Some(Arc::new(Catalog(&[])));
         runtime.statistics = Some(Arc::new(Statistics));
         runtime
             .participants
             .push((items_of("stock"), Arc::new(Participant)));
         runtime.filters.push((items_of("stock"), Arc::new(Status)));
-        let mut contributions = ModuleContributions::new(Arc::new(catalog()));
+        let mut contributions = after_stock(Some(Arc::new(Catalog(&ITEMS))));
 
         contributions
             .absorb(&alpha(), &on_stock(), runtime, OpenApi::default(), access())
             .unwrap();
 
-        assert_eq!(contributions.mounts.len(), 1);
-        assert_eq!(contributions.mounts[0].access.key(), &alpha());
+        assert_eq!(contributions.mounts.len(), 2);
+        assert_eq!(contributions.mounts[1].access.key(), &alpha());
         assert_eq!(contributions.event_handlers.len(), 1);
         assert_eq!(contributions.background_tasks.len(), 1);
         assert_eq!(contributions.sensor_parsers.len(), 1);
-        assert_eq!(contributions.targets.keys().collect::<Vec<_>>(), [&alpha()]);
+        assert_eq!(
+            contributions.targets.keys().collect::<Vec<_>>(),
+            [&alpha(), &stock()]
+        );
         assert_eq!(
             contributions.planning.keys().collect::<Vec<_>>(),
             [&alpha()]

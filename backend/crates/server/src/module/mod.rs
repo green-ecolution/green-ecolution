@@ -8,6 +8,7 @@ use domain::{
     capacity::{CapacityCatalog, CapacityKind},
     module::{ModuleKey, ModuleKind},
     planning::PlanningProvider,
+    target::TargetCatalog,
 };
 use module_kit::lifecycle::ObjectKindRef;
 
@@ -76,6 +77,13 @@ pub enum ModuleSetupError {
         module: ModuleKey,
         object: ObjectKindRef,
     },
+    #[error(
+        "module {module} takes part in or filters {object}, a kind the inventory does not declare"
+    )]
+    UnknownObjectKind {
+        module: ModuleKey,
+        object: ObjectKindRef,
+    },
     #[error("module {module} registers the filter {name} on {object} twice")]
     DuplicateFilter {
         module: ModuleKey,
@@ -125,6 +133,29 @@ pub fn check_participants<'a>(
             object: object.clone(),
         }),
         None => Ok(()),
+    }
+}
+
+/// A participant or filter on a kind the inventory's catalog does not list
+/// would never match an object, so a veto would be lost without a word.
+pub fn check_object_kind(
+    module: &ModuleKey,
+    object: &ObjectKindRef,
+    inventory: Option<&dyn TargetCatalog>,
+) -> Result<(), ModuleSetupError> {
+    let declared = inventory.is_some_and(|catalog| {
+        catalog
+            .kinds()
+            .iter()
+            .any(|spec| spec.kind == object.kind.as_str())
+    });
+    if declared {
+        Ok(())
+    } else {
+        Err(ModuleSetupError::UnknownObjectKind {
+            module: module.clone(),
+            object: object.clone(),
+        })
     }
 }
 
