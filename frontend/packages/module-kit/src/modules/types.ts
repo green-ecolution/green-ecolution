@@ -388,13 +388,17 @@ export interface ObjectColoring<S = unknown> {
 /** What a task adds to one object kind of the inventory it builds on. */
 export interface ObjectContribution<S = unknown> {
   kind: string
-  /** Keyed by object id; an object missing from the answer has no state. */
+  /**
+   * Keyed by object id; an object missing from the answer has no state, and so does one whose
+   * request is pending or failed. At most 1000 ids per request (the backend's `ObjectIdsBody::MAX`).
+   */
   statesByIds: (ids: string[]) => UseQueryOptions<Record<string, S>>
   /** `bbox` is `swLat,swLng,neLat,neLng`. */
   statesInBbox?: (bbox: string) => UseQueryOptions<Record<string, S>>
   Badge?: ComponentType<{ state?: S }>
   DetailSection?: ComponentType<{ id: string; state?: S }>
   PickerLine?: ComponentType<{ state?: S }>
+  /** Renders inside the sensor card's link, so it must hold no interactive content. */
   SensorLine?: ComponentType<{ state?: S }>
   filters?: ContributedFilter[]
   coloring?: ObjectColoring<S>
