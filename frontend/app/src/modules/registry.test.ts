@@ -123,9 +123,16 @@ describe('contributionsFor', () => {
     ).toEqual([])
   })
 
-  it('ignores a task that builds on another inventory or names another kind', () => {
-    const manifests = [contributing('a', 0, 'other', 'item'), contributing('b', 0, 'stock', 'box')]
-    expect(contributionsFor(manifests, new Set(['a', 'b']), item)).toEqual([])
+  it('ignores a task that builds on another inventory', () => {
+    const manifests = [contributing('a', 0, 'other', 'item'), contributing('b', 0, 'stock', 'item')]
+    const found = contributionsFor(manifests, new Set(['a', 'b']), item)
+    expect(found.map(({ manifest }) => manifest.key)).toEqual(['b'])
+  })
+
+  it('ignores a contribution that names another object kind', () => {
+    const manifests = [contributing('a', 0, 'stock', 'box'), contributing('b', 0, 'stock', 'item')]
+    const found = contributionsFor(manifests, new Set(['a', 'b']), item)
+    expect(found.map(({ manifest }) => manifest.key)).toEqual(['b'])
   })
 
   it('sorts several tasks by order', () => {
