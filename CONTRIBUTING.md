@@ -790,7 +790,10 @@ In the frontend a task declares these slots in its manifest's `objectContributio
 the translated label), `sorts`, a `MapLayer` that the inventory mounts through
 `ContributedMapLayers` with the id of its lowest layer as `beforeId` (the task layers
 mount once that layer is on the map) and `mapFilters` naming the filters its map UI
-writes into the map search. A statistic of the task shows its count under the
+writes into the map search, and `invalidates` naming the key prefixes of its own data
+that follow the objects (the inventory invalidates them through
+`useContributedInvalidations` after it created, changed, moved or deleted one). A
+statistic of the task shows its count under the
 inventory's hero card through `companionOf`, worded by the task. An inventory sorts its
 list by `effectiveSort` in the loader and `useEffectiveSort` in the component, which drop
 a task sort from a link while the task is off, so the list keeps its default order

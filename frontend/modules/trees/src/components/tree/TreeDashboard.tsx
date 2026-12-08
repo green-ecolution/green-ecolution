@@ -3,6 +3,7 @@ import EntityDetailPage from '@green-ecolution/module-kit/components/general/det
 import ContributedBadges from '@green-ecolution/module-kit/components/general/objects/ContributedBadges'
 import ContributedDetailSections from '@green-ecolution/module-kit/components/general/objects/ContributedDetailSections'
 import { useContributedStates } from '@green-ecolution/module-kit/components/general/objects/useContributedStates'
+import { useContributedInvalidations } from '@green-ecolution/module-kit/modules/objectContributions'
 import { queryRoots } from '@green-ecolution/module-kit/api/queries'
 import TreeLocationCard from './TreeLocationCard'
 import TreeSensorCard from './TreeSensorCard'
@@ -18,6 +19,7 @@ interface TreeDashboardProps {
 const TreeDashboard = ({ tree }: TreeDashboardProps) => {
   const { t } = useTranslation(['trees', 'common'])
   const states = useContributedStates(treeObject, [tree.id])
+  const taskKeys = useContributedInvalidations(treeObject)
 
   return (
     <EntityDetailPage
@@ -44,7 +46,7 @@ const TreeDashboard = ({ tree }: TreeDashboardProps) => {
           run: (organizationId) =>
             treeApi.transferTree({ treeId: tree.id, transferRequest: { organizationId } }),
           // An attached sensor moves along with the tree.
-          invalidates: [...treesRoots.tree, ...queryRoots.sensor],
+          invalidates: [...treesRoots.tree, ...queryRoots.sensor, ...taskKeys],
           texts: {
             dialogTitle: t('detail.transferDialogTitle', { number: tree.number }),
             dialogDescription: t('detail.transferDialogDescription'),

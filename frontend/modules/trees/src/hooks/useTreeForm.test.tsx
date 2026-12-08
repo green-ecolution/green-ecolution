@@ -26,8 +26,18 @@ vi.mock('@tanstack/react-router', () => ({
   useBlocker: (...args: unknown[]) => mockUseBlocker(...args),
 }))
 
+vi.mock('@green-ecolution/module-kit/modules/registry', async () => {
+  const { probeTreeTask } = await import('../testing/probeTask')
+  const { treesManifest } = await import('../manifest')
+  return {
+    sortManifests: (manifests: unknown[]) => manifests,
+    moduleManifests: [treesManifest, probeTreeTask()],
+  }
+})
+
 import { treeApi } from '../api/client'
 import type { Tree } from '../api/client'
+import { modulesQuery } from '@green-ecolution/module-kit/api/queries'
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -235,5 +245,32 @@ describe('useTreeForm', () => {
       expect(result.current.navigationBlocker).toBeDefined()
       expect(result.current.navigationBlocker.message).toContain('Baum')
     })
+  })
+
+  it('a_save_refreshes_what_an_active_task_keeps_about_the_trees', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    queryClient.setQueryData(modulesQuery().queryKey, {
+      modules: [
+        { key: 'trees', kind: 'inventory' },
+        { key: 'chore', kind: 'task' },
+      ],
+      organizations: [{ organizationId: 'org-1', active: ['trees', 'chore'] }],
+    } as never)
+    queryClient.setQueryData(['chore', 'crews'], ['c-1'])
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    vi.mocked(treeApi.createTree).mockResolvedValueOnce({ id: 'tree-uuid-1' } as unknown as Tree)
+
+    const { result } = renderHook(() => useTreeForm('create', { initForm: defaultInitForm }), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    })
+    act(() => {
+      result.current.mutate({ ...defaultInitForm })
+    })
+
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['chore', 'crews'])?.isInvalidated).toBe(true),
+    )
   })
 })

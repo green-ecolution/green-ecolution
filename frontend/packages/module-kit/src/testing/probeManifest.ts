@@ -248,6 +248,7 @@ export const probeItemContribution = defineObjectContribution<ChoreState>({
   ],
   sorts: [{ name: 'due', labelKey: probeKey('chore.sort.due') }],
   mapFilters: ['status'],
+  invalidates: [['chore', 'crews']],
   MapLayer: ({ bbox, ids, beforeId }) =>
     createElement(
       'span',

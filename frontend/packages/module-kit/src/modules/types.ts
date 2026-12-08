@@ -462,6 +462,11 @@ export interface ObjectContribution<S = unknown> {
    */
   MapLayer?: ComponentType<ContributedMapLayerProps>
   coloring?: ObjectColoring<S>
+  /**
+   * Key prefixes of the task's data that follow the objects, e.g. groups placed by their members;
+   * the inventory invalidates them after it created, changed, moved or deleted one.
+   */
+  invalidates?: readonly QueryKey[]
   sensorListFilter?: ModuleSensorListFilter
   /** Vehicle and work the task draws in the setup town for the inventory's objects; the inventory's own win. */
   town?: () => Promise<Pick<TownModuleParts, 'Truck' | 'Work'>>

@@ -8,7 +8,8 @@ import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validat
 import { treeApi, type Tree, type TreeCreate, type TreeUpdate } from '../api/client'
 import { treesRoots } from '../api/roots'
 import { treeDraftResolver } from '../lib/drafts'
-import { TREES } from '../lib/targets'
+import { TREES, treeObject } from '../lib/targets'
+import { useContributedInvalidations } from '@green-ecolution/module-kit/modules/objectContributions'
 import type { TreeForm } from '../schema/treeSchema'
 
 export const TREE_FORM = 'tree'
@@ -53,6 +54,7 @@ export const useTreeForm = (
 ) => {
   const translate = useIssueTranslator(TREES)
   const { t } = useTranslation('trees')
+  const taskKeys = useContributedInvalidations(treeObject)
 
   const treeConfig: EntityFormConfig<TreeForm, TreeForm, TreeForm, Tree> = {
     formType: TREE_FORM,
@@ -61,7 +63,7 @@ export const useTreeForm = (
     createFn: (body) => treeApi.createTree({ treeCreateRequest: toCreate(body) }),
     updateFn: (id, body) => treeApi.updateTree({ treeId: id, treeUpdateRequest: toUpdate(body) }),
 
-    invalidates: treesRoots.tree,
+    invalidates: [...treesRoots.tree, ...taskKeys],
 
     successRoute: (id) => ({
       to: '/trees/$treeId',

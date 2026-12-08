@@ -10,7 +10,8 @@ import { treesRoots } from '../../../../../../api/roots'
 import { treeApi } from '../../../../../../api/client'
 import type { TreeForm } from '../../../../../../schema/treeSchema'
 import { useTreeForm } from '../../../../../../hooks/useTreeForm'
-import { TREES } from '../../../../../../lib/targets'
+import { TREES, treeObject } from '../../../../../../lib/targets'
+import { useContributedInvalidations } from '@green-ecolution/module-kit/modules/objectContributions'
 import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
 import {
@@ -54,6 +55,7 @@ function EditTreeOnMap() {
   const { treeId } = Route.useParams()
   const navigate = useNavigate({ from: Route.fullPath })
   const invalidate = useInvalidateQueryRoots()
+  const taskKeys = useContributedInvalidations(treeObject)
   const showToast = createToast()
   const map = useMaplibreMap()
   const { data: tree } = useSuspenseQuery(treeQueries.detail(treeId))
@@ -110,7 +112,7 @@ function EditTreeOnMap() {
       // Invalidate only after leaving: this panel holds a live query on the
       // tree, which would refetch into a 404 while still mounted.
       .then(() => navigate({ to: '/map', search: (prev) => prev }))
-      .then(() => invalidate(treesRoots.tree))
+      .then(() => invalidate([...treesRoots.tree, ...taskKeys]))
       .then(() => showToast(t('deleteSuccess')))
       .catch((error) => {
         console.error('Delete failed:', error)
