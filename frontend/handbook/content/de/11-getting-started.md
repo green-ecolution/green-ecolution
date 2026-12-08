@@ -34,11 +34,13 @@ Seitennavigation, dem Navigationspfad, dem Benutzermenü sowie Kopf- und Fußzei
 ### Seitennavigation
 
 Die Seitennavigation gliedert sich in die vier Bereiche **Grünflächen**, **Bestand**,
-**Planung** und **Weiteres**. Unter **Grünflächen** liegen Karte, Bewässerungsgruppen und
-Bäume, unter **Bestand** die Sensoren und, sobald der Bestand eingeschaltet ist, die Abfallbehälter,
-unter **Planung** Einsatzpläne und Fahrzeuge, unter **Weiteres** das Handbuch und die
-Auswertung. Ist die Bewässerung in deiner Organisation nicht aktiv, entfällt der Bereich
-**Grünflächen**, und die Karte steht unter **Bestand**. **Einstellungen** und das Benutzermenü sind davon getrennt
+**Planung** und **Weiteres**. Unter **Grünflächen** liegen Karte, Bäume und
+Bewässerungsgruppen, unter **Bestand** die Sensoren und, sobald der Bestand eingeschaltet ist,
+die Abfallbehälter, unter **Planung** Einsatzpläne und Fahrzeuge, unter **Weiteres** das
+Handbuch und die Auswertung. Die Bäume erscheinen, sobald der Bestand Bäume eingeschaltet ist,
+die Bewässerungsgruppen und die Auswertung nur mit der Bewässerung. Ist der Bestand Bäume
+nicht eingeschaltet, entfällt der Bereich **Grünflächen**, und die Karte steht unter
+**Bestand**. **Einstellungen** und das Benutzermenü sind davon getrennt
 am unteren Rand der Navigation angeheftet. Welche Einträge du siehst, hängt von deinen
 Rollen ab; mehr dazu steht in [Rollen und Sichtbarkeit](./introduction.md#rollen-und-sichtbarkeit).
 

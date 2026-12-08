@@ -28,10 +28,10 @@ folgen die Abschnitte untereinander, der Einsatzort direkt nach dem Messverlauf.
 ## Einsatzort und Messprofil
 
 Der Abschnitt **Einsatzort** zeigt den Sensor auf einer kleinen Karte zwischen den Bäumen
-der Umgebung. Darunter steht die Bewässerungsgruppe mit ihrem Bewässerungszustand und der
-Zahl ihrer Bäume, und darunter der Baum, an dem der Sensor steckt, mit Baumnummer, Art und
-Pflanzjahr. Beide Zeilen führen per Klick auf die jeweilige Detailseite. Gehört der Baum
-zu keiner Bewässerungsgruppe, steht das an dieser Stelle. Ist der Sensor noch mit keinem
+der Umgebung. Darunter steht der Baum, an dem der Sensor steckt, mit Baumnummer, Art und
+Pflanzjahr; ein Klick führt zu seiner Detailseite. Ist die [Bewässerung](./irrigation.md)
+eingeschaltet, nennt dieselbe Zeile auch die Bewässerungsgruppe des Baums, und gehört er zu
+keiner, steht das an dieser Stelle. Ist der Sensor noch mit keinem
 Baum verknüpft, erscheint stattdessen ein Hinweis mit der Schaltfläche **Aktivieren &
 Baum zuweisen**. Über **Koordinaten** lässt sich die genaue Position einblenden, die
 immer vom verknüpften Baum übernommen wird.

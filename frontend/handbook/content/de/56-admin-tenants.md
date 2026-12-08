@@ -40,10 +40,11 @@ Sensoren, Fahrzeuge und Einsatzpläne, die ihm und seinen Unterorganisationen ge
 Archivierte Fahrzeuge zählen nicht mit. Solange die Zahlen noch geladen werden, steht ein
 Strich an ihrer Stelle. Danach folgt für jedes Modul der Instanz eine eigene Spalte mit
 dem Namen des Moduls und seinem technischen Schlüssel. Die Spalten sind nach Art des
-Moduls gruppiert: Unter **Bestand** stehen Module, die Objekte wie Abfallbehälter
-mitbringen, unter **Aufgabenbereiche** die Module, die auf einem Bestand aufbauen. Bei
-einem Aufgabenbereich steht in der Spaltenüberschrift, auf welchem Bestand er aufbaut,
-etwa „baut auf Abfallbehälter auf“ bei der Entleerung. Am Ende der Zeile steht der Knopf
+Moduls gruppiert: Unter **Bestand** stehen Module, die Objekte wie Bäume oder
+Abfallbehälter mitbringen, unter **Aufgabenbereiche** die Module, die auf einem Bestand
+aufbauen. Bei einem Aufgabenbereich steht in der Spaltenüberschrift, auf welchem Bestand er
+aufbaut, etwa „baut auf Bäume auf“ bei der Bewässerung oder „baut auf Abfallbehälter auf“
+bei der Entleerung. Am Ende der Zeile steht der Knopf
 **Als Mandant öffnen**.
 
 Hat die Instanz noch keinen Mandanten, steht anstelle der Tabelle ein Hinweis mit dem

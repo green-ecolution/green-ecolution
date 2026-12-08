@@ -179,8 +179,8 @@ installed. Send it as a bearer token:
 Authorization: Bearer gep_<uuid>.<secret>
 ```
 
-All ingest endpoints live under `/api/v1/plugins/ingest/` and one identity endpoint at
-`/api/v1/plugins/me`; none of them require a user session. A disabled plugin, or an
+The tree ingest endpoints live under `/api/v1/trees/plugins/ingest`, the sensor ones under
+`/api/v1/plugins/ingest/`, and one identity endpoint at `/api/v1/plugins/me`; none of them require a user session. A disabled plugin, or an
 instance with the plugins feature turned off, answers `403` / `503` respectively, with a
 JSON body `{ "error": "...", "code": "..." }`.
 
@@ -214,7 +214,7 @@ Use this before importing anything to confirm the plugin is enabled and to read 
 ### Upsert trees in a batch
 
 ```
-POST /api/v1/plugins/ingest/trees
+POST /api/v1/trees/plugins/ingest
 ```
 
 Up to 500 entries per request, matched by `external_id`, an opaque identifier your
@@ -263,7 +263,7 @@ safe and cheap to repeat. A request with more than 500 items is rejected outrigh
 ### Delete a tree by external id
 
 ```
-DELETE /api/v1/plugins/ingest/trees/{external_id}
+DELETE /api/v1/trees/plugins/ingest/{external_id}
 ```
 
 Deletes the tree this `external_id` resolves to and returns `204`. Requires
@@ -272,7 +272,7 @@ Deletes the tree this `external_id` resolves to and returns `204`. Requires
 ### List your own tree references
 
 ```
-GET /api/v1/plugins/ingest/trees?limit=100&cursor=12344
+GET /api/v1/trees/plugins/ingest?limit=100&cursor=12344
 ```
 
 A keyset page over this plugin's own `external_id → tree` mappings, ordered by

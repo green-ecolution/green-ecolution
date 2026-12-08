@@ -2,18 +2,21 @@
 slug: map
 title: Die Karte
 part: greenspaces
-summary: Bäume und Bewässerungsgruppen auf der Karte lesen, sich orientieren und beides direkt dort erfassen.
+summary: Bäume, Bewässerungsgruppen und Abfallbehälter auf der Karte lesen, sich orientieren und Bäume und Gruppen direkt dort erfassen.
 routes: ['/map']
 ---
 
 ## Die Karte lesen
 
-Die Karte zeigt alle Bäume und Bewässerungsgruppen in deinem Zuständigkeitsbereich an
-ihrem tatsächlichen Standort. Beim Herauszoomen fasst sie benachbarte Bäume zu
-Gruppensymbolen zusammen; klickst du eines an oder zoomst weiter hinein, löst es sich
-in die einzelnen Baumsymbole auf. Jede Gruppe erscheint zusätzlich als eingefärbte
-Umrandung um ihre Bäume, ein Klick auf die Fläche öffnet dieselbe Ansicht wie ein Klick
-auf das Gruppensymbol.
+Die Karte zeigt die Objekte in deinem Zuständigkeitsbereich an ihrem tatsächlichen
+Standort, und zwar die der eingeschalteten Bestände und Aufgabenbereiche: Bäume,
+Bewässerungsgruppen und Abfallbehälter. Einzelne Bäume erscheinen erst, wenn du nah genug
+herangezoomt hast. Ist die [Bewässerung](./irrigation.md) eingeschaltet, fasst die Karte
+benachbarte Bäume aus der Ferne zu Gruppensymbolen zusammen; klickst du eines an oder
+zoomst weiter hinein, löst es sich in die einzelnen Baumsymbole auf. Jede Gruppe erscheint
+zusätzlich als eingefärbte Umrandung um ihre Bäume, ein Klick auf die Fläche öffnet
+dieselbe Ansicht wie ein Klick auf das Gruppensymbol. Ohne Bewässerung gibt es weder
+Gruppen noch Umrandungen, und alle Bäume sind gleich gefärbt.
 
 Ein Klick auf einen Baum führt direkt zu dessen [Detailseite](./trees.md). Ein Klick auf
 eine Gruppe öffnet stattdessen eine Seitenansicht mit Adresse, Baumzahl und den
@@ -22,9 +25,15 @@ häufigsten Baumarten, den vier Kennzahlen **Bewässerungszustand**, **Bodentemp
 Bäume; Bäume mit Sensor sind darin als **Sensor-Baum** markiert, die übrigen mit dem
 Hinweis **kein Sensor**. Über **Zum Dashboard** gelangst du von dort zum vollständigen
 [Gruppendashboard](./treecluster.md), über das Stiftsymbol daneben direkt in die
-Bearbeitung. Oberhalb der Karte filterst du die Anzeige über die Suche nach einer Gruppe
-und den Zustand der Bewässerung; wer eine Gruppe anlegen darf, findet dort auch die
-Schaltfläche **Gruppe anlegen**.
+Bearbeitung.
+
+Über der Karte stehen die Werkzeugleisten der eingeschalteten Bereiche untereinander. Die
+der Bäume trägt rechts das Zahnrad für die **Kataster-Einstellungen**. Die der Bewässerung
+bietet die Suche nach einer Gruppe, den Filter nach dem Zustand mit den Schnellwahlen
+**Sehr trocken** und **Leicht trocken** und, wenn du eine Gruppe anlegen darfst, die
+Schaltfläche **Gruppe anlegen**. Auf schmalen Bildschirmen liegen die Leisten über der
+Karte, und Filter und Schaltflächen der Bewässerung klappst du über das Symbol neben der
+Suche auf.
 
 ![Die Kartenübersicht mit Bäumen und Bewässerungsgruppen im Zuständigkeitsbereich, Panele geschlossen](../images/map-overview.png)
 
@@ -32,10 +41,11 @@ Schaltfläche **Gruppe anlegen**.
 
 Über die Schaltfläche mit dem Fragezeichen unten links blendest du die Legende ein und
 wieder aus. Sie hat einen Abschnitt für jeden eingeschalteten Aufgabenbereich, der auf
-der Karte zeichnet: **Bewässerungsstatus** für Bäume und Gruppen, **Füllzustand** für
-Abfallbehälter. Die Behälter selbst zeichnet der Bestand Abfallbehälter, ihre Einfärbung
-nach Füllstufe liefert die Entleerung. Der Abschnitt Bewässerungsstatus zeigt dieselben fünf Zustände, die auch
-Baum- und Gruppensymbole einfärben:
+der Karte einfärbt: **Bewässerungsstatus** für Bäume und Gruppen, **Füllzustand** für
+Abfallbehälter. Die Objekte selbst zeichnen die Bestände Bäume und Abfallbehälter, ihre
+Einfärbung liefern die Aufgabenbereiche, nach dem Zustand die Bewässerung und nach der
+Füllstufe die Entleerung. Der Abschnitt Bewässerungsstatus zeigt dieselben fünf Zustände,
+die auch Baum- und Gruppensymbole einfärben:
 
 | Zustand          | Bedeutung                                                      |
 | ---------------- | -------------------------------------------------------------- |
@@ -46,9 +56,11 @@ Baum- und Gruppensymbole einfärben:
 | Unbekannt        | Der Bewässerungsstatus ist unbekannt.                          |
 
 Die ersten drei Zustände bilden die eigentliche Ampel von grün über gelb nach rot, die
-beiden übrigen sind neutral eingefärbt. Der Abschnitt Füllzustand erklärt die Farben der
-Behälter und steht dort, sobald der Aufgabenbereich Entleerung eingeschaltet ist. Ohne
-ihn erscheinen die Behälter einfarbig, und die Legende hat keinen Abschnitt für sie, siehe
+beiden übrigen sind neutral eingefärbt. Ohne Bewässerung erscheinen die Bäume einfarbig,
+und der Abschnitt fehlt, siehe [Bäume auf der Karte](./trees.md#baume-auf-der-karte). Der
+Abschnitt Füllzustand erklärt die Farben der Behälter und steht dort, sobald der
+Aufgabenbereich Entleerung eingeschaltet ist. Ohne ihn erscheinen die Behälter einfarbig,
+und die Legende hat keinen Abschnitt für sie, siehe
 [Abfallbehälter](./bins.md#behalter-auf-der-karte). Wie ein Baum
 und eine Gruppe zu ihrem jeweiligen Zustand kommen, erklärt das [Gruppendashboard](./treecluster.md#bewasserungsstatus-und-wie-er-zustande-kommt).
 
@@ -125,9 +137,10 @@ Einen neuen Baum legst du über die Schaltfläche mit dem Zahnrad-Symbol
 dem heraus du über **Neuen Baum manuell hinzufügen** zur Erfassung wechselst. Klicke
 anschließend auf die Karte, um den Standort des Baums festzulegen; den gesetzten Marker
 kannst du danach noch beliebig verschieben. Trage dann Baumnummer, Baumart, Pflanzjahr
-und optional eine Bewässerungsgruppe ein und speichere. Einen Sensor ordnest du dem Baum
+und optional eine Kurzbeschreibung ein und speichere. Einen Sensor ordnest du dem Baum
 nicht hier zu, sondern beim Einbau über den
-[Aktivierungsassistenten](./sensor-installation.md#sensor-aktivieren).
+[Aktivierungsassistenten](./sensor-installation.md#sensor-aktivieren), und eine
+Bewässerungsgruppe bekommt er an der Gruppe, wie unten beschrieben.
 
 Beim Pflanzjahr genügt die verkürzte Schreibweise: Aus **25** wird beim Verlassen des
 Feldes **2025**, aus **85** wird **1985**. Das Feld zeigt danach immer die vollständige
@@ -139,7 +152,8 @@ darauf hin, mehr dazu im [Kapitel zu den Bäumen](./trees.md#geplante-baume).
 
 ![Das Baumformular mit einem Pflanzjahr in der Zukunft und dem Hinweis unter dem Feld](../images/tree-form-planned.png)
 
-Eine neue Bewässerungsgruppe legst du über die Schaltfläche **Gruppe anlegen** an. Nach
+Ist die Bewässerung eingeschaltet, legst du eine neue Bewässerungsgruppe über die
+Schaltfläche **Gruppe anlegen** an. Nach
 Name, Adresse und Bodenbeschaffenheit klickst du die Bäume, die zur Gruppe gehören
 sollen, einzeln auf der Karte an; ein erneuter Klick entfernt einen Baum wieder aus der
 Auswahl. Blass dargestellte Bäume gehören einer anderen Organisation und lassen sich

@@ -29,22 +29,22 @@ Modellnamen. Ein farbiger Punkt vor der ID steht für den Verbindungszustand; ve
 beim Namen. Darunter stehen, ob der Sensor verknüpft ist, und der Zeitpunkt
 seiner letzten Messung, und ist das Fenster breit genug, ergänzt dieselbe Zeile das
 Erstelldatum; auf schmalen Bildschirmen entfällt es wieder, damit die Zeile nicht
-umbricht. Gehört der verknüpfte Baum zu einer Bewässerungsgruppe, nennt dieselbe Zeile
-deren Namen, sodass du die Geräte einer Gruppe in der Liste erkennst, ohne jeden Eintrag
-zu öffnen. Ein Sensor hat keinen eigenen Namen; seine ID ist zugleich seine
+umbricht. Ist die [Bewässerung](./irrigation.md) eingeschaltet und gehört der verknüpfte
+Baum zu einer Bewässerungsgruppe, nennt dieselbe Zeile deren Namen, sodass du die Geräte
+einer Gruppe in der Liste erkennst, ohne jeden Eintrag zu öffnen. Ein Sensor hat keinen eigenen Namen; seine ID ist zugleich seine
 LoRaWAN-Kennung und dient in der Liste als Bezeichnung. Ein Klick auf einen Eintrag
 führt zur Detailseite; um welchen Baum es sich handelt, siehst du erst dort.
 
-Über das Suchfeld durchsuchst du die Liste nach der Sensor-ID, dem Modellnamen und dem
-Namen der Bewässerungsgruppe, zu der der verknüpfte Baum gehört, ohne Rücksicht auf Groß-
-und Kleinschreibung; der gefundene Teil des Textes erscheint in den Ergebnissen
-hervorgehoben. Im Reiter **Aktiviert** stehen darunter fünf Filter, die jeweils sofort
-wirken, ohne dass eine Bestätigung nötig wäre: nach dem Verbindungszustand (online oder
-offline), nach dem Modell, nach der Datenqualität, unter **Verknüpfung** danach, ob der
-Sensor verknüpft ist, mit den Optionen **Verknüpft** und **Nicht verknüpft**, und schließlich nach der Bewässerungsgruppe. Der Gruppenfilter listet die
-angelegten Gruppen zur Auswahl und lässt sich auf mehrere gleichzeitig setzen; er greift
-auf die Gruppe des verknüpften Baums zurück, denn ein Sensor gehört nie selbst zu einer
-Gruppe. Im Reiter **Vorbereitet** bleibt nur der Modellfilter, denn ein noch nicht
+Über das Suchfeld durchsuchst du die Liste nach der Sensor-ID und dem Modellnamen, ohne
+Rücksicht auf Groß- und Kleinschreibung; der gefundene Teil des Textes erscheint in den
+Ergebnissen hervorgehoben. Im Reiter **Aktiviert** stehen darunter vier Filter, die jeweils
+sofort wirken, ohne dass eine Bestätigung nötig wäre: nach dem Verbindungszustand (online
+oder offline), nach dem Modell, nach der Datenqualität und unter **Verknüpfung** danach, ob
+der Sensor verknüpft ist, mit den Optionen **Verknüpft** und **Nicht verknüpft**. Mit
+eingeschalteter Bewässerung kommt als fünfter der Filter **Gruppe** hinzu. Er listet die
+angelegten Bewässerungsgruppen zur Auswahl und lässt sich auf mehrere gleichzeitig setzen;
+er greift auf die Gruppe des verknüpften Baums zurück, denn ein Sensor gehört nie selbst zu
+einer Gruppe. Im Reiter **Vorbereitet** bleibt nur der Modellfilter, denn ein noch nicht
 aktiviertes Gerät hat weder Messwerte noch einen verknüpften Baum, nach denen sich filtern
 ließe. Über das Sortiermenü ordnest du die Liste nach Sensor-ID, letzter Messung
 oder Anlagedatum, jeweils auf- oder absteigend. Jede gesetzte Auswahl erscheint darunter

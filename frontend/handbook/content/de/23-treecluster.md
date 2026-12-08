@@ -84,10 +84,14 @@ Lage ihrer Bäume.
 
 ## Bäume zuordnen
 
-Bäume ordnest du einer Gruppe auf zwei Wegen zu: beim Anlegen oder Bearbeiten der Gruppe
-[auf der Karte](./map.md), indem du sie dort einzeln anklickst, oder umgekehrt beim
-Bearbeiten eines einzelnen Baums über dessen Feld **Bewässerungsgruppe**. Ein Baum kann
-zu jedem Zeitpunkt nur einer Gruppe angehören oder gar keiner.
+Bäume ordnest du einer Gruppe immer an der Gruppe selbst zu: beim Anlegen oder Bearbeiten
+der Gruppe [auf der Karte](./map.md#baume-und-gruppen-direkt-auf-der-karte-erfassen), indem
+du sie dort einzeln anklickst; ein erneuter Klick nimmt einen Baum wieder heraus. Die Liste
+**Zugehörige Bäume** im Formular zeigt, welche Bäume gerade ausgewählt sind, und lässt dich
+einzelne auch dort wieder entfernen. Das Formular eines einzelnen Baums hat kein Feld für
+die Gruppe, denn Bäume gehören zum Bestand und die Gruppen zur
+[Bewässerung](./irrigation.md). Ein Baum kann zu jedem Zeitpunkt nur einer Gruppe angehören
+oder gar keiner.
 
 > [!NOTE]
 > Eine Bewässerungsgruppe darf nur Bäume ihrer eigenen Organisation enthalten. Klickst
