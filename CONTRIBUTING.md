@@ -724,6 +724,41 @@ sensor along. Deleting an object that can be a plan stop still calls
 after the module's write, the request answers 500 and the sensor stays attached to the
 gone or moved object, so keep the write and the call in one service method.
 
+A task module that builds on an inventory works with the inventory's objects through
+four contracts, all declared in `ModuleRuntime` and wired by the core at startup.
+
+An inventory hands typed ports to its tasks with `ModuleRuntime::provide::<dyn Port>(arc)`.
+A task fetches one in `Module::build` with `ctx.port::<dyn Port>()`, which fails the start
+with the trait's name when the inventory provided none. Inventories are built before the
+tasks, so the port exists by then.
+
+A task takes part in deleting and transferring the inventory's objects by implementing
+`ObjectParticipant` for an object kind. `check` is asked only while the task is active in
+the object's organization and did not start the change itself, and an error refuses the
+change. `prepare` runs before the inventory's write and may read what the write removes,
+but must not write. It returns a `PreparedChange`, whose `finish` runs after the write and
+restores invariants or cleans up, also when the task is inactive (`Participation` says
+which case applies). A failing `finish` is logged and does not undo the change; use
+`NothingToFinish` when there is nothing to do.
+
+A task registers list filters on an inventory's objects by implementing `ObjectFilter`
+(`name`, `subquery`). On the wire the parameter is `<task key>.<name>` on the inventory's
+list endpoint. An unknown name answers 400 `filter.unknown`, a filter whose task is active
+in no organization the caller may read in answers 400 `filter.inactive`, and bad values
+400 `request.validation_failed`. A task registers at most one filter per name and kind.
+
+A task serves its own state for inventory objects as module routes. By ids it takes a
+`module_kit::http::objects::ObjectIdsBody` (at most `ObjectIdsBody::MAX`, 1000, duplicates
+dropped, `checked()` validates), for a map section a `BboxQuery`
+(`bbox=swLat,swLng,neLat,neLng`, `parse()` validates).
+
+The dependency and table rules follow the kinds, and the `crate_boundary` and `module_sql`
+tests enforce them. A task's crates may reach the `<inventory>-domain` crate of the
+inventory it builds on and nothing else of any module; the inventory's server crate,
+other inventories and other tasks stay out of reach. An inventory reaches no module. A
+module writes only tables it owns, and reads its own, the published core tables and,
+for a task, the tables its inventory owns (`Module::owned_tables()`).
+
 A module's error enum implements `module_kit::error::ModuleError`: `core` wraps an error
 the core already knows and `classify` returns an `ErrorClass`, either `Core(..)` or
 `Own { kind, code }` with 409 or 422 and the stable code. The blanket conversion into
