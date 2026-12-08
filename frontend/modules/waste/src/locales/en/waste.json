@@ -1,6 +1,6 @@
 {
-  "label": "Waste",
-  "description": "Waste bins and collection tours",
+  "label": "Emptying",
+  "description": "Fill level and collection tours",
   "fillState": {
     "full": "Full",
     "normal": "Normal",

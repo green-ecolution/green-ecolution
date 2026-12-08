@@ -9,7 +9,7 @@ describe('waste capacity kind', () => {
     const t = getI18n().t
     const [cargo] = wasteManifest.capacities ?? []
     expect(cargo.kind).toBe('cargo_volume')
-    expect(t(wasteManifest.labelKey)).toBe('Abfall')
+    expect(t(wasteManifest.labelKey)).toBe('Entleerung')
     expect(t(cargo.texts.label)).toBe('Laderaum')
     expect(t(cargo.texts.vehicleField)).toBe('Laderaum')
     expect(t(cargo.texts.unit)).toBe('Liter')

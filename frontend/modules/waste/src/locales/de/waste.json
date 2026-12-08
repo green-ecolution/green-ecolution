@@ -1,6 +1,6 @@
 {
-  "label": "Abfall",
-  "description": "Abfallbehälter und Leerungstouren",
+  "label": "Entleerung",
+  "description": "Füllstand und Leerungstouren",
   "fillState": {
     "full": "Voll",
     "normal": "Normal",
