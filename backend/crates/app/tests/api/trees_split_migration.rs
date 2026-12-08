@@ -8,7 +8,7 @@ use crate::helpers::BEFORE_TREES_SPLIT;
 const ROOT: Uuid = uuid!("01980000-0000-7000-8000-000000000001");
 const ON: Uuid = uuid!("01980000-0000-7000-8000-0000000000f1");
 const OFF: Uuid = uuid!("01980000-0000-7000-8000-0000000000f2");
-const LOCKED: Uuid = uuid!("01980000-0000-7000-8000-0000000000f3");
+const NO_ROW: Uuid = uuid!("01980000-0000-7000-8000-0000000000f3");
 const UNRELEASED: Uuid = uuid!("01980000-0000-7000-8000-0000000000f4");
 
 const CLUSTER: Uuid = uuid!("01980000-0000-7000-8000-0000000000a1");
@@ -39,7 +39,7 @@ async fn seed(pool: &PgPool) {
     for (id, name) in [
         (ON, "Mit Bewässerung"),
         (OFF, "Bewässerung aus"),
-        (LOCKED, "Ohne Bewässerung"),
+        (NO_ROW, "Ohne Bewässerung"),
         (UNRELEASED, "Bewässerung nicht freigegeben"),
     ] {
         sqlx::query("INSERT INTO organizations (id, parent_id, name) VALUES ($1, $2, $3)")
@@ -51,7 +51,7 @@ async fn seed(pool: &PgPool) {
             .unwrap();
     }
     sqlx::query("DELETE FROM organization_modules WHERE organization_id = ANY($1)")
-        .bind(vec![ON, OFF, LOCKED, UNRELEASED])
+        .bind(vec![ON, OFF, NO_ROW, UNRELEASED])
         .execute(pool)
         .await
         .unwrap();
@@ -338,7 +338,7 @@ async fn tenants_get_trees_in_the_state_of_irrigation() {
     );
     let tenants: Vec<_> = trees
         .into_iter()
-        .filter(|(org, ..)| [ON, OFF, LOCKED, UNRELEASED].contains(org))
+        .filter(|(org, ..)| [ON, OFF, NO_ROW, UNRELEASED].contains(org))
         .collect();
     assert_eq!(
         tenants,
