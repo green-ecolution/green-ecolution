@@ -1,0 +1,249 @@
+import { Suspense, useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { useQuery } from '@tanstack/react-query'
+import { renderHookWithClient, render, screen, userEvent, waitFor } from '../../../testing/utils'
+import { server } from '../../../testing/mocks/server'
+import { API_BASE } from '../../../testing/api'
+
+vi.stubEnv('VITE_AUTH_BYPASS', 'true')
+
+vi.mock('../Pagination', () => ({ default: () => <nav data-testid="pagination" /> }))
+vi.mock('../../../modules/registry', async () => {
+  const { probeInventoryModule, probeTaskModule, probeItemContribution } =
+    await import('../../../testing/probeManifest')
+  const { createElement } = await import('react')
+  const second = {
+    ...probeTaskModule(),
+    key: 'audit',
+    order: 5,
+    objectContributions: [
+      {
+        ...probeItemContribution,
+        filters: [],
+        Badge: () => createElement('span', null, 'audit-badge'),
+        PickerLine: undefined,
+        DetailSection: undefined,
+      },
+    ],
+  }
+  return {
+    sortManifests: (m: unknown[]) => m,
+    moduleManifests: [probeInventoryModule(), second, probeTaskModule()].sort(
+      (a, b) => a.order - b.order,
+    ),
+  }
+})
+
+const { default: ListPage } = await import('../list/ListPage')
+const { useContributedStates } = await import('./useContributedStates')
+const { useContributedFilters } = await import('./useContributedFilters')
+const { default: ContributedBadges } = await import('./ContributedBadges')
+const { default: ContributedDetailSections } = await import('./ContributedDetailSections')
+const { default: ContributedPickerLines } = await import('./ContributedPickerLines')
+
+const item = { module: 'stock', kind: 'item' }
+
+const activate = (...keys: string[]) =>
+  server.use(
+    http.get(`${API_BASE}/v1/modules`, () =>
+      HttpResponse.json({
+        modules: ['stock', ...keys].map((key) => ({
+          key,
+          kind: key === 'stock' ? 'inventory' : 'task',
+        })),
+        organizations: [{ organizationId: 'org-1', active: ['stock', ...keys] }],
+      }),
+    ),
+  )
+
+const countStatesRequests = () => {
+  const bodies: string[][] = []
+  server.use(
+    http.post(`${API_BASE}/v1/chore/items/states`, async ({ request }) => {
+      const { ids } = (await request.json()) as { ids: string[] }
+      bodies.push(ids)
+      return HttpResponse.json(Object.fromEntries(ids.map((id) => [id, { status: 'late' }])))
+    }),
+  )
+  return bodies
+}
+
+interface Out {
+  ids: string[]
+  labels: string[]
+  params: Record<string, string[]>
+}
+
+const readOut = async () => JSON.parse((await screen.findByTestId('out')).textContent ?? '') as Out
+
+const inSuspense = (ui: React.ReactNode) => <Suspense fallback={null}>{ui}</Suspense>
+
+describe('contributed states', () => {
+  it('one_states_request_per_active_task_for_the_whole_page', async () => {
+    activate('chore')
+    const bodies = countStatesRequests()
+    const { result } = renderHookWithClient(() => useContributedStates(item, ['a', 'b', 'c']))
+    await waitFor(() => expect(result.current.get('chore')).toBeDefined())
+    expect(bodies).toEqual([['a', 'b', 'c']])
+    expect(result.current.get('chore')?.b).toEqual({ status: 'late' })
+  })
+
+  it('no_request_without_ids', async () => {
+    activate('chore')
+    const bodies = countStatesRequests()
+    const { result } = renderHookWithClient(() => useContributedStates(item, []))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(bodies).toEqual([])
+    expect(result.current.size).toBe(0)
+  })
+})
+
+describe('contributed filters', () => {
+  const Probe = ({ search }: { search: Record<string, string[] | undefined> }) => {
+    const { specs, params } = useContributedFilters(item, search, vi.fn())
+    return (
+      <pre data-testid="out">
+        {JSON.stringify({ ids: specs.map((s) => s.id), labels: specs.map((s) => s.label), params })}
+      </pre>
+    )
+  }
+
+  it('filters_carry_the_task_key_in_their_param', async () => {
+    activate('chore')
+    render(inSuspense(<Probe search={{ 'chore.status': ['late'], other: ['x'] }} />))
+    const out = await readOut()
+    expect(out.ids).toEqual(['chore.status'])
+    expect(out.labels).toEqual(['Status der Aufgabe'])
+    expect(out.params).toEqual({ 'chore.status': ['late'] })
+  })
+
+  it('an_inactive_task_adds_no_filter_badge_or_section', async () => {
+    activate()
+    render(
+      inSuspense(
+        <>
+          <Probe search={{ 'chore.status': ['late'] }} />
+          <ContributedBadges object={item} states={new Map()} id="a" />
+          <ContributedDetailSections object={item} id="a" />
+          <ContributedPickerLines object={item} states={new Map()} id="a" />
+        </>,
+      ),
+    )
+    const out = await readOut()
+    expect(out).toEqual({ ids: [], labels: [], params: {} })
+    expect(screen.queryByText(/^chore:/)).not.toBeInTheDocument()
+    expect(screen.queryByText('audit-badge')).not.toBeInTheDocument()
+  })
+})
+
+describe('contributed slots', () => {
+  it('two_tasks_show_both_badges_in_order', async () => {
+    activate('chore', 'audit')
+    const states = new Map([['chore', { a: { status: 'late' } }]])
+    const { container } = render(
+      inSuspense(<ContributedBadges object={item} states={states} id="a" />),
+    )
+    await screen.findByText('chore:late')
+    expect(container.textContent).toBe('chore:lateaudit-badge')
+  })
+
+  it('shows_the_unknown_state_for_an_object_without_one', async () => {
+    activate('chore')
+    render(inSuspense(<ContributedBadges object={item} states={new Map()} id="a" />))
+    expect(await screen.findByText('chore:unknown')).toBeInTheDocument()
+  })
+
+  it('detail_section_and_picker_line_read_the_object_state', async () => {
+    activate('chore')
+    countStatesRequests()
+    render(
+      inSuspense(
+        <>
+          <ContributedDetailSections object={item} id="a" />
+          <ContributedPickerLines
+            object={item}
+            states={new Map([['chore', { a: { status: 'ok' } }]])}
+            id="a"
+          />
+        </>,
+      ),
+    )
+    expect(await screen.findByText('chore:ok')).toBeInTheDocument()
+    expect(await screen.findByText('chore:late')).toBeInTheDocument()
+  })
+})
+
+describe('a probe list page', () => {
+  const requests: string[] = []
+
+  const StockList = () => {
+    const [search, setSearch] = useState<Record<string, string[] | undefined>>({})
+    const change = (param: string, values: string[]) =>
+      setSearch((prev) => ({ ...prev, [param]: values }))
+    const { specs, params } = useContributedFilters(item, search, change)
+    const query = useQuery({
+      queryKey: ['stock', params],
+      queryFn: async () => {
+        const url = new URL(`${API_BASE}/v1/stock/items`, window.location.origin)
+        for (const [key, values] of Object.entries(params))
+          for (const value of values) url.searchParams.append(key, value)
+        const response = await fetch(url)
+        return (await response.json()) as { id: string }[]
+      },
+    })
+    const data = query.data ?? []
+    const states = useContributedStates(
+      item,
+      data.map(({ id }) => id),
+    )
+    return (
+      <ListPage<{ id: string }>
+        title="Bestand"
+        description="Posten"
+        search={{ value: '', onChange: vi.fn(), label: 'Suchen', placeholder: 'Suche' }}
+        filters={specs}
+        onReset={vi.fn()}
+        page={{
+          data,
+          pagination: { currentPage: 1, perPage: 25, totalPages: 1, totalRecords: data.length },
+        }}
+        isPlaceholderData={false}
+        getKey={(row) => row.id}
+        renderItem={(row) => (
+          <span>
+            {row.id} <ContributedBadges object={item} states={states} id={row.id} />
+          </span>
+        )}
+        texts={{
+          loading: 'Lädt',
+          empty: 'Leer',
+          emptyFiltered: 'Nichts passt',
+          emptyFilteredAction: 'Zurücksetzen',
+          filterNoOptions: 'Keine Optionen',
+          resultCount: (count) => `${count} Einträge`,
+          resultCountFiltered: (filtered, total) => `${filtered} von ${total} Einträgen`,
+        }}
+      />
+    )
+  }
+
+  it('a_probe_list_page_shows_badges_and_sends_the_filter', async () => {
+    activate('chore')
+    countStatesRequests()
+    server.use(
+      http.get(`${API_BASE}/v1/stock/items`, ({ request }) => {
+        requests.push(new URL(request.url).search)
+        return HttpResponse.json([{ id: 'i1' }])
+      }),
+    )
+    const user = userEvent.setup()
+    render(inSuspense(<StockList />))
+    expect(await screen.findByText('chore:late')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Status der Aufgabe/ }))
+    await user.click(screen.getByRole('option', { name: 'Überfällig' }))
+
+    await waitFor(() => expect(requests[requests.length - 1]).toBe('?chore.status=late'))
+  })
+})
