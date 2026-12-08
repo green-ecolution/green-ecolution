@@ -20,6 +20,8 @@ import { useMediaQuery } from '@green-ecolution/module-kit/hooks/useMediaQuery'
 import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 import { targetDescriptor, targetTextKey } from '@green-ecolution/module-kit/lib/targets'
 import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
+import ContributedSensorLines from '@green-ecolution/module-kit/components/general/objects/ContributedSensorLines'
+import { useContributedTargetStates } from '@green-ecolution/module-kit/components/general/objects/useContributedTargetStates'
 import PlacementRow from '@green-ecolution/module-kit/components/sensor/detail/PlacementRow'
 import { useSensorActions } from './SensorActionsContext'
 import {
@@ -72,6 +74,7 @@ const SensorPlacementCard = ({ sensor }: SensorPlacementCardProps) => {
   const { manifests } = useActiveModules()
   const coord = sensor.location
   const [showCoordinates, setShowCoordinates] = useState(false)
+  const taskStates = useContributedTargetStates([sensor.target])
   const descriptor = targetDescriptor(manifests, sensor.target)
   const Placement = descriptor?.Placement
   const coordinates = coord && showCoordinates && (
@@ -153,6 +156,7 @@ const SensorPlacementCard = ({ sensor }: SensorPlacementCardProps) => {
             ) : (
               <UnknownTargetPlacement sensor={sensor}>{coordinates}</UnknownTargetPlacement>
             )}
+            {sensor.target && <ContributedSensorLines target={sensor.target} states={taskStates} />}
           </>
         )}
       </CardContent>

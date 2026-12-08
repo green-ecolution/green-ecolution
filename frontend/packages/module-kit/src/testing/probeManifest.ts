@@ -9,6 +9,7 @@ import type {
   ModuleCapacityKind,
   ModuleDashboard,
   ModuleManifest,
+  ModuleSensorListFilter,
   ModuleTown,
   ObjectContribution,
 } from '../modules/types'
@@ -173,6 +174,22 @@ export interface ChoreState {
   status: ChoreStatus
 }
 
+export const probeSensorListFilter: ModuleSensorListFilter = {
+  param: 'chore.late',
+  Control: ({ value, onChange }) =>
+    createElement(
+      'button',
+      { type: 'button', onClick: () => onChange([...value, 'late']) },
+      'chore-sensor-filter',
+    ),
+  Chips: ({ value }) =>
+    value.map((entry) => createElement('span', { key: entry }, `chip-${entry}`)),
+  sensorIds: (value) => ({
+    queryKey: ['chore', 'sensor-ids', value],
+    queryFn: () => Promise.resolve(['s-1']),
+  }),
+}
+
 const choreText = ({ state }: { state?: ChoreState }) =>
   createElement('span', null, `chore:${state?.status ?? 'unknown'}`)
 
@@ -204,6 +221,7 @@ export const probeItemContribution: ObjectContribution<ChoreState> = {
   DetailSection: ({ state }) => choreText({ state }),
   PickerLine: choreText,
   SensorLine: choreText,
+  sensorListFilter: probeSensorListFilter,
   filters: [
     {
       name: 'status',

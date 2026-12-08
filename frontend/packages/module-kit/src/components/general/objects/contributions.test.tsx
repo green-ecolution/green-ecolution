@@ -37,6 +37,7 @@ vi.mock('../../../modules/registry', async () => {
 
 const { default: ListPage } = await import('../list/ListPage')
 const { useContributedStates } = await import('./useContributedStates')
+const { useContributedTargetStates } = await import('./useContributedTargetStates')
 const { useContributedFilters } = await import('./useContributedFilters')
 const { default: ContributedBadges } = await import('./ContributedBadges')
 const { default: ContributedDetailSections } = await import('./ContributedDetailSections')
@@ -96,6 +97,23 @@ describe('contributed states', () => {
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(bodies).toEqual([])
     expect(result.current.size).toBe(0)
+  })
+})
+
+describe('contributed target states', () => {
+  it('one_states_request_for_all_targets_of_a_kind_on_the_page', async () => {
+    activate('chore')
+    const bodies = countStatesRequests()
+    const targets = [
+      { module: 'stock', kind: 'item', id: 'a' },
+      { module: 'stock', kind: 'item', id: 'b' },
+      { module: 'stock', kind: 'other', id: 'x' },
+      null,
+    ]
+    const { result } = renderHookWithClient(() => useContributedTargetStates(targets))
+    await waitFor(() => expect(result.current.get('chore')).toBeDefined())
+    expect(bodies).toEqual([['a', 'b']])
+    expect(result.current.get('chore')?.b).toEqual({ status: 'late' })
   })
 })
 

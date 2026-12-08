@@ -2,6 +2,7 @@ import { modulesQuery, sensorQueries } from '@green-ecolution/module-kit/api/que
 import { Badge, Tabs, TabsList, TabsTrigger } from '@green-ecolution/ui'
 import ListPage from '@green-ecolution/module-kit/components/general/list/ListPage'
 import ButtonLink from '@green-ecolution/module-kit/components/general/links/ButtonLink'
+import { useContributedTargetStates } from '@green-ecolution/module-kit/components/general/objects/useContributedTargetStates'
 import SensorCard from '@/components/general/cards/SensorCard'
 import { useSensorListFilters } from '@/components/sensor/list/useSensorListFilters'
 import { useSensorListSearch } from '@/components/sensor/list/useSensorListSearch'
@@ -53,6 +54,7 @@ function Sensors() {
   const { filters, extraChips, customFilters, sort } = useSensorListFilters()
   const { result: sensorsRes, isPlaceholderData, error } = useSensorList(search)
   if (error) throw error
+  const taskStates = useContributedTargetStates(sensorsRes?.data.map(({ target }) => target) ?? [])
 
   const activatedTotal = useViewTotal(ACTIVATED_STATUSES)
   const preparedTotal = useViewTotal([SensorStatus.Prepared])
@@ -114,7 +116,9 @@ function Sensors() {
       totalUnfiltered={view === 'prepared' ? preparedTotal : activatedTotal}
       isPlaceholderData={isPlaceholderData}
       getKey={(sensor) => sensor.id}
-      renderItem={(sensor) => <SensorCard sensor={sensor} query={search.q ?? ''} />}
+      renderItem={(sensor) => (
+        <SensorCard sensor={sensor} query={search.q ?? ''} taskStates={taskStates} />
+      )}
       texts={{
         loading: t('list.loadingLabel'),
         empty: view === 'prepared' ? t('list.emptyPreparedMessage') : t('list.emptyMessage'),

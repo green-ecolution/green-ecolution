@@ -65,6 +65,18 @@ describe('useSensorList', () => {
     expect(listSensors).toHaveBeenCalledWith(expect.objectContaining({ id: ['s1', 's2'] }))
   })
 
+  it('the_task_sensor_filter_restricts_by_ids', async () => {
+    const { probeInventoryModule, probeTaskModule } =
+      await import('@green-ecolution/module-kit/testing/probeManifest')
+    activeManifests.current = [probeInventoryModule(), probeTaskModule()]
+    listSensors.mockResolvedValue({ data: [], pagination: { totalRecords: 0 } })
+
+    renderHook(() => useSensorList({ page: 1, 'chore.late': ['late'] }), { wrapper })
+
+    await waitFor(() => expect(listSensors).toHaveBeenCalled())
+    expect(listSensors).toHaveBeenCalledWith(expect.objectContaining({ id: ['s-1'] }))
+  })
+
   it('shows an empty list without calling the list endpoint when the filter matches no sensor', async () => {
     probeSensorIds.mockResolvedValue([])
 

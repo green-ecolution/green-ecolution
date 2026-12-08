@@ -49,10 +49,17 @@ export function targetDescriptor(
   )?.target
 }
 
+/** Filters of the given manifests only, so callers pass the active ones to leave an inactive task out. */
 export function sensorListFiltersOf(manifests: readonly ModuleManifest[]): SensorListFilterEntry[] {
-  return sensorTargetKinds(manifests).flatMap(({ module, target }) =>
+  const ofTargets = sensorTargetKinds(manifests).flatMap(({ module, target }) =>
     target.listFilter ? [{ module, kind: target.kind, filter: target.listFilter }] : [],
   )
+  const ofContributions = manifests.flatMap(({ key, objectContributions }) =>
+    (objectContributions ?? []).flatMap(({ kind, sensorListFilter }) =>
+      sensorListFilter ? [{ module: key, kind, filter: sensorListFilter }] : [],
+    ),
+  )
+  return [...ofTargets, ...ofContributions]
 }
 
 /** A module's search param is untyped in the core schema; anything but a string list reads as unset. */
