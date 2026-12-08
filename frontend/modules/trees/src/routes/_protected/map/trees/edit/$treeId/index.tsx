@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { FormProvider, type DefaultValues } from 'react-hook-form'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -30,7 +30,7 @@ import DraggableMarker, {
 import MapPanel from '@green-ecolution/module-kit/components/map-gl/MapPanel'
 import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 import { isMapAlive } from '@green-ecolution/module-kit/components/map-gl/mapReady'
-import useTreeLayers from '../../../../../../components/map-gl/layers/useTreeLayers'
+import ContextTreeLayers from '../../../../../../components/map-gl/layers/ContextTreeLayers'
 
 export const Route = createFileRoute('/_protected/map/trees/edit/$treeId/')({
   ...moduleRoute(TREES, {
@@ -78,8 +78,6 @@ function EditTreeOnMap() {
     initForm,
   })
 
-  useTreeLayers()
-
   // Frame the tree once when the panel opens; later coordinate edits are driven
   // by the draggable marker, not this fly-to.
   const initialCoord = useRef({ lng: tree.longitude, lat: tree.latitude })
@@ -122,6 +120,10 @@ function EditTreeOnMap() {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <ContextTreeLayers />
+      </Suspense>
+
       {!isProvider && <DraggableMarker lng={pos.lng} lat={pos.lat} onDragEnd={handleDragEnd} />}
 
       <MapPanel title={t('editTitle')} onClose={handleCancel}>

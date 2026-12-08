@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { FormProvider } from 'react-hook-form'
 import { MapPin } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -11,7 +11,7 @@ import MapPlacement, {
   type LngLat,
 } from '@green-ecolution/module-kit/components/map-gl/MapPlacement'
 import MapPanel from '@green-ecolution/module-kit/components/map-gl/MapPanel'
-import useTreeLayers from '../../../../../components/map-gl/layers/useTreeLayers'
+import ContextTreeLayers from '../../../../../components/map-gl/layers/ContextTreeLayers'
 
 export const Route = createFileRoute('/_protected/map/trees/new/')({
   component: NewTree,
@@ -25,8 +25,6 @@ function NewTree() {
   const { t } = useTranslation('trees', { keyPrefix: 'map' })
   const navigate = useNavigate({ from: Route.fullPath })
   const [pos, setPos] = useState<LngLat>()
-
-  useTreeLayers()
 
   const { mutate, isError, error, form, navigationBlocker, saveDraft } = useTreeForm('create', {
     initForm: defaultForm(),
@@ -48,6 +46,10 @@ function NewTree() {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <ContextTreeLayers />
+      </Suspense>
+
       <MapPanel title={t('newTitle')} onClose={handleCancel} mobileCollapsedSnap="260px">
         {pos ? (
           <>

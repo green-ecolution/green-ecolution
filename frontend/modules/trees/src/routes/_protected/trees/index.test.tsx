@@ -163,6 +163,30 @@ describe('/trees list', { timeout: 20_000 }, () => {
     expect(lastSearchUpdate({ page: 4 })).toEqual({ page: 1, sort: 'species', order: 'asc' })
   })
 
+  it('writes the chosen sensor filter to the URL as a boolean', async () => {
+    const user = userEvent.setup()
+    renderInRouter(<Trees />)
+    await screen.findByText('T-0042')
+
+    await user.click(screen.getByRole('button', { name: /^Sensor/ }))
+    await user.click(await screen.findByRole('option', { name: /Mit Sensor/ }))
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    expect(lastSearchUpdate({ page: 2 })).toEqual({ page: 1, hasSensor: true })
+  })
+
+  it('writes the chosen planting years to the URL as numbers', async () => {
+    const user = userEvent.setup()
+    renderInRouter(<Trees />)
+    await screen.findByText('T-0042')
+
+    await user.click(screen.getByRole('button', { name: /^Pflanzjahr/ }))
+    await user.click(await screen.findByRole('option', { name: /2019/ }))
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    expect(lastSearchUpdate({ page: 2 })).toEqual({ page: 1, plantingYears: [2019] })
+  })
+
   it('sends the sort of an inactive task as the default sort', async () => {
     searchMock.current = { page: 1, sort: 'chore.due' }
     renderInRouter(<Trees />)
