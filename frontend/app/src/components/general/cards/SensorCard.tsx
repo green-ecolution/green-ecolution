@@ -94,11 +94,7 @@ const SensorCard: React.FC<SensorCardProps> = ({ sensor, query = '', taskStates 
           </span>
         </div>
 
-        {sensor.target && (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-dark-600">
-            <ContributedSensorLines target={sensor.target} states={taskStates} />
-          </div>
-        )}
+        {sensor.target && <ContributedSensorLines target={sensor.target} states={taskStates} />}
       </Link>
     </ListCard>
   )

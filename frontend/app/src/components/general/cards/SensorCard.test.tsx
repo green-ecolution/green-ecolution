@@ -69,6 +69,13 @@ describe('SensorCard', () => {
     expect(screen.queryByText(/^chore:/)).not.toBeInTheDocument()
   })
 
+  it('adds_no_wrapper_for_a_target_no_task_contributes_to', () => {
+    const item = { module: 'stock', kind: 'item', id: 'i-1' }
+    const { container } = render(<SensorCard sensor={sensorFixture({ target: item })} />)
+
+    expect(container.querySelector('a')?.children).toHaveLength(2)
+  })
+
   it('marks the search match in the EUI', () => {
     render(<SensorCard sensor={sensorFixture({ id: 'eui-a81758fffe0c3b52' })} query="a81758" />)
 

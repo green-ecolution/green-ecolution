@@ -12,11 +12,17 @@ interface ContributedSensorLinesProps {
 const ContributedSensorLines = ({ target, states }: ContributedSensorLinesProps) => {
   const { manifests } = useActiveModules()
   const activeKeys = new Set(manifests.map(({ key }) => key))
-  return contributionsFor(sortManifests(manifests), activeKeys, target).map(
-    ({ manifest, contribution: { SensorLine } }) =>
-      SensorLine ? (
+  const lines = contributionsFor(sortManifests(manifests), activeKeys, target).flatMap(
+    ({ manifest, contribution: { SensorLine } }) => (SensorLine ? [{ manifest, SensorLine }] : []),
+  )
+  // The wrapper is part of the card's flex column gap, so it must not exist without a line.
+  if (lines.length === 0) return null
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-dark-600">
+      {lines.map(({ manifest, SensorLine }) => (
         <SensorLine key={manifest.key} state={states?.get(manifest.key)?.[target.id]} />
-      ) : null,
+      ))}
+    </div>
   )
 }
 

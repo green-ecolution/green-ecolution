@@ -53,8 +53,8 @@ function Sensors() {
   const { manifests } = useActiveModules()
   const { filters, extraChips, customFilters, sort } = useSensorListFilters()
   const { result: sensorsRes, isPlaceholderData, error } = useSensorList(search)
-  if (error) throw error
   const taskStates = useContributedTargetStates(sensorsRes?.data.map(({ target }) => target) ?? [])
+  if (error) throw error
 
   const activatedTotal = useViewTotal(ACTIVATED_STATUSES)
   const preparedTotal = useViewTotal([SensorStatus.Prepared])
