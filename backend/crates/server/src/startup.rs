@@ -303,6 +303,7 @@ impl Application {
             module_activation_repo.clone(),
             participants.clone(),
         );
+        let filters = module_kit::list::contributed::FilterRegistry::default();
         let mut contributions = ModuleContributions::new(capacity_catalog.clone());
         let mut provided: BTreeMap<ModuleKey, module_kit::provided::ProvidedPorts> =
             BTreeMap::new();
@@ -337,6 +338,7 @@ impl Application {
                 plugin_auth: plugin_auth.clone(),
                 inventory_ports,
                 lifecycle: lifecycle.clone(),
+                filters: filters.clone(),
             };
             let mut runtime = module
                 .build(ctx)
@@ -359,9 +361,13 @@ impl Application {
             statistics: statistics_providers,
             dashboard: dashboard_providers,
             participants: object_participants,
+            filters: object_filters,
         } = contributions;
         participants
             .install(object_participants)
+            .map_err(|e| std::io::Error::other(e.to_string()))?;
+        filters
+            .install(object_filters)
             .map_err(|e| std::io::Error::other(e.to_string()))?;
         targets
             .install(target_catalogs)

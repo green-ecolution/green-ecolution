@@ -7,12 +7,12 @@ use domain::{
     planning::PlanningProvider,
     target::TargetCatalog,
 };
-use module_kit::lifecycle::Participant;
+use module_kit::{lifecycle::Participant, list::contributed::RegisteredFilter};
 use utoipa::openapi::OpenApi;
 
 use super::{
-    BackgroundTask, ModuleMount, ModuleRuntime, ModuleSetupError, check_participants,
-    check_planning_kind,
+    BackgroundTask, ModuleMount, ModuleRuntime, ModuleSetupError, check_filters,
+    check_participants, check_planning_kind,
 };
 use crate::service::{module_access::ModuleAccess, sensor_parsers::SensorPayloadParser};
 
@@ -29,6 +29,7 @@ pub struct ModuleContributions {
     pub statistics: BTreeMap<ModuleKey, Arc<dyn ModuleStatistics>>,
     pub dashboard: BTreeMap<ModuleKey, (Arc<dyn DashboardProvider>, ModuleAccess)>,
     pub participants: Vec<Participant>,
+    pub filters: Vec<RegisteredFilter>,
 }
 
 impl ModuleContributions {
@@ -44,6 +45,7 @@ impl ModuleContributions {
             statistics: BTreeMap::new(),
             dashboard: BTreeMap::new(),
             participants: Vec::new(),
+            filters: Vec::new(),
         }
     }
 
@@ -66,11 +68,19 @@ impl ModuleContributions {
             sensor_parsers,
             provided: _,
             participants,
+            filters,
         } = runtime;
         if let Some(provider) = &planning {
             check_planning_kind(key, provider.as_ref(), &self.capacities)?;
         }
         check_participants(key, kind, participants.iter().map(|(object, _)| object))?;
+        check_filters(
+            key,
+            kind,
+            filters
+                .iter()
+                .map(|(object, filter)| (object, filter.name())),
+        )?;
         if let Some(provider) = dashboard {
             self.dashboard
                 .insert(key.clone(), (provider, access.clone()));
@@ -102,6 +112,15 @@ impl ModuleContributions {
                         participant,
                     }),
             );
+        self.filters.extend(
+            filters
+                .into_iter()
+                .map(|(object, filter)| RegisteredFilter {
+                    object,
+                    module: key.clone(),
+                    filter,
+                }),
+        );
         Ok(())
     }
 }
@@ -128,6 +147,7 @@ mod tests {
             NothingToFinish, ObjectChange, ObjectKindRef, ObjectParticipant, Participation,
             PreparedChange,
         },
+        list::contributed::{ObjectFilter, ObjectSubquery},
         sensor_parsers::{PayloadError, ReadingIngest},
     };
 
@@ -216,6 +236,22 @@ mod tests {
         }
     }
 
+    struct Status;
+
+    #[async_trait::async_trait]
+    impl ObjectFilter for Status {
+        fn name(&self) -> &'static str {
+            "status"
+        }
+        async fn subquery(
+            &self,
+            _: &[String],
+            _: &[Id<Organization>],
+        ) -> Result<ObjectSubquery, ServiceError> {
+            unreachable!("absorb never resolves filters")
+        }
+    }
+
     fn items_of(module: &str) -> ObjectKindRef {
         ObjectKindRef {
             module: ModuleKey::new(module).unwrap(),
@@ -299,6 +335,41 @@ mod tests {
     }
 
     #[test]
+    fn absorb_rejects_a_filter_outside_the_inventory_or_twice_on_one_kind() {
+        let cases = [
+            vec![items_of("other")],
+            vec![items_of("stock"), items_of("stock")],
+        ];
+        for filters in cases {
+            let mut runtime = ModuleRuntime::new(ModuleRoutes::empty());
+            runtime
+                .participants
+                .push((items_of("stock"), Arc::new(Participant)));
+            runtime.filters = filters
+                .into_iter()
+                .map(|object| (object, Arc::new(Status) as Arc<dyn ObjectFilter>))
+                .collect();
+            let mut contributions = ModuleContributions::new(Arc::new(catalog()));
+
+            let err = contributions
+                .absorb(&alpha(), &on_stock(), runtime, OpenApi::default(), access())
+                .unwrap_err();
+
+            assert!(
+                matches!(
+                    err,
+                    ModuleSetupError::FilterOutsideInventory { .. }
+                        | ModuleSetupError::DuplicateFilter { .. }
+                ),
+                "{err}"
+            );
+            assert!(contributions.mounts.is_empty());
+            assert!(contributions.participants.is_empty());
+            assert!(contributions.filters.is_empty());
+        }
+    }
+
+    #[test]
     fn absorb_collects_every_contribution_under_the_module_key() {
         let mut runtime = planning_with("sand");
         runtime.event_handlers.push(Arc::new(Handler));
@@ -309,6 +380,7 @@ mod tests {
         runtime
             .participants
             .push((items_of("stock"), Arc::new(Participant)));
+        runtime.filters.push((items_of("stock"), Arc::new(Status)));
         let mut contributions = ModuleContributions::new(Arc::new(catalog()));
 
         contributions
@@ -332,5 +404,9 @@ mod tests {
         assert_eq!(contributions.participants.len(), 1);
         assert_eq!(contributions.participants[0].module, alpha());
         assert_eq!(contributions.participants[0].object, items_of("stock"));
+        assert_eq!(contributions.filters.len(), 1);
+        assert_eq!(contributions.filters[0].module, alpha());
+        assert_eq!(contributions.filters[0].object, items_of("stock"));
+        assert_eq!(contributions.filters[0].filter.name(), "status");
     }
 }

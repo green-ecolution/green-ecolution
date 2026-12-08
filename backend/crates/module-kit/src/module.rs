@@ -15,7 +15,7 @@ use domain::{
     sensor::SensorReadingReader,
     sensor_model::AbilitySpec,
     settings::SettingsResolver,
-    target::TargetCatalog,
+    target::{TargetCatalog, TargetKind},
 };
 use sqlx::PgPool;
 use utoipa::{PartialSchema, ToSchema, openapi::tag::TagBuilder};
@@ -26,6 +26,7 @@ use crate::{
     config::ModuleConfig,
     http::{error::ErrorBody, plugin::PluginAuthenticator},
     lifecycle::{ObjectKindRef, ObjectLifecycle, ObjectParticipant},
+    list::contributed::{FilterRegistry, ObjectFilter, ObjectFilters},
     ports::{Authorizer, PlanPort, SensorPort, TargetLifecycle, UserDirectory},
     provided::ProvidedPorts,
     seeds::{Seed, SeedSetupError},
@@ -112,11 +113,32 @@ pub struct ModuleContext {
     /// For an inventory deleting or transferring its own objects, so the tasks
     /// built on it take part.
     pub lifecycle: ObjectLifecycle,
+    /// The filters tasks register on this inventory's objects; read them
+    /// through `object_filters`.
+    pub filters: FilterRegistry,
 }
 
 impl ModuleContext {
     pub fn object_access(&self, resource: ResourceKey) -> ObjectAccess {
         ObjectAccess::new(self.access.clone(), self.users.clone(), resource)
+    }
+
+    /// The filters tasks registered on `kind`, one of this inventory's own
+    /// object kinds.
+    pub fn object_filters(&self, kind: &str) -> Result<ObjectFilters, ModuleBuildError> {
+        let kind = TargetKind::new(kind).map_err(|err| ModuleBuildError {
+            module: self.config.key().clone(),
+            reason: err.to_string(),
+        })?;
+        Ok(ObjectFilters::new(
+            ObjectKindRef {
+                module: self.access.key().clone(),
+                kind,
+            },
+            self.access.authorization(),
+            self.access.activation(),
+            self.filters.clone(),
+        ))
     }
 
     pub fn port<P: ?Sized + Send + Sync + 'static>(&self) -> Result<Arc<P>, ModuleBuildError> {
@@ -198,6 +220,9 @@ pub struct ModuleRuntime {
     pub provided: ProvidedPorts,
     /// Only for objects of the inventory this task builds on.
     pub participants: Vec<(ObjectKindRef, Arc<dyn ObjectParticipant>)>,
+    /// Only for objects of the inventory this task builds on; the name is
+    /// unique per object kind.
+    pub filters: Vec<(ObjectKindRef, Arc<dyn ObjectFilter>)>,
 }
 
 impl ModuleRuntime {
@@ -213,6 +238,7 @@ impl ModuleRuntime {
             sensor_parsers: Vec::new(),
             provided: ProvidedPorts::default(),
             participants: Vec::new(),
+            filters: Vec::new(),
         }
     }
 

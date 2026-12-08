@@ -69,6 +69,45 @@ pub enum ModuleSetupError {
         module: ModuleKey,
         object: ObjectKindRef,
     },
+    #[error(
+        "module {module} registers a filter on {object}, which is no object of the inventory it builds on"
+    )]
+    FilterOutsideInventory {
+        module: ModuleKey,
+        object: ObjectKindRef,
+    },
+    #[error("module {module} registers the filter {name} on {object} twice")]
+    DuplicateFilter {
+        module: ModuleKey,
+        object: ObjectKindRef,
+        name: String,
+    },
+}
+
+/// Like participants, a task filters only the objects of the inventory it
+/// builds on, and a name is unique per object kind since it is the wire key.
+pub fn check_filters<'a>(
+    module: &ModuleKey,
+    kind: &ModuleKind,
+    filters: impl IntoIterator<Item = (&'a ObjectKindRef, &'a str)>,
+) -> Result<(), ModuleSetupError> {
+    let mut seen = BTreeSet::new();
+    for (object, name) in filters {
+        if kind.builds_on() != Some(&object.module) {
+            return Err(ModuleSetupError::FilterOutsideInventory {
+                module: module.clone(),
+                object: object.clone(),
+            });
+        }
+        if !seen.insert((object, name)) {
+            return Err(ModuleSetupError::DuplicateFilter {
+                module: module.clone(),
+                object: object.clone(),
+                name: name.to_owned(),
+            });
+        }
+    }
+    Ok(())
 }
 
 /// A task takes part only in the objects of the inventory it builds on.
@@ -444,6 +483,66 @@ mod tests {
     fn a_participant_for_its_own_inventory_passes() {
         let alpha = ModuleKey::new("alpha").unwrap();
         assert!(check_participants(&alpha, &task_on("stock"), &[object("stock")]).is_ok());
+    }
+
+    fn shelf() -> ObjectKindRef {
+        ObjectKindRef {
+            module: ModuleKey::new("stock").unwrap(),
+            kind: domain::target::TargetKind::new("shelf").unwrap(),
+        }
+    }
+
+    #[test]
+    fn a_filter_for_a_foreign_inventory_stops_the_start() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        let cases = [
+            (task_on("stock"), "other"),
+            (task(), "stock"),
+            (ModuleKind::Inventory, "stock"),
+        ];
+        for (kind, refused) in cases {
+            let (stock, other) = (object("stock"), object("other"));
+            let err =
+                check_filters(&alpha, &kind, [(&stock, "status"), (&other, "status")]).unwrap_err();
+            assert!(
+                matches!(err, ModuleSetupError::FilterOutsideInventory { ref module, ref object }
+                    if module == &alpha && object.module.as_str() == refused),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
+    fn two_filters_with_one_name_on_one_kind_stop_the_start() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        let item = object("stock");
+
+        let err = check_filters(
+            &alpha,
+            &task_on("stock"),
+            [(&item, "status"), (&item, "due"), (&item, "status")],
+        )
+        .unwrap_err();
+
+        assert!(
+            matches!(err, ModuleSetupError::DuplicateFilter { ref module, ref object, ref name }
+                if module == &alpha && object == &item && name == "status"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn one_name_on_two_kinds_of_its_own_inventory_passes() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        let (item, shelf) = (object("stock"), shelf());
+        assert!(
+            check_filters(
+                &alpha,
+                &task_on("stock"),
+                [(&item, "status"), (&shelf, "status"), (&item, "due")]
+            )
+            .is_ok()
+        );
     }
 
     #[test]

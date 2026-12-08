@@ -158,6 +158,13 @@ pub enum ServiceError {
     /// targets. Not a missing permission of the user, but still a refusal.
     #[error("module {module} is not active in this organization")]
     ModuleDisabled { module: String },
+    /// A list filter `<module>.<name>` no module registered on this object kind.
+    #[error("unknown filter {param}")]
+    UnknownFilter { param: String },
+    /// The filter's module is active in no organization the caller can read
+    /// the objects of, so the filter could only ever match nothing.
+    #[error("module {module} is not active in any organization visible here")]
+    FilterInactive { module: String },
     #[error("module {module} does not accept {kind} targets for this purpose")]
     TargetNotAccepted { module: String, kind: String },
     #[error("{message}")]
@@ -238,6 +245,8 @@ impl ServiceError {
             Self::ModuleRequiredBy { .. } => "module.required_by",
             Self::ModuleNotATenant => "module.not_a_tenant",
             Self::ModuleDisabled { .. } => "module.disabled",
+            Self::UnknownFilter { .. } => "filter.unknown",
+            Self::FilterInactive { .. } => "filter.inactive",
             Self::TargetNotAccepted { .. } => "target.not_accepted",
             Self::VehicleCapacityMissing { .. } => "vehicle.capacity_missing",
             Self::UnknownCapacityKind { .. } => "capacity.unknown_kind",
