@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import type { BinResponse } from '@green-ecolution/backend-client'
 import { render, screen, waitFor, within } from '@green-ecolution/module-kit/testing/utils'
+import { OBJECT_IDS_MAX } from '@green-ecolution/module-kit/components/general/objects/useContributedStates'
 import type { StopPickerProps } from '@green-ecolution/module-kit/modules/types'
 import { answerFillStates, bin, fillState } from '../../testing/bins'
 import BinStopPicker from './BinStopPicker'
@@ -64,6 +65,33 @@ describe('BinStopPicker', () => {
     expect(within(dialog).getByRole('checkbox', { name: /B-0002/ })).toBeChecked()
     expect(await within(dialog).findAllByText('Voll')).toHaveLength(2)
     expect(within(dialog).getByText('Normal')).toBeInTheDocument()
+  })
+
+  it('does not offer a bin the states leave out', async () => {
+    const user = userEvent.setup()
+    listBins.mockResolvedValue([...bins, bin('b4', 'B-0004')])
+    render(<BinStopPicker {...props()} />)
+
+    const dialog = await openDialog(user)
+
+    expect(await within(dialog).findByRole('checkbox', { name: /B-0001/ })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('checkbox', { name: /B-0004/ })).not.toBeInTheDocument()
+  })
+
+  it('requests the states of 1001 bins in two batches and badges every bin', async () => {
+    const user = userEvent.setup()
+    const many = Array.from({ length: 1001 }, (_, index) => bin(`m${index}`, `M-${index}`))
+    listBins.mockResolvedValue(many)
+    const requests = answerFillStates((ids) =>
+      Object.fromEntries(ids.map((id) => [id, fillState('full')])),
+    )
+    render(<BinStopPicker {...props({ value: [] })} />)
+
+    const dialog = await openDialog(user)
+
+    await waitFor(() => expect(within(dialog).getAllByRole('checkbox')).toHaveLength(1001))
+    expect(requests.map((ids) => ids.length)).toEqual([OBJECT_IDS_MAX, 1])
+    expect(within(dialog).getAllByText('Voll')).toHaveLength(1001)
   })
 
   it('adds exactly the full bins and keeps the stops it cannot show', async () => {

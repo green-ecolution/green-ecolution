@@ -29,7 +29,11 @@ const BinStopPicker = ({ value, onChange, error }: StopPickerProps) => {
   const [query, setQuery] = useState('')
   const binsQuery = useQuery(binQueries.markers())
   const bins = binsQuery.data
-  const { states, loading: statesLoading } = useBinStates(bins?.map(({ id }) => id) ?? [])
+  const {
+    states,
+    loading: statesLoading,
+    isError: statesError,
+  } = useBinStates(bins?.map(({ id }) => id) ?? [])
 
   const visible = new Map(bins?.map((bin) => [bin.id, bin]))
   // Before the first answer any stop may be hidden, so none is listed yet.
@@ -48,7 +52,9 @@ const BinStopPicker = ({ value, onChange, error }: StopPickerProps) => {
   }
 
   const needle = query.trim().toLowerCase()
-  const matching = (bins ?? []).filter((bin) => bin.number.toLowerCase().includes(needle))
+  // Only organizations with waste active get an answer, so an unanswered bin is not offered.
+  const offered = (bins ?? []).filter((bin) => states?.[bin.id] !== undefined)
+  const matching = offered.filter((bin) => bin.number.toLowerCase().includes(needle))
   const label = t('planning.stopPicker.label')
 
   return (
@@ -117,14 +123,14 @@ const BinStopPicker = ({ value, onChange, error }: StopPickerProps) => {
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {binsQuery.isError && (
+            {(binsQuery.isError || statesError) && (
               <p className="py-6 text-center text-sm text-destructive">
                 {t('planning.stopPicker.loadError')}
               </p>
             )}
-            {bins && matching.length === 0 && (
+            {bins && (states !== undefined || bins.length === 0) && matching.length === 0 && (
               <p className="py-6 text-center text-sm text-dark-600">
-                {bins.length === 0
+                {offered.length === 0
                   ? t('planning.stopPicker.noBins')
                   : t('planning.stopPicker.noMatch')}
               </p>

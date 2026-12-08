@@ -9,9 +9,12 @@ export const FILL_STATE_COLORS: Record<FillStateDto, string> = {
   unknown: '#A2A2A2',
 }
 
+// The inventory's neutral bin color: a bin without an answer is not "unknown", it is just a bin.
+const NEUTRAL_BIN_COLOR = '#747474'
+
 export const fillStateColoring: MapColoring = {
   property: 'fillState',
-  fallback: FILL_STATE_COLORS.unknown,
+  fallback: NEUTRAL_BIN_COLOR,
   groups: [
     [
       { value: 'full', color: FILL_STATE_COLORS.full, labelKey: 'waste:fillState.full' },

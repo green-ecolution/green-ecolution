@@ -29,7 +29,8 @@ export const binFillContribution = defineObjectContribution<BinStateResponse>({
   coloring: {
     labelKey: 'waste:map.legendHeading',
     coloring: fillStateColoring,
-    toValue: (state) => state?.fillState ?? 'unknown',
+    // Matches no legend entry, so a bin without an answer takes the coloring's neutral fallback.
+    toValue: (state) => state?.fillState ?? 'none',
   },
   town: async () => (await import('./town')).default,
 })

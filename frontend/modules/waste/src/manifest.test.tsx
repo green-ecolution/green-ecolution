@@ -54,9 +54,9 @@ describe('waste as a task on bins', () => {
     expect(contribution.statesInBbox).toBeDefined()
   })
 
-  it('colors the map by fill state and falls back to unknown without a state', () => {
+  it('colors the map by fill state and leaves a bin without a state to the neutral fallback', () => {
     expect(contribution.coloring?.toValue({ fillState: 'full' })).toBe('full')
-    expect(contribution.coloring?.toValue(undefined)).toBe('unknown')
+    expect(contribution.coloring?.toValue(undefined)).toBe('none')
   })
 
   it('draws its truck and work in the town of the bins', async () => {
