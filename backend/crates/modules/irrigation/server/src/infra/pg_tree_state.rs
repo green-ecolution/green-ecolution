@@ -164,6 +164,61 @@ impl TreeStateWriter for PgTreeStateRepository {
     }
 }
 
+/// Which trees a state request asks about.
+pub enum StateScope {
+    Ids(Vec<RawId>),
+    Bbox(domain::shared::geo::BoundingBox),
+}
+
+/// A tree's state as the tree views show it beside the tree.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct TreeStateView {
+    pub tree_id: RawId,
+    pub watering_status: WateringStatus,
+    pub last_watered: Option<DateTime<Utc>>,
+    pub cluster_id: Option<RawId>,
+    pub cluster_name: Option<String>,
+}
+
+impl PgTreeStateRepository {
+    /// One statement for every tree asked about; a tree without a state row
+    /// comes back `unknown`, without cluster.
+    pub async fn states_in(
+        &self,
+        orgs: Vec<RawId>,
+        scope: StateScope,
+    ) -> Result<Vec<TreeStateView>, RepositoryError> {
+        let mut qb = sqlx::QueryBuilder::new(
+            "SELECT t.id AS tree_id, \
+                    COALESCE(s.watering_status, 'unknown') AS watering_status, \
+                    s.last_watered AT TIME ZONE 'UTC' AS last_watered, \
+                    s.cluster_id, c.name AS cluster_name \
+             FROM trees t \
+             LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id \
+             LEFT JOIN tree_clusters c ON c.id = s.cluster_id \
+             WHERE t.organization_id = ANY(",
+        );
+        qb.push_bind(orgs).push(")");
+        match scope {
+            StateScope::Ids(ids) => {
+                qb.push(" AND t.id = ANY(").push_bind(ids).push(")");
+            }
+            StateScope::Bbox(bbox) => {
+                qb.push(" AND ST_Intersects(t.geometry, ST_MakeEnvelope(")
+                    .push_bind(bbox.sw_lng())
+                    .push(", ")
+                    .push_bind(bbox.sw_lat())
+                    .push(", ")
+                    .push_bind(bbox.ne_lng())
+                    .push(", ")
+                    .push_bind(bbox.ne_lat())
+                    .push(", 4326))");
+            }
+        }
+        Ok(qb.build_query_as().fetch_all(&self.pool).await?)
+    }
+}
+
 /// Runs in the transaction that saves the cluster.
 pub(crate) async fn set_members(
     conn: &mut PgConnection,

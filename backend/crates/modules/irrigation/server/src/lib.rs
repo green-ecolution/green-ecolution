@@ -5,6 +5,7 @@
 //! through `trees-domain`.
 
 pub mod error;
+pub mod filter;
 pub mod handlers;
 pub mod http;
 pub mod infra;
@@ -14,6 +15,7 @@ pub mod roles;
 pub mod sensor_parsers;
 pub mod service;
 pub mod settings;
+pub mod sort;
 mod states;
 pub mod targets;
 
@@ -167,6 +169,7 @@ impl Module for IrrigationModule {
 
         let state = Arc::new(IrrigationHttpState {
             cluster_trees: states.clone(),
+            tree_states: states.clone(),
             clusters: cluster_service.clone(),
             evaluation: Arc::new(EvaluationService::new(Arc::new(
                 PgEvaluationRepository::new(ctx.pool.clone()),
@@ -203,11 +206,27 @@ impl Module for IrrigationModule {
             module: key(),
             reason: e.to_string(),
         })?;
+        let trees = ObjectKindRef {
+            module: trees_domain::key(),
+            kind: tree_kind,
+        };
+        runtime
+            .filters
+            .push((trees.clone(), Arc::new(filter::WateringStatusFilter)));
+        runtime
+            .filters
+            .push((trees.clone(), Arc::new(filter::ClusterFilter)));
+        runtime
+            .sorts
+            .push((trees.clone(), Arc::new(sort::WateringStatusSort)));
+        runtime
+            .sorts
+            .push((trees.clone(), Arc::new(sort::LastWateredSort)));
+        runtime
+            .sorts
+            .push((trees.clone(), Arc::new(sort::ClusterSort)));
         runtime.participants.push((
-            ObjectKindRef {
-                module: trees_domain::key(),
-                kind: tree_kind,
-            },
+            trees,
             Arc::new(TreeMembership::new(
                 states.clone(),
                 states,
@@ -289,7 +308,13 @@ mod tests {
             .iter()
             .map(|m| m.description.to_string())
             .collect();
-        assert_eq!(names, ["split irrigation tree states"]);
+        assert_eq!(
+            names,
+            [
+                "split irrigation tree states",
+                "index irrigation tree states watering status"
+            ]
+        );
     }
 
     #[test]

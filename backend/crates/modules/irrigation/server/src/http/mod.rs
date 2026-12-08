@@ -3,6 +3,7 @@ pub mod dto;
 pub mod evaluation;
 pub mod sensor;
 pub mod state;
+pub mod tree_states;
 
 use std::sync::Arc;
 
@@ -19,6 +20,7 @@ pub fn protected_routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
         .merge(cluster::routes())
         .merge(evaluation::routes())
         .merge(sensor::routes())
+        .merge(tree_states::routes())
 }
 
 pub const TAGS: &[(&str, &str)] = &[
@@ -29,6 +31,10 @@ pub const TAGS: &[(&str, &str)] = &[
     (
         "Evaluation",
         "Aggregated statistics and evaluation data across all managed resources. Provides insights on watering plan coverage by region and vehicle usage.",
+    ),
+    (
+        "IrrigationTreeStates",
+        "Watering status, last watering and cluster of trees, for the tree views of the inventory.",
     ),
     (
         "Irrigation",

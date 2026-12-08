@@ -1,15 +1,10 @@
 use serde_json::json;
 use testkit::{TestApp, install_plugin};
 
-use crate::helpers::{IrrigationFixtures, spawn_app, spawn_app_with_plugins};
+use crate::helpers::{IrrigationFixtures, join_cluster, spawn_app, spawn_app_with_plugins};
 
-async fn create_tree_with(
-    app: &TestApp,
-    number: &str,
-    planting_year: i32,
-    cluster_id: Option<&str>,
-) -> String {
-    let mut body = serde_json::json!({
+async fn create_tree_with(app: &TestApp, number: &str, planting_year: i32) -> String {
+    let body = serde_json::json!({
         "species": "Eiche",
         "number": number,
         "planting_year": planting_year,
@@ -17,13 +12,29 @@ async fn create_tree_with(
         "longitude": 9.43,
         "description": "Testbaum"
     });
-    if let Some(cid) = cluster_id {
-        body["tree_cluster_id"] = serde_json::json!(cid);
-    }
     let resp = app.post_json("/api/v1/trees", &body).await;
     assert_eq!(resp.status().as_u16(), 201);
     let tree: serde_json::Value = resp.json().await.unwrap();
     tree["id"].as_str().unwrap().to_string()
+}
+
+async fn create_cluster(app: &TestApp, name: &str) -> String {
+    let cluster: serde_json::Value = app
+        .post_json(
+            "/api/v1/clusters",
+            &serde_json::json!({
+                "name": name,
+                "address": "Parkweg 1",
+                "description": "Testgruppe",
+                "soil_condition": "Su3",
+                "tree_ids": []
+            }),
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
+    cluster["id"].as_str().unwrap().to_string()
 }
 
 fn numbers(body: &serde_json::Value) -> Vec<String> {
@@ -36,7 +47,6 @@ fn numbers(body: &serde_json::Value) -> Vec<String> {
 }
 
 #[tokio::test]
-#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_tree_markers_filters_by_watering_status() {
     let app = spawn_app().await;
 
@@ -54,14 +64,14 @@ async fn list_tree_markers_filters_by_watering_status() {
     // The seeded tree's status is `unknown` (no sensor). Filtering by `unknown`
     // should return it; filtering by `good` should not.
     let resp = app
-        .get("/api/v1/trees/markers?bbox=54.78,9.40,54.81,9.46&watering_status=unknown")
+        .get("/api/v1/trees/markers?bbox=54.78,9.40,54.81,9.46&irrigation.watering_status=unknown")
         .await;
     assert_eq!(resp.status().as_u16(), 200);
     let json: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(json["data"].as_array().unwrap().len(), 1);
 
     let resp = app
-        .get("/api/v1/trees/markers?bbox=54.78,9.40,54.81,9.46&watering_status=good")
+        .get("/api/v1/trees/markers?bbox=54.78,9.40,54.81,9.46&irrigation.watering_status=good")
         .await;
     assert_eq!(resp.status().as_u16(), 200);
     let json: serde_json::Value = resp.json().await.unwrap();
@@ -71,10 +81,10 @@ async fn list_tree_markers_filters_by_watering_status() {
 #[tokio::test]
 async fn list_tree_markers_accepts_repeated_watering_statuses() {
     let app = spawn_app().await;
-    create_tree_with(&app, "T-001", 2018, None).await;
+    create_tree_with(&app, "T-001", 2018).await;
 
     let response = app
-        .get("/api/v1/trees/markers?bbox=54.78,9.40,54.81,9.46&watering_status=good&watering_status=unknown")
+        .get("/api/v1/trees/markers?bbox=54.78,9.40,54.81,9.46&irrigation.watering_status=good&irrigation.watering_status=unknown")
         .await;
 
     assert_eq!(response.status().as_u16(), 200);
@@ -84,30 +94,21 @@ async fn list_tree_markers_accepts_repeated_watering_statuses() {
 }
 
 #[tokio::test]
-#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_filters_by_has_cluster() {
     let app = spawn_app().await;
-    let cluster_body = serde_json::json!({
-        "name": "Stadtpark",
-        "address": "Parkweg 1",
-        "description": "Test",
-        "soil_condition": "Su3",
-        "tree_ids": []
-    });
-    let cluster_resp = app.post_json("/api/v1/clusters", &cluster_body).await;
-    let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
-    let cluster_id = cluster["id"].as_str().unwrap();
+    let cluster_id = create_cluster(&app, "Stadtpark").await;
 
-    create_tree_with(&app, "T-001", 2018, Some(cluster_id)).await;
-    create_tree_with(&app, "T-002", 2020, None).await;
+    let clustered = create_tree_with(&app, "T-001", 2018).await;
+    join_cluster(&app, &cluster_id, &clustered).await;
+    create_tree_with(&app, "T-002", 2020).await;
 
-    let response = app.get("/api/v1/trees?has_cluster=true").await;
+    let response = app.get("/api/v1/trees?irrigation.cluster=any").await;
     let body: serde_json::Value = response.json().await.unwrap();
     let data = body["data"].as_array().unwrap();
     assert_eq!(data.len(), 1);
     assert_eq!(data[0]["number"], "T-001");
 
-    let response = app.get("/api/v1/trees?has_cluster=false").await;
+    let response = app.get("/api/v1/trees?irrigation.cluster=none").await;
     let body: serde_json::Value = response.json().await.unwrap();
     let data = body["data"].as_array().unwrap();
     assert_eq!(data.len(), 1);
@@ -115,18 +116,21 @@ async fn list_trees_filters_by_has_cluster() {
 }
 
 #[tokio::test]
-#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_filters_by_watering_status() {
     let app = spawn_app().await;
-    create_tree_with(&app, "T-001", 2018, None).await;
-    create_tree_with(&app, "T-002", 2020, None).await;
+    create_tree_with(&app, "T-001", 2018).await;
+    create_tree_with(&app, "T-002", 2020).await;
 
     // freshly created trees have status "unknown"
-    let response = app.get("/api/v1/trees?watering_status=unknown").await;
+    let response = app
+        .get("/api/v1/trees?irrigation.watering_status=unknown")
+        .await;
     let body: serde_json::Value = response.json().await.unwrap();
     assert_eq!(body["data"].as_array().unwrap().len(), 2);
 
-    let response = app.get("/api/v1/trees?watering_status=good").await;
+    let response = app
+        .get("/api/v1/trees?irrigation.watering_status=good")
+        .await;
     let body: serde_json::Value = response.json().await.unwrap();
     assert_eq!(body["data"].as_array().unwrap().len(), 0);
 }
@@ -134,11 +138,11 @@ async fn list_trees_filters_by_watering_status() {
 #[tokio::test]
 async fn list_trees_combines_filters() {
     let app = spawn_app().await;
-    create_tree_with(&app, "T-001", 2018, None).await;
-    create_tree_with(&app, "T-002", 2020, None).await;
+    create_tree_with(&app, "T-001", 2018).await;
+    create_tree_with(&app, "T-002", 2020).await;
 
     let response = app
-        .get("/api/v1/trees?planting_year=2018&watering_status=unknown")
+        .get("/api/v1/trees?planting_year=2018&irrigation.watering_status=unknown")
         .await;
 
     let body: serde_json::Value = response.json().await.unwrap();
@@ -148,192 +152,99 @@ async fn list_trees_combines_filters() {
 }
 
 #[tokio::test]
-#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_rejects_invalid_watering_status() {
     let app = spawn_app().await;
 
-    let response = app.get("/api/v1/trees?watering_status=bogus").await;
+    let response = app
+        .get("/api/v1/trees?irrigation.watering_status=bogus")
+        .await;
 
     assert_eq!(response.status().as_u16(), 400);
+    let body: serde_json::Value = response.json().await.unwrap();
+    assert_eq!(body["code"], "request.validation_failed");
 }
 
 #[tokio::test]
-#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_still_accepts_the_previous_just_watered_spelling() {
     let app = spawn_app().await;
-    create_tree_with(&app, "T-001", 2018, None).await;
+    let watered = create_tree_with(&app, "T-001", 2018).await;
+    create_tree_with(&app, "T-002", 2018).await;
+    app.set_watering_status(&watered, "just_watered").await;
 
     // The label was renamed to `just_watered`; the space-carrying spelling stays
     // accepted as a serde alias so existing callers keep working.
     let response = app
-        .get("/api/v1/trees?watering_status=just%20watered")
+        .get("/api/v1/trees?irrigation.watering_status=just%20watered")
         .await;
 
     assert_eq!(response.status().as_u16(), 200);
     let body: serde_json::Value = response.json().await.unwrap();
-    assert_eq!(body["data"].as_array().unwrap().len(), 0);
+    assert_eq!(numbers(&body), vec!["T-001"]);
 }
 
 #[tokio::test]
-#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_accepts_the_canonical_just_watered_status() {
     let app = spawn_app().await;
-    create_tree_with(&app, "T-001", 2018, None).await;
+    let watered = create_tree_with(&app, "T-001", 2018).await;
+    create_tree_with(&app, "T-002", 2018).await;
+    app.set_watering_status(&watered, "just_watered").await;
 
-    let response = app.get("/api/v1/trees?watering_status=just_watered").await;
+    let response = app
+        .get("/api/v1/trees?irrigation.watering_status=just_watered")
+        .await;
 
     assert_eq!(response.status().as_u16(), 200);
     let body: serde_json::Value = response.json().await.unwrap();
-    assert_eq!(body["data"].as_array().unwrap().len(), 0);
+    assert_eq!(numbers(&body), vec!["T-001"]);
 }
 
 #[tokio::test]
-#[ignore = "GECO-45 Task 7: contributed filter/sort"]
-async fn list_trees_includes_cluster_name() {
+async fn listed_trees_get_their_cluster_name_from_the_states() {
     let app = spawn_app().await;
+    let cluster_id = create_cluster(&app, "Solitüde Strand").await;
+    let clustered = create_tree_with(&app, "T-100", 2020).await;
+    join_cluster(&app, &cluster_id, &clustered).await;
+    create_tree_with(&app, "T-200", 2021).await;
 
-    let cluster = app
-        .post_json(
-            "/api/v1/clusters",
-            &serde_json::json!({
-                "name": "Solitüde Strand",
-                "address": "Strandweg 1",
-                "description": "Testgruppe",
-                "soil_condition": "Su3",
-                "tree_ids": []
-            }),
-        )
-        .await
-        .json::<serde_json::Value>()
-        .await
-        .unwrap();
-    let cluster_id = cluster["id"].as_str().unwrap().to_string();
-
-    app.post_json(
-        "/api/v1/trees",
-        &serde_json::json!({
-            "species": "Eiche",
-            "number": "T-100",
-            "planting_year": 2020,
-            "latitude": 53.55,
-            "longitude": 9.99,
-            "description": "",
-            "tree_cluster_id": cluster_id
-        }),
-    )
-    .await;
-
-    app.post_json(
-        "/api/v1/trees",
-        &serde_json::json!({
-            "species": "Buche",
-            "number": "T-200",
-            "planting_year": 2021,
-            "latitude": 53.56,
-            "longitude": 9.98,
-            "description": ""
-        }),
-    )
-    .await;
-
+    // The tree list belongs to trees; irrigation answers the cluster of the
+    // listed trees through its states.
     let body: serde_json::Value = app.get("/api/v1/trees").await.json().await.unwrap();
     let rows = body["data"].as_array().unwrap();
+    let id_of = |number: &str| {
+        rows.iter()
+            .find(|t| t["number"] == number)
+            .expect("tree is listed")["id"]
+            .clone()
+    };
+    let states: serde_json::Value = app
+        .post_json(
+            "/api/v1/irrigation/trees/states",
+            &json!({ "ids": [id_of("T-100"), id_of("T-200")] }),
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
 
-    let with_cluster = rows
-        .iter()
-        .find(|t| t["number"] == "T-100")
-        .expect("tree with cluster is listed");
-    assert_eq!(with_cluster["tree_cluster_name"], "Solitüde Strand");
-
-    let without_cluster = rows
-        .iter()
-        .find(|t| t["number"] == "T-200")
-        .expect("tree without cluster is listed");
-    assert!(without_cluster.get("tree_cluster_name").is_none());
+    assert_eq!(states[&clustered]["cluster_name"], "Solitüde Strand");
+    let unclustered = id_of("T-200");
+    assert!(states[unclustered.as_str().unwrap()]["cluster_name"].is_null());
 }
 
 #[tokio::test]
-#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_filters_by_cluster_id() {
     let app = spawn_app().await;
+    let cluster_id = create_cluster(&app, "Campusallee").await;
+    let other_cluster_id = create_cluster(&app, "Nordstrand").await;
 
-    let cluster = app
-        .post_json(
-            "/api/v1/clusters",
-            &serde_json::json!({
-                "name": "Campusallee",
-                "address": "Campusweg 1",
-                "description": "Testgruppe",
-                "soil_condition": "Su3",
-                "tree_ids": []
-            }),
-        )
-        .await
-        .json::<serde_json::Value>()
-        .await
-        .unwrap();
-    let cluster_id = cluster["id"].as_str().unwrap().to_string();
-
-    let other_cluster = app
-        .post_json(
-            "/api/v1/clusters",
-            &serde_json::json!({
-                "name": "Nordstrand",
-                "address": "Nordstrandweg 1",
-                "description": "Zweite Testgruppe",
-                "soil_condition": "Su3",
-                "tree_ids": []
-            }),
-        )
-        .await
-        .json::<serde_json::Value>()
-        .await
-        .unwrap();
-    let other_cluster_id = other_cluster["id"].as_str().unwrap().to_string();
-
-    app.post_json(
-        "/api/v1/trees",
-        &serde_json::json!({
-            "species": "Eiche",
-            "number": "T-400",
-            "planting_year": 2020,
-            "latitude": 53.55,
-            "longitude": 9.99,
-            "description": "",
-            "tree_cluster_id": cluster_id
-        }),
-    )
-    .await;
-
-    app.post_json(
-        "/api/v1/trees",
-        &serde_json::json!({
-            "species": "Ulme",
-            "number": "T-450",
-            "planting_year": 2022,
-            "latitude": 53.57,
-            "longitude": 9.97,
-            "description": "",
-            "tree_cluster_id": other_cluster_id
-        }),
-    )
-    .await;
-
-    app.post_json(
-        "/api/v1/trees",
-        &serde_json::json!({
-            "species": "Buche",
-            "number": "T-500",
-            "planting_year": 2021,
-            "latitude": 53.56,
-            "longitude": 9.98,
-            "description": ""
-        }),
-    )
-    .await;
+    let first = create_tree_with(&app, "T-400", 2020).await;
+    join_cluster(&app, &cluster_id, &first).await;
+    let second = create_tree_with(&app, "T-450", 2022).await;
+    join_cluster(&app, &other_cluster_id, &second).await;
+    create_tree_with(&app, "T-500", 2021).await;
 
     let body: serde_json::Value = app
-        .get(&format!("/api/v1/trees?cluster_id={cluster_id}"))
+        .get(&format!("/api/v1/trees?irrigation.cluster={cluster_id}"))
         .await
         .json()
         .await
@@ -344,12 +255,12 @@ async fn list_trees_filters_by_cluster_id() {
     assert_eq!(rows[0]["number"], "T-400");
     assert_eq!(body["pagination"]["total_records"], 1);
 
-    // The frontend sends several cluster_id values at once (one dropdown can
+    // The frontend sends several cluster values at once (one dropdown can
     // select multiple groups), so the filter has to be repeatable, not just
     // single-valued.
     let body: serde_json::Value = app
         .get(&format!(
-            "/api/v1/trees?cluster_id={cluster_id}&cluster_id={other_cluster_id}"
+            "/api/v1/trees?irrigation.cluster={cluster_id}&irrigation.cluster={other_cluster_id}"
         ))
         .await
         .json()
@@ -365,7 +276,6 @@ async fn list_trees_filters_by_cluster_id() {
 }
 
 #[tokio::test]
-#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_sorts_by_status_with_critical_first() {
     let app = spawn_app().await;
 
@@ -391,7 +301,7 @@ async fn list_trees_sorts_by_status_with_critical_first() {
     }
 
     let body: serde_json::Value = app
-        .get("/api/v1/trees?sort=status&order=asc")
+        .get("/api/v1/trees?sort=irrigation.watering_status&order=asc")
         .await
         .json()
         .await
@@ -401,85 +311,20 @@ async fn list_trees_sorts_by_status_with_critical_first() {
 }
 
 #[tokio::test]
-#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_sorts_by_cluster_name_with_unassigned_last() {
     let app = spawn_app().await;
 
-    let bahnhofsviertel = app
-        .post_json(
-            "/api/v1/clusters",
-            &serde_json::json!({
-                "name": "Bahnhofsviertel",
-                "address": "Bahnhofstraße 1",
-                "description": "Testgruppe",
-                "soil_condition": "Su3",
-                "tree_ids": []
-            }),
-        )
-        .await
-        .json::<serde_json::Value>()
-        .await
-        .unwrap();
-    let bahnhofsviertel_id = bahnhofsviertel["id"].as_str().unwrap().to_string();
+    let bahnhofsviertel_id = create_cluster(&app, "Bahnhofsviertel").await;
+    let alsterufer_id = create_cluster(&app, "Alsterufer").await;
 
-    let alsterufer = app
-        .post_json(
-            "/api/v1/clusters",
-            &serde_json::json!({
-                "name": "Alsterufer",
-                "address": "Alsterweg 1",
-                "description": "Testgruppe",
-                "soil_condition": "Su3",
-                "tree_ids": []
-            }),
-        )
-        .await
-        .json::<serde_json::Value>()
-        .await
-        .unwrap();
-    let alsterufer_id = alsterufer["id"].as_str().unwrap().to_string();
-
-    app.post_json(
-        "/api/v1/trees",
-        &serde_json::json!({
-            "species": "Eiche",
-            "number": "T-020",
-            "planting_year": 2020,
-            "latitude": 53.55,
-            "longitude": 9.99,
-            "description": ""
-        }),
-    )
-    .await;
-    app.post_json(
-        "/api/v1/trees",
-        &serde_json::json!({
-            "species": "Buche",
-            "number": "T-021",
-            "planting_year": 2020,
-            "latitude": 53.56,
-            "longitude": 9.98,
-            "description": "",
-            "tree_cluster_id": bahnhofsviertel_id
-        }),
-    )
-    .await;
-    app.post_json(
-        "/api/v1/trees",
-        &serde_json::json!({
-            "species": "Linde",
-            "number": "T-022",
-            "planting_year": 2020,
-            "latitude": 53.57,
-            "longitude": 9.97,
-            "description": "",
-            "tree_cluster_id": alsterufer_id
-        }),
-    )
-    .await;
+    create_tree_with(&app, "T-020", 2020).await;
+    let in_bahnhofsviertel = create_tree_with(&app, "T-021", 2020).await;
+    join_cluster(&app, &bahnhofsviertel_id, &in_bahnhofsviertel).await;
+    let in_alsterufer = create_tree_with(&app, "T-022", 2020).await;
+    join_cluster(&app, &alsterufer_id, &in_alsterufer).await;
 
     let asc: serde_json::Value = app
-        .get("/api/v1/trees?sort=cluster&order=asc")
+        .get("/api/v1/trees?sort=irrigation.cluster&order=asc")
         .await
         .json()
         .await
@@ -487,7 +332,7 @@ async fn list_trees_sorts_by_cluster_name_with_unassigned_last() {
     assert_eq!(numbers(&asc), vec!["T-022", "T-021", "T-020"]);
 
     let desc: serde_json::Value = app
-        .get("/api/v1/trees?sort=cluster&order=desc")
+        .get("/api/v1/trees?sort=irrigation.cluster&order=desc")
         .await
         .json()
         .await
@@ -498,7 +343,6 @@ async fn list_trees_sorts_by_cluster_name_with_unassigned_last() {
 }
 
 #[tokio::test]
-#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_sorts_by_last_watered_in_both_directions() {
     let app = spawn_app().await;
 
@@ -531,7 +375,7 @@ async fn list_trees_sorts_by_last_watered_in_both_directions() {
     }
 
     let asc: serde_json::Value = app
-        .get("/api/v1/trees?sort=last_watered&order=asc")
+        .get("/api/v1/trees?sort=irrigation.last_watered&order=asc")
         .await
         .json()
         .await
@@ -539,7 +383,7 @@ async fn list_trees_sorts_by_last_watered_in_both_directions() {
     assert_eq!(numbers(&asc), vec!["T-031", "T-030", "T-032", "T-033"]);
 
     let desc: serde_json::Value = app
-        .get("/api/v1/trees?sort=last_watered&order=desc")
+        .get("/api/v1/trees?sort=irrigation.last_watered&order=desc")
         .await
         .json()
         .await
@@ -549,7 +393,6 @@ async fn list_trees_sorts_by_last_watered_in_both_directions() {
 }
 
 #[tokio::test]
-#[ignore = "GECO-45 Task 7: contributed filter/sort"]
 async fn list_trees_sorts_by_status_descending() {
     let app = spawn_app().await;
 
@@ -575,7 +418,7 @@ async fn list_trees_sorts_by_status_descending() {
     }
 
     let body: serde_json::Value = app
-        .get("/api/v1/trees?sort=status&order=desc")
+        .get("/api/v1/trees?sort=irrigation.watering_status&order=desc")
         .await
         .json()
         .await
