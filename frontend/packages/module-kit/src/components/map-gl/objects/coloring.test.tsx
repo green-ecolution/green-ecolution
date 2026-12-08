@@ -6,12 +6,14 @@ import { render, renderHookWithClient, screen, userEvent, waitFor } from '../../
 import { server } from '../../../testing/mocks/server'
 import { API_BASE } from '../../../testing/api'
 import type { MapColoring } from '../coloring'
+import type { MapPoint } from '../layers/usePointLayer'
 
 vi.stubEnv('VITE_AUTH_BYPASS', 'true')
 
 vi.mock('../../../modules/registry', async () => {
   const { probeInventoryModule, probeTaskModule, probeItemContribution, probeKey } =
     await import('../../../testing/probeManifest')
+  const { API_BASE } = await import('../../../testing/api')
   const audit = {
     ...probeTaskModule(),
     key: 'audit',
@@ -19,10 +21,17 @@ vi.mock('../../../modules/registry', async () => {
     objectContributions: [
       {
         ...probeItemContribution,
+        statesInBbox: (box: string) => ({
+          queryKey: ['audit', 'item-states', 'bbox', box],
+          queryFn: async () => {
+            const response = await fetch(`${API_BASE}/v1/audit/items/states?bbox=${box}`)
+            return (await response.json()) as Record<string, unknown>
+          },
+        }),
         coloring: {
           ...probeItemContribution.coloring,
           labelKey: probeKey('chore.filter.status'),
-          toValue: () => 'ok',
+          toValue: (state?: unknown) => (state ? 'seen' : 'none'),
         },
       },
     ],
@@ -67,6 +76,17 @@ const trackBboxRequests = () => {
   return requests
 }
 
+const trackAuditRequests = () => {
+  const requests: string[] = []
+  server.use(
+    http.get(`${API_BASE}/v1/audit/items/states`, ({ request }) => {
+      requests.push(new URL(request.url).searchParams.get('bbox') ?? '')
+      return HttpResponse.json({})
+    }),
+  )
+  return requests
+}
+
 const ready = (result: { current: { choices: unknown[] } }, count: number) =>
   waitFor(() => expect(result.current.choices).toHaveLength(count))
 
@@ -78,10 +98,15 @@ describe('contributed map coloring', () => {
   it('one_bbox_request_for_the_chosen_task', async () => {
     activate('chore', 'audit')
     const requests = trackBboxRequests()
+    const auditRequests = trackAuditRequests()
     const { result } = renderHookWithClient(() => useContributedColoring(item, bbox, fallback))
     await ready(result, 2)
     await waitFor(() => expect(requests).toEqual([bbox]))
     expect(result.current.choice).toBe('chore')
+    expect(auditRequests).toEqual([])
+    act(() => result.current.choose('audit'))
+    await waitFor(() => expect(auditRequests).toEqual([bbox]))
+    expect(requests).toEqual([bbox])
   })
 
   it('points_get_the_contributed_property', async () => {
@@ -98,6 +123,38 @@ describe('contributed map coloring', () => {
       expect(b?.properties).toEqual({ choreStatus: 'unknown' })
     })
     expect(result.current.coloring.property).toBe('choreStatus')
+  })
+
+  it('a_pan_keeps_the_states_but_a_task_switch_drops_them', async () => {
+    activate('chore', 'audit')
+    let release: () => void = vi.fn()
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    server.use(
+      http.get(`${API_BASE}/v1/chore/items/states`, async ({ request }) => {
+        if (new URL(request.url).searchParams.get('bbox') === 'pan') await gate
+        return HttpResponse.json({ a: { status: 'late' } })
+      }),
+      http.get(`${API_BASE}/v1/audit/items/states`, () => HttpResponse.json({})),
+    )
+    let box = bbox
+    const points: MapPoint[] = [{ id: 'a', latitude: 0, longitude: 0 }]
+    const statusOf = (current: { decorate: (p: MapPoint[]) => MapPoint[] }) =>
+      current.decorate(points)[0]?.properties?.choreStatus
+    const { result, rerender } = renderHookWithClient(() =>
+      useContributedColoring(item, box, fallback),
+    )
+    await waitFor(() => expect(statusOf(result.current)).toBe('late'))
+
+    box = 'pan'
+    rerender()
+    expect(statusOf(result.current)).toBe('late')
+    release()
+
+    act(() => result.current.choose('audit'))
+    await waitFor(() => expect(result.current.choice).toBe('audit'))
+    expect(statusOf(result.current)).toBe('none')
   })
 
   it('the_legend_follows_the_choice', async () => {
@@ -163,7 +220,7 @@ describe('contributed map coloring', () => {
     const requests = trackBboxRequests()
     const { result } = renderHookWithClient(() => useContributedColoring(item, bbox, fallback))
     await waitFor(() => expect(result.current.coloring).toBe(fallback))
-    const points = [{ id: 'a', latitude: 0, longitude: 0 }]
+    const points: MapPoint[] = [{ id: 'a', latitude: 0, longitude: 0 }]
     expect(result.current.decorate(points)).toBe(points)
     expect(result.current.legend).toBeUndefined()
     expect(result.current.choices).toEqual([])

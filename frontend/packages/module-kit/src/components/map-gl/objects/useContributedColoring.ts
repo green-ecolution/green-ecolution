@@ -49,7 +49,15 @@ export function useContributedColoring(
   const objectColoring = chosen?.contribution.coloring
   const statesInBbox = chosen?.contribution.statesInBbox
 
-  const { data: states } = useQuery(statesInBbox && bbox ? statesInBbox(bbox) : NO_STATES)
+  const taskKey = chosen?.manifest.key
+  const options = statesInBbox && bbox ? statesInBbox(bbox) : NO_STATES
+  const { data: states } = useQuery({
+    ...options,
+    // The task key leads the key so a pan keeps the last states but a task switch never reuses them.
+    queryKey: ['contributedColoring', taskKey, ...options.queryKey],
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === taskKey ? previous : undefined,
+  })
 
   const choose = useCallback((key: string) => setChoice(objectKey, key), [setChoice, objectKey])
 
