@@ -55,6 +55,15 @@ describe('waste SuggestionsColumn', () => {
     expect(requests).toEqual([['b1', 'b2', 'b3']])
   })
 
+  it('leaves out a full bin the states do not answer', async () => {
+    listBins.mockResolvedValue([fullBin, bin('b2', 'B-0002')])
+    answerFillStates(() => ({ b1: fillState('full', 92) }))
+    render(<SuggestionsColumn />)
+
+    expect(await screen.findByText('B-0001')).toBeInTheDocument()
+    expect(screen.queryByText('B-0002')).not.toBeInTheDocument()
+  })
+
   it('says so when no bin is full', async () => {
     answerFillStates(() => ({ b1: fillState('normal', 40) }))
     render(<SuggestionsColumn />)

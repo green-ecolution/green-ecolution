@@ -11,7 +11,7 @@ const loadApi = async () => {
 
 // The backend's `ObjectIdsBody::MAX`. Not the kit's helper: that module reaches the registry, and this
 // file is part of the manifest's import graph.
-const IDS_PER_REQUEST = 1000
+export const IDS_PER_REQUEST = 1000
 
 const chunkIds = (ids: string[]) =>
   Array.from({ length: Math.ceil(ids.length / IDS_PER_REQUEST) }, (_, index) =>
