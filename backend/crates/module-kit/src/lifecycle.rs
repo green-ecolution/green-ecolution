@@ -125,11 +125,14 @@ impl ParticipantRegistry {
     }
 }
 
+/// Bound to the inventory it was handed to: it changes only that module's
+/// objects, so a module cannot run the lifecycle of another's.
 #[derive(Clone)]
 pub struct ObjectLifecycle {
     core: Arc<dyn TargetLifecycle>,
     activation: Arc<dyn ModuleActivationReader>,
     participants: ParticipantRegistry,
+    module: ModuleKey,
 }
 
 impl ObjectLifecycle {
@@ -137,11 +140,13 @@ impl ObjectLifecycle {
         core: Arc<dyn TargetLifecycle>,
         activation: Arc<dyn ModuleActivationReader>,
         participants: ParticipantRegistry,
+        module: ModuleKey,
     ) -> Self {
         Self {
             core,
             activation,
             participants,
+            module,
         }
     }
 
@@ -196,6 +201,13 @@ impl ObjectLifecycle {
         F: FnOnce() -> Fut + Send,
         Fut: Future<Output = Result<(), ServiceError>> + Send,
     {
+        if target.module != self.module {
+            return Err(RepositoryError::Internal(format!(
+                "module {} ran the lifecycle of an object of {}",
+                self.module, target.module
+            ))
+            .into());
+        }
         let installed = self.participants.0.get().ok_or_else(|| {
             RepositoryError::Internal(
                 "object participants used before startup installed them".into(),
@@ -395,6 +407,7 @@ mod tests {
             core,
             Arc::new(activation),
             ParticipantRegistry::installed(participants),
+            key("stock"),
         )
     }
 
@@ -658,12 +671,40 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_object_of_another_module_is_refused_before_anything_runs() {
+        let log = Log::default();
+        let owner = Id::new_v7();
+        let core = Arc::new(FakeTargets::default());
+        let lifecycle = lifecycle(
+            core.clone(),
+            FakeActivation::default().active_in(key("chore"), [owner]),
+            vec![("chore", Arc::new(Recorder::new("chore", &log)))],
+        );
+        let foreign = TargetRef::new("other", "item", Uuid::now_v7()).unwrap();
+
+        let deleted = lifecycle
+            .delete(&foreign, owner, None, writing(&log))
+            .await
+            .unwrap_err();
+        let moved = lifecycle
+            .transfer(&foreign, owner, Id::new_v7(), None, writing(&log))
+            .await
+            .unwrap_err();
+
+        assert!(matches!(deleted, ServiceError::Repository(_)), "{deleted}");
+        assert!(matches!(moved, ServiceError::Repository(_)), "{moved}");
+        assert!(entries(&log).is_empty());
+        assert!(core.calls().is_empty());
+    }
+
+    #[tokio::test]
     async fn an_uninstalled_registry_refuses_before_writing() {
         let log = Log::default();
         let lifecycle = ObjectLifecycle::new(
             Arc::new(CoreLog(log.clone())),
             Arc::new(FakeActivation::default()),
             ParticipantRegistry::default(),
+            key("stock"),
         );
 
         let err = lifecycle

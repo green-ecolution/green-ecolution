@@ -298,11 +298,6 @@ impl Application {
             ),
         );
         let participants = module_kit::lifecycle::ParticipantRegistry::default();
-        let lifecycle = module_kit::lifecycle::ObjectLifecycle::new(
-            target_lifecycle.clone(),
-            module_activation_repo.clone(),
-            participants.clone(),
-        );
         let filters = module_kit::list::contributed::FilterRegistry::default();
         let mut contributions = ModuleContributions::new(capacity_catalog.clone());
         let mut provided: BTreeMap<ModuleKey, module_kit::provided::ProvidedPorts> =
@@ -337,7 +332,12 @@ impl Application {
                 targets: target_lifecycle.clone(),
                 plugin_auth: plugin_auth.clone(),
                 inventory_ports,
-                lifecycle: lifecycle.clone(),
+                lifecycle: module_kit::lifecycle::ObjectLifecycle::new(
+                    target_lifecycle.clone(),
+                    module_activation_repo.clone(),
+                    participants.clone(),
+                    access.key().clone(),
+                ),
                 filters: filters.clone(),
             };
             let runtime = module
