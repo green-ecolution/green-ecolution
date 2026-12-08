@@ -13,12 +13,41 @@ const declaredSorts = (entries: ContributionEntry[]) =>
     (contribution.sorts ?? []).map((sort) => ({ value: `${manifest.key}.${sort.name}`, sort })),
   )
 
-/**
- * The `sort` values of the active tasks, for a loader that has no hooks. A link may still name
- * the sort of a task that is off; the backend refuses it, so the list falls back to its own.
- */
+const keptSort = (
+  entries: ContributionEntry[],
+  ownValues: readonly string[],
+  raw: string | undefined,
+): string | undefined => {
+  if (raw === undefined || ownValues.includes(raw)) return raw
+  return declaredSorts(entries).some(({ value }) => value === raw) ? raw : undefined
+}
+
+/** The `sort` values of the active tasks, for a loader that has no hooks. */
 export function contributedSortValues(queryClient: QueryClient, object: ObjectRef): string[] {
   return declaredSorts(cachedObjectContributions(queryClient, object)).map(({ value }) => value)
+}
+
+/**
+ * The `sort` an inventory list sends, for a loader that has no hooks: one of `ownValues`, or a
+ * `<task>.<name>` an active task contributes. A link naming a task sort that is off or unknown
+ * gives undefined, so the list sorts by its default instead of the backend answering 400.
+ * The component uses `useEffectiveSort`, so loader and component share one query key.
+ */
+export function effectiveSort(
+  queryClient: QueryClient,
+  object: ObjectRef,
+  ownValues: readonly string[],
+  raw: string | undefined,
+): string | undefined {
+  return keptSort(cachedObjectContributions(queryClient, object), ownValues, raw)
+}
+
+export function useEffectiveSort(
+  object: ObjectRef,
+  ownValues: readonly string[],
+  raw: string | undefined,
+): string | undefined {
+  return keptSort(useObjectContributions(object), ownValues, raw)
 }
 
 /** Sort menu entries the active tasks add; the value is sent as `sort=<task>.<name>`. */

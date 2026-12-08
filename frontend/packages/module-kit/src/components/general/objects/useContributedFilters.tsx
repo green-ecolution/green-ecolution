@@ -88,7 +88,7 @@ export function useContributedFilters(
         id: param,
         control: (
           <Suspense fallback={null}>
-            <Control value={value} onChange={change} />
+            <Control value={value} onChange={change} label={translate(filter.labelKey)} />
           </Suspense>
         ),
         chips: (

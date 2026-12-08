@@ -151,7 +151,8 @@ impl<'a> ListSpec<'a> {
     /// last; takes precedence over `sort` and `sort_by_value`. The join
     /// reaches only the page query: it yields at most one row per object, so
     /// the counts stay as they are. `id_expr` and `org_expr` are the aliased
-    /// object id and owning organization.
+    /// object id and owning organization. The join adds the columns
+    /// `contributed_sort.id` and `sort_key`, so project explicitly, not `*`.
     pub fn contributed_sort(
         mut self,
         id_expr: &'a str,

@@ -388,6 +388,10 @@ export interface ContributedFilterOption {
   labelKey: I18nKey
 }
 
+export interface ContributedFilterControlProps extends FilterControlProps {
+  label: string
+}
+
 /** A dropdown of static options, or, for options the task loads itself, its own control. */
 type ContributedFilterChoice =
   | {
@@ -397,8 +401,8 @@ type ContributedFilterChoice =
       Chips?: never
     }
   | {
-      /** Same contract as the `Control` of a `ModuleSensorListFilter`. */
-      Control: ComponentType<FilterControlProps>
+      /** Same contract as the `Control` of a `ModuleSensorListFilter`, plus the translated `labelKey`. */
+      Control: ComponentType<ContributedFilterControlProps>
       /** Renders a `FilterChip` per selected value into the list's active-filter row. */
       Chips: ComponentType<FilterControlProps>
       mode?: never
@@ -452,8 +456,9 @@ export interface ObjectContribution<S = unknown> {
   mapFilters?: string[]
   /**
    * Drawn under the inventory's object layers on its maps: add every layer before `beforeId`,
-   * the inventory's lowest layer. `bbox` (`swLat,swLng,neLat,neLng`) and `ids` (the objects
-   * the map shows) are passed where the map knows them.
+   * the inventory's lowest layer, which is on the map when the component mounts (the inventory
+   * mounts `ContributedMapLayers`, which waits for it). `bbox` (`swLat,swLng,neLat,neLng`) and
+   * `ids` (the objects the map shows) are passed where the map knows them.
    */
   MapLayer?: ComponentType<ContributedMapLayerProps>
   coloring?: ObjectColoring<S>

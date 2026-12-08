@@ -236,10 +236,10 @@ export const probeItemContribution = defineObjectContribution<ChoreState>({
     {
       name: 'crew',
       labelKey: probeKey('chore.filter.crew'),
-      Control: ({ value, onChange }) =>
+      Control: ({ value, onChange, label }) =>
         createElement(
           'button',
-          { type: 'button', onClick: () => onChange([...value, 'c-1']) },
+          { type: 'button', title: label, onClick: () => onChange([...value, 'c-1']) },
           'chore-crew-filter',
         ),
       Chips: ({ value }) =>

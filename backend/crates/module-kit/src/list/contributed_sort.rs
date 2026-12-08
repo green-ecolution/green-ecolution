@@ -73,7 +73,8 @@ pub trait ObjectSort: Send + Sync {
     fn name(&self) -> &'static str;
 
     /// `orgs` are the organizations the sort may judge objects in; the kit
-    /// already leaves the key of every object outside them empty.
+    /// already leaves the key of every object outside them empty, but
+    /// restricting the subquery by `orgs` keeps it small.
     async fn subquery(&self, orgs: &[Id<Organization>])
     -> Result<ObjectSortSubquery, ServiceError>;
 }
@@ -122,9 +123,10 @@ impl fmt::Display for ContributedSortKey {
 
 /// The `sort` query parameter of a list that takes contributed sorts: one of
 /// the inventory's own names (`T`, usually a unit enum) or `<task key>.<name>`.
-/// Declare the field `#[param(schema_with = ListSort::<T>::schema)]` (with
-/// `utoipa::PartialSchema` in scope): the schema is `T`'s or a dotted string,
-/// since the task names are only known at startup.
+/// Declare the field `#[param(nullable, schema_with = ListSort::<T>::schema)]`
+/// (with `utoipa::PartialSchema` in scope; `inline` fails for a generic
+/// type): the schema is `T`'s or a dotted string, since the task names are
+/// only known at startup.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ListSort<T> {
     Own(T),

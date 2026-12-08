@@ -8,6 +8,7 @@ import {
 import { describe, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import type { Map as MaplibreMap } from 'maplibre-gl'
 import { renderHookWithClient, render, screen, userEvent, waitFor } from '../../../testing/utils'
 import { server } from '../../../testing/mocks/server'
 import { API_BASE } from '../../../testing/api'
@@ -49,12 +50,14 @@ const { default: ListPage } = await import('../list/ListPage')
 const { useContributedStates, isLoading } = await import('./useContributedStates')
 const { useContributedTargetStates } = await import('./useContributedTargetStates')
 const { useContributedFilters } = await import('./useContributedFilters')
-const { contributedSortValues, useContributedSorts } = await import('./useContributedSorts')
+const { contributedSortValues, effectiveSort, useContributedSorts, useEffectiveSort } =
+  await import('./useContributedSorts')
 const { modulesQuery } = await import('../../../api/queries')
 const { useContributedMapFilters } = await import('./useContributedMapFilters')
 const { default: ContributedMapLayers } = await import('./ContributedMapLayers')
 const { default: ListSortMenu } = await import('../list/ListSortMenu')
 const { mapSearchSchemaFor } = await import('../../../modules/map')
+const { MapContext } = await import('../../map-gl/MapContext')
 const { moduleManifests } = await import('../../../modules/registry')
 const { default: ContributedBadges } = await import('./ContributedBadges')
 const { default: ContributedDetailSections } = await import('./ContributedDetailSections')
@@ -409,7 +412,9 @@ describe('a probe list page', () => {
     expect(await screen.findByText('chore:late')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Trupp/ })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'chore-crew-filter' }))
+    const control = screen.getByRole('button', { name: 'chore-crew-filter' })
+    expect(control).toHaveAttribute('title', 'Trupp')
+    await user.click(control)
 
     await waitFor(() => expect(requests[requests.length - 1]).toBe('?chore.crew=c-1'))
     expect(screen.getByText('crew-c-1')).toBeInTheDocument()
@@ -454,14 +459,89 @@ describe('contributed sorts for a loader', () => {
     expect(contributedSortValues(withModules('audit'), item)).toEqual([])
     expect(contributedSortValues(new QueryClient(), item)).toEqual([])
   })
+
+  const own = ['name', 'number']
+
+  it('effective_sort_keeps_a_task_sort_while_the_task_is_active', () => {
+    expect(effectiveSort(withModules('chore'), item, own, 'chore.due')).toBe('chore.due')
+  })
+
+  it('effective_sort_drops_the_sort_of_an_inactive_task', () => {
+    expect(effectiveSort(withModules('audit'), item, own, 'chore.due')).toBeUndefined()
+    expect(effectiveSort(new QueryClient(), item, own, 'chore.due')).toBeUndefined()
+  })
+
+  it('effective_sort_drops_a_name_the_task_does_not_contribute', () => {
+    expect(effectiveSort(withModules('chore'), item, own, 'chore.nope')).toBeUndefined()
+    expect(effectiveSort(withModules('chore'), item, own, 'unknown')).toBeUndefined()
+  })
+
+  it('effective_sort_keeps_an_own_sort', () => {
+    expect(effectiveSort(withModules(), item, own, 'number')).toBe('number')
+    expect(effectiveSort(withModules(), item, own, undefined)).toBeUndefined()
+  })
+})
+
+describe('effective sort in a component', () => {
+  const Probe = ({ raw }: { raw?: string }) => (
+    <pre data-testid="sort">{useEffectiveSort(item, ['name', 'number'], raw) ?? 'default'}</pre>
+  )
+
+  const sortFor = async (raw?: string) => {
+    const view = render(inSuspense(<Probe raw={raw} />))
+    const text = (await screen.findByTestId('sort')).textContent
+    view.unmount()
+    return text
+  }
+
+  it('keeps_a_task_sort_while_the_task_is_active', async () => {
+    activate('chore')
+    expect(await sortFor('chore.due')).toBe('chore.due')
+  })
+
+  it('drops_the_sort_of_an_inactive_task', async () => {
+    activate()
+    expect(await sortFor('chore.due')).toBe('default')
+  })
+
+  it('drops_a_name_the_task_does_not_contribute', async () => {
+    activate('chore')
+    expect(await sortFor('chore.nope')).toBe('default')
+  })
+
+  it('keeps_an_own_sort', async () => {
+    activate()
+    expect(await sortFor('number')).toBe('number')
+  })
 })
 
 describe('contributed map layers', () => {
-  const StockMap = () => (
-    <>
+  type Listener = () => void
+
+  const fakeMap = (layerIds: string[] = []) => {
+    const layers = new Set(layerIds)
+    const listeners = new Map<string, Set<Listener>>()
+    const map = {
+      style: {},
+      getLayer: (id: string) => (layers.has(id) ? { id } : undefined),
+      on: (event: string, listener: Listener) => {
+        listeners.set(event, (listeners.get(event) ?? new Set()).add(listener))
+      },
+      off: (event: string, listener: Listener) => listeners.get(event)?.delete(listener),
+    }
+    const addLayer = (id: string) => {
+      layers.add(id)
+      listeners.get('styledata')?.forEach((listener) => listener())
+    }
+    const listening = () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0)
+    return { map: map as unknown as MaplibreMap, addLayer, listening }
+  }
+
+  const StockMap = ({ map = fakeMap(['stock-points']).map }: { map?: MaplibreMap }) => (
+    <MapContext value={map}>
       <ContributedMapLayers object={item} bbox="1,2,3,4" ids={['a', 'b']} beforeId="stock-points" />
       <span data-map-layer="stock" />
-    </>
+    </MapContext>
   )
 
   const layers = (container: HTMLElement) =>
@@ -482,6 +562,45 @@ describe('contributed map layers', () => {
     activate()
     const { container } = render(inSuspense(<StockMap />))
     await waitFor(() => expect(layers(container)).toEqual(['stock']))
+  })
+
+  it('task_layers_wait_until_the_inventory_lowest_layer_is_on_the_map', async () => {
+    activate('chore')
+    const fake = fakeMap()
+    const { container, unmount } = render(inSuspense(<StockMap map={fake.map} />))
+    await waitFor(() => expect(layers(container)).toEqual(['stock']))
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(layers(container)).toEqual(['stock'])
+    expect(fake.listening()).toBe(2)
+
+    fake.addLayer('stock-points')
+    expect(
+      await screen.findByText('chore-layer:1,2,3,4:a,b:before-stock-points'),
+    ).toBeInTheDocument()
+    expect(layers(container)).toEqual(['chore', 'stock'])
+    expect(fake.listening()).toBe(0)
+    unmount()
+  })
+
+  it('stops_listening_when_unmounted_before_the_layer_appears', async () => {
+    activate('chore')
+    const fake = fakeMap()
+    const { container, unmount } = render(inSuspense(<StockMap map={fake.map} />))
+    await waitFor(() => expect(layers(container)).toEqual(['stock']))
+    unmount()
+    expect(fake.listening()).toBe(0)
+  })
+
+  it('without_before_id_task_layers_mount_at_once', async () => {
+    activate('chore')
+    render(
+      inSuspense(
+        <MapContext value={fakeMap().map}>
+          <ContributedMapLayers object={item} />
+        </MapContext>,
+      ),
+    )
+    expect(await screen.findByText('chore-layer:::before-')).toBeInTheDocument()
   })
 })
 
