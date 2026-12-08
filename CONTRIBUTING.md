@@ -735,7 +735,11 @@ and the task is not asked about it, without trusting a key the caller passes. A 
 a port in `Module::build` with `ctx.port::<dyn Port>()`, which fails the start with the
 trait's name when the inventory provided none. Inventories are built before the tasks, so
 the port exists by then. A task module that provides a port, or an inventory that provides
-one port type twice, stops the start.
+one port type twice, stops the start. A port that commands the inventory reaches the core
+services through the inventory's object lifecycle, and those services own the event bus:
+like `ctx.sensors` and `ctx.targets`, an event handler or participant holds such a port as
+`Weak` or takes a separate read port, otherwise the handler keeps the whole service graph
+alive. Route state may hold it strongly.
 
 A task takes part in deleting and transferring the inventory's objects by implementing
 `ObjectParticipant` for an object kind. `check` is asked only while the task is active in

@@ -112,7 +112,9 @@ pub struct ModuleContext {
     /// without `builds_on`.
     pub inventory_ports: ProvidedPorts,
     /// For an inventory deleting or transferring its own objects, so the tasks
-    /// built on it take part.
+    /// built on it take part; refuses objects of another module. It reaches the
+    /// core services like `targets`, so the same rule holds: an event handler
+    /// or participant must not hold it, or a port built on it, strongly.
     pub lifecycle: ObjectLifecycle,
     /// The filters tasks register on this inventory's objects; read them
     /// through `object_filters`.
@@ -142,6 +144,9 @@ impl ModuleContext {
         ))
     }
 
+    /// A port that commands the inventory reaches the core services through
+    /// the inventory's lifecycle, which own the event bus: an event handler or
+    /// participant holds it as `Weak` or takes a separate read port.
     pub fn port<P: ?Sized + Send + Sync + 'static>(&self) -> Result<Arc<P>, ModuleBuildError> {
         self.inventory_ports
             .get::<P>()
@@ -244,14 +249,17 @@ impl ModuleRuntime {
     }
 
     /// One port shared by every task built on this inventory; for ports that
-    /// do not care which task calls them.
+    /// do not care which task calls them. A port that commands the inventory
+    /// holds its lifecycle, so tasks keep it out of event handlers and
+    /// participants (see `ModuleContext::port`).
     pub fn provide<P: ?Sized + Send + Sync + 'static>(&mut self, port: Arc<P>) {
         self.provided.insert(port);
     }
 
     /// Called once per task at startup with the task's key, so a port that
     /// commands the inventory knows which task started a change instead of
-    /// trusting a key the caller passes.
+    /// trusting a key the caller passes. The `Weak` rule of
+    /// `ModuleContext::port` applies to the ports it makes.
     pub fn provide_for<P: ?Sized + Send + Sync + 'static>(
         &mut self,
         factory: impl Fn(&ModuleKey) -> Arc<P> + Send + Sync + 'static,
