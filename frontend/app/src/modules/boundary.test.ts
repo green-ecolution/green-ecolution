@@ -267,6 +267,35 @@ function crosses(file: string, source: string, into: Crossing): boolean {
   )
 }
 
+type ModuleKind = ModuleManifest['kind']
+
+interface ModuleIdentity {
+  key: string
+  kind: ModuleKind
+}
+
+const modulePackageName = (key: string) => `@green-ecolution/module-${key}`
+
+/**
+ * Inventories load no module package; a task loads only the `/public` surface
+ * of the inventory it builds on. A specifier naming no module package is not
+ * this rule's business.
+ */
+function allowedModuleImport(
+  from: ModuleIdentity,
+  specifier: string,
+  manifests: readonly ModuleIdentity[],
+): boolean {
+  const named = manifests.find(({ key }) => namesPackage([modulePackageName(key)], specifier))
+  if (!named || named.key === from.key) return true
+  return (
+    from.kind.type === 'task' &&
+    from.kind.buildsOn === named.key &&
+    named.kind.type === 'inventory' &&
+    specifier === `${modulePackageName(named.key)}/public`
+  )
+}
+
 interface Catalog {
   [key: string]: string | Catalog
 }
@@ -432,8 +461,18 @@ describe.runIf(ALL_MODULES.length > 0)('module package boundary', () => {
 
   it.each(ALL_MODULES)('$key loads no other module package', ({ key, root }) => {
     const others = ALL_MODULES.filter((build) => build.key !== key)
-    const into = { dirs: others.map((build) => build.root), packages: packageNames(others) }
-    const offenders = filesOf(root).filter((f) => crosses(f, readFileSync(f, 'utf8'), into))
+    const from = moduleManifests.find((manifest) => manifest.key === key)
+    if (!from) throw new Error(`no manifest for module ${key}`)
+    const into = { dirs: others.map((build) => build.root), packages: [] }
+    const offenders = filesOf(root).filter((f) => {
+      const source = readFileSync(f, 'utf8')
+      return (
+        crosses(f, source, into) ||
+        loadedSpecifiers(source).some(
+          (specifier) => !allowedModuleImport(from, specifier, moduleManifests),
+        )
+      )
+    })
     expect(offenders.map((f) => path.relative(root, f))).toEqual([])
   })
 })
@@ -559,6 +598,47 @@ describe('derived terms', () => {
     )
     expect(crosses(moduleFile, "import x from '../../../b/src/x'", intoB)).toBe(true)
     expect(crosses(moduleFile, "import x from '../../src/x'", intoB)).toBe(false)
+  })
+
+  describe('module import rule', () => {
+    const inventory: ModuleIdentity = { key: 'stock', kind: { type: 'inventory' } }
+    const other: ModuleIdentity = { key: 'other', kind: { type: 'inventory' } }
+    const task: ModuleIdentity = { key: 'job', kind: { type: 'task', buildsOn: 'stock' } }
+    const otherTask: ModuleIdentity = { key: 'chore', kind: { type: 'task', buildsOn: 'stock' } }
+    const all = [inventory, other, task, otherTask]
+    const allowed = (from: ModuleIdentity, specifier: string) =>
+      allowedModuleImport(from, specifier, all)
+
+    it('an_inventory_imports_no_module', () => {
+      expect(allowed(inventory, '@green-ecolution/module-other')).toBe(false)
+      expect(allowed(inventory, '@green-ecolution/module-job/public')).toBe(false)
+      expect(allowed(inventory, '@green-ecolution/module-kit/lib/router')).toBe(true)
+    })
+
+    it('a_task_imports_its_inventorys_public_surface', () => {
+      expect(allowed(task, '@green-ecolution/module-stock/public')).toBe(true)
+      expect(allowed(task, '@green-ecolution/module-kit/lib/router')).toBe(true)
+    })
+
+    it('a_task_does_not_import_its_inventorys_internals', () => {
+      expect(allowed(task, '@green-ecolution/module-stock')).toBe(false)
+      expect(allowed(task, '@green-ecolution/module-stock/src/api/client')).toBe(false)
+      expect(allowed(task, '@green-ecolution/module-stock/public/internal')).toBe(false)
+      expect(allowed(task, '@green-ecolution/module-other/public')).toBe(false)
+    })
+
+    it('a_task_does_not_import_another_task', () => {
+      expect(allowed(task, '@green-ecolution/module-chore/public')).toBe(false)
+      expect(allowed(task, '@green-ecolution/module-chore')).toBe(false)
+      expect(allowed(otherTask, '@green-ecolution/module-stock/public')).toBe(true)
+    })
+
+    it('a task without buildsOn imports no module package', () => {
+      const loose: ModuleIdentity = { key: 'loose', kind: { type: 'task' } }
+      expect(
+        allowedModuleImport(loose, '@green-ecolution/module-stock/public', [...all, loose]),
+      ).toBe(false)
+    })
   })
 
   it('sees a test spread the real registry into its mock, however it is spelled', () => {
