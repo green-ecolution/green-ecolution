@@ -1308,6 +1308,7 @@ dependencies = [
  "serde",
  "serde-wasm-bindgen",
  "serde_json",
+ "trees-domain",
  "uuid",
  "wasm-bindgen",
  "waste-domain",
@@ -5330,6 +5331,20 @@ dependencies = [
  "tracing-core",
  "tracing-log",
  "tracing-serde",
+]
+
+[[package]]
+name = "trees-domain"
+version = "0.9.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "claims",
+ "domain",
+ "serde_json",
+ "sqlx",
+ "thiserror 2.0.21",
+ "uuid",
 ]
 
 [[package]]

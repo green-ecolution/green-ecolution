@@ -9,6 +9,7 @@ mod field_validators;
 mod irrigation;
 mod issue;
 mod plan_draft;
+mod trees;
 mod vehicle_draft;
 mod waste;
 
