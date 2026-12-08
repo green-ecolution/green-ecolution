@@ -19,6 +19,13 @@ use crate::service::module_access::ModuleAccess;
 pub mod contributions;
 mod ports;
 
+/// Indices into `modules` with inventories first; both groups keep their order.
+pub fn build_order(modules: &[Box<dyn Module>]) -> Vec<usize> {
+    let (inventories, tasks): (Vec<usize>, Vec<usize>) =
+        (0..modules.len()).partition(|&i| matches!(modules[i].kind(), ModuleKind::Inventory));
+    inventories.into_iter().chain(tasks).collect()
+}
+
 /// What the HTTP layer mounts for one module. The routers carry the module's
 /// paths but not its tag descriptions, which only `Module::openapi` has.
 pub struct ModuleMount {
@@ -254,6 +261,18 @@ mod tests {
 
     fn noroutes() -> utoipa::openapi::OpenApi {
         OpenApiRouter::<()>::new().into_openapi()
+    }
+
+    #[test]
+    fn build_order_puts_inventories_first_and_keeps_order() {
+        let modules = vec![
+            module("a", task()),
+            module("b", ModuleKind::Inventory),
+            module("c", task()),
+            module("d", ModuleKind::Inventory),
+        ];
+
+        assert_eq!(build_order(&modules), vec![1, 3, 0, 2]);
     }
 
     #[test]

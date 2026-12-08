@@ -26,6 +26,7 @@ use crate::{
     config::ModuleConfig,
     http::{error::ErrorBody, plugin::PluginAuthenticator},
     ports::{Authorizer, PlanPort, SensorPort, TargetLifecycle, UserDirectory},
+    provided::ProvidedPorts,
     seeds::{Seed, SeedSetupError},
     sensor_parsers::SensorPayloadParser,
     settings::{ModuleSettingsReader, SettingsDeclaration},
@@ -104,6 +105,9 @@ pub struct ModuleContext {
     /// Same rule as `sensors`: hold as `Weak` in event handlers.
     pub targets: Arc<dyn TargetLifecycle>,
     pub plugin_auth: PluginAuthenticator,
+    /// The ports of the inventory this task builds on; empty for inventories
+    /// and for tasks without `builds_on`.
+    pub inventory_ports: ProvidedPorts,
 }
 
 impl ModuleContext {
@@ -111,9 +115,25 @@ impl ModuleContext {
         ObjectAccess::new(self.access.clone(), self.users.clone(), resource)
     }
 
+    pub fn port<P: ?Sized + Send + Sync + 'static>(&self) -> Result<Arc<P>, ModuleBuildError> {
+        self.inventory_ports
+            .get::<P>()
+            .ok_or_else(|| missing_port::<P>(self.config.key()))
+    }
+
     /// The module's own `modules.<key>` section, minus `default_enabled`.
     pub fn module_config<T: serde::de::DeserializeOwned>(&self) -> Result<T, ModuleBuildError> {
         self.config.parse()
+    }
+}
+
+fn missing_port<P: ?Sized>(module: &ModuleKey) -> ModuleBuildError {
+    ModuleBuildError {
+        module: module.clone(),
+        reason: format!(
+            "the inventory provides no port {}",
+            std::any::type_name::<P>()
+        ),
     }
 }
 
@@ -170,6 +190,8 @@ pub struct ModuleRuntime {
     pub dashboard: Option<Arc<dyn DashboardProvider>>,
     /// Decoders for the module's own sensor models, used by the MQTT ingestor.
     pub sensor_parsers: Vec<Arc<dyn SensorPayloadParser>>,
+    /// Ports the tasks built on this inventory can fetch with `ModuleContext::port`.
+    pub provided: ProvidedPorts,
 }
 
 impl ModuleRuntime {
@@ -183,7 +205,12 @@ impl ModuleRuntime {
             statistics: None,
             dashboard: None,
             sensor_parsers: Vec::new(),
+            provided: ProvidedPorts::default(),
         }
+    }
+
+    pub fn provide<P: ?Sized + Send + Sync + 'static>(&mut self, port: Arc<P>) {
+        self.provided.insert(port);
     }
 }
 
@@ -200,6 +227,19 @@ mod tests {
 
     #[utoipa::path(get, path = "/things", responses((status = 200, description = "ok")))]
     async fn list_things() {}
+
+    trait Probe {}
+
+    #[test]
+    fn port_names_the_missing_trait() {
+        let err = missing_port::<dyn Probe>(&ModuleKey::new("chore").unwrap());
+
+        assert!(
+            err.reason.contains("module::tests::Probe"),
+            "{}",
+            err.reason
+        );
+    }
 
     #[test]
     fn openapi_of_carries_paths_and_tags() {

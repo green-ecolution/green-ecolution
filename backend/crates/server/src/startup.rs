@@ -298,8 +298,17 @@ impl Application {
             ),
         );
         let mut contributions = ModuleContributions::new(capacity_catalog.clone());
-        for module in &modules {
+        let mut provided: BTreeMap<ModuleKey, module_kit::provided::ProvidedPorts> =
+            BTreeMap::new();
+        for index in crate::module::build_order(&modules) {
+            let module = &modules[index];
             let key = module.key();
+            let inventory_ports = module
+                .kind()
+                .builds_on()
+                .and_then(|inventory| provided.get(inventory))
+                .cloned()
+                .unwrap_or_default();
             let access = module_access
                 .get(&key)
                 .cloned()
@@ -320,10 +329,12 @@ impl Application {
                 regions: repos.region_reader.clone(),
                 targets: target_lifecycle.clone(),
                 plugin_auth: plugin_auth.clone(),
+                inventory_ports,
             };
-            let runtime = module
+            let mut runtime = module
                 .build(ctx)
                 .map_err(|err| std::io::Error::other(err.to_string()))?;
+            provided.insert(key.clone(), std::mem::take(&mut runtime.provided));
             contributions
                 .absorb(&key, runtime, module.openapi(), access)
                 .map_err(|e| {

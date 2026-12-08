@@ -13,6 +13,7 @@ pub mod list;
 pub mod module;
 pub mod planning;
 pub mod ports;
+pub mod provided;
 pub mod published;
 pub mod seeds;
 pub mod sensor_parsers;

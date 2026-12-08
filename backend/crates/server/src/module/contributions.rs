@@ -57,6 +57,7 @@ impl ModuleContributions {
             statistics,
             dashboard,
             sensor_parsers,
+            provided: _,
         } = runtime;
         if let Some(provider) = &planning {
             check_planning_kind(key, provider.as_ref(), &self.capacities)?;
