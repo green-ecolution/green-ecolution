@@ -95,6 +95,12 @@ impl FilterRegistry {
 /// Every `<module>.<name>` query parameter with a valid module key, values in
 /// request order. Other parameters are left to the handler's own `Query<…>`,
 /// which therefore must not use `deny_unknown_fields`.
+///
+/// The keys depend on the registered tasks, so they are absent from the
+/// OpenAPI spec and clients send them untyped, repeated without brackets
+/// (`chore.status=a&chore.status=b`, not `chore.status[]=a`). An inventory
+/// must not name a parameter of its own with a dot: it would be claimed here
+/// and answer 400 `filter.unknown`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ContributedFilterParams(pub BTreeMap<(ModuleKey, String), Vec<String>>);
 

@@ -748,13 +748,21 @@ change. `prepare` runs before the inventory's write and may read what the write 
 but must not write. It returns a `PreparedChange`, whose `finish` runs after the write and
 restores invariants or cleans up, also when the task is inactive (`Participation` says
 which case applies). A failing `finish` is logged and does not undo the change; use
-`NothingToFinish` when there is nothing to do.
+`NothingToFinish` when there is nothing to do. Each object runs through the lifecycle on
+its own, so a batch command through a port (a task moving several objects) is left half
+done when a participant refuses an object midway: check every object first, or accept and
+document the partial outcome.
 
 A task registers list filters on an inventory's objects by implementing `ObjectFilter`
 (`name`, `subquery`). On the wire the parameter is `<task key>.<name>` on the inventory's
 list endpoint. An unknown name answers 400 `filter.unknown`, a filter whose task is active
 in no organization the caller may read in answers 400 `filter.inactive`, and bad values
 400 `request.validation_failed`. A task registers at most one filter per name and kind.
+These parameters depend on the registered tasks, so they are not in the OpenAPI spec and
+the generated client does not type them; send them repeated without brackets
+(`chore.status=a&chore.status=b`, not `chore.status[]=a`). An inventory must not name a
+query parameter of its own with a dot, since the list endpoint would take it for a
+contributed filter and answer 400 `filter.unknown`.
 
 A task serves its own state for inventory objects as module routes. By ids it takes a
 `module_kit::http::objects::ObjectIdsBody` (at most `ObjectIdsBody::MAX`, 1000, duplicates
