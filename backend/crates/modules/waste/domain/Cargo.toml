@@ -7,7 +7,7 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Green Ecolution waste module: waste bins, fill level and collection rules"
+description = "Green Ecolution waste module: fill level and emptying of bins, collection rules"
 publish.workspace = true
 
 [lib]

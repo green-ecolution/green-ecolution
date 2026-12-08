@@ -23,7 +23,7 @@ struct Tenant {
 
 async fn tenant(harness: &AuthHarness, app: &TestApp, name: &str, permissions: &[&str]) -> Tenant {
     let id = insert_org(app, ROOT_ORG_ID, name).await;
-    for key in ["irrigation", "waste"] {
+    for key in ["irrigation", "bins", "waste"] {
         set_module(app, id, key, true, true).await;
     }
     let (_, token) = seed_user_in_org(harness, app, id, "Dashboard-Rolle", permissions).await;
@@ -78,13 +78,21 @@ async fn insert_cluster(
 }
 
 async fn insert_bin(app: &TestApp, org: Uuid, number: &str, fill: f64) {
+    let id = Uuid::now_v7();
     sqlx::query(
-        "INSERT INTO waste_bins (id, number, latitude, longitude, geometry, volume_liters, depth_cm, organization_id, fill_fraction, fill_measured_at)
-         VALUES ($1, $2, 54.79, 9.44, ST_SetSRID(ST_MakePoint(9.44, 54.79), 4326), 1100, 120, $3, $4, now())",
+        "INSERT INTO bins (id, number, latitude, longitude, geometry, volume_liters, depth_cm, organization_id)
+         VALUES ($1, $2, 54.79, 9.44, ST_SetSRID(ST_MakePoint(9.44, 54.79), 4326), 1100, 120, $3)",
     )
-    .bind(Uuid::now_v7())
+    .bind(id)
     .bind(number)
     .bind(org)
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO waste_bin_states (bin_id, fill_fraction, fill_measured_at) VALUES ($1, $2, now())",
+    )
+    .bind(id)
     .bind(fill)
     .execute(&app.db_pool)
     .await
@@ -236,7 +244,7 @@ async fn dashboard_ranks_across_modules() {
     assert_eq!(figure(&body, Some("waste"), "bin_full"), Some(1));
     assert_eq!(total(&body, Some("irrigation"), "tree"), Some(9));
     assert_eq!(total(&body, Some("irrigation"), "cluster"), Some(1));
-    assert_eq!(total(&body, Some("waste"), "bin"), Some(1));
+    assert_eq!(total(&body, Some("bins"), "bin"), Some(1));
     assert_eq!(total(&body, None, "sensor"), Some(3));
     assert_eq!(total(&body, None, "vehicle"), Some(0));
 }
@@ -253,7 +261,7 @@ async fn dashboard_lists_the_fullest_bins_when_more_than_the_limit_are_full() {
     let body = dashboard(&app, &t.token, None).await;
 
     assert_eq!(figure(&body, Some("waste"), "bin_full"), Some(8));
-    assert_eq!(total(&body, Some("waste"), "bin"), Some(9));
+    assert_eq!(total(&body, Some("bins"), "bin"), Some(9));
     assert_eq!(labels(&body), ["B-7", "B-6", "B-5", "B-4", "B-3", "B-2"]);
 }
 
@@ -279,7 +287,7 @@ async fn dashboard_respects_the_scope() {
     seen.sort_unstable();
     assert_eq!(seen, ["BIN-A", "Cluster A", "eui-a"]);
     assert_eq!(total(&scoped, Some("irrigation"), "cluster"), Some(1));
-    assert_eq!(total(&scoped, Some("waste"), "bin"), Some(1));
+    assert_eq!(total(&scoped, Some("bins"), "bin"), Some(1));
     assert_eq!(total(&scoped, None, "sensor"), Some(1));
     assert_eq!(figure(&scoped, Some("waste"), "bin_full"), Some(1));
     assert_eq!(figure(&scoped, None, "sensor_offline"), Some(1));
@@ -298,6 +306,7 @@ async fn dashboard_hides_a_switched_off_module() {
     assert!(rows_of(&body, "figures", Some("waste")).is_empty());
     assert!(rows_of(&body, "attention", Some("waste")).is_empty());
     assert!(rows_of(&body, "totals", Some("waste")).is_empty());
+    assert_eq!(total(&body, Some("bins"), "bin"), Some(1));
     assert_eq!(labels(&body), ["Am Hafen"]);
     assert_eq!(total(&body, Some("irrigation"), "cluster"), Some(1));
 }

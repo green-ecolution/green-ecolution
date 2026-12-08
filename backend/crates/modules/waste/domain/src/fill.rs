@@ -3,6 +3,7 @@ use std::str::FromStr;
 use chrono::{DateTime, Utc};
 
 use bins_domain::values::BinDepth;
+use domain::{Id, organization::Organization};
 
 use crate::settings::FullThreshold;
 
@@ -44,6 +45,33 @@ impl FromStr for FillState {
             other => Err(format!("unknown fill state: {other}")),
         }
     }
+}
+
+/// Narrows bins by their current fill level. All set conditions apply together.
+///
+/// The bounds depend on the organization's rules (full threshold, staleness
+/// limit), so they come per organization; a bin of an organization without
+/// an entry never matches. The flags depend only on the asked-for state.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct FillFilter {
+    pub bounds: Vec<OrganizationFillBounds>,
+    pub require_measurement: bool,
+    pub not_emptied_since_measurement: bool,
+    pub emptied_after_measurement: bool,
+}
+
+/// The rule-dependent part of a [`FillFilter`] for one organization's bins.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OrganizationFillBounds {
+    pub organization_id: Id<Organization>,
+    /// Inclusive lower bound of the fill fraction.
+    pub min_fraction: Option<f64>,
+    /// Exclusive upper bound of the fill fraction.
+    pub max_fraction: Option<f64>,
+    /// Inclusive lower bound of the measurement time.
+    pub measured_after: Option<DateTime<Utc>>,
+    /// Matches bins without a reading or with a reading strictly before this instant.
+    pub stale_before: Option<DateTime<Utc>>,
 }
 
 /// `None` for a reading no container can produce; the caller drops it.

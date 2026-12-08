@@ -1,87 +1,118 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use async_trait::async_trait;
+use bins_domain::bin::Bin;
+use chrono::{DateTime, Utc};
 use domain::{
-    RepositoryError,
+    Id, RepositoryError,
     authorization::{ResourceKey, Visibility},
     module::dashboard::{AttentionItem, DashboardFigure, DashboardProvider, ObjectTotal, Severity},
-    shared::pagination::Pagination,
+    organization::{Organization, OrganizationReader},
 };
-use module_kit::error::ServiceError;
-use sqlx::PgPool;
-use waste_domain::fill::FillState;
 
-use crate::{
-    error::WasteError,
-    resources,
-    service::waste_bin_service::{WasteBinListQuery, WasteBinService, WasteBinState},
-    targets::bin_target,
-};
+use crate::service::fill_rules::FillRulesResolver;
 
 const BIN_FULL: &str = "bin_full";
 
+/// When one organization's bins count as full right now.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FullRule {
+    pub organization_id: Id<Organization>,
+    pub min_fraction: f64,
+    pub measured_after: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FullBin {
+    pub id: Id<Bin>,
+    pub number: String,
+    pub organization_id: Id<Organization>,
+    pub fraction: f64,
+}
+
+/// Full bins, fullest first, and how many there are in total.
+#[async_trait]
+pub trait FullBins: Send + Sync {
+    async fn fullest(
+        &self,
+        rules: &[FullRule],
+        limit: i64,
+    ) -> Result<(Vec<FullBin>, i64), RepositoryError>;
+}
+
 pub struct WasteDashboard {
-    bins: Arc<WasteBinService>,
-    pool: PgPool,
+    bins: Arc<dyn FullBins>,
+    organizations: Arc<dyn OrganizationReader>,
+    fill_rules: Arc<FillRulesResolver>,
 }
 
 impl WasteDashboard {
-    pub fn new(bins: Arc<WasteBinService>, pool: PgPool) -> Self {
-        Self { bins, pool }
+    pub fn new(
+        bins: Arc<dyn FullBins>,
+        organizations: Arc<dyn OrganizationReader>,
+        fill_rules: Arc<FillRulesResolver>,
+    ) -> Self {
+        Self {
+            bins,
+            organizations,
+            fill_rules,
+        }
     }
 
-    /// Goes through the service so each organization's own full threshold applies.
+    /// Each organization's own threshold and staleness limit apply, as on a bin's label.
     async fn full_bins(
         &self,
         visible: &Visibility,
-        limit: u64,
-    ) -> Result<(Vec<WasteBinState>, u64), RepositoryError> {
-        let query = WasteBinListQuery {
-            fill_state: Some(FillState::Full),
-            fullest_first: true,
-            ..Default::default()
+        limit: i64,
+    ) -> Result<(Vec<FullBin>, i64), RepositoryError> {
+        let orgs: Vec<Id<Organization>> = match visible {
+            Visibility::Only(orgs) => orgs.iter().copied().collect(),
+            Visibility::Unrestricted => self
+                .organizations
+                .all()
+                .await?
+                .into_iter()
+                .map(|o| o.id)
+                .collect(),
         };
-        let result = self
-            .bins
-            .list(query, Pagination::new(1, limit), visible)
-            .await
-            .map_err(repository_error)?;
-        Ok((result.page.items, result.page.total))
+        let now = Utc::now();
+        let mut rules = Vec::with_capacity(orgs.len());
+        for org in orgs {
+            let r = self.fill_rules.rules_for(org).await?;
+            rules.push(FullRule {
+                organization_id: org,
+                min_fraction: r.threshold.fraction(),
+                measured_after: now - r.stale_after,
+            });
+        }
+        self.bins.fullest(&rules, limit).await
     }
 }
 
-fn repository_error(e: WasteError) -> RepositoryError {
-    match e {
-        WasteError::Core(ServiceError::Repository(e)) => e,
-        e => RepositoryError::Internal(e.to_string()),
-    }
-}
-
-fn attention_from(state: WasteBinState) -> Option<AttentionItem> {
-    let fill = state.view.fill?;
-    Some(AttentionItem {
-        target: bin_target(state.view.id),
-        label: state.view.number.as_str().to_owned(),
-        organization_id: state.view.organization_id,
+fn attention_from(bin: FullBin) -> AttentionItem {
+    AttentionItem {
+        target: bins_domain::bin_target(bin.id),
+        label: bin.number,
+        organization_id: bin.organization_id,
         severity: Severity::Critical,
-        weight: fill.fraction.clamp(0.0, 1.0),
+        weight: bin.fraction.clamp(0.0, 1.0),
         reason_code: BIN_FULL,
-        reason_values: BTreeMap::from([("percent", (fill.fraction * 100.0).round() as i64)]),
-    })
+        reason_values: BTreeMap::from([("percent", (bin.fraction * 100.0).round() as i64)]),
+    }
 }
 
 #[async_trait]
 impl DashboardProvider for WasteDashboard {
     fn resource(&self) -> ResourceKey {
-        resources::WASTE_BIN
+        bins_domain::WASTE_BIN
     }
 
     #[tracing::instrument(level = "debug", skip(self))]
     async fn figures(&self, visible: &Visibility) -> Result<Vec<DashboardFigure>, RepositoryError> {
-        let (_, total) = self.full_bins(visible, 1).await?;
+        let (_, total) = self.full_bins(visible, 0).await?;
         Ok(vec![DashboardFigure {
             kind: BIN_FULL,
-            count: i64::try_from(total).unwrap_or(i64::MAX),
+            count: total,
             severity: Some(Severity::Critical),
         }])
     }
@@ -92,148 +123,75 @@ impl DashboardProvider for WasteDashboard {
         visible: &Visibility,
         limit: usize,
     ) -> Result<Vec<AttentionItem>, RepositoryError> {
-        let (items, _) = self
-            .full_bins(visible, u64::try_from(limit).unwrap_or(u64::MAX))
+        let (bins, _) = self
+            .full_bins(visible, i64::try_from(limit).unwrap_or(i64::MAX))
             .await?;
-        Ok(items.into_iter().filter_map(attention_from).collect())
+        Ok(bins.into_iter().map(attention_from).collect())
     }
 
-    #[tracing::instrument(level = "debug", skip(self))]
-    async fn totals(&self, visible: &Visibility) -> Result<Vec<ObjectTotal>, RepositoryError> {
-        let visible_ids = visible.clone().into_raw_ids();
-        let count = sqlx::query_scalar!(
-            r#"SELECT COUNT(*) AS "count!" FROM waste_bins
-            WHERE $1::uuid[] IS NULL OR organization_id = ANY($1)"#,
-            visible_ids.as_deref(),
-        )
-        .fetch_one(&self.pool)
-        .await?;
-        Ok(vec![ObjectTotal { kind: "bin", count }])
+    /// The bin total belongs to the bins inventory.
+    async fn totals(&self, _visible: &Visibility) -> Result<Vec<ObjectTotal>, RepositoryError> {
+        Ok(Vec::new())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::{collections::HashMap, sync::Arc};
+    use std::collections::HashMap;
 
-    use chrono::{DateTime, Duration, Utc};
+    use chrono::Duration;
     use domain::{
-        Id, RepositoryError,
-        authorization::{OrgHierarchy, Visibility},
-        module::dashboard::{DashboardProvider, Severity},
-        organization::{Organization, OrganizationReader, OrganizationResourceCounts},
+        authorization::OrgHierarchy,
+        organization::OrganizationResourceCounts,
         settings::{
             EffectiveSettings, SettingsResolver,
             values::{DefectStreak, MapView, SensorOfflineAfter},
         },
-        shared::{
-            coordinates::Coordinate,
-            pagination::{Page, Pagination, SearchPage},
-        },
+        shared::coordinates::Coordinate,
     };
-    use module_kit::{
-        fakes::{FakePlans, FakeTargets, FixedSettings},
-        settings::SettingsDeclaration,
-    };
-    use uuid::Uuid;
-    use waste_domain::{
-        settings::FullThreshold,
-        waste_bin::{
-            WasteBin, WasteBinDraft, WasteBinReader, WasteBinSearchQuery, WasteBinSnapshot,
-            WasteBinView, WasteBinWriter,
-        },
-    };
-
-    use sqlx::PgPool;
+    use module_kit::{fakes::FixedSettings, settings::SettingsDeclaration};
+    use waste_domain::settings::FullThreshold;
 
     use super::*;
-    use crate::{
-        service::{fill_rules::FillRulesResolver, waste_bin_service::WasteBinService},
-        settings::FULL_THRESHOLD,
-    };
+    use crate::settings::FULL_THRESHOLD;
 
-    /// Applies the fill bounds and the sort like the Postgres query does.
-    struct Bins(Vec<WasteBinView>);
+    struct Measured {
+        bin: FullBin,
+        measured_at: DateTime<Utc>,
+    }
 
-    #[async_trait::async_trait]
-    impl WasteBinReader for Bins {
-        async fn by_id(&self, _id: Id<WasteBin>) -> Result<WasteBin, RepositoryError> {
-            unimplemented!()
-        }
-        async fn by_ids(&self, _ids: &[Id<WasteBin>]) -> Result<Vec<WasteBin>, RepositoryError> {
-            unimplemented!()
-        }
-        async fn view_by_id(&self, _id: Id<WasteBin>) -> Result<WasteBinView, RepositoryError> {
-            unimplemented!()
-        }
-        async fn view_by_ids(
+    /// Applies the rules and the order like the Postgres query does.
+    struct Store(Vec<Measured>);
+
+    #[async_trait]
+    impl FullBins for Store {
+        async fn fullest(
             &self,
-            _ids: &[Id<WasteBin>],
-        ) -> Result<Vec<WasteBinView>, RepositoryError> {
-            unimplemented!()
-        }
-        async fn view_search(
-            &self,
-            query: WasteBinSearchQuery,
-            pagination: Pagination,
-            _visibility: &Visibility,
-        ) -> Result<SearchPage<WasteBinView>, RepositoryError> {
-            let fill = query.fill.unwrap_or_default();
-            let mut items: Vec<WasteBinView> = self
+            rules: &[FullRule],
+            limit: i64,
+        ) -> Result<(Vec<FullBin>, i64), RepositoryError> {
+            let mut full: Vec<FullBin> = self
                 .0
                 .iter()
-                .filter(|v| {
-                    let Some(b) = fill
-                        .bounds
-                        .iter()
-                        .find(|b| b.organization_id == v.organization_id)
-                    else {
-                        return fill.bounds.is_empty();
-                    };
-                    v.fill.is_some_and(|f| {
-                        b.min_fraction.is_none_or(|min| f.fraction >= min)
-                            && b.measured_after.is_none_or(|t| f.measured_at >= t)
+                .filter(|m| {
+                    rules.iter().any(|r| {
+                        r.organization_id == m.bin.organization_id
+                            && m.bin.fraction >= r.min_fraction
+                            && m.measured_at >= r.measured_after
                     })
                 })
-                .cloned()
+                .map(|m| m.bin.clone())
                 .collect();
-            if query.fullest_first {
-                items.sort_by(|a, b| {
-                    let f = |v: &WasteBinView| v.fill.map_or(-1.0, |f| f.fraction);
-                    f(b).total_cmp(&f(a))
-                });
-            }
-            let total = items.len() as u64;
-            items.truncate(pagination.limit() as usize);
-            Ok(SearchPage {
-                page: Page { items, total },
-                total_unfiltered: total,
-            })
+            full.sort_by(|a, b| b.fraction.total_cmp(&a.fraction));
+            let total = full.len() as i64;
+            full.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
+            Ok((full, total))
         }
     }
 
     struct Unused;
 
-    #[async_trait::async_trait]
-    impl WasteBinWriter for Unused {
-        async fn save_new(&self, _draft: WasteBinDraft) -> Result<WasteBin, RepositoryError> {
-            unimplemented!()
-        }
-        async fn save(&self, _bin: &WasteBin) -> Result<(), RepositoryError> {
-            unimplemented!()
-        }
-        async fn save_fill_level(&self, _bin: &WasteBin) -> Result<(), RepositoryError> {
-            unimplemented!()
-        }
-        async fn save_emptied(&self, _bin: &WasteBin) -> Result<(), RepositoryError> {
-            unimplemented!()
-        }
-        async fn delete(&self, _id: Id<WasteBin>) -> Result<(), RepositoryError> {
-            unimplemented!()
-        }
-    }
-
-    #[async_trait::async_trait]
+    #[async_trait]
     impl OrganizationReader for Unused {
         async fn all(&self) -> Result<Vec<Organization>, RepositoryError> {
             Ok(Vec::new())
@@ -255,7 +213,7 @@ mod tests {
         }
     }
 
-    #[async_trait::async_trait]
+    #[async_trait]
     impl SettingsResolver for Unused {
         async fn effective_for(
             &self,
@@ -273,46 +231,22 @@ mod tests {
         Visibility::Only([org].into())
     }
 
-    fn view(number: &str, org: Id<Organization>, fraction: Option<f64>) -> WasteBinView {
-        let measured_at: Option<DateTime<Utc>> = fraction.map(|_| Utc::now() - Duration::hours(1));
-        let bin = WasteBin::reconstitute(WasteBinSnapshot {
-            id: Uuid::now_v7(),
-            number: number.into(),
-            latitude: 54.78,
-            longitude: 9.43,
-            volume_liters: 240.0,
-            depth_cm: 100,
-            organization_id: org.value(),
-            provider: None,
-            additional_informations: None,
-            fill_fraction: fraction,
-            fill_measured_at: measured_at,
-            last_emptied_at: None,
-        })
-        .unwrap();
-        WasteBinView {
-            id: bin.id,
-            number: bin.number.clone(),
-            coordinate: bin.coordinate,
-            volume: bin.volume,
-            depth: bin.depth,
-            organization_id: org,
-            provenance: bin.provenance().clone(),
-            fill: bin.fill(),
-            last_emptied_at: None,
-            sensor_id: None,
-            created_at: Utc::now(),
-            updated_at: Utc::now(),
+    fn bin(number: &str, org: Id<Organization>, fraction: f64) -> Measured {
+        Measured {
+            bin: FullBin {
+                id: Id::new_v7(),
+                number: number.into(),
+                organization_id: org,
+                fraction,
+            },
+            measured_at: Utc::now() - Duration::hours(1),
         }
     }
 
-    fn provider(views: Vec<WasteBinView>) -> WasteDashboard {
-        let bins = Arc::new(Bins(views));
-        let service = WasteBinService::new(
-            bins,
+    fn provider(bins: Vec<Measured>) -> WasteDashboard {
+        WasteDashboard::new(
+            Arc::new(Store(bins)),
             Arc::new(Unused),
-            Arc::new(FakePlans::default()),
-            Arc::new(FakeTargets::default()),
             Arc::new(FillRulesResolver::new(
                 Arc::new(Unused),
                 Arc::new(FixedSettings::new(
@@ -321,19 +255,15 @@ mod tests {
                         .unwrap(),
                 )),
             )),
-            Arc::new(Unused),
-        );
-        WasteDashboard::new(
-            Arc::new(service),
-            PgPool::connect_lazy("postgres://localhost/unused").unwrap(),
         )
     }
 
     #[tokio::test]
     async fn full_bins_become_critical_items() {
         let org = Id::new_v7();
-        let full = view("AB-1", org, Some(0.96));
-        let dashboard = provider(vec![full.clone(), view("AB-2", org, Some(0.5))]);
+        let full = bin("AB-1", org, 0.96);
+        let id = full.bin.id;
+        let dashboard = provider(vec![full, bin("AB-2", org, 0.5)]);
 
         let items = dashboard.attention(&only(org), 6).await.unwrap();
 
@@ -345,14 +275,14 @@ mod tests {
         assert_eq!(item.reason_code, "bin_full");
         assert_eq!(item.reason_values["percent"], 96);
         assert_eq!(item.organization_id, org);
-        assert_eq!(item.target, crate::targets::bin_target(full.id));
+        assert_eq!(item.target, bins_domain::bin_target(id));
     }
 
     #[tokio::test]
     async fn the_fullest_bins_win_the_limit() {
         let org = Id::new_v7();
         let bins = (0..4)
-            .map(|i| view(&format!("B-{i}"), org, Some(0.85 + f64::from(i) * 0.03)))
+            .map(|i| bin(&format!("B-{i}"), org, 0.85 + f64::from(i) * 0.03))
             .collect();
         let items = provider(bins).attention(&only(org), 2).await.unwrap();
 
@@ -364,8 +294,8 @@ mod tests {
     async fn the_figure_counts_all_full_bins_not_just_the_page() {
         let org = Id::new_v7();
         let bins = (0..8)
-            .map(|i| view(&format!("B-{i}"), org, Some(0.9)))
-            .chain([view("calm", org, Some(0.1)), view("silent", org, None)])
+            .map(|i| bin(&format!("B-{i}"), org, 0.9))
+            .chain([bin("calm", org, 0.1)])
             .collect();
         let figures = provider(bins).figures(&only(org)).await.unwrap();
 
@@ -373,5 +303,15 @@ mod tests {
         assert_eq!(figures[0].kind, "bin_full");
         assert_eq!(figures[0].count, 8);
         assert_eq!(figures[0].severity, Some(Severity::Critical));
+    }
+
+    #[tokio::test]
+    async fn bins_of_organizations_outside_the_visibility_are_not_counted() {
+        let (org, other) = (Id::new_v7(), Id::new_v7());
+        let figures = provider(vec![bin("mine", org, 0.9), bin("theirs", other, 0.9)])
+            .figures(&only(org))
+            .await
+            .unwrap();
+        assert_eq!(figures[0].count, 1);
     }
 }

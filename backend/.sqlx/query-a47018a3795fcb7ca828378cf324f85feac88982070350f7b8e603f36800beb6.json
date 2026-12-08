@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COUNT(*) AS \"count!\"\n            FROM bins b\n            JOIN waste_bin_states s ON s.bin_id = b.id\n            JOIN unnest($1::uuid[], $2::float8[], $3::timestamptz[])\n                 AS r(organization_id, min_fraction, measured_after)\n                 ON r.organization_id = b.organization_id\n            WHERE s.fill_fraction >= r.min_fraction\n              AND s.fill_measured_at >= r.measured_after\n              AND (s.last_emptied_at IS NULL OR s.last_emptied_at <= s.fill_measured_at)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Float8Array",
+        "TimestamptzArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a47018a3795fcb7ca828378cf324f85feac88982070350f7b8e603f36800beb6"
+}

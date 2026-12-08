@@ -5,12 +5,14 @@ pub mod bin;
 pub mod port;
 pub mod values;
 
-use domain::{Id, module::ModuleKey, target::TargetRef};
+use domain::{Id, authorization::ResourceKey, module::ModuleKey, target::TargetRef};
 
 use crate::bin::Bin;
 
 pub const KEY: &str = "bins";
 pub const BIN_KIND: &str = "bin";
+/// Keeps the key it had under waste: stored roles name it.
+pub const WASTE_BIN: ResourceKey = ResourceKey::declare("waste_bin");
 
 pub fn key() -> ModuleKey {
     ModuleKey::new(KEY).expect("static key is valid")

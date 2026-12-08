@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bins (id, number, latitude, longitude, geometry,\n                                 volume_liters, depth_cm, organization_id,\n                                 provider, additional_informations)\n            VALUES ($1, $2, $3, $4, ST_SetSRID(ST_MakePoint($4, $3), 4326),\n                    $5, $6, $7, $8, $9)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Float8",
+        "Float8",
+        "Float8",
+        "Int4",
+        "Uuid",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "64e3c69bc55e04821494383544282d5dfda87b35f1bb098508ef329fc8b5205d"
+}

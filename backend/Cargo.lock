@@ -107,6 +107,8 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 name = "app"
 version = "0.9.0"
 dependencies = [
+ "bins-server",
+ "chrono",
  "domain",
  "irrigation-server",
  "module-kit",
@@ -361,6 +363,48 @@ dependencies = [
  "serde_json",
  "sqlx",
  "uuid",
+]
+
+[[package]]
+name = "bins-server"
+version = "0.9.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "bins-domain",
+ "chrono",
+ "config",
+ "domain",
+ "include_dir",
+ "module-kit",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "utoipa",
+ "utoipa-axum",
+ "uuid",
+]
+
+[[package]]
+name = "bins-tests"
+version = "0.9.0"
+dependencies = [
+ "bins-server",
+ "chrono",
+ "domain",
+ "module-kit",
+ "reqwest",
+ "serde_json",
+ "server",
+ "sqlx",
+ "testkit",
+ "tokio",
+ "uuid",
+ "waste-server",
+ "wiremock",
 ]
 
 [[package]]
@@ -5729,7 +5773,7 @@ name = "waste-server"
 version = "0.9.0"
 dependencies = [
  "async-trait",
- "axum",
+ "bins-domain",
  "chrono",
  "config",
  "domain",
@@ -5753,6 +5797,8 @@ name = "waste-tests"
 version = "0.9.0"
 dependencies = [
  "async-trait",
+ "bins-domain",
+ "bins-server",
  "chrono",
  "domain",
  "module-kit",

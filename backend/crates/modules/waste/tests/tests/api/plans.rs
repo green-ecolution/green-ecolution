@@ -2,16 +2,11 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 use wiremock::{MockServer, ResponseTemplate};
 
-use crate::{
-    bins::{create_bin, id_of, set_fill, waste_app},
-    helpers::modules,
-};
+use crate::helpers::{KEY, create_bin, id_of, modules, set_fill, state, waste_app};
 use testkit::{
     ROOT_ORG_ID, TestApp, TestAppBuilder, create_vehicle_with, mock_streamlet, put_status,
     streamlet_ok, switch_module, update_body,
 };
-
-const KEY: &str = "waste";
 
 async fn collection_plan(app: &TestApp, stops: &[Uuid], vehicle: Uuid) -> Value {
     let res = app
@@ -107,42 +102,14 @@ async fn finishing_a_tour_empties_only_completed_bins() {
     let res = put_status(&app, id, update_body(&plan, "finished", Some(outcomes))).await;
     assert_eq!(res.status(), 200, "{}", res.text().await.unwrap());
 
-    let emptied: Value = app
-        .get(&format!("/api/v1/waste-bins/{a}"))
-        .await
-        .json()
-        .await
-        .unwrap();
-    assert!(emptied["last_emptied_at"].is_string(), "{emptied}");
-    assert_eq!(emptied["fill_state"], "empty");
+    let emptied = state(&app.db_pool, a).await;
+    assert!(emptied.last_emptied_at.is_some(), "{emptied:?}");
+    assert!(
+        emptied.last_emptied_at > emptied.fill_measured_at,
+        "{emptied:?}"
+    );
 
-    let untouched: Value = app
-        .get(&format!("/api/v1/waste-bins/{b}"))
-        .await
-        .json()
-        .await
-        .unwrap();
-    assert!(untouched["last_emptied_at"].is_null(), "{untouched}");
-    assert_eq!(untouched["fill_state"], "full");
-}
-
-#[tokio::test]
-async fn statistics_count_bins() {
-    let app = waste_app().await;
-    create_bin(&app, "AB-1").await;
-
-    let body: Value = app
-        .get("/api/v1/info/statistics")
-        .await
-        .json()
-        .await
-        .unwrap();
-
-    let entry = body["modules"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|m| m["module"] == KEY && m["kind"] == "bin")
-        .unwrap_or_else(|| panic!("no waste entry in {body}"));
-    assert_eq!(entry["count"], 1);
+    let untouched = state(&app.db_pool, b).await;
+    assert!(untouched.last_emptied_at.is_none(), "{untouched:?}");
+    assert_eq!(untouched.fill_fraction, Some(0.9));
 }

@@ -3,13 +3,12 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 use waste_server::sensor_parser::{DISTANCE_MODEL, DistanceSensorParser};
 
-use crate::{
-    bins::{bin_body, bin_target, create_bin, waste_app},
-    helpers::create_distance_sensor,
+use crate::helpers::{
+    bin_body, bin_target, create_distance_sensor, id_of, spawn_app, state, waste_app,
 };
-use testkit::TestApp;
+use testkit::{ROOT_ORG_ID, TestApp, switch_module};
 
-async fn activate_on_bin(app: &TestApp, sensor: &str, bin: &str) -> reqwest::Response {
+async fn activate_on_bin(app: &TestApp, sensor: &str, bin: Uuid) -> reqwest::Response {
     app.post_json(
         &format!("/api/v1/sensors/{sensor}/activate"),
         &bin_target(bin),
@@ -43,12 +42,12 @@ async fn ingest_distance(app: &TestApp, sensor: &str, centimeters: f64) {
         .expect("ingest succeeds");
 }
 
-async fn get_bin(app: &TestApp, id: &str) -> Value {
-    app.get(&format!("/api/v1/waste-bins/{id}"))
-        .await
-        .json()
-        .await
-        .unwrap()
+async fn bin_with_depth_100(app: &TestApp) -> Uuid {
+    let mut body = bin_body("AB-1");
+    body["depth_cm"] = json!(100);
+    let res = app.post_json("/api/v1/bins", &body).await;
+    assert_eq!(res.status(), 201, "{}", res.text().await.unwrap());
+    id_of(&res.json::<Value>().await.unwrap())
 }
 
 #[tokio::test]
@@ -86,49 +85,27 @@ async fn the_distance_model_is_seeded_with_distance_and_battery() {
 #[tokio::test]
 async fn a_reading_sets_the_fill_level_of_the_attached_bin() {
     let app = waste_app().await;
-    let mut body = bin_body("AB-1");
-    body["depth_cm"] = json!(100);
-    let res = app.post_json("/api/v1/waste-bins", &body).await;
-    let bin: Value = res.json().await.unwrap();
-    let bin = bin["id"].as_str().unwrap();
+    let bin = bin_with_depth_100(&app).await;
     let sensor = create_distance_sensor(&app, "eui-bin-1").await;
     assert_eq!(activate_on_bin(&app, &sensor, bin).await.status(), 200);
 
     ingest_distance(&app, &sensor, 20.0).await;
 
-    let got = get_bin(&app, bin).await;
-    assert_eq!(got["fill_percent"], 80);
-    assert_eq!(got["fill_state"], "full");
-    assert_eq!(got["sensor_id"], sensor);
+    let state = state(&app.db_pool, bin).await;
+    assert_eq!(state.fill_fraction, Some(0.8));
+    assert!(state.fill_measured_at.is_some());
 }
 
+/// The state is current the moment a tenant switches waste on.
 #[tokio::test]
-async fn a_bin_takes_only_one_sensor() {
-    let app = waste_app().await;
-    let bin = create_bin(&app, "AB-1").await;
-    let bin = bin["id"].as_str().unwrap();
-    let first = create_distance_sensor(&app, "eui-bin-a").await;
-    let second = create_distance_sensor(&app, "eui-bin-b").await;
-    assert_eq!(activate_on_bin(&app, &first, bin).await.status(), 200);
+async fn a_reading_is_recorded_while_waste_is_off() {
+    let app = spawn_app().await;
+    switch_module(&app, "bins", ROOT_ORG_ID, Some(true)).await;
+    let bin = bin_with_depth_100(&app).await;
+    let sensor = create_distance_sensor(&app, "eui-bin-off").await;
+    assert_eq!(activate_on_bin(&app, &sensor, bin).await.status(), 200);
 
-    let res = activate_on_bin(&app, &second, bin).await;
-    assert_eq!(res.status(), 409);
-    assert_eq!(
-        res.json::<Value>().await.unwrap()["code"],
-        "conflict.target_already_has_sensor"
-    );
-}
+    ingest_distance(&app, &sensor, 20.0).await;
 
-#[tokio::test]
-async fn a_bin_comment_goes_through_the_core_target_route() {
-    let app = waste_app().await;
-    let bin = create_bin(&app, "AB-1").await;
-    let bin = bin["id"].as_str().unwrap();
-    let res = app
-        .post_json(
-            &format!("/api/v1/targets/waste/bin/{bin}/comments"),
-            &json!({ "body": "Deckel klemmt" }),
-        )
-        .await;
-    assert_eq!(res.status(), 201, "{}", res.text().await.unwrap());
+    assert_eq!(state(&app.db_pool, bin).await.fill_fraction, Some(0.8));
 }

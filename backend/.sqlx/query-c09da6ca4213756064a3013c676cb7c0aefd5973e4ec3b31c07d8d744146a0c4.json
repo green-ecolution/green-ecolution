@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO waste_bin_states (bin_id, fill_fraction, fill_measured_at)\n            VALUES ($1, $2, $3)\n            ON CONFLICT (bin_id) DO UPDATE\n               SET fill_fraction = EXCLUDED.fill_fraction,\n                   fill_measured_at = EXCLUDED.fill_measured_at\n             WHERE waste_bin_states.fill_measured_at IS NULL\n                OR waste_bin_states.fill_measured_at < EXCLUDED.fill_measured_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Float8",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c09da6ca4213756064a3013c676cb7c0aefd5973e4ec3b31c07d8d744146a0c4"
+}

@@ -1,0 +1,36 @@
+[package]
+name = "bins-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Green Ecolution bins module: the bin inventory, its adapters and routes"
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+async-trait = { workspace = true }
+axum = { version = "0.8.9", features = ["json"] }
+bins-domain = { path = "../domain", features = ["sqlx"] }
+chrono = { workspace = true }
+domain = { path = "../../../domain", features = ["sqlx"] }
+include_dir = "0.7"
+module-kit = { path = "../../../module-kit" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json"] }
+thiserror = { workspace = true }
+tracing = "0.1"
+utoipa = { version = "6", features = ["axum_extras", "uuid", "chrono"] }
+utoipa-axum = "0.3"
+uuid = { workspace = true }
+
+[dev-dependencies]
+config = "0.15.23"
+module-kit = { path = "../../../module-kit", features = ["fakes"] }
+tokio = { version = "1.52.3", features = ["macros", "rt", "rt-multi-thread"] }
