@@ -10,6 +10,8 @@ pub const BEFORE_MODULE_SETTINGS: i64 = 20261130100000;
 pub const BEFORE_ROLE_TEMPLATE_KEYS: i64 = 20261204100100;
 pub const BEFORE_MODULE_RELEASE: i64 = 20261119204847;
 pub const BEFORE_START_POINT_RESOURCE: i64 = 20261025100600;
+/// Version of the last migration before bins took over waste's bins.
+pub const BEFORE_BINS_SPLIT: i64 = 20261205100000;
 
 pub async fn spawn_app() -> TestApp {
     TestAppBuilder::new(app::modules::registered())
