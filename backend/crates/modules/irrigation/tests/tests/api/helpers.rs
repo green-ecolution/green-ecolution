@@ -354,17 +354,6 @@ impl trees_domain::port::TreeCommands for NoTreeCommands {
     }
 }
 
-pub fn irrigation_catalog() -> Arc<domain::authorization::ResourceCatalog> {
-    Arc::new(
-        domain::authorization::ResourceCatalog::new(
-            irrigation_server::resources::ALL
-                .into_iter()
-                .chain([trees_domain::TREE]),
-        )
-        .unwrap(),
-    )
-}
-
 /// A tree written as a row: in the root organization, without a cluster, planted this
 /// year (so the youngest watermark calibration applies and a reading yields a status).
 pub struct NewTree<'a> {

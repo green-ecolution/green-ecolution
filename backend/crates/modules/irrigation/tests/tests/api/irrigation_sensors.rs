@@ -81,18 +81,6 @@ async fn list_ids(app: &testkit::TestApp, query: &str) -> Vec<String> {
         .collect()
 }
 
-async fn insert_reading(app: &testkit::TestApp, sensor_id: &str, data: serde_json::Value) {
-    sqlx::query!(
-        r#"INSERT INTO sensor_data (id, sensor_id, data) VALUES ($1, $2, $3)"#,
-        uuid::Uuid::now_v7(),
-        sensor_id,
-        data,
-    )
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
-}
-
 #[tokio::test]
 async fn ingest_via_create_and_activate_updates_watering_status() {
     let app = spawn_app().await;
@@ -158,35 +146,6 @@ async fn ingest_via_create_and_activate_updates_watering_status() {
 }
 
 #[tokio::test]
-async fn list_trees_embeds_sensor_latest_reading() {
-    let app = spawn_app().await;
-
-    insert_sensor(&app, "sensor-tree-data").await;
-    let tree_id = insert_tree(&app, sensor_tree("T-DATA")).await;
-    app.attach_sensor_to_tree("sensor-tree-data", tree_id).await;
-    insert_reading(
-        &app,
-        "sensor-tree-data",
-        serde_json::json!({"temperature": 19.1}),
-    )
-    .await;
-
-    // The tree list endpoint batch-resolves embedded sensors via view_by_ids.
-    let response = app.get("/api/v1/trees").await;
-    assert_eq!(response.status().as_u16(), 200);
-
-    let body: serde_json::Value = response.json().await.unwrap();
-    let tree = &body["data"][0];
-    let latest = &tree["sensor"]["latest_data"];
-    assert!(
-        !latest.is_null(),
-        "latest_data should be embedded via view_by_ids, got: {}",
-        tree["sensor"]
-    );
-    assert_eq!(latest["data"]["temperature"], 19.1);
-}
-
-#[tokio::test]
 async fn ingest_for_known_sensor_updates_tree_watering_status() {
     let app = spawn_app().await;
 
@@ -238,29 +197,6 @@ async fn sensor_list_filters_by_cluster_through_its_sensor_ids() {
             "eui-000000000000000b".to_owned()
         ]
     );
-}
-
-#[tokio::test]
-async fn a_tree_sensor_is_labelled_with_the_tree_number() {
-    let app = spawn_app().await;
-    insert_sensor(&app, "eui-000000000000000a").await;
-    insert_sensor(&app, "eui-000000000000000b").await;
-    link_sensor_to_new_tree_in_cluster(&app, "eui-000000000000000a", "Nord").await;
-    link_sensor_to_new_tree(&app, "eui-000000000000000b").await;
-
-    let body: serde_json::Value = app.get("/api/v1/sensors").await.json().await.unwrap();
-    let sensors = body["data"].as_array().unwrap();
-
-    let in_cluster = &sensors[0];
-    assert_eq!(in_cluster["id"], "eui-000000000000000a");
-    assert_eq!(in_cluster["target"]["module"], "trees");
-    assert_eq!(in_cluster["target"]["kind"], "tree");
-    assert_eq!(in_cluster["target_label"], "T-eui-000000000000000a");
-    assert_eq!(in_cluster["location"]["latitude"], 53.55);
-
-    let clusterless = &sensors[1];
-    assert_eq!(clusterless["id"], "eui-000000000000000b");
-    assert_eq!(clusterless["target_label"], "T-eui-000000000000000b");
 }
 
 fn valid_create_body(id: &str, model_id: Uuid) -> serde_json::Value {

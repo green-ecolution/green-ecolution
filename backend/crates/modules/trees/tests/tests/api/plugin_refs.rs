@@ -5,7 +5,7 @@ use server::infra::pg_plugin::PgPluginRepository;
 use trees_server::{infra::pg_plugin_tree_refs::PgPluginTreeRefs, plugin_refs::PluginTreeRefs};
 use uuid::Uuid;
 
-use crate::helpers::{NewTree, insert_tree, irrigation_catalog, spawn_app, spawn_app_with_plugins};
+use crate::helpers::{NewTree, insert_tree, spawn_app, spawn_app_with_plugins, trees_catalog};
 
 const ROOT_ORG: &str = "01980000-0000-7000-8000-000000000001";
 
@@ -25,7 +25,7 @@ fn draft(slug: &str) -> PluginDraft {
 #[tokio::test]
 async fn tree_refs_pages_over_the_keyset() {
     let app = spawn_app().await;
-    let repo = PgPluginRepository::new(app.db_pool.clone(), irrigation_catalog());
+    let repo = PgPluginRepository::new(app.db_pool.clone(), trees_catalog());
     let plugin = repo
         .save_new(domain::Id::new_v7(), draft("pager"), None)
         .await
@@ -53,7 +53,7 @@ async fn tree_refs_pages_over_the_keyset() {
 #[tokio::test]
 async fn deleting_a_tree_removes_its_ref() {
     let app = spawn_app().await;
-    let repo = PgPluginRepository::new(app.db_pool.clone(), irrigation_catalog());
+    let repo = PgPluginRepository::new(app.db_pool.clone(), trees_catalog());
     let plugin = repo
         .save_new(domain::Id::new_v7(), draft("cascade"), None)
         .await

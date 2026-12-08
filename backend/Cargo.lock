@@ -2291,7 +2291,6 @@ dependencies = [
  "tokio",
  "trees-domain",
  "trees-server",
- "urlencoding",
  "uuid",
  "wiremock",
 ]
@@ -5375,6 +5374,25 @@ dependencies = [
  "trees-domain",
  "utoipa",
  "utoipa-axum",
+ "uuid",
+]
+
+[[package]]
+name = "trees-tests"
+version = "0.9.0"
+dependencies = [
+ "chrono",
+ "domain",
+ "module-kit",
+ "reqwest",
+ "serde_json",
+ "server",
+ "sqlx",
+ "testkit",
+ "tokio",
+ "trees-domain",
+ "trees-server",
+ "urlencoding",
  "uuid",
 ]
 

@@ -53,40 +53,6 @@ async fn first_run_creates_a_tree_with_provenance() {
 }
 
 #[tokio::test]
-async fn creating_and_importing_write_no_state_row() {
-    let app = spawn_app_with_plugins().await;
-    let key = install_plugin(&app, "kataster", &["tree:create", "tree:update"]).await;
-    let imported = app
-        .post_json_with_bearer(
-            "/api/v1/trees/plugins/ingest",
-            &json!({ "items": [item("1", "Quercus robur")] }),
-            &key,
-        )
-        .await;
-    assert_eq!(imported.status().as_u16(), 200);
-    let created = app
-        .post_json(
-            "/api/v1/trees",
-            &json!({
-                "species": "Eiche", "number": "T-NO-STATE", "planting_year": 2020,
-                "latitude": 54.79, "longitude": 9.44, "description": ""
-            }),
-        )
-        .await;
-    assert_eq!(created.status().as_u16(), 201);
-
-    let trees: i64 = sqlx::query_scalar("SELECT count(*) FROM trees")
-        .fetch_one(&app.db_pool)
-        .await
-        .unwrap();
-    let states: i64 = sqlx::query_scalar("SELECT count(*) FROM irrigation_tree_states")
-        .fetch_one(&app.db_pool)
-        .await
-        .unwrap();
-    assert_eq!((trees, states), (2, 0));
-}
-
-#[tokio::test]
 async fn second_run_updates_and_third_run_is_unchanged() {
     let app = spawn_app_with_plugins().await;
     let key = install_plugin(
@@ -411,7 +377,7 @@ async fn switch_trees_off(app: &testkit::TestApp) {
     let res = app
         .put_json(
             &format!("/api/v1/organizations/{ROOT_ORG}/modules"),
-            &json!({ "modules": { "trees": false, "irrigation": false } }),
+            &json!({ "modules": { "trees": false } }),
         )
         .await;
     assert_eq!(res.status().as_u16(), 200);

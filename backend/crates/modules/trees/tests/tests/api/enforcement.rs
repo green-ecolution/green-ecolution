@@ -1,4 +1,4 @@
-use crate::helpers::IrrigationFixtures;
+use crate::helpers::TreeFixtures;
 use serde_json::json;
 use uuid::Uuid;
 

@@ -33,6 +33,5 @@ testkit = { path = "../../../testkit" }
 trees-domain = { path = "../../trees/domain", features = ["sqlx"] }
 trees-server = { path = "../../trees/server" }
 tokio = { version = "1.52.3", features = ["full"] }
-urlencoding = "2"
 uuid = { workspace = true }
 wiremock = "0.6.5"
