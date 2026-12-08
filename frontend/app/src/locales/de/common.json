@@ -137,6 +137,9 @@
       "show": "Legende anzeigen",
       "hide": "Legende ausblenden"
     },
+    "coloringChoice": {
+      "label": "Einfärben nach"
+    },
     "popup": {
       "close": "Schließen"
     }

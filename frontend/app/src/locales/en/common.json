@@ -137,6 +137,9 @@
       "show": "Show legend",
       "hide": "Hide legend"
     },
+    "coloringChoice": {
+      "label": "Color by"
+    },
     "popup": {
       "close": "Close"
     }

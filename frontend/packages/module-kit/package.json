@@ -71,6 +71,8 @@
     "./components/map-gl/coloring": "./src/components/map-gl/coloring.ts",
     "./components/map-gl/hooks/useAccuracyRing": "./src/components/map-gl/hooks/useAccuracyRing.ts",
     "./components/map-gl/hooks/useViewportBBox": "./src/components/map-gl/hooks/useViewportBBox.ts",
+    "./components/map-gl/objects/ColoringChoice": "./src/components/map-gl/objects/ColoringChoice.tsx",
+    "./components/map-gl/objects/useContributedColoring": "./src/components/map-gl/objects/useContributedColoring.ts",
     "./components/map-gl/layers/usePointLayer": "./src/components/map-gl/layers/usePointLayer.ts",
     "./components/map-gl/layers/usePointerCursor": "./src/components/map-gl/layers/usePointerCursor.ts",
     "./components/map-gl/layers/useRouteLayer": "./src/components/map-gl/layers/useRouteLayer.ts",
