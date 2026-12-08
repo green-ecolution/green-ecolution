@@ -16,6 +16,71 @@ impl PgBinStateRepository {
     }
 }
 
+/// Which bins a state request asks about.
+pub enum StateScope {
+    Ids(Vec<uuid::Uuid>),
+    Bbox(domain::shared::geo::BoundingBox),
+}
+
+pub struct BinStateRow {
+    pub organization_id: Id<domain::organization::Organization>,
+    pub state: BinState,
+}
+
+impl PgBinStateRepository {
+    /// One statement for every bin asked about; a bin without a state row comes back as an empty state.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub async fn states_in(
+        &self,
+        orgs: Vec<RawId>,
+        scope: StateScope,
+    ) -> Result<Vec<BinStateRow>, RepositoryError> {
+        let mut qb = sqlx::QueryBuilder::new(
+            "SELECT b.id, b.organization_id, s.fill_fraction, s.fill_measured_at, s.last_emptied_at \
+             FROM bins b LEFT JOIN waste_bin_states s ON s.bin_id = b.id \
+             WHERE b.organization_id = ANY(",
+        );
+        qb.push_bind(orgs).push(")");
+        match scope {
+            StateScope::Ids(ids) => {
+                qb.push(" AND b.id = ANY(").push_bind(ids).push(")");
+            }
+            StateScope::Bbox(bbox) => {
+                qb.push(" AND b.latitude BETWEEN ")
+                    .push_bind(bbox.sw_lat())
+                    .push(" AND ")
+                    .push_bind(bbox.ne_lat())
+                    .push(" AND b.longitude BETWEEN ")
+                    .push_bind(bbox.sw_lng())
+                    .push(" AND ")
+                    .push_bind(bbox.ne_lng());
+            }
+        }
+        type Row = (
+            uuid::Uuid,
+            uuid::Uuid,
+            Option<f64>,
+            Option<chrono::DateTime<chrono::Utc>>,
+            Option<chrono::DateTime<chrono::Utc>>,
+        );
+        let rows: Vec<Row> = qb.build_query_as().fetch_all(&self.pool).await?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(bin_id, org, fraction, measured_at, emptied_at)| BinStateRow {
+                    organization_id: Id::new(org),
+                    state: BinState::reconstitute(BinStateSnapshot {
+                        bin_id,
+                        fill_fraction: fraction,
+                        fill_measured_at: measured_at,
+                        last_emptied_at: emptied_at,
+                    }),
+                },
+            )
+            .collect())
+    }
+}
+
 #[async_trait]
 impl BinStateReader for PgBinStateRepository {
     #[tracing::instrument(level = "trace", skip_all)]

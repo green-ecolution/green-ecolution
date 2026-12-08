@@ -125,9 +125,14 @@ impl Module for WasteModule {
             ctx.settings.clone(),
             ctx.own_settings.clone(),
         ));
+        let http_state = Arc::new(http::state::WasteHttpState {
+            states: states.clone(),
+            bins_access: ctx.object_access(bins_domain::WASTE_BIN),
+            fill_rules: fill_rules.clone(),
+        });
         let mut runtime = ModuleRuntime::new(ModuleRoutes {
             public: utoipa_axum::router::OpenApiRouter::new(),
-            protected: http::protected_routes(),
+            protected: http::protected_routes().with_state(http_state),
         });
         let bin_kind = TargetKind::new(bins_domain::BIN_KIND).map_err(|e| ModuleBuildError {
             module: key(),
@@ -196,6 +201,20 @@ mod tests {
     fn waste_builds_on_bins() {
         assert_eq!(WasteModule.kind().builds_on(), Some(&bins_domain::key()));
         assert_eq!(WasteModule.owned_tables(), ["waste_bin_states"]);
+    }
+
+    #[test]
+    fn the_spec_carries_the_state_routes() {
+        let api = WasteModule.openapi();
+        let item = api.paths.paths.get("/waste/bins/states").expect("path");
+        assert_eq!(
+            item.post.as_ref().unwrap().operation_id.as_deref(),
+            Some("binStatesByIds")
+        );
+        assert_eq!(
+            item.get.as_ref().unwrap().operation_id.as_deref(),
+            Some("binStatesInBbox")
+        );
     }
 
     #[test]

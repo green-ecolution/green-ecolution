@@ -1,8 +1,18 @@
+pub mod bin_states;
+pub mod dto;
+pub mod state;
+
+use std::sync::Arc;
+
 use utoipa_axum::router::OpenApiRouter;
 
-/// Waste serves no routes of its own yet; bins are served by the bins inventory.
-pub fn protected_routes() -> OpenApiRouter {
-    OpenApiRouter::new()
+use state::WasteHttpState;
+
+pub fn protected_routes() -> OpenApiRouter<Arc<WasteHttpState>> {
+    OpenApiRouter::new().merge(bin_states::routes())
 }
 
-pub const TAGS: &[(&str, &str)] = &[];
+pub const TAGS: &[(&str, &str)] = &[(
+    "WasteBinStates",
+    "Fill state and emptying of bins, judged by the rules of each bin's organization.",
+)];
