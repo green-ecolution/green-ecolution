@@ -5,38 +5,6 @@ use wasm_bindgen::prelude::*;
 use crate::field_validators::{SECONDS_PER_HOUR, finish, hours_issue};
 use crate::issue::to_js;
 
-// The tree validators below forward to the trees module's own until the
-// frontend imports those.
-#[wasm_bindgen(js_name = irrigationValidateSpecies)]
-pub fn validate_species(value: &str) -> Result<JsValue, JsError> {
-    crate::trees::field_validators::validate_species(value)
-}
-
-#[wasm_bindgen(js_name = irrigationValidateTreeNumber)]
-pub fn validate_tree_number(value: &str) -> Result<JsValue, JsError> {
-    crate::trees::field_validators::validate_tree_number(value)
-}
-
-#[wasm_bindgen(js_name = irrigationValidatePlantingYear)]
-pub fn validate_planting_year(year: u32) -> Result<JsValue, JsError> {
-    crate::trees::field_validators::validate_planting_year(year)
-}
-
-#[wasm_bindgen(js_name = irrigationPlantingYearMin)]
-pub fn planting_year_min() -> u32 {
-    crate::trees::field_validators::planting_year_min()
-}
-
-#[wasm_bindgen(js_name = irrigationPlantingYearMax)]
-pub fn planting_year_max() -> u32 {
-    crate::trees::field_validators::planting_year_max()
-}
-
-#[wasm_bindgen(js_name = irrigationPlantingYearIsFuture)]
-pub fn planting_year_is_future(year: u32) -> bool {
-    crate::trees::field_validators::planting_year_is_future(year)
-}
-
 #[wasm_bindgen(js_name = irrigationValidateClusterName)]
 pub fn validate_cluster_name(value: &str) -> Result<JsValue, JsError> {
     finish(ClusterName::new(value), "name")
