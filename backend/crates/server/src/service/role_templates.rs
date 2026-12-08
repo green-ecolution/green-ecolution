@@ -2,6 +2,7 @@
 
 use domain::{
     authorization::{Action, Permission, ResourceKey},
+    module::ModuleKey,
     role::{
         CoreTemplate, RoleTemplateCatalog, RoleTemplateCatalogError, RoleTemplateDeclaration,
         all_actions,
@@ -57,20 +58,33 @@ pub fn core_declaration() -> RoleTemplateDeclaration {
         )
 }
 
+/// A task's templates may name the resources of the inventory it builds on,
+/// since its roles work on that inventory's objects.
 pub fn build_catalog(
     modules: &[Box<dyn Module>],
 ) -> Result<RoleTemplateCatalog, RoleTemplateCatalogError> {
-    RoleTemplateCatalog::new(
-        core_declaration(),
+    let resources_of = |key: &ModuleKey| {
         modules
             .iter()
-            .map(|m| (m.key(), m.resources().to_vec(), m.role_templates())),
+            .find(|m| &m.key() == key)
+            .map(|m| m.resources().to_vec())
+            .unwrap_or_default()
+    };
+    RoleTemplateCatalog::new(
+        core_declaration(),
+        modules.iter().map(|m| {
+            let mut resources = m.resources().to_vec();
+            if let Some(inventory) = m.kind().builds_on() {
+                resources.extend(resources_of(inventory));
+            }
+            (m.key(), resources, m.role_templates())
+        }),
     )
 }
 
 #[cfg(test)]
 mod tests {
-    use domain::module::ModuleKey;
+    use domain::module::ModuleKind;
     use module_kit::module::{ModuleBuildError, ModuleContext, ModuleRuntime};
 
     use super::*;
@@ -128,6 +142,77 @@ mod tests {
         assert!(matches!(
             build_catalog(&modules),
             Err(RoleTemplateCatalogError::UnknownTemplate { .. })
+        ));
+    }
+
+    const ITEM: ResourceKey = ResourceKey::declare("stock_item");
+
+    struct Keyed {
+        key: &'static str,
+        kind: ModuleKind,
+        resources: &'static [ResourceKey],
+        templates: RoleTemplateDeclaration,
+    }
+
+    impl Module for Keyed {
+        fn kind(&self) -> ModuleKind {
+            self.kind.clone()
+        }
+        fn key(&self) -> ModuleKey {
+            ModuleKey::new(self.key).unwrap()
+        }
+        fn default_enabled(&self) -> bool {
+            false
+        }
+        fn openapi(&self) -> utoipa::openapi::OpenApi {
+            utoipa::openapi::OpenApi::default()
+        }
+        fn resources(&self) -> &'static [ResourceKey] {
+            self.resources
+        }
+        fn role_templates(&self) -> RoleTemplateDeclaration {
+            self.templates.clone()
+        }
+        fn build(&self, _ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
+            unreachable!("the catalog never builds a module")
+        }
+    }
+
+    fn modules(builds_on: Option<&str>) -> Vec<Box<dyn Module>> {
+        vec![
+            Box::new(Keyed {
+                key: "stock",
+                kind: ModuleKind::Inventory,
+                resources: &[ITEM],
+                templates: RoleTemplateDeclaration::new(),
+            }),
+            Box::new(Keyed {
+                key: "chore",
+                kind: ModuleKind::Task {
+                    builds_on: builds_on.map(|key| ModuleKey::new(key).unwrap()),
+                },
+                resources: &[],
+                templates: RoleTemplateDeclaration::new().template(
+                    "crew",
+                    "Crew",
+                    "Arbeitet an Items",
+                    all_actions(ITEM),
+                ),
+            }),
+        ]
+    }
+
+    #[test]
+    fn a_task_template_may_name_its_inventorys_resources() {
+        let catalog = build_catalog(&modules(Some("stock"))).unwrap();
+        assert_eq!(catalog.get("crew").unwrap().permissions.len(), 4);
+    }
+
+    #[test]
+    fn a_template_may_not_name_another_modules_resources() {
+        assert!(matches!(
+            build_catalog(&modules(None)),
+            Err(RoleTemplateCatalogError::ForeignResource { .. })
         ));
     }
 }
