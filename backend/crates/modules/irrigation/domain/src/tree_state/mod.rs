@@ -68,7 +68,7 @@ impl TreeState {
         self.cluster_id = target;
         vec![
             IrrigationEvent::TreeMovedBetweenClusters {
-                tree_id: self.event_tree_id(),
+                tree_id: self.tree_id,
                 from,
                 to: target,
             }
@@ -88,7 +88,7 @@ impl TreeState {
         self.watering_status = status;
         vec![
             IrrigationEvent::TreeWateringStatusChanged {
-                tree_id: self.event_tree_id(),
+                tree_id: self.tree_id,
                 cluster_id: self.cluster_id,
                 new_status: status,
             }
@@ -163,18 +163,12 @@ impl TreeState {
         let lifetime = (today.year() as i64) - (planting_year.year() as i64);
         volumetric_calibration::classify(readings, soil, lifetime)
     }
-
-    // Irrigation events still key trees by the irrigation `Tree` id; same uuid.
-    fn event_tree_id(&self) -> Id<crate::tree::Tree> {
-        Id::new(self.tree_id.value())
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::sensor::{VolumetricReading, Watermark};
-    use crate::tree::TreeError;
     use chrono::{DateTime, TimeZone, Utc};
 
     fn empty_state() -> TreeState {

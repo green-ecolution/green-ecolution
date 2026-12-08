@@ -8,22 +8,12 @@ use domain::{
     organization::Organization,
 };
 
-use crate::{cluster::TreeCluster, key, tree::Tree, watering_status::WateringStatus};
+use trees_domain::tree::Tree;
+
+use crate::{cluster::TreeCluster, key, watering_status::WateringStatus};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum IrrigationEvent {
-    TreeCreated {
-        tree_id: Id<Tree>,
-        cluster_id: Option<Id<TreeCluster>>,
-    },
-    TreeDeleted {
-        tree_id: Id<Tree>,
-        cluster_id: Option<Id<TreeCluster>>,
-    },
-    TreeCoordinateChanged {
-        tree_id: Id<Tree>,
-        cluster_id: Option<Id<TreeCluster>>,
-    },
     TreeMovedBetweenClusters {
         tree_id: Id<Tree>,
         from: Option<Id<TreeCluster>>,
@@ -40,11 +30,6 @@ pub enum IrrigationEvent {
     /// Emitted when a cluster's `soil_condition` changes so that the
     /// volumetric watering status of member trees can be recomputed.
     ClusterSoilConditionChanged { cluster_id: Id<TreeCluster> },
-    TreeResponsibilityTransferred {
-        tree_id: Id<Tree>,
-        from: Id<Organization>,
-        to: Id<Organization>,
-    },
     ClusterResponsibilityTransferred {
         cluster_id: Id<TreeCluster>,
         from: Id<Organization>,

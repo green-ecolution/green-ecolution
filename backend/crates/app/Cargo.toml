@@ -36,6 +36,7 @@ sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tl
 tokio = { version = "1.52.3", features = ["full"] }
 tracing = "0.1"
 bins-server = { path = "../modules/bins/server" }
+trees-server = { path = "../modules/trees/server" }
 waste-server = { path = "../modules/waste/server" }
 
 [dev-dependencies]

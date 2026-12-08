@@ -113,11 +113,11 @@ impl DashboardProvider for IrrigationDashboard {
                 total_trees AS "total_trees!: i64"
             FROM (
                 SELECT tc.id, tc.name, tc.organization_id, tc.watering_status,
-                       COUNT(t.id) FILTER (WHERE t.watering_status = 'bad')      AS bad_trees,
-                       COUNT(t.id) FILTER (WHERE t.watering_status = 'moderate') AS moderate_trees,
-                       COUNT(t.id)                                               AS total_trees
+                       COUNT(s.tree_id) FILTER (WHERE s.watering_status = 'bad')      AS bad_trees,
+                       COUNT(s.tree_id) FILTER (WHERE s.watering_status = 'moderate') AS moderate_trees,
+                       COUNT(s.tree_id)                                               AS total_trees
                 FROM tree_clusters tc
-                LEFT JOIN trees t ON t.tree_cluster_id = tc.id
+                LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id
                 WHERE tc.archived = false
                   AND tc.watering_status IN ('bad', 'moderate')
                   AND ($1::uuid[] IS NULL OR tc.organization_id = ANY($1))
@@ -159,8 +159,6 @@ impl DashboardProvider for IrrigationDashboard {
         let visible_ids = visible.clone().into_raw_ids();
         let row = sqlx::query!(
             r#"SELECT
-                (SELECT COUNT(*) FROM trees
-                  WHERE $1::uuid[] IS NULL OR organization_id = ANY($1))  AS "trees!: i64",
                 (SELECT COUNT(*) FROM tree_clusters
                   WHERE archived = false
                     AND ($1::uuid[] IS NULL OR organization_id = ANY($1))) AS "clusters!: i64""#,
@@ -169,16 +167,10 @@ impl DashboardProvider for IrrigationDashboard {
         .fetch_one(&self.pool)
         .await?;
 
-        Ok(vec![
-            ObjectTotal {
-                kind: "tree",
-                count: row.trees,
-            },
-            ObjectTotal {
-                kind: "cluster",
-                count: row.clusters,
-            },
-        ])
+        Ok(vec![ObjectTotal {
+            kind: "cluster",
+            count: row.clusters,
+        }])
     }
 }
 

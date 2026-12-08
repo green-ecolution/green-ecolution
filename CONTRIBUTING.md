@@ -618,18 +618,20 @@ backend/                  Cargo workspace (Rust API)
     domain-wasm/             wasm-bindgen wrapper over the core and module
                              domain drafts, used by the frontend for validation.
     modules/
-      irrigation/domain/     `irrigation-domain`: trees, clusters, soil physics;
-                             portable like `domain`.
+      irrigation/domain/     `irrigation-domain`: clusters, tree states, soil
+                             physics; portable like `domain`.
       irrigation/server/     `irrigation-server`: the irrigation module's
                              services, Postgres adapters, routes and event handlers;
                              depends on the core only through `module-kit`.
       irrigation/seeds/      the irrigation module's seed data.
       irrigation/tests/      `irrigation-tests`: the irrigation module's
                              integration tests (harness crate).
-      irrigation/import/     `irrigation-import`: the `import-kataster-fl`
-                             binary (target database from `DATABASE_URL`).
       irrigation/tools/      `irrigation-tools`: the `benchdb` scaling
                              benchmark (harness crate).
+      trees/{domain,server,tests}/ `trees-domain`, `trees-server`, `trees-tests`:
+                             the trees inventory, laid out like irrigation.
+      trees/import/          `trees-import`: the `import-kataster-fl`
+                             binary (target database from `DATABASE_URL`).
       waste/{domain,server,tests}/ `waste-domain`, `waste-server`, `waste-tests`:
                              the waste module,
                              laid out like irrigation; its migrations in
@@ -889,8 +891,8 @@ A module reads its instance configuration from its own `modules.<key>` section o
 YAML config through `ctx.module_config::<T>()`; `modules.<key>.default_enabled` is
 the root organization's switch where it stored none of its own; tenants do not inherit
 it. The irrigation defaults live under `modules.irrigation` (`tree_demand_liters`, `just_watered_ttl_secs`,
-`just_watered_sweep_interval_secs`, `nearest_tree_max_radius`,
-`nearest_tree_default_limit`, `nearest_tree_max_limit`).
+`just_watered_sweep_interval_secs`), the limits of the nearest-tree search under
+`modules.trees` (`nearest_max_radius`, `nearest_default_limit`, `nearest_max_limit`).
 
 Values an organization sets for a module (the irrigation water demand, the waste fill
 threshold) are declared, not stored by the module. `Module::settings(&ModuleConfig)`

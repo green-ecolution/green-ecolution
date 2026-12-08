@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use utoipa::PartialSchema;
 
 use domain::{
     Id,
@@ -10,18 +11,18 @@ use domain::{
         provenance::{Provenance, ProviderId},
     },
 };
-use irrigation_domain::tree::{
-    PlantingYear, Species, TreeDraft, TreeMarker, TreeNumber, TreeSortField, TreeView,
-};
-
 use module_kit::{
     error::ServiceError,
     http::{dto::SortOrderParam, sensor::SensorResponse},
+    list::ListSort,
+};
+use trees_domain::{
+    planting_year::PlantingYear,
+    tree::{TreeDraft, TreeMarker, TreeSortField, TreeView},
+    values::{Species, TreeNumber},
 };
 
-use super::WateringStatus;
-
-/// An individual tree managed by the system.
+/// A street or park tree as inventory: what it is and where it stands.
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct TreeResponse {
     #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000")]
@@ -40,21 +41,11 @@ pub struct TreeResponse {
     pub latitude: f64,
     #[schema(example = 9.4469, minimum = -180.0, maximum = 180.0)]
     pub longitude: f64,
-    pub watering_status: WateringStatus,
     #[schema(example = "Standort nahe Spielplatz")]
     pub description: String,
-    #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000", nullable)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub tree_cluster_id: Option<uuid::Uuid>,
-    #[schema(example = "Solitüde Strand", nullable)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub tree_cluster_name: Option<String>,
     #[schema(nullable)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sensor: Option<SensorResponse>,
-    #[schema(example = "2024-07-10T08:00:00+00:00", nullable)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub last_watered: Option<String>,
     #[schema(example = "green-ecolution", nullable)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub provider: Option<String>,
@@ -76,12 +67,8 @@ impl From<(&TreeView, Option<&SensorView>)> for TreeResponse {
             planting_year: tree.planting_year as i32,
             latitude: tree.latitude,
             longitude: tree.longitude,
-            watering_status: tree.watering_status.into(),
             description: tree.description.clone().unwrap_or_default(),
-            tree_cluster_id: tree.cluster_id,
-            tree_cluster_name: tree.cluster_name.clone(),
             sensor: sensor.map(SensorResponse::from),
-            last_watered: tree.last_watered.map(|dt| dt.to_rfc3339()),
             provider: tree.provider.clone(),
             additional_information: tree.additional_info.clone(),
             organization_id: tree.organization_id.to_string(),
@@ -97,16 +84,13 @@ pub struct TreeWithDistanceResponse {
     pub distance_meters: f64,
 }
 
-/// Sortable columns of the tree list.
-#[derive(Debug, Clone, Copy, Deserialize, utoipa::ToSchema)]
+/// The tree list's own sortable columns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TreeSortParam {
     Number,
     Species,
-    Status,
     PlantingYear,
-    LastWatered,
-    Cluster,
 }
 
 impl From<TreeSortParam> for TreeSortField {
@@ -114,10 +98,7 @@ impl From<TreeSortParam> for TreeSortField {
         match value {
             TreeSortParam::Number => Self::Number,
             TreeSortParam::Species => Self::Species,
-            TreeSortParam::Status => Self::Status,
             TreeSortParam::PlantingYear => Self::PlantingYear,
-            TreeSortParam::LastWatered => Self::LastWatered,
-            TreeSortParam::Cluster => Self::Cluster,
         }
     }
 }
@@ -133,20 +114,12 @@ pub struct TreeListParams {
     pub per_page: u64,
     #[param(example = "Eiche")]
     pub q: Option<String>,
-    /// Repeatable: `?watering_status=good&watering_status=bad`.
-    #[serde(default)]
-    pub watering_status: Vec<WateringStatus>,
-    #[param(nullable)]
-    #[serde(default)]
-    pub has_cluster: Option<bool>,
-    /// Repeatable: `?cluster_id=<uuid>&cluster_id=<uuid>`.
-    #[serde(default)]
-    pub cluster_id: Vec<uuid::Uuid>,
     #[param(nullable)]
     #[serde(default)]
     pub has_sensor: Option<bool>,
-    #[param(nullable, inline)]
-    pub sort: Option<TreeSortParam>,
+    /// One of the list's own columns or a sort a task module contributes (`<module>.<name>`).
+    #[param(nullable, schema_with = ListSort::<TreeSortParam>::schema)]
+    pub sort: Option<ListSort<TreeSortParam>>,
     #[param(nullable, inline)]
     pub order: Option<SortOrderParam>,
     /// Repeatable: `?planting_year=2018&planting_year=2020`.
@@ -187,9 +160,6 @@ pub struct TreeCreateRequest {
     pub longitude: f64,
     #[schema(example = "Standort nahe Spielplatz")]
     pub description: String,
-    #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000", nullable)]
-    #[serde(default)]
-    pub tree_cluster_id: Option<uuid::Uuid>,
     #[schema(example = "green-ecolution", nullable)]
     #[serde(default)]
     pub provider: Option<String>,
@@ -204,7 +174,6 @@ pub struct TreeCreateRequest {
 impl TreeCreateRequest {
     pub fn into_draft(self, organization_id: Id<Organization>) -> Result<TreeDraft, ServiceError> {
         Ok(TreeDraft {
-            cluster_id: self.tree_cluster_id.map(Id::new),
             planting_year: PlantingYear::new(self.planting_year as u32)?,
             species: Species::new(self.species)?,
             tree_number: TreeNumber::new(self.number)?,
@@ -238,9 +207,6 @@ pub struct TreeUpdateRequest {
     pub longitude: f64,
     #[schema(example = "Standort nahe Spielplatz")]
     pub description: String,
-    #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000", nullable)]
-    #[serde(default)]
-    pub tree_cluster_id: Option<uuid::Uuid>,
     #[schema(example = "green-ecolution", nullable)]
     #[serde(default)]
     pub provider: Option<String>,
@@ -258,7 +224,6 @@ impl TreeUpdateRequest {
             latitude: self.latitude,
             longitude: self.longitude,
             description: self.description,
-            tree_cluster_id: self.tree_cluster_id,
             provider: self.provider,
             additional_information: self.additional_information,
             organization_id: None,
@@ -276,12 +241,11 @@ pub struct TreeMarkerResponse {
     pub latitude: f64,
     #[schema(example = 9.4469, minimum = -180.0, maximum = 180.0)]
     pub longitude: f64,
-    pub watering_status: WateringStatus,
     #[schema(example = "T-2024-0042")]
     pub number: String,
     pub has_sensor: bool,
-    /// Owning organization. Lets the cluster forms tell selectable trees from
-    /// foreign ones without a second request.
+    /// Owning organization, so a map can tell selectable trees from foreign
+    /// ones without a second request.
     #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000")]
     pub organization_id: uuid::Uuid,
 }
@@ -292,7 +256,6 @@ impl From<&TreeMarker> for TreeMarkerResponse {
             id: m.id,
             latitude: m.latitude,
             longitude: m.longitude,
-            watering_status: m.watering_status.into(),
             number: m.tree_number.clone(),
             has_sensor: m.has_sensor,
             organization_id: m.organization_id,
@@ -310,15 +273,9 @@ pub struct TreeMarkerQueryParams {
     /// Format: `swLat,swLng,neLat,neLng`. Required.
     #[param(example = "54.78,9.40,54.81,9.46")]
     pub bbox: String,
-    #[param(nullable)]
-    #[serde(default)]
-    pub has_cluster: Option<bool>,
     /// Repeatable: `?planting_year=2018&planting_year=2020`.
     #[serde(default)]
     pub planting_year: Vec<i32>,
-    /// Repeatable: `?watering_status=good&watering_status=bad`.
-    #[serde(default)]
-    pub watering_status: Vec<WateringStatus>,
     /// Restricts the markers to trees owned by this organization.
     #[param(example = "0190a8e9-7c4f-7000-8000-000000000000", nullable)]
     #[serde(default)]
@@ -334,22 +291,15 @@ impl TreeMarkerQueryParams {
                 parts.len()
             ));
         }
-        let sw_lat: f64 = parts[0]
-            .trim()
-            .parse()
-            .map_err(|e| format!("sw_lat: {e}"))?;
-        let sw_lng: f64 = parts[1]
-            .trim()
-            .parse()
-            .map_err(|e| format!("sw_lng: {e}"))?;
-        let ne_lat: f64 = parts[2]
-            .trim()
-            .parse()
-            .map_err(|e| format!("ne_lat: {e}"))?;
-        let ne_lng: f64 = parts[3]
-            .trim()
-            .parse()
-            .map_err(|e| format!("ne_lng: {e}"))?;
-        BoundingBox::try_new(sw_lat, sw_lng, ne_lat, ne_lng).map_err(|e| e.to_string())
+        let coordinate = |i: usize, name: &str| -> Result<f64, String> {
+            parts[i].trim().parse().map_err(|e| format!("{name}: {e}"))
+        };
+        BoundingBox::try_new(
+            coordinate(0, "sw_lat")?,
+            coordinate(1, "sw_lng")?,
+            coordinate(2, "ne_lat")?,
+            coordinate(3, "ne_lng")?,
+        )
+        .map_err(|e| e.to_string())
     }
 }

@@ -1,6 +1,5 @@
 pub mod cluster;
 pub mod evaluation;
-pub mod tree;
 
 use irrigation_domain::{
     cluster::SoilCondition as DomainSoilCondition,

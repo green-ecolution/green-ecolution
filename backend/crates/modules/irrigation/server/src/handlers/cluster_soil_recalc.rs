@@ -7,10 +7,14 @@ use irrigation_domain::{
     cluster::{SoilCondition, TreeClusterReader},
     events::IrrigationEvent,
     sensor::{self, VolumetricReading},
-    tree::{TreeError, TreeReader, TreeWriter},
+    tree::TreeError,
+    tree_state::{TreeState, TreeStateReader, TreeStateWriter},
     watering_status::WateringStatus,
 };
 use module_kit::events::{EventHandler, EventHandlerError};
+use trees_domain::port::TreeDirectory;
+
+use crate::{infra::pg_tree_state::TreeSensors, states::states_of};
 
 /// Recomputes the volumetric watering status of every tree in a cluster
 /// when the cluster's `soil_condition` changes.
@@ -22,22 +26,28 @@ use module_kit::events::{EventHandler, EventHandlerError};
 /// the resulting `TreeWateringStatusChanged` events into the cluster-status
 /// aggregator.
 pub struct ClusterSoilRecalcHandler {
-    tree_reader: Arc<dyn TreeReader>,
-    tree_writer: Arc<dyn TreeWriter>,
+    trees: Arc<dyn TreeDirectory>,
+    states: Arc<dyn TreeStateReader>,
+    state_writer: Arc<dyn TreeStateWriter>,
+    sensors: Arc<dyn TreeSensors>,
     cluster_reader: Arc<dyn TreeClusterReader>,
     reading_reader: Arc<dyn SensorReadingReader>,
 }
 
 impl ClusterSoilRecalcHandler {
     pub fn new(
-        tree_reader: Arc<dyn TreeReader>,
-        tree_writer: Arc<dyn TreeWriter>,
+        trees: Arc<dyn TreeDirectory>,
+        states: Arc<dyn TreeStateReader>,
+        state_writer: Arc<dyn TreeStateWriter>,
+        sensors: Arc<dyn TreeSensors>,
         cluster_reader: Arc<dyn TreeClusterReader>,
         reading_reader: Arc<dyn SensorReadingReader>,
     ) -> Self {
         Self {
-            tree_reader,
-            tree_writer,
+            trees,
+            states,
+            state_writer,
+            sensors,
             cluster_reader,
             reading_reader,
         }
@@ -66,7 +76,7 @@ impl EventHandler for ClusterSoilRecalcHandler {
         };
 
         let soil = cluster.soil_condition.unwrap_or(SoilCondition::Unknown);
-        let trees = match self.tree_reader.by_ids(&cluster.tree_ids).await {
+        let trees = match self.trees.by_ids(&cluster.tree_ids).await {
             Ok(t) => t,
             Err(e) => {
                 tracing::warn!(error = %e, cluster.id = %cluster_id, "skipping soil recalc; tree load failed");
@@ -74,7 +84,17 @@ impl EventHandler for ClusterSoilRecalcHandler {
             }
         };
 
-        let sensors = match self.tree_reader.sensor_ids(&cluster.tree_ids).await {
+        let states = match states_of(self.states.as_ref(), &cluster.tree_ids).await {
+            Ok(s) => s,
+            Err(e) => {
+                tracing::warn!(error = %e, cluster.id = %cluster_id, "skipping soil recalc; state load failed");
+                return Ok(vec![]);
+            }
+        };
+        let planting_years: std::collections::HashMap<_, _> =
+            trees.iter().map(|t| (t.id, t.planting_year)).collect();
+
+        let sensors = match self.sensors.sensor_ids(&cluster.tree_ids).await {
             Ok(s) => s,
             Err(e) => {
                 tracing::warn!(error = %e, cluster.id = %cluster_id, "skipping soil recalc; sensor load failed");
@@ -83,8 +103,11 @@ impl EventHandler for ClusterSoilRecalcHandler {
         };
 
         let mut follow_ups = Vec::new();
-        for mut tree in trees {
-            let Some(sensor_id) = sensors.get(&tree.id) else {
+        for mut state in states {
+            let Some(sensor_id) = sensors.get(&state.tree_id) else {
+                continue;
+            };
+            let Some(planting_year) = planting_years.get(&state.tree_id).copied() else {
                 continue;
             };
             let readings: Vec<VolumetricReading> = match self
@@ -98,7 +121,8 @@ impl EventHandler for ClusterSoilRecalcHandler {
                     continue;
                 }
             };
-            let new_status = match tree.calculate_watering_status_from_volumetric(
+            let new_status = match TreeState::status_from_volumetric(
+                planting_year,
                 &readings,
                 soil,
                 Utc::now(),
@@ -111,9 +135,9 @@ impl EventHandler for ClusterSoilRecalcHandler {
                     continue;
                 }
             };
-            let evs = tree.record_watering_status(new_status);
+            let evs = state.record_watering_status(new_status);
             if !evs.is_empty() {
-                self.tree_writer.save(&tree).await?;
+                self.state_writer.save(&state).await?;
                 follow_ups.extend(evs);
             }
         }

@@ -25,9 +25,9 @@ const UPDATE_SQL: &str = r#"
 const INSERT_SQL: &str = r#"
     INSERT INTO trees
         (id, number, species, planting_year, latitude, longitude, geometry,
-         watering_status, provider, additional_informations, organization_id)
+         provider, additional_informations, organization_id)
     SELECT $1, $2, $3, $4, ST_Y(g.geom), ST_X(g.geom), g.geom,
-           'unknown', $5, $6, $9
+           $5, $6, $9
     FROM (SELECT ST_Transform(ST_SetSRID(ST_MakePoint($7, $8), 31467), 4326) AS geom) g
 "#;
 

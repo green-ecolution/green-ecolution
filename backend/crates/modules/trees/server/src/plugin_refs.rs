@@ -3,7 +3,7 @@
 use async_trait::async_trait;
 use domain::{Id, RepositoryError, plugin::Plugin};
 
-use crate::tree::Tree;
+use trees_domain::tree::Tree;
 
 /// One external-key to tree mapping owned by a plugin.
 #[derive(Debug, Clone, PartialEq)]

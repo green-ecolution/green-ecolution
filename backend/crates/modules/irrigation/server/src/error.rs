@@ -1,4 +1,4 @@
-use irrigation_domain::{cluster::ClusterError, tree::TreeError};
+use irrigation_domain::cluster::ClusterError;
 
 use module_kit::error::{ErrorClass, ModuleError, ModuleErrorKind, ServiceError};
 
@@ -8,13 +8,11 @@ pub enum IrrigationError {
     Core(#[from] ServiceError),
     #[error("tree is part of a cluster")]
     TreeInCluster,
-    #[error("tree is not planted yet and cannot carry a sensor")]
-    TreeNotYetPlanted,
     #[error("the selected trees belong to a different organization than the cluster")]
     TreesVsCluster,
-    #[error("the selected cluster belongs to a different organization than the tree")]
-    ClusterVsTree,
 }
+
+pub const TREE_IN_CLUSTER: &str = "conflict.tree_in_cluster";
 
 impl ModuleError for IrrigationError {
     fn core(err: ServiceError) -> Self {
@@ -25,30 +23,16 @@ impl ModuleError for IrrigationError {
         use ModuleErrorKind::{Conflict, Unprocessable};
         let (kind, code) = match self {
             Self::Core(inner) => return ErrorClass::Core(inner),
-            Self::TreeInCluster => (Conflict, "conflict.tree_in_cluster"),
-            Self::TreeNotYetPlanted => (Unprocessable, "tree.not_yet_planted"),
+            Self::TreeInCluster => (Conflict, TREE_IN_CLUSTER),
             // Not a conflict with stored state: the request links two
             // entities that may not be linked, which is an input problem.
             Self::TreesVsCluster => (Unprocessable, "organization_mismatch.trees_vs_cluster"),
-            Self::ClusterVsTree => (Unprocessable, "organization_mismatch.cluster_vs_tree"),
         };
         ErrorClass::Own { kind, code }
     }
 }
 
 module_kit::core_error_conversions!(IrrigationError);
-
-/// Only `NotYetPlanted` actually travels this way: the calibration variants
-/// are consumed by the reading handler and never reach a service.
-impl From<TreeError> for IrrigationError {
-    fn from(e: TreeError) -> Self {
-        match e {
-            TreeError::NotYetPlanted => Self::TreeNotYetPlanted,
-            TreeError::Validation(v) => Self::Core(ServiceError::Validation(v)),
-            other => Self::Core(ServiceError::InvalidInput(other.to_string())),
-        }
-    }
-}
 
 impl From<ClusterError> for IrrigationError {
     fn from(e: ClusterError) -> Self {
@@ -76,14 +60,9 @@ mod tests {
     fn irrigation_errors_keep_their_public_codes() {
         let cases = [
             (IrrigationError::TreeInCluster, "conflict.tree_in_cluster"),
-            (IrrigationError::TreeNotYetPlanted, "tree.not_yet_planted"),
             (
                 IrrigationError::TreesVsCluster,
                 "organization_mismatch.trees_vs_cluster",
-            ),
-            (
-                IrrigationError::ClusterVsTree,
-                "organization_mismatch.cluster_vs_tree",
             ),
         ];
         for (err, code) in cases {
@@ -100,36 +79,17 @@ mod tests {
         ));
     }
 
-    fn too_long_name() -> ValidationError {
-        ValidationError::TooLong {
-            field: "cluster.name",
-            max: 255,
-            got: 300,
-        }
-    }
-
-    #[test]
-    fn a_validation_error_reaches_the_core_validation_code() {
-        let err = ServiceError::from(IrrigationError::from(too_long_name()));
-        assert!(matches!(err, ServiceError::Validation(_)));
-        assert_eq!(err.code(), "request.validation_failed");
-    }
-
     #[test]
     fn a_cluster_error_reaches_the_core_validation_code() {
         let err = ServiceError::from(IrrigationError::from(ClusterError::Validation(
-            too_long_name(),
+            ValidationError::TooLong {
+                field: "cluster.name",
+                max: 255,
+                got: 300,
+            },
         )));
         assert!(matches!(err, ServiceError::Validation(_)));
         assert_eq!(err.code(), "request.validation_failed");
-    }
-
-    #[test]
-    fn a_tree_that_is_not_planted_yet_maps_to_its_own_variant() {
-        assert!(matches!(
-            IrrigationError::from(TreeError::NotYetPlanted),
-            IrrigationError::TreeNotYetPlanted
-        ));
     }
 
     #[tokio::test]
@@ -146,30 +106,13 @@ mod tests {
 
     #[tokio::test]
     async fn a_mismatch_is_unprocessable_and_names_the_relation() {
-        for err in [
-            IrrigationError::TreesVsCluster,
-            IrrigationError::ClusterVsTree,
-        ] {
-            let response = ServiceError::from(err).into_response();
-            assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
-            let body = body_of(response).await;
-            assert!(
-                body["code"]
-                    .as_str()
-                    .unwrap()
-                    .starts_with("organization_mismatch."),
-                "clients pick their wording by code, got: {body}"
-            );
-            assert!(
-                body["error"].as_str().unwrap().contains("cluster"),
-                "message must name the violated relation, got: {body}"
-            );
-        }
-    }
-
-    #[tokio::test]
-    async fn a_tree_not_yet_planted_is_unprocessable() {
-        let response = ServiceError::from(IrrigationError::TreeNotYetPlanted).into_response();
+        let response = ServiceError::from(IrrigationError::TreesVsCluster).into_response();
         assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        let body = body_of(response).await;
+        assert_eq!(body["code"], "organization_mismatch.trees_vs_cluster");
+        assert!(
+            body["error"].as_str().unwrap().contains("cluster"),
+            "message must name the violated relation, got: {body}"
+        );
     }
 }

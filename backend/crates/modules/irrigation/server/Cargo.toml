@@ -25,6 +25,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json", "rust_decimal"] }
 thiserror = { workspace = true }
+trees-domain = { path = "../../trees/domain", features = ["sqlx"] }
 tokio = { version = "1.52.3", features = ["full"] }
 tracing = "0.1"
 utoipa = { version = "6", features = ["axum_extras", "uuid", "chrono"] }

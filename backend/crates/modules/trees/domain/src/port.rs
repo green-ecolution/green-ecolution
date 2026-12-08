@@ -36,7 +36,8 @@ pub enum RefusalKind {
 /// own change.
 #[async_trait]
 pub trait TreeCommands: Send + Sync {
-    /// Moves the trees to another organization, all or none.
+    /// Moves the trees to another organization one after the other; the
+    /// first failure stops the rest, the trees moved before it stay moved.
     async fn transfer(
         &self,
         ids: &[Id<Tree>],

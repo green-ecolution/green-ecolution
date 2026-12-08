@@ -1,14 +1,11 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use domain::{Id, RepositoryError};
+use domain::Id;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
-    dto::{
-        cluster::{SoilMoistureParams, SoilMoistureSeriesResponse},
-        tree::TreeResponse,
-    },
+    dto::cluster::{SoilMoistureParams, SoilMoistureSeriesResponse},
     state::IrrigationHttpState,
 };
 use module_kit::{
@@ -22,9 +19,7 @@ use module_kit::{
 };
 
 pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
-    OpenApiRouter::new()
-        .routes(routes!(get_sensor_soil_moisture))
-        .routes(routes!(get_tree_by_sensor))
+    OpenApiRouter::new().routes(routes!(get_sensor_soil_moisture))
 }
 
 #[utoipa::path(get, path = "/sensors/{sensor_id}/soil-moisture", tag = "Sensors",
@@ -59,33 +54,4 @@ pub async fn get_sensor_soil_moisture(
         .soil_moisture_overview(&sensor_id, from, to, bucket)
         .await?;
     Ok(Json(SoilMoistureSeriesResponse::from(overview)))
-}
-
-#[utoipa::path(get, path = "/sensors/{sensor_id}/tree", tag = "Trees",
-    operation_id = "getTreeBySensor",
-    summary = "Get the tree associated with a sensor",
-    description = "Retrieves the tree linked to the given sensor. Returns 404 if the sensor or its associated tree does not exist.",
-    params(("sensor_id" = String, Path, description = "Sensor ID")),
-    responses(
-        (status = 200, description = "Tree found", body = TreeResponse),
-        ReadResponses,
-    )
-)]
-#[tracing::instrument(level = "info", skip_all, fields(sensor.id = %sensor_id))]
-pub async fn get_tree_by_sensor(
-    State(state): State<Arc<IrrigationHttpState>>,
-    user: AuthUserExtractor,
-    SensorIdPath(sensor_id): SensorIdPath,
-) -> Result<Json<TreeResponse>, ServiceError> {
-    let sensor = state.sensors.view_by_id(&sensor_id).await?;
-    state
-        .sensors_access
-        .read(user.caller(), Id::new(sensor.organization_id))
-        .await?;
-    let tree = state
-        .trees
-        .view_by_sensor_id(&sensor_id)
-        .await?
-        .ok_or(ServiceError::Repository(RepositoryError::NotFound))?;
-    Ok(Json(TreeResponse::from((&tree, Some(&sensor)))))
 }

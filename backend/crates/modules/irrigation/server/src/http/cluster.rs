@@ -4,14 +4,12 @@ use axum::{extract::State, http::StatusCode};
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
-    dto::{
-        cluster::{
-            ClusterBoundaryListResponse, ClusterBoundaryResponse, ClusterListParams,
-            ClusterMarkerListResponse, ClusterMarkerResponse, ClusterStatisticsResponse,
-            SoilMoistureParams, SoilMoistureSeriesResponse, TreeClusterCreateRequest,
-            TreeClusterInListResponse, TreeClusterResponse, TreeClusterUpdateRequest,
-        },
-        tree::TreeResponse,
+    dto::cluster::{
+        ClusterBoundaryListResponse, ClusterBoundaryResponse, ClusterListParams,
+        ClusterMarkerListResponse, ClusterMarkerResponse, ClusterStatisticsResponse,
+        ClusterTreeResponse, SoilMoistureParams, SoilMoistureSeriesResponse,
+        TreeClusterCreateRequest, TreeClusterInListResponse, TreeClusterResponse,
+        TreeClusterUpdateRequest,
     },
     state::IrrigationHttpState,
 };
@@ -64,9 +62,9 @@ async fn build_cluster_response(
         None => None,
     };
 
-    let tree_ids: Vec<Id<irrigation_domain::tree::Tree>> =
+    let tree_ids: Vec<Id<trees_domain::tree::Tree>> =
         cluster.tree_ids.iter().map(|&id| Id::new(id)).collect();
-    let trees = state.trees.view_by_ids(&tree_ids).await?;
+    let trees = state.cluster_trees.views(&tree_ids).await?;
 
     let sensor_map = resolve_sensors_by_str_ids(
         &*state.sensors,
@@ -74,11 +72,11 @@ async fn build_cluster_response(
     )
     .await?;
 
-    let tree_responses: Vec<TreeResponse> = trees
+    let tree_responses: Vec<ClusterTreeResponse> = trees
         .iter()
         .map(|t| {
             let sensor = t.sensor_id.as_deref().and_then(|id| sensor_map.get(id));
-            TreeResponse::from((t, sensor))
+            ClusterTreeResponse::from((t, sensor))
         })
         .collect();
 

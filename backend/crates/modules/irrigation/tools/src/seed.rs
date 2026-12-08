@@ -326,15 +326,16 @@ async fn seed_boundaries(pool: &PgPool) -> Result<(), sqlx::Error> {
         UPDATE tree_clusters tc
         SET boundary = hull.boundary
         FROM (
-            SELECT tree_cluster_id,
-                   ST_Buffer(ST_ConvexHull(ST_Collect(geometry))::geography, 10)::geometry
+            SELECT s.cluster_id,
+                   ST_Buffer(ST_ConvexHull(ST_Collect(t.geometry))::geography, 10)::geometry
                        AS boundary
-            FROM trees
-            WHERE tree_cluster_id IS NOT NULL
-              AND geometry IS NOT NULL
-            GROUP BY tree_cluster_id
+            FROM trees t
+            JOIN irrigation_tree_states s ON s.tree_id = t.id
+            WHERE s.cluster_id IS NOT NULL
+              AND t.geometry IS NOT NULL
+            GROUP BY s.cluster_id
         ) hull
-        WHERE hull.tree_cluster_id = tc.id
+        WHERE hull.cluster_id = tc.id
         "#,
     )
     .execute(pool)
@@ -356,31 +357,41 @@ async fn seed_trees(pool: &PgPool, scale: Scale) -> Result<i64, sqlx::Error> {
                    row_number() OVER (ORDER BY id) AS rn,
                    count(*) OVER ()                AS total
             FROM tree_clusters
+        ),
+        -- Referenced twice, so Postgres materializes it and both inserts see the same ids.
+        generated AS (
+            SELECT bench_uuid_v7() AS id, n, c.id AS cluster_id, c.organization_id,
+                   c.latitude, c.longitude
+            FROM generate_series($2 + 1, $2 + $1) AS n
+            JOIN clusters c ON c.rn = 1 + (n % c.total)
+        ),
+        inserted AS (
+            INSERT INTO trees
+                (id, number, species, planting_year,
+                 latitude, longitude, geometry, description, provider, organization_id)
+            SELECT
+                g.id,
+                CASE WHEN (g.n % 3) = 0 THEN '' ELSE chr(65 + (g.n % 26)::int) END || (1000 + g.n),
+                (ARRAY['Acer platanoides','Tilia cordata','Quercus robur','Fagus sylvatica'])[1 + (g.n % 4)],
+                1950 + (g.n % 70)::int,
+                pos.lat,
+                pos.lng,
+                ST_SetSRID(ST_MakePoint(pos.lng, pos.lat), 4326),
+                NULL,
+                NULL,
+                g.organization_id
+            FROM generated g
+            CROSS JOIN LATERAL (
+                SELECT g.latitude  + (random() - 0.5) * 0.002 AS lat,
+                       g.longitude + (random() - 0.5) * 0.002 AS lng
+            ) AS pos
+            RETURNING id
         )
-        INSERT INTO trees
-            (id, tree_cluster_id, number, species, planting_year,
-             latitude, longitude, geometry, watering_status, last_watered,
-             description, provider, organization_id)
-        SELECT
-            bench_uuid_v7(),
-            c.id,
-            CASE WHEN (n % 3) = 0 THEN '' ELSE chr(65 + (n % 26)::int) END || (1000 + n),
-            (ARRAY['Acer platanoides','Tilia cordata','Quercus robur','Fagus sylvatica'])[1 + (n % 4)],
-            1950 + (n % 70)::int,
-            pos.lat,
-            pos.lng,
-            ST_SetSRID(ST_MakePoint(pos.lng, pos.lat), 4326),
-            (ARRAY['good','moderate','bad','unknown'])[1 + (n % 4)]::watering_status,
-            NULL,
-            NULL,
-            NULL,
-            c.organization_id
-        FROM generate_series($2 + 1, $2 + $1) AS n
-        JOIN clusters c ON c.rn = 1 + (n % c.total)
-        CROSS JOIN LATERAL (
-            SELECT c.latitude  + (random() - 0.5) * 0.002 AS lat,
-                   c.longitude + (random() - 0.5) * 0.002 AS lng
-        ) AS pos
+        INSERT INTO irrigation_tree_states (tree_id, cluster_id, watering_status)
+        SELECT g.id, g.cluster_id,
+               (ARRAY['good','moderate','bad','unknown'])[1 + (g.n % 4)]::watering_status
+        FROM generated g
+        JOIN inserted i ON i.id = g.id
         "#,
     )
     .bind(missing)
@@ -445,12 +456,12 @@ async fn seed_sensors(pool: &PgPool, scale: Scale) -> Result<i64, sqlx::Error> {
             FROM trees t
             WHERE NOT EXISTS (
                 SELECT 1 FROM sensor_attachments sa
-                WHERE sa.module_key = 'irrigation' AND sa.target_kind = 'tree'
+                WHERE sa.module_key = 'trees' AND sa.target_kind = 'tree'
                   AND sa.target_id = t.id
             )
         )
         INSERT INTO sensor_attachments (sensor_id, module_key, target_kind, target_id)
-        SELECT unlinked.sensor_id, 'irrigation', 'tree', targets.tree_id
+        SELECT unlinked.sensor_id, 'trees', 'tree', targets.tree_id
         FROM unlinked
         JOIN targets ON targets.rn = unlinked.rn
         "#,
@@ -467,7 +478,7 @@ async fn seed_sensors(pool: &PgPool, scale: Scale) -> Result<i64, sqlx::Error> {
         FROM sensor_attachments sa
         JOIN trees t ON t.id = sa.target_id
         WHERE sa.sensor_id = s.id
-          AND sa.module_key = 'irrigation' AND sa.target_kind = 'tree'
+          AND sa.module_key = 'trees' AND sa.target_kind = 'tree'
           AND s.organization_id <> t.organization_id
         "#,
     )
@@ -710,7 +721,7 @@ async fn count(pool: &PgPool, table: &str) -> Result<i64, sqlx::Error> {
 /// previous table size, and the next measurement is an artefact of that.
 pub async fn analyze(pool: &PgPool) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "ANALYZE organizations, roles, role_assignments, user_profiles, tree_clusters, trees, sensors, sensor_data, sensor_data_ability_values, vehicles, operation_plans",
+        "ANALYZE organizations, roles, role_assignments, user_profiles, tree_clusters, trees, irrigation_tree_states, sensors, sensor_data, sensor_data_ability_values, vehicles, operation_plans",
     )
         .execute(pool)
         .await?;

@@ -3,9 +3,9 @@ use domain::{Id, shared::coordinates::Coordinate};
 use irrigation_domain::{
     cluster::{SoilCondition, TreeCluster, TreeClusterSnapshot},
     sensor::Watermark,
-    tree::{Tree, snapshot::TreeSnapshot},
     watering_status::WateringStatus,
 };
+use trees_domain::{planting_year::PlantingYear, tree::Tree};
 use uuid::Uuid;
 
 /// Benches are an external crate, so the aggregate's private fields are out of
@@ -64,22 +64,8 @@ pub fn fixed_today() -> DateTime<Utc> {
         .expect("a fixed, unambiguous timestamp")
 }
 
-pub fn tree_planted_in(year: i32) -> Tree {
-    Tree::reconstitute(TreeSnapshot {
-        id: Uuid::now_v7(),
-        cluster_id: None,
-        planting_year: year,
-        species: "Tilia cordata".to_string(),
-        tree_number: "A1001".to_string(),
-        latitude: 54.7937,
-        longitude: 9.4469,
-        watering_status: WateringStatus::Unknown,
-        description: None,
-        last_watered: None,
-        provider: None,
-        additional_info: None,
-        organization_id: Uuid::now_v7(),
-    })
+pub fn planted_in(year: u32) -> PlantingYear {
+    PlantingYear::reconstitute(year)
 }
 
 pub fn watermarks() -> Vec<Watermark> {

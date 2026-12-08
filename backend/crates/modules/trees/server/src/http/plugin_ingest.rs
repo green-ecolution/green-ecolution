@@ -9,9 +9,9 @@ use serde::{Deserialize, Serialize};
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
-use irrigation_domain::plugin_refs::{TreeRef, TreeRefPage};
+use crate::plugin_refs::{TreeRef, TreeRefPage};
 
-use super::state::IrrigationHttpState;
+use super::state::TreesHttpState;
 use crate::service::plugin_ingest_service::{
     IngestResult, IngestStatus, MAX_INGEST_ITEMS, TreeIngestItem,
 };
@@ -24,13 +24,13 @@ use module_kit::{
     },
 };
 
-pub fn routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
+pub fn routes() -> OpenApiRouter<Arc<TreesHttpState>> {
     OpenApiRouter::new()
         .routes(routes!(list_tree_refs, upsert_trees))
         .routes(routes!(delete_tree_ref))
 }
 
-fn guard(state: &IrrigationHttpState) -> Result<(), ServiceError> {
+fn guard(state: &TreesHttpState) -> Result<(), ServiceError> {
     if !state.plugin_auth.enabled() {
         return Err(ServiceError::FeatureDisabled {
             feature: Feature::Plugins,
@@ -39,7 +39,7 @@ fn guard(state: &IrrigationHttpState) -> Result<(), ServiceError> {
     Ok(())
 }
 
-#[utoipa::path(get, path = "/plugins/ingest/trees", tag = "Plugins",
+#[utoipa::path(get, path = "/trees/plugins/ingest", tag = "Plugins",
     operation_id = "listPluginTreeRefs",
     summary = "List a plugin's own tree references",
     description = "Keyset page over the calling plugin's external_id-to-tree mappings, ordered by external_id. A plugin never sees another plugin's references.",
@@ -53,7 +53,7 @@ fn guard(state: &IrrigationHttpState) -> Result<(), ServiceError> {
 )]
 #[tracing::instrument(level = "info", skip_all)]
 pub async fn list_tree_refs(
-    State(state): State<Arc<IrrigationHttpState>>,
+    State(state): State<Arc<TreesHttpState>>,
     plugin: PluginPrincipal,
     Query(params): Query<TreeRefListParams>,
 ) -> Result<Json<TreeRefPageResponse>, ServiceError> {
@@ -69,7 +69,7 @@ pub async fn list_tree_refs(
     Ok(Json(page.into()))
 }
 
-#[utoipa::path(post, path = "/plugins/ingest/trees", tag = "Plugins",
+#[utoipa::path(post, path = "/trees/plugins/ingest", tag = "Plugins",
     operation_id = "upsertPluginTrees",
     summary = "Upsert trees from a plugin",
     description = "Creates or updates up to 500 trees per request, matched by the plugin's own external_id. Every entry is processed independently: one bad entry fails only itself, never the batch. Requires tree:create and tree:update in the plugin's organization.",
@@ -84,7 +84,7 @@ pub async fn list_tree_refs(
 )]
 #[tracing::instrument(level = "info", skip_all)]
 pub async fn upsert_trees(
-    State(state): State<Arc<IrrigationHttpState>>,
+    State(state): State<Arc<TreesHttpState>>,
     plugin: PluginPrincipal,
     Json(body): Json<TreeIngestBatchRequest>,
 ) -> Result<Json<IngestBatchResponse>, ServiceError> {
@@ -99,10 +99,10 @@ pub async fn upsert_trees(
     Ok(Json(results.into()))
 }
 
-#[utoipa::path(delete, path = "/plugins/ingest/trees/{external_id}", tag = "Plugins",
+#[utoipa::path(delete, path = "/trees/plugins/ingest/{external_id}", tag = "Plugins",
     operation_id = "deletePluginTree",
     summary = "Delete a tree linked by a plugin",
-    description = "Deletes the tree the plugin's external_id resolves to, through the same path as the regular tree deletion so cluster centroid and status are recalculated. Requires tree:delete in the plugin's organization.",
+    description = "Deletes the tree the plugin's external_id resolves to, through the same path as the regular tree deletion, so the modules built on trees take part. Requires tree:delete in the plugin's organization.",
     params(("external_id" = String, Path, description = "The plugin's own external identifier for the tree")),
     responses(
         (status = 204, description = "Deleted"),
@@ -114,7 +114,7 @@ pub async fn upsert_trees(
 )]
 #[tracing::instrument(level = "info", skip_all, fields(external_id = %external_id))]
 pub async fn delete_tree_ref(
-    State(state): State<Arc<IrrigationHttpState>>,
+    State(state): State<Arc<TreesHttpState>>,
     plugin: PluginPrincipal,
     Path(external_id): Path<String>,
 ) -> Result<StatusCode, ServiceError> {

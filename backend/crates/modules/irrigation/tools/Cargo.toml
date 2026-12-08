@@ -28,6 +28,8 @@ irrigation-domain = { path = "../domain", features = ["sqlx"] }
 irrigation-server = { path = "../server" }
 serde_json = { workspace = true }
 server = { path = "../../../server" }
+trees-domain = { path = "../../trees/domain", features = ["sqlx"] }
+trees-server = { path = "../../trees/server" }
 sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json", "rust_decimal"] }
 tokio = { version = "1.52.3", features = ["full"] }
 uuid = { workspace = true }

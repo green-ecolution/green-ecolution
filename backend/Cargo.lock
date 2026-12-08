@@ -119,6 +119,7 @@ dependencies = [
  "testkit",
  "tokio",
  "tracing",
+ "trees-server",
  "uuid",
  "waste-server",
 ]
@@ -2248,18 +2249,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "irrigation-import"
-version = "0.9.0"
-dependencies = [
- "anyhow",
- "chrono",
- "serde_json",
- "sqlx",
- "tokio",
- "uuid",
-]
-
-[[package]]
 name = "irrigation-server"
 version = "0.9.0"
 dependencies = [
@@ -2277,6 +2266,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "trees-domain",
  "utoipa",
  "utoipa-axum",
  "uuid",
@@ -2317,6 +2307,8 @@ dependencies = [
  "sqlx",
  "testkit",
  "tokio",
+ "trees-domain",
+ "trees-server",
  "uuid",
 ]
 
@@ -5345,6 +5337,41 @@ dependencies = [
  "serde_json",
  "sqlx",
  "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
+name = "trees-import"
+version = "0.9.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "trees-server"
+version = "0.9.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "config",
+ "domain",
+ "include_dir",
+ "module-kit",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "trees-domain",
+ "utoipa",
+ "utoipa-axum",
  "uuid",
 ]
 

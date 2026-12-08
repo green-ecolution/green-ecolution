@@ -18,13 +18,14 @@ use domain::{
         provenance::{Provenance, ProviderId},
     },
 };
-use irrigation_domain::{
-    events::IrrigationEvent,
-    plugin_refs::{PluginTreeRefs, TreeRefPage},
-    tree::{PlantingYear, Species, Tree, TreeDraft, TreeNumber, TreeReader, TreeWriter},
+use trees_domain::{
+    planting_year::PlantingYear,
+    tree::{Tree, TreeDraft, TreeReader, TreeWriter},
+    values::{Species, TreeNumber},
 };
 
 use super::tree_service::TreeDeletion;
+use crate::plugin_refs::{PluginTreeRefs, TreeRefPage};
 use domain::event_bus::EventBus;
 use module_kit::{
     access::{ModuleAccess, plugin_access_context},
@@ -75,8 +76,8 @@ pub struct PluginIngestService {
     tree_writer: Arc<dyn TreeWriter>,
     tree_refs: Arc<dyn PluginTreeRefs>,
     /// Owns the delete flow so it runs through the exact same path as the
-    /// regular tree API (`TreeDeleted` published, cluster centroid and
-    /// status recalculated) instead of a second, drifting copy of it.
+    /// regular tree API (the tasks built on trees take part) instead of a
+    /// second, drifting copy of it.
     tree_deletion: Arc<dyn TreeDeletion>,
     event_bus: Arc<dyn EventBus>,
     authorization: Arc<dyn Authorizer>,
@@ -191,7 +192,6 @@ impl PluginIngestService {
                     tree_number,
                     coordinate,
                     description: item.description,
-                    cluster_id: None,
                     provenance,
                     organization_id: plugin.organization_id(),
                 };
@@ -204,9 +204,7 @@ impl PluginIngestService {
                     // The tree is already committed at this point. Whatever
                     // the reason `link_tree` failed, leaving it behind would
                     // orphan a row a retried import recreates forever, so it
-                    // is deleted before this entry reports failed; no
-                    // `TreeCreated` is published for a tree that no longer
-                    // exists.
+                    // is deleted before this entry reports failed.
                     if let Err(delete_err) = self.tree_writer.delete(tree.id).await {
                         tracing::error!(
                             tree.id = %tree.id,
@@ -229,15 +227,6 @@ impl PluginIngestService {
                         other => other.into(),
                     });
                 }
-                self.event_bus
-                    .publish(
-                        IrrigationEvent::TreeCreated {
-                            tree_id: tree.id,
-                            cluster_id: tree.cluster_id(),
-                        }
-                        .into_domain(),
-                    )
-                    .await;
                 Ok((IngestStatus::Created, tree.id))
             }
             Some(r) => {
@@ -278,8 +267,8 @@ impl PluginIngestService {
     }
 
     /// Deletes the tree the plugin's `external_id` resolves to, through
-    /// `TreeService::delete` so `TreeDeleted` fires and cluster centroid and
-    /// status get recalculated exactly as for a user-initiated deletion.
+    /// `TreeService::delete`, so the tasks built on trees take part exactly
+    /// as for a user-initiated deletion.
     ///
     /// No separate unlink call afterwards: `plugin_tree_refs.tree_id` cascades
     /// on delete, so the reference row is already gone once the tree is.
@@ -386,10 +375,11 @@ mod tests {
     use domain::authorization::{EffectivePermissions, OrgHierarchy, Permission};
     use domain::organization::Organization;
     use domain::plugin::PluginSnapshot;
-    use domain::sensor::SensorId;
-    use irrigation_domain::plugin_refs::TreeRef;
-    use irrigation_domain::tree::TreeSnapshot;
-    use irrigation_domain::watering_status::WateringStatus;
+    use trees_domain::tree::{
+        TreeMarker, TreeSearchPage, TreeSearchQuery, TreeSnapshot, TreeView, TreeViewWithDistance,
+    };
+
+    use crate::plugin_refs::TreeRef;
     use module_kit::events::NoopEventBus;
     use module_kit::fakes::{AlwaysActive, FakeAuthorizer};
     use serde_json::json;
@@ -413,47 +403,17 @@ mod tests {
         async fn by_ids(&self, _ids: &[Id<Tree>]) -> Result<Vec<Tree>, RepositoryError> {
             unimplemented!()
         }
-        async fn by_sensor_id(
-            &self,
-            _sensor_id: &SensorId,
-        ) -> Result<Option<Tree>, RepositoryError> {
+        async fn view_by_id(&self, _id: Id<Tree>) -> Result<TreeView, RepositoryError> {
             unimplemented!()
         }
-        async fn by_cluster_id(
-            &self,
-            _cluster_id: Id<irrigation_domain::cluster::TreeCluster>,
-        ) -> Result<Vec<Tree>, RepositoryError> {
-            unimplemented!()
-        }
-        async fn view_by_id(
-            &self,
-            _id: Id<Tree>,
-        ) -> Result<irrigation_domain::tree::TreeView, RepositoryError> {
-            unimplemented!()
-        }
-        async fn view_by_ids(
-            &self,
-            _ids: &[Id<Tree>],
-        ) -> Result<Vec<irrigation_domain::tree::TreeView>, RepositoryError> {
-            unimplemented!()
-        }
-        async fn view_by_sensor_id(
-            &self,
-            _sensor_id: &SensorId,
-        ) -> Result<Option<irrigation_domain::tree::TreeView>, RepositoryError> {
-            unimplemented!()
-        }
-        async fn sensor_ids(
-            &self,
-            _trees: &[Id<Tree>],
-        ) -> Result<std::collections::HashMap<Id<Tree>, SensorId>, RepositoryError> {
+        async fn view_by_ids(&self, _ids: &[Id<Tree>]) -> Result<Vec<TreeView>, RepositoryError> {
             unimplemented!()
         }
         async fn view_search(
             &self,
-            _query: irrigation_domain::tree::TreeSearchQuery,
+            _query: TreeSearchQuery,
             _pagination: domain::shared::pagination::Pagination,
-        ) -> Result<irrigation_domain::tree::TreeSearchPage, RepositoryError> {
+        ) -> Result<TreeSearchPage, RepositoryError> {
             unimplemented!()
         }
         async fn view_nearest(
@@ -462,7 +422,7 @@ mod tests {
             _radius: domain::shared::distance::Distance,
             _limit: u32,
             _visible: domain::authorization::Visibility,
-        ) -> Result<Vec<irrigation_domain::tree::TreeViewWithDistance>, RepositoryError> {
+        ) -> Result<Vec<TreeViewWithDistance>, RepositoryError> {
             unimplemented!()
         }
         async fn find_nearest(
@@ -474,8 +434,8 @@ mod tests {
         }
         async fn view_markers(
             &self,
-            _query: irrigation_domain::tree::TreeSearchQuery,
-        ) -> Result<Vec<irrigation_domain::tree::TreeMarker>, RepositoryError> {
+            _query: TreeSearchQuery,
+        ) -> Result<Vec<TreeMarker>, RepositoryError> {
             unimplemented!()
         }
         async fn distinct_planting_years(
@@ -498,9 +458,6 @@ mod tests {
                 latitude: draft.coordinate.latitude(),
                 longitude: draft.coordinate.longitude(),
                 description: draft.description,
-                last_watered: None,
-                cluster_id: draft.cluster_id.map(|c| c.value()),
-                watering_status: WateringStatus::Unknown,
                 provider: draft.provenance.provider().map(|p| p.as_str().to_string()),
                 additional_info: draft.provenance.additional_info().cloned(),
                 organization_id: draft.organization_id.value(),
@@ -926,8 +883,7 @@ mod tests {
     }
 
     /// The critical regression: a tree the plugin created can be moved to
-    /// another organization afterwards (e.g. by an admin, since a clusterless
-    /// tree has no other lock on it). The plugin's own reference in
+    /// another organization afterwards (e.g. by an admin). The plugin's own reference in
     /// `plugin_tree_refs` survives that move untouched, so both the update
     /// and the delete path must check the tree's *current* organization
     /// rather than trusting the plugin's own.

@@ -1,9 +1,8 @@
 use domain::{Id, RepositoryError, plugin::Plugin};
-use irrigation_domain::{
-    plugin_refs::{PluginTreeRefs, TreeRef, TreeRefPage},
-    tree::Tree,
-};
 use sqlx::PgPool;
+use trees_domain::tree::Tree;
+
+use crate::plugin_refs::{PluginTreeRefs, TreeRef, TreeRefPage};
 
 pub struct PgPluginTreeRefs {
     pool: PgPool,

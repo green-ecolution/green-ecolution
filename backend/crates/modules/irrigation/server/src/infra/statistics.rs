@@ -21,22 +21,15 @@ impl ModuleStatistics for IrrigationStatistics {
         let row = sqlx::query!(
             r#"
             SELECT
-                (SELECT COUNT(*) FROM trees)                                AS "trees!: i64",
                 (SELECT COUNT(*) FROM tree_clusters WHERE archived = false) AS "clusters!: i64"
             "#
         )
         .fetch_one(&self.pool)
         .await?;
 
-        Ok(vec![
-            ModuleCount {
-                kind: "tree",
-                count: row.trees,
-            },
-            ModuleCount {
-                kind: "cluster",
-                count: row.clusters,
-            },
-        ])
+        Ok(vec![ModuleCount {
+            kind: "cluster",
+            count: row.clusters,
+        }])
     }
 }

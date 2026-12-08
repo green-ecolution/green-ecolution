@@ -1,45 +1,40 @@
 use irrigation_domain::cluster::{ClusterAddress, ClusterName};
 use irrigation_domain::settings::{JustWateredTtl, WaterDemand};
-use irrigation_domain::tree::{
-    MAX_PLANTING_YEAR, MIN_PLANTING_YEAR, PlantingYear, Species, TreeNumber,
-};
 use wasm_bindgen::prelude::*;
 
 use crate::field_validators::{SECONDS_PER_HOUR, finish, hours_issue};
 use crate::issue::to_js;
 
+// The tree validators below forward to the trees module's own until the
+// frontend imports those.
 #[wasm_bindgen(js_name = irrigationValidateSpecies)]
 pub fn validate_species(value: &str) -> Result<JsValue, JsError> {
-    finish(Species::new(value), "species")
+    crate::trees::field_validators::validate_species(value)
 }
 
 #[wasm_bindgen(js_name = irrigationValidateTreeNumber)]
 pub fn validate_tree_number(value: &str) -> Result<JsValue, JsError> {
-    finish(TreeNumber::new(value), "number")
+    crate::trees::field_validators::validate_tree_number(value)
 }
 
 #[wasm_bindgen(js_name = irrigationValidatePlantingYear)]
 pub fn validate_planting_year(year: u32) -> Result<JsValue, JsError> {
-    finish(PlantingYear::new(year), "plantingYear")
+    crate::trees::field_validators::validate_planting_year(year)
 }
 
-/// Exposed so input controls can constrain their steppers to the same range the
-/// domain enforces, instead of restating the bounds in TypeScript.
 #[wasm_bindgen(js_name = irrigationPlantingYearMin)]
 pub fn planting_year_min() -> u32 {
-    MIN_PLANTING_YEAR
+    crate::trees::field_validators::planting_year_min()
 }
 
 #[wasm_bindgen(js_name = irrigationPlantingYearMax)]
 pub fn planting_year_max() -> u32 {
-    MAX_PLANTING_YEAR
+    crate::trees::field_validators::planting_year_max()
 }
 
-/// Whether the planting still lies ahead, by the same rule the backend uses to
-/// refuse a sensor and to withhold a watering status.
 #[wasm_bindgen(js_name = irrigationPlantingYearIsFuture)]
 pub fn planting_year_is_future(year: u32) -> bool {
-    PlantingYear::reconstitute(year).is_future(chrono::Utc::now())
+    crate::trees::field_validators::planting_year_is_future(year)
 }
 
 #[wasm_bindgen(js_name = irrigationValidateClusterName)]

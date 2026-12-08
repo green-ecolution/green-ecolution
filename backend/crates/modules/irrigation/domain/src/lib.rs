@@ -1,10 +1,10 @@
-//! Irrigation module domain: trees, tree clusters, watering status and the
-//! soil physics that derives it. Depends on the core `domain` only.
+//! Irrigation module domain: tree clusters, the watering state of the trees
+//! of the `trees` inventory and the soil physics that derives it. Depends on
+//! the core `domain` and `trees-domain` only.
 
 pub mod cluster;
 pub mod evaluation;
 pub mod events;
-pub mod plugin_refs;
 pub mod sensor;
 pub mod settings;
 pub mod tree;
