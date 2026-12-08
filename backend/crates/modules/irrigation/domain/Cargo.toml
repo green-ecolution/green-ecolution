@@ -20,7 +20,7 @@ bench = false
 
 [features]
 default = []
-sqlx = ["dep:sqlx", "domain/sqlx"]
+sqlx = ["dep:sqlx", "domain/sqlx", "trees-domain/sqlx"]
 
 [dependencies]
 async-trait = { workspace = true }
@@ -29,6 +29,7 @@ domain = { path = "../../../domain" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+trees-domain = { path = "../../trees/domain" }
 uuid = { workspace = true }
 
 sqlx = { workspace = true, features = ["derive", "postgres"], optional = true }

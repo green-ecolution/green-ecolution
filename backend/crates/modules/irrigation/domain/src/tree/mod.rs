@@ -16,10 +16,10 @@ pub mod repository;
 pub mod snapshot;
 pub mod sort;
 pub mod view;
-mod volumetric_calibration;
-mod watermark_calibration;
+pub(crate) mod volumetric_calibration;
+pub(crate) mod watermark_calibration;
 
-use chrono::{DateTime, Datelike, Utc};
+use chrono::{DateTime, Utc};
 
 use domain::{
     Id,
@@ -37,6 +37,7 @@ use crate::{
     cluster::TreeCluster,
     events::IrrigationEvent,
     sensor::{VolumetricReading, Watermark},
+    tree_state::TreeState,
     watering_status::WateringStatus,
 };
 
@@ -274,20 +275,7 @@ impl Tree {
         watermarks: &[Watermark],
         today: DateTime<Utc>,
     ) -> Result<WateringStatus, TreeError> {
-        if self.planting_year.is_future(today) {
-            return Err(TreeError::NotYetPlanted);
-        }
-        let (w30, w60, w90) = watermark_calibration::sort_watermarks(watermarks)?;
-        let lifetime = (today.year() as i64) - (self.planting_year.year() as i64);
-        let tuning = watermark_calibration::PhaseTuning::for_year(lifetime)?;
-        let scores = tuning.score(w30.centibar, w60.centibar, w90.centibar);
-
-        let worst = scores.iter().copied().max().expect("scores has 3 elements");
-        Ok(match worst {
-            0 => WateringStatus::Good,
-            1 => WateringStatus::Moderate,
-            _ => WateringStatus::Bad,
-        })
+        TreeState::status_from_watermarks(self.trees_planting_year(), watermarks, today)
     }
 
     /// Reassigns the tree to `target`'s organization. No-op (and no event)
@@ -318,11 +306,11 @@ impl Tree {
         soil: crate::cluster::SoilCondition,
         today: DateTime<Utc>,
     ) -> Result<WateringStatus, TreeError> {
-        if self.planting_year.is_future(today) {
-            return Err(TreeError::NotYetPlanted);
-        }
-        let lifetime = (today.year() as i64) - (self.planting_year.year() as i64);
-        volumetric_calibration::classify(readings, soil, lifetime)
+        TreeState::status_from_volumetric(self.trees_planting_year(), readings, soil, today)
+    }
+
+    fn trees_planting_year(&self) -> trees_domain::planting_year::PlantingYear {
+        trees_domain::planting_year::PlantingYear::reconstitute(self.planting_year.year())
     }
 }
 
