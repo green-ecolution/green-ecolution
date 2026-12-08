@@ -297,6 +297,12 @@ impl Application {
                 services.comment.clone(),
             ),
         );
+        let participants = module_kit::lifecycle::ParticipantRegistry::default();
+        let lifecycle = module_kit::lifecycle::ObjectLifecycle::new(
+            target_lifecycle.clone(),
+            module_activation_repo.clone(),
+            participants.clone(),
+        );
         let mut contributions = ModuleContributions::new(capacity_catalog.clone());
         let mut provided: BTreeMap<ModuleKey, module_kit::provided::ProvidedPorts> =
             BTreeMap::new();
@@ -330,13 +336,14 @@ impl Application {
                 targets: target_lifecycle.clone(),
                 plugin_auth: plugin_auth.clone(),
                 inventory_ports,
+                lifecycle: lifecycle.clone(),
             };
             let mut runtime = module
                 .build(ctx)
                 .map_err(|err| std::io::Error::other(err.to_string()))?;
             provided.insert(key.clone(), std::mem::take(&mut runtime.provided));
             contributions
-                .absorb(&key, runtime, module.openapi(), access)
+                .absorb(&key, &module.kind(), runtime, module.openapi(), access)
                 .map_err(|e| {
                     std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string())
                 })?;
@@ -351,7 +358,11 @@ impl Application {
             planning: planning_providers,
             statistics: statistics_providers,
             dashboard: dashboard_providers,
+            participants: object_participants,
         } = contributions;
+        participants
+            .install(object_participants)
+            .map_err(|e| std::io::Error::other(e.to_string()))?;
         targets
             .install(target_catalogs)
             .map_err(|e| std::io::Error::other(e.to_string()))?;

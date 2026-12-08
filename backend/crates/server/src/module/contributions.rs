@@ -3,13 +3,17 @@ use std::{collections::BTreeMap, sync::Arc};
 use domain::{
     capacity::CapacityCatalog,
     event_bus::EventHandler,
-    module::{DashboardProvider, ModuleKey, ModuleStatistics},
+    module::{DashboardProvider, ModuleKey, ModuleKind, ModuleStatistics},
     planning::PlanningProvider,
     target::TargetCatalog,
 };
+use module_kit::lifecycle::Participant;
 use utoipa::openapi::OpenApi;
 
-use super::{BackgroundTask, ModuleMount, ModuleRuntime, ModuleSetupError, check_planning_kind};
+use super::{
+    BackgroundTask, ModuleMount, ModuleRuntime, ModuleSetupError, check_participants,
+    check_planning_kind,
+};
 use crate::service::{module_access::ModuleAccess, sensor_parsers::SensorPayloadParser};
 
 /// Everything the built modules hand back, collected before any registry is
@@ -24,6 +28,7 @@ pub struct ModuleContributions {
     pub planning: BTreeMap<ModuleKey, Arc<dyn PlanningProvider>>,
     pub statistics: BTreeMap<ModuleKey, Arc<dyn ModuleStatistics>>,
     pub dashboard: BTreeMap<ModuleKey, (Arc<dyn DashboardProvider>, ModuleAccess)>,
+    pub participants: Vec<Participant>,
 }
 
 impl ModuleContributions {
@@ -38,12 +43,14 @@ impl ModuleContributions {
             planning: BTreeMap::new(),
             statistics: BTreeMap::new(),
             dashboard: BTreeMap::new(),
+            participants: Vec::new(),
         }
     }
 
     pub fn absorb(
         &mut self,
         key: &ModuleKey,
+        kind: &ModuleKind,
         runtime: ModuleRuntime,
         openapi: OpenApi,
         access: ModuleAccess,
@@ -58,10 +65,12 @@ impl ModuleContributions {
             dashboard,
             sensor_parsers,
             provided: _,
+            participants,
         } = runtime;
         if let Some(provider) = &planning {
             check_planning_kind(key, provider.as_ref(), &self.capacities)?;
         }
+        check_participants(key, kind, participants.iter().map(|(object, _)| object))?;
         if let Some(provider) = dashboard {
             self.dashboard
                 .insert(key.clone(), (provider, access.clone()));
@@ -83,6 +92,16 @@ impl ModuleContributions {
         if let Some(provider) = statistics {
             self.statistics.insert(key.clone(), provider);
         }
+        self.participants
+            .extend(
+                participants
+                    .into_iter()
+                    .map(|(object, participant)| Participant {
+                        object,
+                        module: key.clone(),
+                        participant,
+                    }),
+            );
         Ok(())
     }
 }
@@ -100,10 +119,15 @@ mod tests {
         sensor::SensorId,
         sensor_model::SensorModel,
         shared::coordinates::Coordinate,
-        target::{TargetError, TargetKindSpec, TargetPurpose, TargetRef},
+        target::{TargetError, TargetKind, TargetKindSpec, TargetPurpose, TargetRef},
     };
     use module_kit::{
+        error::ServiceError,
         fakes::{AlwaysActive, FakeAuthorizer},
+        lifecycle::{
+            NothingToFinish, ObjectChange, ObjectKindRef, ObjectParticipant, Participation,
+            PreparedChange,
+        },
         sensor_parsers::{PayloadError, ReadingIngest},
     };
 
@@ -178,6 +202,33 @@ mod tests {
         }
     }
 
+    struct Participant;
+
+    #[async_trait::async_trait]
+    impl ObjectParticipant for Participant {
+        async fn prepare(
+            &self,
+            _: &TargetRef,
+            _: &ObjectChange,
+            _: Participation,
+        ) -> Result<Box<dyn PreparedChange>, ServiceError> {
+            Ok(Box::new(NothingToFinish))
+        }
+    }
+
+    fn items_of(module: &str) -> ObjectKindRef {
+        ObjectKindRef {
+            module: ModuleKey::new(module).unwrap(),
+            kind: TargetKind::new("item").unwrap(),
+        }
+    }
+
+    fn on_stock() -> ModuleKind {
+        ModuleKind::Task {
+            builds_on: Some(ModuleKey::new("stock").unwrap()),
+        }
+    }
+
     fn alpha() -> ModuleKey {
         ModuleKey::new("alpha").unwrap()
     }
@@ -204,9 +255,12 @@ mod tests {
         runtime.sensor_parsers.push(Arc::new(Parser));
         runtime.targets = Some(Arc::new(Catalog));
         runtime.statistics = Some(Arc::new(Statistics));
+        runtime
+            .participants
+            .push((items_of("stock"), Arc::new(Participant)));
         let mut contributions = ModuleContributions::new(Arc::new(catalog()));
         let err = contributions
-            .absorb(&alpha(), runtime, OpenApi::default(), access())
+            .absorb(&alpha(), &on_stock(), runtime, OpenApi::default(), access())
             .unwrap_err();
         assert!(
             matches!(err, ModuleSetupError::UndeclaredCapacityKind { ref module, ref kind }
@@ -220,6 +274,28 @@ mod tests {
         assert!(contributions.targets.is_empty());
         assert!(contributions.planning.is_empty());
         assert!(contributions.statistics.is_empty());
+        assert!(contributions.participants.is_empty());
+    }
+
+    #[test]
+    fn absorb_rejects_a_participant_outside_the_inventory() {
+        let mut runtime = ModuleRuntime::new(ModuleRoutes::empty());
+        runtime
+            .participants
+            .push((items_of("other"), Arc::new(Participant)));
+        let mut contributions = ModuleContributions::new(Arc::new(catalog()));
+
+        let err = contributions
+            .absorb(&alpha(), &on_stock(), runtime, OpenApi::default(), access())
+            .unwrap_err();
+
+        assert!(
+            matches!(err, ModuleSetupError::ParticipantOutsideInventory { ref module, ref object }
+                if module == &alpha() && object == &items_of("other")),
+            "{err}"
+        );
+        assert!(contributions.mounts.is_empty());
+        assert!(contributions.participants.is_empty());
     }
 
     #[test]
@@ -230,10 +306,13 @@ mod tests {
         runtime.sensor_parsers.push(Arc::new(Parser));
         runtime.targets = Some(Arc::new(Catalog));
         runtime.statistics = Some(Arc::new(Statistics));
+        runtime
+            .participants
+            .push((items_of("stock"), Arc::new(Participant)));
         let mut contributions = ModuleContributions::new(Arc::new(catalog()));
 
         contributions
-            .absorb(&alpha(), runtime, OpenApi::default(), access())
+            .absorb(&alpha(), &on_stock(), runtime, OpenApi::default(), access())
             .unwrap();
 
         assert_eq!(contributions.mounts.len(), 1);
@@ -250,5 +329,8 @@ mod tests {
             contributions.statistics.keys().collect::<Vec<_>>(),
             [&alpha()]
         );
+        assert_eq!(contributions.participants.len(), 1);
+        assert_eq!(contributions.participants[0].module, alpha());
+        assert_eq!(contributions.participants[0].object, items_of("stock"));
     }
 }

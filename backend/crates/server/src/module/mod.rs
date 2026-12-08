@@ -9,6 +9,7 @@ use domain::{
     module::{ModuleKey, ModuleKind},
     planning::PlanningProvider,
 };
+use module_kit::lifecycle::ObjectKindRef;
 
 pub(crate) use module_kit::module::{
     BackgroundTask, Module, ModuleContext, ModuleRoutes, ModuleRuntime,
@@ -61,6 +62,31 @@ pub enum ModuleSetupError {
         module: ModuleKey,
         kind: CapacityKind,
     },
+    #[error(
+        "module {module} takes part in {object}, which is no object of the inventory it builds on"
+    )]
+    ParticipantOutsideInventory {
+        module: ModuleKey,
+        object: ObjectKindRef,
+    },
+}
+
+/// A task takes part only in the objects of the inventory it builds on.
+pub fn check_participants<'a>(
+    module: &ModuleKey,
+    kind: &ModuleKind,
+    objects: impl IntoIterator<Item = &'a ObjectKindRef>,
+) -> Result<(), ModuleSetupError> {
+    match objects
+        .into_iter()
+        .find(|object| kind.builds_on() != Some(&object.module))
+    {
+        Some(object) => Err(ModuleSetupError::ParticipantOutsideInventory {
+            module: module.clone(),
+            object: object.clone(),
+        }),
+        None => Ok(()),
+    }
 }
 
 /// A module may plan only with a capacity kind it declares itself, so the
@@ -386,6 +412,38 @@ mod tests {
             }),
         ];
         assert!(check_modules(&core(), &modules).is_ok());
+    }
+
+    fn object(module: &str) -> ObjectKindRef {
+        ObjectKindRef {
+            module: ModuleKey::new(module).unwrap(),
+            kind: domain::target::TargetKind::new("item").unwrap(),
+        }
+    }
+
+    #[test]
+    fn a_participant_for_a_foreign_inventory_stops_the_start() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        let cases = [
+            (task_on("stock"), "other"),
+            (task(), "stock"),
+            (ModuleKind::Inventory, "stock"),
+        ];
+        for (kind, refused) in cases {
+            let err =
+                check_participants(&alpha, &kind, &[object("stock"), object("other")]).unwrap_err();
+            assert!(
+                matches!(err, ModuleSetupError::ParticipantOutsideInventory { ref module, ref object }
+                    if module == &alpha && object.module.as_str() == refused),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_participant_for_its_own_inventory_passes() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        assert!(check_participants(&alpha, &task_on("stock"), &[object("stock")]).is_ok());
     }
 
     #[test]

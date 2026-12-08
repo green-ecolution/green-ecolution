@@ -9,6 +9,7 @@ pub mod events;
 #[cfg(any(test, feature = "fakes"))]
 pub mod fakes;
 pub mod http;
+pub mod lifecycle;
 pub mod list;
 pub mod module;
 pub mod planning;

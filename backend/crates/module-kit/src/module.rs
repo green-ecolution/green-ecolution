@@ -25,6 +25,7 @@ use crate::{
     access::{ModuleAccess, ObjectAccess},
     config::ModuleConfig,
     http::{error::ErrorBody, plugin::PluginAuthenticator},
+    lifecycle::{ObjectKindRef, ObjectLifecycle, ObjectParticipant},
     ports::{Authorizer, PlanPort, SensorPort, TargetLifecycle, UserDirectory},
     provided::ProvidedPorts,
     seeds::{Seed, SeedSetupError},
@@ -108,6 +109,9 @@ pub struct ModuleContext {
     /// The ports of the inventory this task builds on; empty for inventories
     /// and for tasks without `builds_on`.
     pub inventory_ports: ProvidedPorts,
+    /// For an inventory deleting or transferring its own objects, so the tasks
+    /// built on it take part.
+    pub lifecycle: ObjectLifecycle,
 }
 
 impl ModuleContext {
@@ -192,6 +196,8 @@ pub struct ModuleRuntime {
     pub sensor_parsers: Vec<Arc<dyn SensorPayloadParser>>,
     /// Ports the tasks built on this inventory can fetch with `ModuleContext::port`.
     pub provided: ProvidedPorts,
+    /// Only for objects of the inventory this task builds on.
+    pub participants: Vec<(ObjectKindRef, Arc<dyn ObjectParticipant>)>,
 }
 
 impl ModuleRuntime {
@@ -206,6 +212,7 @@ impl ModuleRuntime {
             dashboard: None,
             sensor_parsers: Vec::new(),
             provided: ProvidedPorts::default(),
+            participants: Vec::new(),
         }
     }
 
