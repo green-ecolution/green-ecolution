@@ -37,7 +37,6 @@ use module_kit::{
             CreateResponses, DeleteResponses, ListResponses, ReadResponses, TransferResponses,
             UpdateResponses,
         },
-        sensor::resolve_sensors_by_str_ids,
     },
 };
 
@@ -65,20 +64,8 @@ async fn build_cluster_response(
     let tree_ids: Vec<Id<trees_domain::tree::Tree>> =
         cluster.tree_ids.iter().map(|&id| Id::new(id)).collect();
     let trees = state.cluster_trees.views(&tree_ids).await?;
-
-    let sensor_map = resolve_sensors_by_str_ids(
-        &*state.sensors,
-        trees.iter().filter_map(|t| t.sensor_id.as_deref()),
-    )
-    .await?;
-
-    let tree_responses: Vec<ClusterTreeResponse> = trees
-        .iter()
-        .map(|t| {
-            let sensor = t.sensor_id.as_deref().and_then(|id| sensor_map.get(id));
-            ClusterTreeResponse::from((t, sensor))
-        })
-        .collect();
+    let tree_responses: Vec<ClusterTreeResponse> =
+        trees.iter().map(ClusterTreeResponse::from).collect();
 
     Ok(TreeClusterResponse::from_parts(
         cluster,

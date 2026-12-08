@@ -247,24 +247,17 @@ pub(crate) async fn set_members(
     Ok(())
 }
 
-/// A cluster member as the cluster detail shows it: master data with its state.
+/// A cluster member as the cluster detail shows it: what names and places it, with its state.
 #[derive(Debug, Clone)]
 pub struct ClusterTreeView {
     pub id: RawId,
-    pub updated_at: DateTime<Utc>,
-    pub cluster_id: Option<RawId>,
-    pub sensor_id: Option<String>,
-    pub planting_year: i32,
-    pub species: String,
     pub number: String,
+    pub species: String,
+    pub planting_year: i32,
     pub latitude: f64,
     pub longitude: f64,
     pub watering_status: WateringStatus,
-    pub description: Option<String>,
     pub last_watered: Option<DateTime<Utc>>,
-    pub provider: Option<String>,
-    pub additional_info: Option<serde_json::Value>,
-    pub organization_id: RawId,
 }
 
 #[async_trait]
@@ -281,21 +274,11 @@ impl ClusterTrees for PgTreeStateRepository {
         let ids: Vec<RawId> = ids.to_values();
         Ok(sqlx::query_as!(
             ClusterTreeView,
-            r#"SELECT t.id,
-                      t.updated_at AS "updated_at: DateTime<Utc>",
-                      s.cluster_id AS "cluster_id?",
-                      sa.sensor_id AS "sensor_id?",
-                      t.planting_year, t.species, t.number, t.latitude, t.longitude,
+            r#"SELECT t.id, t.number, t.species, t.planting_year, t.latitude, t.longitude,
                       COALESCE(s.watering_status, 'unknown') AS "watering_status!: WateringStatus",
-                      t.description,
-                      s.last_watered AS "last_watered?: DateTime<Utc>",
-                      t.provider,
-                      t.additional_informations AS additional_info,
-                      t.organization_id
+                      s.last_watered AS "last_watered?: DateTime<Utc>"
             FROM trees t
             LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id
-            LEFT JOIN sensor_attachments sa
-                   ON sa.module_key = 'trees' AND sa.target_kind = 'tree' AND sa.target_id = t.id
             WHERE t.id = ANY($1::uuid[])
             ORDER BY t.number, t.id"#,
             &ids

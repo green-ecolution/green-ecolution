@@ -91,6 +91,52 @@ async fn create_cluster_with_trees_links_them() {
 }
 
 #[tokio::test]
+async fn a_cluster_tree_carries_only_what_the_cluster_detail_shows() {
+    let app = spawn_app().await;
+
+    let tree_id = uuid::Uuid::now_v7();
+    sqlx::query!(
+        r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
+        VALUES ($1, 2020, 'Eiche', 'T-001', 53.55, 9.99, ST_SetSRID(ST_MakePoint(9.99, 53.55), 4326), 'Test', '01980000-0000-7000-8000-000000000001')"#,
+        tree_id,
+    )
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+
+    let body = serde_json::json!({
+        "name": "Stadtpark",
+        "address": "Parkweg 1",
+        "description": "Cluster mit Baum",
+        "soil_condition": "Lu",
+        "tree_ids": [tree_id]
+    });
+    let response = app.post_json("/api/v1/clusters", &body).await;
+    assert_eq!(response.status().as_u16(), 201);
+
+    let cluster: serde_json::Value = response.json().await.unwrap();
+    let tree = cluster["trees"][0].as_object().unwrap();
+    let mut keys: Vec<&str> = tree.keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    assert_eq!(
+        keys,
+        [
+            "id",
+            "last_watered",
+            "latitude",
+            "longitude",
+            "number",
+            "planting_year",
+            "species",
+            "watering_status"
+        ]
+    );
+    assert_eq!(tree["number"], "T-001");
+    assert_eq!(tree["watering_status"], "unknown");
+    assert!(tree["last_watered"].is_null());
+}
+
+#[tokio::test]
 async fn get_cluster_returns_full_response() {
     let app = spawn_app().await;
 

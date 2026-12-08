@@ -4,7 +4,7 @@ import { configuration } from '@green-ecolution/module-kit/api/backendApi'
 export const clusterApi = new TreeClustersApi(configuration)
 export const evaluationApi = new EvaluationApi(configuration)
 
-export type { ClusterTreeResponse as Tree } from '@green-ecolution/backend-client'
+export type { ClusterMember as Tree } from './clusterMembers'
 export type { TreeClusterResponse as TreeCluster } from '@green-ecolution/backend-client'
 export type { TreeClusterInListResponse as TreeClusterInList } from '@green-ecolution/backend-client'
 export type { TreeClusterCreateRequest as TreeClusterCreate } from '@green-ecolution/backend-client'

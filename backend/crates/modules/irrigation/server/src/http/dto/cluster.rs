@@ -15,28 +15,20 @@ use irrigation_domain::cluster::{
     ClusterStatistics, TreeCluster, TreeClusterDraft, TreeClusterView,
 };
 
-use domain::sensor::SensorView;
-use module_kit::{
-    error::ServiceError,
-    http::{region::RegionResponse, sensor::SensorResponse},
-};
+use module_kit::{error::ServiceError, http::region::RegionResponse};
 
 use super::{SoilCondition, WateringStatus};
 use crate::infra::pg_tree_state::ClusterTreeView;
 
-/// A member tree of a cluster with its irrigation state.
+/// A member tree of a cluster with its irrigation state; the rest of the tree belongs to trees.
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct ClusterTreeResponse {
     #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000")]
     pub id: uuid::Uuid,
-    #[schema(example = "2024-01-15T10:30:00+00:00")]
-    pub created_at: String,
-    #[schema(example = "2024-06-20T14:00:00+00:00")]
-    pub updated_at: String,
-    #[schema(example = "Quercus robur")]
-    pub species: String,
     #[schema(example = "T-2024-0042")]
     pub number: String,
+    #[schema(example = "Quercus robur")]
+    pub species: String,
     #[schema(example = 2020, minimum = 1900, maximum = 2100)]
     pub planting_year: i32,
     #[schema(example = 54.7937, minimum = -90.0, maximum = 90.0)]
@@ -44,46 +36,21 @@ pub struct ClusterTreeResponse {
     #[schema(example = 9.4469, minimum = -180.0, maximum = 180.0)]
     pub longitude: f64,
     pub watering_status: WateringStatus,
-    #[schema(example = "Standort nahe Spielplatz")]
-    pub description: String,
-    #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000", nullable)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub tree_cluster_id: Option<uuid::Uuid>,
-    #[schema(nullable)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub sensor: Option<SensorResponse>,
     #[schema(example = "2024-07-10T08:00:00+00:00", nullable)]
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub last_watered: Option<String>,
-    #[schema(example = "green-ecolution", nullable)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub provider: Option<String>,
-    #[schema(value_type = Object, nullable)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub additional_information: Option<serde_json::Value>,
-    #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000")]
-    pub organization_id: String,
 }
 
-impl From<(&ClusterTreeView, Option<&SensorView>)> for ClusterTreeResponse {
-    fn from((tree, sensor): (&ClusterTreeView, Option<&SensorView>)) -> Self {
+impl From<&ClusterTreeView> for ClusterTreeResponse {
+    fn from(tree: &ClusterTreeView) -> Self {
         Self {
             id: tree.id,
-            created_at: tree.updated_at.to_rfc3339(),
-            updated_at: tree.updated_at.to_rfc3339(),
-            species: tree.species.clone(),
             number: tree.number.clone(),
+            species: tree.species.clone(),
             planting_year: tree.planting_year,
             latitude: tree.latitude,
             longitude: tree.longitude,
             watering_status: tree.watering_status.into(),
-            description: tree.description.clone().unwrap_or_default(),
-            tree_cluster_id: tree.cluster_id,
-            sensor: sensor.map(SensorResponse::from),
             last_watered: tree.last_watered.map(|dt| dt.to_rfc3339()),
-            provider: tree.provider.clone(),
-            additional_information: tree.additional_info.clone(),
-            organization_id: tree.organization_id.to_string(),
         }
     }
 }

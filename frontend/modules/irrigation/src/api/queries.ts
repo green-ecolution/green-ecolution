@@ -6,6 +6,7 @@ import {
   EvaluationResponse,
   ListClustersRequest,
   ListResponseTreeClusterInListResponse,
+  SensorResponse,
   SoilMoistureSeriesResponse,
   TreeClusterInListResponse,
   TreeClusterResponse,
@@ -15,6 +16,7 @@ import { sensorApi } from '@green-ecolution/module-kit/api/backendApi'
 import { detailQuery, listQuery } from '@green-ecolution/module-kit/api/entityQueries'
 import { isValidUuid } from '@green-ecolution/module-kit/api/queries'
 import { clusterApi, evaluationApi } from './client'
+import { fetchSensorsOfCluster } from './clusterMembers'
 import { loadStopClusters } from './plans'
 
 export { irrigationRoots } from './roots'
@@ -48,6 +50,14 @@ export const clusterQueries = {
       queryKey: ['clusters', 'boundaries'],
       queryFn: () => clusterApi.listClusterBoundaries(),
       staleTime: 5 * 60_000,
+    }),
+
+  /** Under the core's `['sensors']` key, so a sensor change reaches it. */
+  sensors: (id: string) =>
+    queryOptions<SensorResponse[]>({
+      queryKey: ['sensors', 'of-cluster', id],
+      queryFn: () => fetchSensorsOfCluster(id),
+      enabled: isValidUuid(id),
     }),
 
   soilMoisture: (id: string, params: { from?: Date; bucket: 'hour' | 'day' }) =>

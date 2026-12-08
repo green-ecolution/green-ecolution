@@ -58,12 +58,13 @@ const treecluster = {
   trees: [],
 } as unknown as import('../../api/client').TreeCluster
 
-const renderDashboard = (cluster = treecluster) => {
+// The members carry the sensors the route loads beside the cluster.
+const renderDashboard = (cluster = treecluster, members = cluster.trees) => {
   const rootRoute = createRootRoute({ component: () => <Outlet /> })
   const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
-    component: () => <TreeClusterDashboard treecluster={cluster} />,
+    component: () => <TreeClusterDashboard treecluster={cluster} members={members} />,
   })
   const router = createRouter({
     routeTree: rootRoute.addChildren([indexRoute]),

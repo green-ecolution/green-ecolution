@@ -6,21 +6,21 @@ import { useWateringStatusDetails } from '../../hooks/details/useDetailsForWater
 import { roundTo } from '@green-ecolution/module-kit/lib/utils'
 import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 import { latestClusterReading } from './clusterLatestReading'
-import type { TreeCluster } from '../../api/client'
+import type { Tree, TreeCluster } from '../../api/client'
 
 interface ClusterKpiRowProps {
   treecluster: TreeCluster
+  members: Tree[]
 }
 
-const ClusterKpiRow = ({ treecluster }: ClusterKpiRowProps) => {
+const ClusterKpiRow = ({ treecluster, members }: ClusterKpiRowProps) => {
   const { t } = useTranslation('treecluster')
   const dateLocale = useDateLocale()
   const getWateringStatusDetails = useWateringStatusDetails()
   const wateringStatus = getWateringStatusDetails(treecluster.wateringStatus)
-  const trees = treecluster.trees ?? []
-  const { temperature, measuredAt } = latestClusterReading(trees)
+  const { temperature, measuredAt } = latestClusterReading(members)
   // Without a sensor both reading tiles could only ever say "no data".
-  const hasSensors = trees.some((tree) => tree.sensor)
+  const hasSensors = members.some((tree) => tree.sensor)
 
   return (
     <StatusCardGrid columns={hasSensors ? 4 : 2}>

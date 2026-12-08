@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { FormProvider, useWatch, type DefaultValues, type SubmitHandler } from 'react-hook-form'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import type { TreeResponse } from '@green-ecolution/backend-client'
 import { organizationQueries } from '@green-ecolution/module-kit/api/queries'
 import { clusterQueries } from '../../../../../../api/queries'
 import { TreeclusterForm } from '../../../../../../schema/treeclusterSchema'
@@ -73,7 +72,7 @@ function EditClusterOnMap() {
     address: cluster.address,
     description: cluster.description,
     soilCondition: cluster.soilCondition,
-    treeIds: cluster.trees?.map((tree: TreeResponse) => tree.id) ?? [],
+    treeIds: cluster.trees.map((tree) => tree.id),
   }
 
   const { mutate, isError, error, form, navigationBlocker, saveDraft } = useTreeClusterForm(

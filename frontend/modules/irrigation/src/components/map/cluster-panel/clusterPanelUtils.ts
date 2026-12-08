@@ -1,10 +1,10 @@
 import type {
   ClusterMarkerResponse,
-  TreeResponse,
   WateringStatus,
 } from '@green-ecolution/module-kit/api/backendApi'
+import type { ClusterMember } from '../../../api/clusterMembers'
 
-export const sortTreesSensorFirst = (trees: TreeResponse[]): TreeResponse[] =>
+export const sortTreesSensorFirst = (trees: ClusterMember[]): ClusterMember[] =>
   trees
     .map((tree, index) => ({ tree, index }))
     .sort((a, b) => {
@@ -14,7 +14,7 @@ export const sortTreesSensorFirst = (trees: TreeResponse[]): TreeResponse[] =>
     })
     .map(({ tree }) => tree)
 
-export const summarizeTopSpecies = (trees: TreeResponse[], limit = 2): string => {
+export const summarizeTopSpecies = (trees: { species: string }[], limit = 2): string => {
   const counts = new Map<string, number>()
   for (const { species } of trees) {
     counts.set(species, (counts.get(species) ?? 0) + 1)

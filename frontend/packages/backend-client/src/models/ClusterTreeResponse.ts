@@ -13,13 +13,6 @@
  */
 
 import { mapValues } from '../runtime';
-import type { SensorResponse } from './SensorResponse';
-import {
-    SensorResponseFromJSON,
-    SensorResponseFromJSONTyped,
-    SensorResponseToJSON,
-    SensorResponseToJSONTyped,
-} from './SensorResponse';
 import type { WateringStatus } from './WateringStatus';
 import {
     WateringStatusFromJSON,
@@ -29,29 +22,11 @@ import {
 } from './WateringStatus';
 
 /**
- * A member tree of a cluster with its irrigation state.
+ * A member tree of a cluster with its irrigation state; the rest of the tree belongs to trees.
  * @export
  * @interface ClusterTreeResponse
  */
 export interface ClusterTreeResponse {
-    /**
-     * 
-     * @type {object}
-     * @memberof ClusterTreeResponse
-     */
-    additionalInformation?: object | null;
-    /**
-     * 
-     * @type {string}
-     * @memberof ClusterTreeResponse
-     */
-    createdAt: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof ClusterTreeResponse
-     */
-    description: string;
     /**
      * 
      * @type {string}
@@ -84,12 +59,6 @@ export interface ClusterTreeResponse {
     number: string;
     /**
      * 
-     * @type {string}
-     * @memberof ClusterTreeResponse
-     */
-    organizationId: string;
-    /**
-     * 
      * @type {number}
      * @memberof ClusterTreeResponse
      */
@@ -99,31 +68,7 @@ export interface ClusterTreeResponse {
      * @type {string}
      * @memberof ClusterTreeResponse
      */
-    provider?: string | null;
-    /**
-     * 
-     * @type {SensorResponse}
-     * @memberof ClusterTreeResponse
-     */
-    sensor?: SensorResponse | null;
-    /**
-     * 
-     * @type {string}
-     * @memberof ClusterTreeResponse
-     */
     species: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof ClusterTreeResponse
-     */
-    treeClusterId?: string | null;
-    /**
-     * 
-     * @type {string}
-     * @memberof ClusterTreeResponse
-     */
-    updatedAt: string;
     /**
      * 
      * @type {WateringStatus}
@@ -138,16 +83,12 @@ export interface ClusterTreeResponse {
  * Check if a given object implements the ClusterTreeResponse interface.
  */
 export function instanceOfClusterTreeResponse(value: object): value is ClusterTreeResponse {
-    if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
-    if (!('description' in value) || value['description'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
     if (!('latitude' in value) || value['latitude'] === undefined) return false;
     if (!('longitude' in value) || value['longitude'] === undefined) return false;
     if (!('number' in value) || value['number'] === undefined) return false;
-    if (!('organizationId' in value) || value['organizationId'] === undefined) return false;
     if (!('plantingYear' in value) || value['plantingYear'] === undefined) return false;
     if (!('species' in value) || value['species'] === undefined) return false;
-    if (!('updatedAt' in value) || value['updatedAt'] === undefined) return false;
     if (!('wateringStatus' in value) || value['wateringStatus'] === undefined) return false;
     return true;
 }
@@ -162,21 +103,13 @@ export function ClusterTreeResponseFromJSONTyped(json: any, ignoreDiscriminator:
     }
     return {
         
-        'additionalInformation': json['additional_information'] == null ? undefined : json['additional_information'],
-        'createdAt': json['created_at'],
-        'description': json['description'],
         'id': json['id'],
         'lastWatered': json['last_watered'] == null ? undefined : json['last_watered'],
         'latitude': json['latitude'],
         'longitude': json['longitude'],
         'number': json['number'],
-        'organizationId': json['organization_id'],
         'plantingYear': json['planting_year'],
-        'provider': json['provider'] == null ? undefined : json['provider'],
-        'sensor': json['sensor'] == null ? undefined : SensorResponseFromJSON(json['sensor']),
         'species': json['species'],
-        'treeClusterId': json['tree_cluster_id'] == null ? undefined : json['tree_cluster_id'],
-        'updatedAt': json['updated_at'],
         'wateringStatus': WateringStatusFromJSON(json['watering_status']),
     };
 }
@@ -192,21 +125,13 @@ export function ClusterTreeResponseToJSONTyped(value?: ClusterTreeResponse | nul
 
     return {
         
-        'additional_information': value['additionalInformation'],
-        'created_at': value['createdAt'],
-        'description': value['description'],
         'id': value['id'],
         'last_watered': value['lastWatered'],
         'latitude': value['latitude'],
         'longitude': value['longitude'],
         'number': value['number'],
-        'organization_id': value['organizationId'],
         'planting_year': value['plantingYear'],
-        'provider': value['provider'],
-        'sensor': SensorResponseToJSON(value['sensor']),
         'species': value['species'],
-        'tree_cluster_id': value['treeClusterId'],
-        'updated_at': value['updatedAt'],
         'watering_status': WateringStatusToJSON(value['wateringStatus']),
     };
 }

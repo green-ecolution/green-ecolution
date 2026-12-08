@@ -11297,35 +11297,17 @@
       },
       "ClusterTreeResponse": {
         "type": "object",
-        "description": "A member tree of a cluster with its irrigation state.",
+        "description": "A member tree of a cluster with its irrigation state; the rest of the tree belongs to trees.",
         "required": [
           "id",
-          "created_at",
-          "updated_at",
-          "species",
           "number",
+          "species",
           "planting_year",
           "latitude",
           "longitude",
-          "watering_status",
-          "description",
-          "organization_id"
+          "watering_status"
         ],
         "properties": {
-          "additional_information": {
-            "type": [
-              "object",
-              "null"
-            ]
-          },
-          "created_at": {
-            "type": "string",
-            "example": "2024-01-15T10:30:00+00:00"
-          },
-          "description": {
-            "type": "string",
-            "example": "Standort nahe Spielplatz"
-          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -11356,10 +11338,6 @@
             "type": "string",
             "example": "T-2024-0042"
           },
-          "organization_id": {
-            "type": "string",
-            "example": "0190a8e9-7c4f-7000-8000-000000000000"
-          },
           "planting_year": {
             "type": "integer",
             "format": "int32",
@@ -11367,38 +11345,9 @@
             "maximum": 2100,
             "minimum": 1900
           },
-          "provider": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "example": "green-ecolution"
-          },
-          "sensor": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/SensorResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "species": {
             "type": "string",
             "example": "Quercus robur"
-          },
-          "tree_cluster_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "example": "0190a8e9-7c4f-7000-8000-000000000000"
-          },
-          "updated_at": {
-            "type": "string",
-            "example": "2024-06-20T14:00:00+00:00"
           },
           "watering_status": {
             "$ref": "#/components/schemas/WateringStatus"
