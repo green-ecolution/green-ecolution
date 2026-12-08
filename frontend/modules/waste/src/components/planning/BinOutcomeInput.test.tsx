@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { Suspense } from 'react'
 import userEvent from '@testing-library/user-event'
-import type { WasteBinResponse } from '@green-ecolution/backend-client'
+import type { WasteBin } from '../../api/client'
 import { render, screen, waitFor } from '@green-ecolution/module-kit/testing/utils'
 import { planInList } from '@green-ecolution/module-kit/testing/plans'
 import BinOutcomeInput from './BinOutcomeInput'
@@ -14,7 +14,7 @@ vi.mock('../../api/client', () => ({
 const bins = [
   { id: 'b1', number: 'B-0001', fillState: 'full', volumeLiters: 1100 },
   { id: 'b2', number: 'B-0002', fillState: 'normal', volumeLiters: 240 },
-] as WasteBinResponse[]
+] as WasteBin[]
 const plan = planInList({ module: 'waste', stops: ['b1', 'hidden', 'b2'] })
 
 const renderInput = () => {

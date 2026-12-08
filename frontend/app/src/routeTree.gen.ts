@@ -15,6 +15,7 @@ import { Route as HelpRouteRouteImport } from './routes/help/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LogoutRouteImport } from './routes/logout'
 import { Route as ProtectedAdminRouteRouteImport } from './routes/_protected/admin/route'
+import { Route as ProtectedBinsRouteRouteImport } from './../../modules/bins/src/routes/_protected/bins/route'
 import { Route as ProtectedDashboardRouteImport } from './routes/_protected/dashboard'
 import { Route as ProtectedDebugRouteRouteImport } from './routes/_protected/debug/route'
 import { Route as ProtectedEvaluationsRouteRouteImport } from './../../modules/irrigation/src/routes/_protected/evaluations/route'
@@ -26,11 +27,12 @@ import { Route as ProtectedSettingsRouteRouteImport } from './routes/_protected/
 import { Route as ProtectedTreeclusterRouteRouteImport } from './../../modules/irrigation/src/routes/_protected/treecluster/route'
 import { Route as ProtectedTreesRouteRouteImport } from './../../modules/irrigation/src/routes/_protected/trees/route'
 import { Route as ProtectedVehiclesRouteRouteImport } from './routes/_protected/vehicles/route'
-import { Route as ProtectedWasteBinsRouteRouteImport } from './../../modules/waste/src/routes/_protected/waste-bins/route'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as HelpIndexRouteImport } from './routes/help/index'
 import { Route as HelpSlugRouteImport } from './routes/help/$slug'
 import { Route as ProtectedAdminIndexRouteImport } from './routes/_protected/admin/index'
+import { Route as ProtectedBinsIndexRouteImport } from './../../modules/bins/src/routes/_protected/bins/index'
+import { Route as ProtectedBinsBinIdRouteRouteImport } from './../../modules/bins/src/routes/_protected/bins/$binId/route'
 import { Route as ProtectedDebugIndexRouteImport } from './routes/_protected/debug/index'
 import { Route as ProtectedEvaluationsIndexRouteImport } from './../../modules/irrigation/src/routes/_protected/evaluations/index'
 import { Route as ProtectedMapIndexRouteImport } from './routes/_protected/map/index'
@@ -46,8 +48,9 @@ import { Route as ProtectedTreesIndexRouteImport } from './../../modules/irrigat
 import { Route as ProtectedTreesTreeIdRouteRouteImport } from './../../modules/irrigation/src/routes/_protected/trees/$treeId/route'
 import { Route as ProtectedVehiclesIndexRouteImport } from './routes/_protected/vehicles/index'
 import { Route as ProtectedVehiclesVehicleIdRouteRouteImport } from './routes/_protected/vehicles/$vehicleId/route'
-import { Route as ProtectedWasteBinsIndexRouteImport } from './../../modules/waste/src/routes/_protected/waste-bins/index'
-import { Route as ProtectedWasteBinsWasteBinIdRouteRouteImport } from './../../modules/waste/src/routes/_protected/waste-bins/$wasteBinId/route'
+import { Route as ProtectedBinsBinIdIndexRouteImport } from './../../modules/bins/src/routes/_protected/bins/$binId/index'
+import { Route as ProtectedBinsFormularBinIdRouteRouteImport } from './../../modules/bins/src/routes/_protected/bins/_formular/$binId/route'
+import { Route as ProtectedBinsFormularNewRouteRouteImport } from './../../modules/bins/src/routes/_protected/bins/_formular/new/route'
 import { Route as ProtectedDebugGeolocationIndexRouteImport } from './routes/_protected/debug/geolocation/index'
 import { Route as ProtectedDebugQrScannerIndexRouteImport } from './routes/_protected/debug/qr-scanner/index'
 import { Route as ProtectedMapTreeNewRouteRouteImport } from './../../modules/irrigation/src/routes/_protected/map/tree/new/route'
@@ -66,9 +69,8 @@ import { Route as ProtectedTreesTreeIdIndexRouteImport } from './../../modules/i
 import { Route as ProtectedVehiclesVehicleIdIndexRouteImport } from './routes/_protected/vehicles/$vehicleId/index'
 import { Route as ProtectedVehiclesFormularVehicleIdRouteRouteImport } from './routes/_protected/vehicles/_formular/$vehicleId/route'
 import { Route as ProtectedVehiclesFormularNewRouteRouteImport } from './routes/_protected/vehicles/_formular/new/route'
-import { Route as ProtectedWasteBinsWasteBinIdIndexRouteImport } from './../../modules/waste/src/routes/_protected/waste-bins/$wasteBinId/index'
-import { Route as ProtectedWasteBinsFormularWasteBinIdRouteRouteImport } from './../../modules/waste/src/routes/_protected/waste-bins/_formular/$wasteBinId/route'
-import { Route as ProtectedWasteBinsFormularNewRouteRouteImport } from './../../modules/waste/src/routes/_protected/waste-bins/_formular/new/route'
+import { Route as ProtectedBinsFormularBinIdEditRouteRouteImport } from './../../modules/bins/src/routes/_protected/bins/_formular/$binId/edit/route'
+import { Route as ProtectedBinsFormularNewIndexRouteImport } from './../../modules/bins/src/routes/_protected/bins/_formular/new/index'
 import { Route as ProtectedMapTreeNewIndexRouteImport } from './../../modules/irrigation/src/routes/_protected/map/tree/new/index'
 import { Route as ProtectedMapTreeclusterNewIndexRouteImport } from './../../modules/irrigation/src/routes/_protected/map/treecluster/new/index'
 import { Route as ProtectedMapWateringPlanSelectClusterRouteRouteImport } from './../../modules/irrigation/src/routes/_protected/map/watering-plan/select/cluster/route'
@@ -83,8 +85,7 @@ import { Route as ProtectedSettingsOrganizationOrgIdStationsRouteImport } from '
 import { Route as ProtectedSettingsOrganizationOrgIdStructureRouteImport } from './routes/_protected/settings/organization/$orgId/structure'
 import { Route as ProtectedVehiclesFormularVehicleIdEditRouteRouteImport } from './routes/_protected/vehicles/_formular/$vehicleId/edit/route'
 import { Route as ProtectedVehiclesFormularNewIndexRouteImport } from './routes/_protected/vehicles/_formular/new/index'
-import { Route as ProtectedWasteBinsFormularWasteBinIdEditRouteRouteImport } from './../../modules/waste/src/routes/_protected/waste-bins/_formular/$wasteBinId/edit/route'
-import { Route as ProtectedWasteBinsFormularNewIndexRouteImport } from './../../modules/waste/src/routes/_protected/waste-bins/_formular/new/index'
+import { Route as ProtectedBinsFormularBinIdEditIndexRouteImport } from './../../modules/bins/src/routes/_protected/bins/_formular/$binId/edit/index'
 import { Route as ProtectedMapTreeEditTreeIdIndexRouteImport } from './../../modules/irrigation/src/routes/_protected/map/tree/edit/$treeId/index'
 import { Route as ProtectedMapTreeclusterEditTreeclusterIdIndexRouteImport } from './../../modules/irrigation/src/routes/_protected/map/treecluster/edit/$treeclusterId/index'
 import { Route as ProtectedMapWateringPlanSelectClusterIndexRouteImport } from './../../modules/irrigation/src/routes/_protected/map/watering-plan/select/cluster/index'
@@ -93,7 +94,6 @@ import { Route as ProtectedPlansFormularPlanIdStatusEditRouteRouteImport } from 
 import { Route as ProtectedSettingsOrganizationOrgIdPluginsIndexRouteImport } from './routes/_protected/settings/organization/$orgId/plugins/index'
 import { Route as ProtectedSettingsOrganizationOrgIdPluginsSlugRouteRouteImport } from './routes/_protected/settings/organization/$orgId/plugins/$slug/route'
 import { Route as ProtectedVehiclesFormularVehicleIdEditIndexRouteImport } from './routes/_protected/vehicles/_formular/$vehicleId/edit/index'
-import { Route as ProtectedWasteBinsFormularWasteBinIdEditIndexRouteImport } from './../../modules/waste/src/routes/_protected/waste-bins/_formular/$wasteBinId/edit/index'
 import { Route as ProtectedPlansFormularPlanIdStatusEditIndexRouteImport } from './routes/_protected/plans/_formular/$planId/status/edit/index'
 import { Route as ProtectedSettingsOrganizationOrgIdPluginsSlugIndexRouteImport } from './routes/_protected/settings/organization/$orgId/plugins/$slug/index'
 
@@ -124,6 +124,11 @@ const LogoutRoute = LogoutRouteImport.update({
 const ProtectedAdminRouteRoute = ProtectedAdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => ProtectedRoute,
+} as any)
+const ProtectedBinsRouteRoute = ProtectedBinsRouteRouteImport.update({
+  id: '/bins',
+  path: '/bins',
   getParentRoute: () => ProtectedRoute,
 } as any)
 const ProtectedDashboardRoute = ProtectedDashboardRouteImport.update({
@@ -183,11 +188,6 @@ const ProtectedVehiclesRouteRoute = ProtectedVehiclesRouteRouteImport.update({
   path: '/vehicles',
   getParentRoute: () => ProtectedRoute,
 } as any)
-const ProtectedWasteBinsRouteRoute = ProtectedWasteBinsRouteRouteImport.update({
-  id: '/waste-bins',
-  path: '/waste-bins',
-  getParentRoute: () => ProtectedRoute,
-} as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -207,6 +207,16 @@ const ProtectedAdminIndexRoute = ProtectedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => ProtectedAdminRouteRoute,
+} as any)
+const ProtectedBinsIndexRoute = ProtectedBinsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProtectedBinsRouteRoute,
+} as any)
+const ProtectedBinsBinIdRouteRoute = ProtectedBinsBinIdRouteRouteImport.update({
+  id: '/$binId',
+  path: '/$binId',
+  getParentRoute: () => ProtectedBinsRouteRoute,
 } as any)
 const ProtectedDebugIndexRoute = ProtectedDebugIndexRouteImport.update({
   id: '/',
@@ -291,16 +301,22 @@ const ProtectedVehiclesVehicleIdRouteRoute =
     path: '/$vehicleId',
     getParentRoute: () => ProtectedVehiclesRouteRoute,
   } as any)
-const ProtectedWasteBinsIndexRoute = ProtectedWasteBinsIndexRouteImport.update({
+const ProtectedBinsBinIdIndexRoute = ProtectedBinsBinIdIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => ProtectedWasteBinsRouteRoute,
+  getParentRoute: () => ProtectedBinsBinIdRouteRoute,
 } as any)
-const ProtectedWasteBinsWasteBinIdRouteRoute =
-  ProtectedWasteBinsWasteBinIdRouteRouteImport.update({
-    id: '/$wasteBinId',
-    path: '/$wasteBinId',
-    getParentRoute: () => ProtectedWasteBinsRouteRoute,
+const ProtectedBinsFormularBinIdRouteRoute =
+  ProtectedBinsFormularBinIdRouteRouteImport.update({
+    id: '/_formular/$binId',
+    path: '/$binId',
+    getParentRoute: () => ProtectedBinsRouteRoute,
+  } as any)
+const ProtectedBinsFormularNewRouteRoute =
+  ProtectedBinsFormularNewRouteRouteImport.update({
+    id: '/_formular/new',
+    path: '/new',
+    getParentRoute: () => ProtectedBinsRouteRoute,
   } as any)
 const ProtectedDebugGeolocationIndexRoute =
   ProtectedDebugGeolocationIndexRouteImport.update({
@@ -410,23 +426,17 @@ const ProtectedVehiclesFormularNewRouteRoute =
     path: '/new',
     getParentRoute: () => ProtectedVehiclesRouteRoute,
   } as any)
-const ProtectedWasteBinsWasteBinIdIndexRoute =
-  ProtectedWasteBinsWasteBinIdIndexRouteImport.update({
+const ProtectedBinsFormularBinIdEditRouteRoute =
+  ProtectedBinsFormularBinIdEditRouteRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => ProtectedBinsFormularBinIdRouteRoute,
+  } as any)
+const ProtectedBinsFormularNewIndexRoute =
+  ProtectedBinsFormularNewIndexRouteImport.update({
     id: '/',
     path: '/',
-    getParentRoute: () => ProtectedWasteBinsWasteBinIdRouteRoute,
-  } as any)
-const ProtectedWasteBinsFormularWasteBinIdRouteRoute =
-  ProtectedWasteBinsFormularWasteBinIdRouteRouteImport.update({
-    id: '/_formular/$wasteBinId',
-    path: '/$wasteBinId',
-    getParentRoute: () => ProtectedWasteBinsRouteRoute,
-  } as any)
-const ProtectedWasteBinsFormularNewRouteRoute =
-  ProtectedWasteBinsFormularNewRouteRouteImport.update({
-    id: '/_formular/new',
-    path: '/new',
-    getParentRoute: () => ProtectedWasteBinsRouteRoute,
+    getParentRoute: () => ProtectedBinsFormularNewRouteRoute,
   } as any)
 const ProtectedMapTreeNewIndexRoute =
   ProtectedMapTreeNewIndexRouteImport.update({
@@ -512,17 +522,11 @@ const ProtectedVehiclesFormularNewIndexRoute =
     path: '/',
     getParentRoute: () => ProtectedVehiclesFormularNewRouteRoute,
   } as any)
-const ProtectedWasteBinsFormularWasteBinIdEditRouteRoute =
-  ProtectedWasteBinsFormularWasteBinIdEditRouteRouteImport.update({
-    id: '/edit',
-    path: '/edit',
-    getParentRoute: () => ProtectedWasteBinsFormularWasteBinIdRouteRoute,
-  } as any)
-const ProtectedWasteBinsFormularNewIndexRoute =
-  ProtectedWasteBinsFormularNewIndexRouteImport.update({
+const ProtectedBinsFormularBinIdEditIndexRoute =
+  ProtectedBinsFormularBinIdEditIndexRouteImport.update({
     id: '/',
     path: '/',
-    getParentRoute: () => ProtectedWasteBinsFormularNewRouteRoute,
+    getParentRoute: () => ProtectedBinsFormularBinIdEditRouteRoute,
   } as any)
 const ProtectedMapTreeEditTreeIdIndexRoute =
   ProtectedMapTreeEditTreeIdIndexRouteImport.update({
@@ -572,12 +576,6 @@ const ProtectedVehiclesFormularVehicleIdEditIndexRoute =
     path: '/',
     getParentRoute: () => ProtectedVehiclesFormularVehicleIdEditRouteRoute,
   } as any)
-const ProtectedWasteBinsFormularWasteBinIdEditIndexRoute =
-  ProtectedWasteBinsFormularWasteBinIdEditIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => ProtectedWasteBinsFormularWasteBinIdEditRouteRoute,
-  } as any)
 const ProtectedPlansFormularPlanIdStatusEditIndexRoute =
   ProtectedPlansFormularPlanIdStatusEditIndexRouteImport.update({
     id: '/',
@@ -598,6 +596,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/logout': typeof LogoutRoute
   '/admin': typeof ProtectedAdminRouteRouteWithChildren
+  '/bins': typeof ProtectedBinsRouteRouteWithChildren
   '/debug': typeof ProtectedDebugRouteRouteWithChildren
   '/evaluations': typeof ProtectedEvaluationsRouteRouteWithChildren
   '/map': typeof ProtectedMapRouteRouteWithChildren
@@ -607,20 +606,20 @@ export interface FileRoutesByFullPath {
   '/treecluster': typeof ProtectedTreeclusterRouteRouteWithChildren
   '/trees': typeof ProtectedTreesRouteRouteWithChildren
   '/vehicles': typeof ProtectedVehiclesRouteRouteWithChildren
-  '/waste-bins': typeof ProtectedWasteBinsRouteRouteWithChildren
   '/dashboard': typeof ProtectedDashboardRoute
   '/info': typeof ProtectedInfoRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/help/$slug': typeof HelpSlugRoute
   '/help/': typeof HelpIndexRoute
+  '/bins/$binId': typeof ProtectedBinsFormularBinIdRouteRouteWithChildren
   '/plans/$planId': typeof ProtectedPlansFormularPlanIdRouteRouteWithChildren
   '/sensors/$sensorId': typeof ProtectedSensorsSensorIdRouteRouteWithChildren
   '/sensors/new': typeof ProtectedSensorsNewRouteRouteWithChildren
   '/treecluster/$treeclusterId': typeof ProtectedTreeclusterTreeclusterIdRouteRouteWithChildren
   '/trees/$treeId': typeof ProtectedTreesTreeIdRouteRouteWithChildren
   '/vehicles/$vehicleId': typeof ProtectedVehiclesFormularVehicleIdRouteRouteWithChildren
-  '/waste-bins/$wasteBinId': typeof ProtectedWasteBinsFormularWasteBinIdRouteRouteWithChildren
   '/admin/': typeof ProtectedAdminIndexRoute
+  '/bins/': typeof ProtectedBinsIndexRoute
   '/debug/': typeof ProtectedDebugIndexRoute
   '/evaluations/': typeof ProtectedEvaluationsIndexRoute
   '/map/': typeof ProtectedMapIndexRoute
@@ -630,12 +629,12 @@ export interface FileRoutesByFullPath {
   '/treecluster/': typeof ProtectedTreeclusterIndexRoute
   '/trees/': typeof ProtectedTreesIndexRoute
   '/vehicles/': typeof ProtectedVehiclesIndexRoute
-  '/waste-bins/': typeof ProtectedWasteBinsIndexRoute
+  '/bins/new': typeof ProtectedBinsFormularNewRouteRouteWithChildren
   '/map/tree/new': typeof ProtectedMapTreeNewRouteRouteWithChildren
   '/plans/new': typeof ProtectedPlansFormularNewRouteRouteWithChildren
   '/settings/organization/$orgId': typeof ProtectedSettingsOrganizationOrgIdRouteRouteWithChildren
   '/vehicles/new': typeof ProtectedVehiclesFormularNewRouteRouteWithChildren
-  '/waste-bins/new': typeof ProtectedWasteBinsFormularNewRouteRouteWithChildren
+  '/bins/$binId/': typeof ProtectedBinsBinIdIndexRoute
   '/debug/geolocation/': typeof ProtectedDebugGeolocationIndexRoute
   '/debug/qr-scanner/': typeof ProtectedDebugQrScannerIndexRoute
   '/plans/$planId/': typeof ProtectedPlansPlanIdIndexRoute
@@ -648,32 +647,31 @@ export interface FileRoutesByFullPath {
   '/treecluster/$treeclusterId/': typeof ProtectedTreeclusterTreeclusterIdIndexRoute
   '/trees/$treeId/': typeof ProtectedTreesTreeIdIndexRoute
   '/vehicles/$vehicleId/': typeof ProtectedVehiclesVehicleIdIndexRoute
-  '/waste-bins/$wasteBinId/': typeof ProtectedWasteBinsWasteBinIdIndexRoute
+  '/bins/$binId/edit': typeof ProtectedBinsFormularBinIdEditRouteRouteWithChildren
   '/map/watering-plan/select/cluster': typeof ProtectedMapWateringPlanSelectClusterRouteRouteWithChildren
   '/plans/$planId/edit': typeof ProtectedPlansFormularPlanIdEditRouteRouteWithChildren
   '/settings/organization/$orgId/plugins': typeof ProtectedSettingsOrganizationOrgIdPluginsRouteRouteWithChildren
   '/vehicles/$vehicleId/edit': typeof ProtectedVehiclesFormularVehicleIdEditRouteRouteWithChildren
-  '/waste-bins/$wasteBinId/edit': typeof ProtectedWasteBinsFormularWasteBinIdEditRouteRouteWithChildren
   '/settings/organization/$orgId/areas': typeof ProtectedSettingsOrganizationOrgIdAreasRoute
   '/settings/organization/$orgId/members': typeof ProtectedSettingsOrganizationOrgIdMembersRoute
   '/settings/organization/$orgId/roles': typeof ProtectedSettingsOrganizationOrgIdRolesRoute
   '/settings/organization/$orgId/stations': typeof ProtectedSettingsOrganizationOrgIdStationsRoute
   '/settings/organization/$orgId/structure': typeof ProtectedSettingsOrganizationOrgIdStructureRoute
+  '/bins/new/': typeof ProtectedBinsFormularNewIndexRoute
   '/map/tree/new/': typeof ProtectedMapTreeNewIndexRoute
   '/map/treecluster/new/': typeof ProtectedMapTreeclusterNewIndexRoute
   '/plans/new/': typeof ProtectedPlansFormularNewIndexRoute
   '/settings/organization/$orgId/': typeof ProtectedSettingsOrganizationOrgIdIndexRoute
   '/vehicles/new/': typeof ProtectedVehiclesFormularNewIndexRoute
-  '/waste-bins/new/': typeof ProtectedWasteBinsFormularNewIndexRoute
   '/plans/$planId/status/edit': typeof ProtectedPlansFormularPlanIdStatusEditRouteRouteWithChildren
   '/settings/organization/$orgId/plugins/$slug': typeof ProtectedSettingsOrganizationOrgIdPluginsSlugRouteRouteWithChildren
+  '/bins/$binId/edit/': typeof ProtectedBinsFormularBinIdEditIndexRoute
   '/map/tree/edit/$treeId/': typeof ProtectedMapTreeEditTreeIdIndexRoute
   '/map/treecluster/edit/$treeclusterId/': typeof ProtectedMapTreeclusterEditTreeclusterIdIndexRoute
   '/map/watering-plan/select/cluster/': typeof ProtectedMapWateringPlanSelectClusterIndexRoute
   '/plans/$planId/edit/': typeof ProtectedPlansFormularPlanIdEditIndexRoute
   '/settings/organization/$orgId/plugins/': typeof ProtectedSettingsOrganizationOrgIdPluginsIndexRoute
   '/vehicles/$vehicleId/edit/': typeof ProtectedVehiclesFormularVehicleIdEditIndexRoute
-  '/waste-bins/$wasteBinId/edit/': typeof ProtectedWasteBinsFormularWasteBinIdEditIndexRoute
   '/plans/$planId/status/edit/': typeof ProtectedPlansFormularPlanIdStatusEditIndexRoute
   '/settings/organization/$orgId/plugins/$slug/': typeof ProtectedSettingsOrganizationOrgIdPluginsSlugIndexRoute
 }
@@ -687,6 +685,7 @@ export interface FileRoutesByTo {
   '/help/$slug': typeof HelpSlugRoute
   '/help': typeof HelpIndexRoute
   '/admin': typeof ProtectedAdminIndexRoute
+  '/bins': typeof ProtectedBinsIndexRoute
   '/debug': typeof ProtectedDebugIndexRoute
   '/evaluations': typeof ProtectedEvaluationsIndexRoute
   '/map': typeof ProtectedMapIndexRoute
@@ -696,10 +695,9 @@ export interface FileRoutesByTo {
   '/treecluster': typeof ProtectedTreeclusterIndexRoute
   '/trees': typeof ProtectedTreesIndexRoute
   '/vehicles': typeof ProtectedVehiclesIndexRoute
-  '/waste-bins': typeof ProtectedWasteBinsIndexRoute
+  '/bins/$binId': typeof ProtectedBinsBinIdIndexRoute
   '/plans/$planId': typeof ProtectedPlansPlanIdIndexRoute
   '/vehicles/$vehicleId': typeof ProtectedVehiclesVehicleIdIndexRoute
-  '/waste-bins/$wasteBinId': typeof ProtectedWasteBinsWasteBinIdIndexRoute
   '/debug/geolocation': typeof ProtectedDebugGeolocationIndexRoute
   '/debug/qr-scanner': typeof ProtectedDebugQrScannerIndexRoute
   '/plugin/$slug': typeof ProtectedPluginSlugIndexRoute
@@ -715,19 +713,19 @@ export interface FileRoutesByTo {
   '/settings/organization/$orgId/roles': typeof ProtectedSettingsOrganizationOrgIdRolesRoute
   '/settings/organization/$orgId/stations': typeof ProtectedSettingsOrganizationOrgIdStationsRoute
   '/settings/organization/$orgId/structure': typeof ProtectedSettingsOrganizationOrgIdStructureRoute
+  '/bins/new': typeof ProtectedBinsFormularNewIndexRoute
   '/map/tree/new': typeof ProtectedMapTreeNewIndexRoute
   '/map/treecluster/new': typeof ProtectedMapTreeclusterNewIndexRoute
   '/plans/new': typeof ProtectedPlansFormularNewIndexRoute
   '/settings/organization/$orgId': typeof ProtectedSettingsOrganizationOrgIdIndexRoute
   '/vehicles/new': typeof ProtectedVehiclesFormularNewIndexRoute
-  '/waste-bins/new': typeof ProtectedWasteBinsFormularNewIndexRoute
+  '/bins/$binId/edit': typeof ProtectedBinsFormularBinIdEditIndexRoute
   '/map/tree/edit/$treeId': typeof ProtectedMapTreeEditTreeIdIndexRoute
   '/map/treecluster/edit/$treeclusterId': typeof ProtectedMapTreeclusterEditTreeclusterIdIndexRoute
   '/map/watering-plan/select/cluster': typeof ProtectedMapWateringPlanSelectClusterIndexRoute
   '/plans/$planId/edit': typeof ProtectedPlansFormularPlanIdEditIndexRoute
   '/settings/organization/$orgId/plugins': typeof ProtectedSettingsOrganizationOrgIdPluginsIndexRoute
   '/vehicles/$vehicleId/edit': typeof ProtectedVehiclesFormularVehicleIdEditIndexRoute
-  '/waste-bins/$wasteBinId/edit': typeof ProtectedWasteBinsFormularWasteBinIdEditIndexRoute
   '/plans/$planId/status/edit': typeof ProtectedPlansFormularPlanIdStatusEditIndexRoute
   '/settings/organization/$orgId/plugins/$slug': typeof ProtectedSettingsOrganizationOrgIdPluginsSlugIndexRoute
 }
@@ -739,6 +737,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/logout': typeof LogoutRoute
   '/_protected/admin': typeof ProtectedAdminRouteRouteWithChildren
+  '/_protected/bins': typeof ProtectedBinsRouteRouteWithChildren
   '/_protected/debug': typeof ProtectedDebugRouteRouteWithChildren
   '/_protected/evaluations': typeof ProtectedEvaluationsRouteRouteWithChildren
   '/_protected/map': typeof ProtectedMapRouteRouteWithChildren
@@ -748,20 +747,20 @@ export interface FileRoutesById {
   '/_protected/treecluster': typeof ProtectedTreeclusterRouteRouteWithChildren
   '/_protected/trees': typeof ProtectedTreesRouteRouteWithChildren
   '/_protected/vehicles': typeof ProtectedVehiclesRouteRouteWithChildren
-  '/_protected/waste-bins': typeof ProtectedWasteBinsRouteRouteWithChildren
   '/_protected/dashboard': typeof ProtectedDashboardRoute
   '/_protected/info': typeof ProtectedInfoRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/help/$slug': typeof HelpSlugRoute
   '/help/': typeof HelpIndexRoute
+  '/_protected/bins/$binId': typeof ProtectedBinsBinIdRouteRouteWithChildren
   '/_protected/plans/$planId': typeof ProtectedPlansPlanIdRouteRouteWithChildren
   '/_protected/sensors/$sensorId': typeof ProtectedSensorsSensorIdRouteRouteWithChildren
   '/_protected/sensors/new': typeof ProtectedSensorsNewRouteRouteWithChildren
   '/_protected/treecluster/$treeclusterId': typeof ProtectedTreeclusterTreeclusterIdRouteRouteWithChildren
   '/_protected/trees/$treeId': typeof ProtectedTreesTreeIdRouteRouteWithChildren
   '/_protected/vehicles/$vehicleId': typeof ProtectedVehiclesVehicleIdRouteRouteWithChildren
-  '/_protected/waste-bins/$wasteBinId': typeof ProtectedWasteBinsWasteBinIdRouteRouteWithChildren
   '/_protected/admin/': typeof ProtectedAdminIndexRoute
+  '/_protected/bins/': typeof ProtectedBinsIndexRoute
   '/_protected/debug/': typeof ProtectedDebugIndexRoute
   '/_protected/evaluations/': typeof ProtectedEvaluationsIndexRoute
   '/_protected/map/': typeof ProtectedMapIndexRoute
@@ -771,15 +770,15 @@ export interface FileRoutesById {
   '/_protected/treecluster/': typeof ProtectedTreeclusterIndexRoute
   '/_protected/trees/': typeof ProtectedTreesIndexRoute
   '/_protected/vehicles/': typeof ProtectedVehiclesIndexRoute
-  '/_protected/waste-bins/': typeof ProtectedWasteBinsIndexRoute
+  '/_protected/bins/_formular/$binId': typeof ProtectedBinsFormularBinIdRouteRouteWithChildren
+  '/_protected/bins/_formular/new': typeof ProtectedBinsFormularNewRouteRouteWithChildren
   '/_protected/map/tree/new': typeof ProtectedMapTreeNewRouteRouteWithChildren
   '/_protected/plans/_formular/$planId': typeof ProtectedPlansFormularPlanIdRouteRouteWithChildren
   '/_protected/plans/_formular/new': typeof ProtectedPlansFormularNewRouteRouteWithChildren
   '/_protected/settings/organization/$orgId': typeof ProtectedSettingsOrganizationOrgIdRouteRouteWithChildren
   '/_protected/vehicles/_formular/$vehicleId': typeof ProtectedVehiclesFormularVehicleIdRouteRouteWithChildren
   '/_protected/vehicles/_formular/new': typeof ProtectedVehiclesFormularNewRouteRouteWithChildren
-  '/_protected/waste-bins/_formular/$wasteBinId': typeof ProtectedWasteBinsFormularWasteBinIdRouteRouteWithChildren
-  '/_protected/waste-bins/_formular/new': typeof ProtectedWasteBinsFormularNewRouteRouteWithChildren
+  '/_protected/bins/$binId/': typeof ProtectedBinsBinIdIndexRoute
   '/_protected/debug/geolocation/': typeof ProtectedDebugGeolocationIndexRoute
   '/_protected/debug/qr-scanner/': typeof ProtectedDebugQrScannerIndexRoute
   '/_protected/plans/$planId/': typeof ProtectedPlansPlanIdIndexRoute
@@ -792,32 +791,31 @@ export interface FileRoutesById {
   '/_protected/treecluster/$treeclusterId/': typeof ProtectedTreeclusterTreeclusterIdIndexRoute
   '/_protected/trees/$treeId/': typeof ProtectedTreesTreeIdIndexRoute
   '/_protected/vehicles/$vehicleId/': typeof ProtectedVehiclesVehicleIdIndexRoute
-  '/_protected/waste-bins/$wasteBinId/': typeof ProtectedWasteBinsWasteBinIdIndexRoute
+  '/_protected/bins/_formular/$binId/edit': typeof ProtectedBinsFormularBinIdEditRouteRouteWithChildren
   '/_protected/map/watering-plan/select/cluster': typeof ProtectedMapWateringPlanSelectClusterRouteRouteWithChildren
   '/_protected/plans/_formular/$planId/edit': typeof ProtectedPlansFormularPlanIdEditRouteRouteWithChildren
   '/_protected/settings/organization/$orgId/plugins': typeof ProtectedSettingsOrganizationOrgIdPluginsRouteRouteWithChildren
   '/_protected/vehicles/_formular/$vehicleId/edit': typeof ProtectedVehiclesFormularVehicleIdEditRouteRouteWithChildren
-  '/_protected/waste-bins/_formular/$wasteBinId/edit': typeof ProtectedWasteBinsFormularWasteBinIdEditRouteRouteWithChildren
   '/_protected/settings/organization/$orgId/areas': typeof ProtectedSettingsOrganizationOrgIdAreasRoute
   '/_protected/settings/organization/$orgId/members': typeof ProtectedSettingsOrganizationOrgIdMembersRoute
   '/_protected/settings/organization/$orgId/roles': typeof ProtectedSettingsOrganizationOrgIdRolesRoute
   '/_protected/settings/organization/$orgId/stations': typeof ProtectedSettingsOrganizationOrgIdStationsRoute
   '/_protected/settings/organization/$orgId/structure': typeof ProtectedSettingsOrganizationOrgIdStructureRoute
+  '/_protected/bins/_formular/new/': typeof ProtectedBinsFormularNewIndexRoute
   '/_protected/map/tree/new/': typeof ProtectedMapTreeNewIndexRoute
   '/_protected/map/treecluster/new/': typeof ProtectedMapTreeclusterNewIndexRoute
   '/_protected/plans/_formular/new/': typeof ProtectedPlansFormularNewIndexRoute
   '/_protected/settings/organization/$orgId/': typeof ProtectedSettingsOrganizationOrgIdIndexRoute
   '/_protected/vehicles/_formular/new/': typeof ProtectedVehiclesFormularNewIndexRoute
-  '/_protected/waste-bins/_formular/new/': typeof ProtectedWasteBinsFormularNewIndexRoute
   '/_protected/plans/_formular/$planId/status/edit': typeof ProtectedPlansFormularPlanIdStatusEditRouteRouteWithChildren
   '/_protected/settings/organization/$orgId/plugins/$slug': typeof ProtectedSettingsOrganizationOrgIdPluginsSlugRouteRouteWithChildren
+  '/_protected/bins/_formular/$binId/edit/': typeof ProtectedBinsFormularBinIdEditIndexRoute
   '/_protected/map/tree/edit/$treeId/': typeof ProtectedMapTreeEditTreeIdIndexRoute
   '/_protected/map/treecluster/edit/$treeclusterId/': typeof ProtectedMapTreeclusterEditTreeclusterIdIndexRoute
   '/_protected/map/watering-plan/select/cluster/': typeof ProtectedMapWateringPlanSelectClusterIndexRoute
   '/_protected/plans/_formular/$planId/edit/': typeof ProtectedPlansFormularPlanIdEditIndexRoute
   '/_protected/settings/organization/$orgId/plugins/': typeof ProtectedSettingsOrganizationOrgIdPluginsIndexRoute
   '/_protected/vehicles/_formular/$vehicleId/edit/': typeof ProtectedVehiclesFormularVehicleIdEditIndexRoute
-  '/_protected/waste-bins/_formular/$wasteBinId/edit/': typeof ProtectedWasteBinsFormularWasteBinIdEditIndexRoute
   '/_protected/plans/_formular/$planId/status/edit/': typeof ProtectedPlansFormularPlanIdStatusEditIndexRoute
   '/_protected/settings/organization/$orgId/plugins/$slug/': typeof ProtectedSettingsOrganizationOrgIdPluginsSlugIndexRoute
 }
@@ -829,6 +827,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/logout'
     | '/admin'
+    | '/bins'
     | '/debug'
     | '/evaluations'
     | '/map'
@@ -838,20 +837,20 @@ export interface FileRouteTypes {
     | '/treecluster'
     | '/trees'
     | '/vehicles'
-    | '/waste-bins'
     | '/dashboard'
     | '/info'
     | '/auth/callback'
     | '/help/$slug'
     | '/help/'
+    | '/bins/$binId'
     | '/plans/$planId'
     | '/sensors/$sensorId'
     | '/sensors/new'
     | '/treecluster/$treeclusterId'
     | '/trees/$treeId'
     | '/vehicles/$vehicleId'
-    | '/waste-bins/$wasteBinId'
     | '/admin/'
+    | '/bins/'
     | '/debug/'
     | '/evaluations/'
     | '/map/'
@@ -861,12 +860,12 @@ export interface FileRouteTypes {
     | '/treecluster/'
     | '/trees/'
     | '/vehicles/'
-    | '/waste-bins/'
+    | '/bins/new'
     | '/map/tree/new'
     | '/plans/new'
     | '/settings/organization/$orgId'
     | '/vehicles/new'
-    | '/waste-bins/new'
+    | '/bins/$binId/'
     | '/debug/geolocation/'
     | '/debug/qr-scanner/'
     | '/plans/$planId/'
@@ -879,32 +878,31 @@ export interface FileRouteTypes {
     | '/treecluster/$treeclusterId/'
     | '/trees/$treeId/'
     | '/vehicles/$vehicleId/'
-    | '/waste-bins/$wasteBinId/'
+    | '/bins/$binId/edit'
     | '/map/watering-plan/select/cluster'
     | '/plans/$planId/edit'
     | '/settings/organization/$orgId/plugins'
     | '/vehicles/$vehicleId/edit'
-    | '/waste-bins/$wasteBinId/edit'
     | '/settings/organization/$orgId/areas'
     | '/settings/organization/$orgId/members'
     | '/settings/organization/$orgId/roles'
     | '/settings/organization/$orgId/stations'
     | '/settings/organization/$orgId/structure'
+    | '/bins/new/'
     | '/map/tree/new/'
     | '/map/treecluster/new/'
     | '/plans/new/'
     | '/settings/organization/$orgId/'
     | '/vehicles/new/'
-    | '/waste-bins/new/'
     | '/plans/$planId/status/edit'
     | '/settings/organization/$orgId/plugins/$slug'
+    | '/bins/$binId/edit/'
     | '/map/tree/edit/$treeId/'
     | '/map/treecluster/edit/$treeclusterId/'
     | '/map/watering-plan/select/cluster/'
     | '/plans/$planId/edit/'
     | '/settings/organization/$orgId/plugins/'
     | '/vehicles/$vehicleId/edit/'
-    | '/waste-bins/$wasteBinId/edit/'
     | '/plans/$planId/status/edit/'
     | '/settings/organization/$orgId/plugins/$slug/'
   fileRoutesByTo: FileRoutesByTo
@@ -918,6 +916,7 @@ export interface FileRouteTypes {
     | '/help/$slug'
     | '/help'
     | '/admin'
+    | '/bins'
     | '/debug'
     | '/evaluations'
     | '/map'
@@ -927,10 +926,9 @@ export interface FileRouteTypes {
     | '/treecluster'
     | '/trees'
     | '/vehicles'
-    | '/waste-bins'
+    | '/bins/$binId'
     | '/plans/$planId'
     | '/vehicles/$vehicleId'
-    | '/waste-bins/$wasteBinId'
     | '/debug/geolocation'
     | '/debug/qr-scanner'
     | '/plugin/$slug'
@@ -946,19 +944,19 @@ export interface FileRouteTypes {
     | '/settings/organization/$orgId/roles'
     | '/settings/organization/$orgId/stations'
     | '/settings/organization/$orgId/structure'
+    | '/bins/new'
     | '/map/tree/new'
     | '/map/treecluster/new'
     | '/plans/new'
     | '/settings/organization/$orgId'
     | '/vehicles/new'
-    | '/waste-bins/new'
+    | '/bins/$binId/edit'
     | '/map/tree/edit/$treeId'
     | '/map/treecluster/edit/$treeclusterId'
     | '/map/watering-plan/select/cluster'
     | '/plans/$planId/edit'
     | '/settings/organization/$orgId/plugins'
     | '/vehicles/$vehicleId/edit'
-    | '/waste-bins/$wasteBinId/edit'
     | '/plans/$planId/status/edit'
     | '/settings/organization/$orgId/plugins/$slug'
   id:
@@ -969,6 +967,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/logout'
     | '/_protected/admin'
+    | '/_protected/bins'
     | '/_protected/debug'
     | '/_protected/evaluations'
     | '/_protected/map'
@@ -978,20 +977,20 @@ export interface FileRouteTypes {
     | '/_protected/treecluster'
     | '/_protected/trees'
     | '/_protected/vehicles'
-    | '/_protected/waste-bins'
     | '/_protected/dashboard'
     | '/_protected/info'
     | '/auth/callback'
     | '/help/$slug'
     | '/help/'
+    | '/_protected/bins/$binId'
     | '/_protected/plans/$planId'
     | '/_protected/sensors/$sensorId'
     | '/_protected/sensors/new'
     | '/_protected/treecluster/$treeclusterId'
     | '/_protected/trees/$treeId'
     | '/_protected/vehicles/$vehicleId'
-    | '/_protected/waste-bins/$wasteBinId'
     | '/_protected/admin/'
+    | '/_protected/bins/'
     | '/_protected/debug/'
     | '/_protected/evaluations/'
     | '/_protected/map/'
@@ -1001,15 +1000,15 @@ export interface FileRouteTypes {
     | '/_protected/treecluster/'
     | '/_protected/trees/'
     | '/_protected/vehicles/'
-    | '/_protected/waste-bins/'
+    | '/_protected/bins/_formular/$binId'
+    | '/_protected/bins/_formular/new'
     | '/_protected/map/tree/new'
     | '/_protected/plans/_formular/$planId'
     | '/_protected/plans/_formular/new'
     | '/_protected/settings/organization/$orgId'
     | '/_protected/vehicles/_formular/$vehicleId'
     | '/_protected/vehicles/_formular/new'
-    | '/_protected/waste-bins/_formular/$wasteBinId'
-    | '/_protected/waste-bins/_formular/new'
+    | '/_protected/bins/$binId/'
     | '/_protected/debug/geolocation/'
     | '/_protected/debug/qr-scanner/'
     | '/_protected/plans/$planId/'
@@ -1022,32 +1021,31 @@ export interface FileRouteTypes {
     | '/_protected/treecluster/$treeclusterId/'
     | '/_protected/trees/$treeId/'
     | '/_protected/vehicles/$vehicleId/'
-    | '/_protected/waste-bins/$wasteBinId/'
+    | '/_protected/bins/_formular/$binId/edit'
     | '/_protected/map/watering-plan/select/cluster'
     | '/_protected/plans/_formular/$planId/edit'
     | '/_protected/settings/organization/$orgId/plugins'
     | '/_protected/vehicles/_formular/$vehicleId/edit'
-    | '/_protected/waste-bins/_formular/$wasteBinId/edit'
     | '/_protected/settings/organization/$orgId/areas'
     | '/_protected/settings/organization/$orgId/members'
     | '/_protected/settings/organization/$orgId/roles'
     | '/_protected/settings/organization/$orgId/stations'
     | '/_protected/settings/organization/$orgId/structure'
+    | '/_protected/bins/_formular/new/'
     | '/_protected/map/tree/new/'
     | '/_protected/map/treecluster/new/'
     | '/_protected/plans/_formular/new/'
     | '/_protected/settings/organization/$orgId/'
     | '/_protected/vehicles/_formular/new/'
-    | '/_protected/waste-bins/_formular/new/'
     | '/_protected/plans/_formular/$planId/status/edit'
     | '/_protected/settings/organization/$orgId/plugins/$slug'
+    | '/_protected/bins/_formular/$binId/edit/'
     | '/_protected/map/tree/edit/$treeId/'
     | '/_protected/map/treecluster/edit/$treeclusterId/'
     | '/_protected/map/watering-plan/select/cluster/'
     | '/_protected/plans/_formular/$planId/edit/'
     | '/_protected/settings/organization/$orgId/plugins/'
     | '/_protected/vehicles/_formular/$vehicleId/edit/'
-    | '/_protected/waste-bins/_formular/$wasteBinId/edit/'
     | '/_protected/plans/_formular/$planId/status/edit/'
     | '/_protected/settings/organization/$orgId/plugins/$slug/'
   fileRoutesById: FileRoutesById
@@ -1103,6 +1101,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof ProtectedAdminRouteRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/bins': {
+      id: '/_protected/bins'
+      path: '/bins'
+      fullPath: '/bins'
+      preLoaderRoute: typeof ProtectedBinsRouteRouteImport
       parentRoute: typeof ProtectedRoute
     }
     '/_protected/dashboard': {
@@ -1182,13 +1187,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedVehiclesRouteRouteImport
       parentRoute: typeof ProtectedRoute
     }
-    '/_protected/waste-bins': {
-      id: '/_protected/waste-bins'
-      path: '/waste-bins'
-      fullPath: '/waste-bins'
-      preLoaderRoute: typeof ProtectedWasteBinsRouteRouteImport
-      parentRoute: typeof ProtectedRoute
-    }
     '/auth/callback': {
       id: '/auth/callback'
       path: '/auth/callback'
@@ -1216,6 +1214,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof ProtectedAdminIndexRouteImport
       parentRoute: typeof ProtectedAdminRouteRoute
+    }
+    '/_protected/bins/': {
+      id: '/_protected/bins/'
+      path: '/'
+      fullPath: '/bins/'
+      preLoaderRoute: typeof ProtectedBinsIndexRouteImport
+      parentRoute: typeof ProtectedBinsRouteRoute
+    }
+    '/_protected/bins/$binId': {
+      id: '/_protected/bins/$binId'
+      path: '/$binId'
+      fullPath: '/bins/$binId'
+      preLoaderRoute: typeof ProtectedBinsBinIdRouteRouteImport
+      parentRoute: typeof ProtectedBinsRouteRoute
     }
     '/_protected/debug/': {
       id: '/_protected/debug/'
@@ -1322,19 +1334,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedVehiclesVehicleIdRouteRouteImport
       parentRoute: typeof ProtectedVehiclesRouteRoute
     }
-    '/_protected/waste-bins/': {
-      id: '/_protected/waste-bins/'
+    '/_protected/bins/$binId/': {
+      id: '/_protected/bins/$binId/'
       path: '/'
-      fullPath: '/waste-bins/'
-      preLoaderRoute: typeof ProtectedWasteBinsIndexRouteImport
-      parentRoute: typeof ProtectedWasteBinsRouteRoute
+      fullPath: '/bins/$binId/'
+      preLoaderRoute: typeof ProtectedBinsBinIdIndexRouteImport
+      parentRoute: typeof ProtectedBinsBinIdRouteRoute
     }
-    '/_protected/waste-bins/$wasteBinId': {
-      id: '/_protected/waste-bins/$wasteBinId'
-      path: '/$wasteBinId'
-      fullPath: '/waste-bins/$wasteBinId'
-      preLoaderRoute: typeof ProtectedWasteBinsWasteBinIdRouteRouteImport
-      parentRoute: typeof ProtectedWasteBinsRouteRoute
+    '/_protected/bins/_formular/$binId': {
+      id: '/_protected/bins/_formular/$binId'
+      path: '/$binId'
+      fullPath: '/bins/$binId'
+      preLoaderRoute: typeof ProtectedBinsFormularBinIdRouteRouteImport
+      parentRoute: typeof ProtectedBinsRouteRoute
+    }
+    '/_protected/bins/_formular/new': {
+      id: '/_protected/bins/_formular/new'
+      path: '/new'
+      fullPath: '/bins/new'
+      preLoaderRoute: typeof ProtectedBinsFormularNewRouteRouteImport
+      parentRoute: typeof ProtectedBinsRouteRoute
     }
     '/_protected/debug/geolocation/': {
       id: '/_protected/debug/geolocation/'
@@ -1462,26 +1481,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedVehiclesFormularNewRouteRouteImport
       parentRoute: typeof ProtectedVehiclesRouteRoute
     }
-    '/_protected/waste-bins/$wasteBinId/': {
-      id: '/_protected/waste-bins/$wasteBinId/'
+    '/_protected/bins/_formular/$binId/edit': {
+      id: '/_protected/bins/_formular/$binId/edit'
+      path: '/edit'
+      fullPath: '/bins/$binId/edit'
+      preLoaderRoute: typeof ProtectedBinsFormularBinIdEditRouteRouteImport
+      parentRoute: typeof ProtectedBinsFormularBinIdRouteRoute
+    }
+    '/_protected/bins/_formular/new/': {
+      id: '/_protected/bins/_formular/new/'
       path: '/'
-      fullPath: '/waste-bins/$wasteBinId/'
-      preLoaderRoute: typeof ProtectedWasteBinsWasteBinIdIndexRouteImport
-      parentRoute: typeof ProtectedWasteBinsWasteBinIdRouteRoute
-    }
-    '/_protected/waste-bins/_formular/$wasteBinId': {
-      id: '/_protected/waste-bins/_formular/$wasteBinId'
-      path: '/$wasteBinId'
-      fullPath: '/waste-bins/$wasteBinId'
-      preLoaderRoute: typeof ProtectedWasteBinsFormularWasteBinIdRouteRouteImport
-      parentRoute: typeof ProtectedWasteBinsRouteRoute
-    }
-    '/_protected/waste-bins/_formular/new': {
-      id: '/_protected/waste-bins/_formular/new'
-      path: '/new'
-      fullPath: '/waste-bins/new'
-      preLoaderRoute: typeof ProtectedWasteBinsFormularNewRouteRouteImport
-      parentRoute: typeof ProtectedWasteBinsRouteRoute
+      fullPath: '/bins/new/'
+      preLoaderRoute: typeof ProtectedBinsFormularNewIndexRouteImport
+      parentRoute: typeof ProtectedBinsFormularNewRouteRoute
     }
     '/_protected/map/tree/new/': {
       id: '/_protected/map/tree/new/'
@@ -1581,19 +1593,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedVehiclesFormularNewIndexRouteImport
       parentRoute: typeof ProtectedVehiclesFormularNewRouteRoute
     }
-    '/_protected/waste-bins/_formular/$wasteBinId/edit': {
-      id: '/_protected/waste-bins/_formular/$wasteBinId/edit'
-      path: '/edit'
-      fullPath: '/waste-bins/$wasteBinId/edit'
-      preLoaderRoute: typeof ProtectedWasteBinsFormularWasteBinIdEditRouteRouteImport
-      parentRoute: typeof ProtectedWasteBinsFormularWasteBinIdRouteRoute
-    }
-    '/_protected/waste-bins/_formular/new/': {
-      id: '/_protected/waste-bins/_formular/new/'
+    '/_protected/bins/_formular/$binId/edit/': {
+      id: '/_protected/bins/_formular/$binId/edit/'
       path: '/'
-      fullPath: '/waste-bins/new/'
-      preLoaderRoute: typeof ProtectedWasteBinsFormularNewIndexRouteImport
-      parentRoute: typeof ProtectedWasteBinsFormularNewRouteRoute
+      fullPath: '/bins/$binId/edit/'
+      preLoaderRoute: typeof ProtectedBinsFormularBinIdEditIndexRouteImport
+      parentRoute: typeof ProtectedBinsFormularBinIdEditRouteRoute
     }
     '/_protected/map/tree/edit/$treeId/': {
       id: '/_protected/map/tree/edit/$treeId/'
@@ -1651,13 +1656,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedVehiclesFormularVehicleIdEditIndexRouteImport
       parentRoute: typeof ProtectedVehiclesFormularVehicleIdEditRouteRoute
     }
-    '/_protected/waste-bins/_formular/$wasteBinId/edit/': {
-      id: '/_protected/waste-bins/_formular/$wasteBinId/edit/'
-      path: '/'
-      fullPath: '/waste-bins/$wasteBinId/edit/'
-      preLoaderRoute: typeof ProtectedWasteBinsFormularWasteBinIdEditIndexRouteImport
-      parentRoute: typeof ProtectedWasteBinsFormularWasteBinIdEditRouteRoute
-    }
     '/_protected/plans/_formular/$planId/status/edit/': {
       id: '/_protected/plans/_formular/$planId/status/edit/'
       path: '/'
@@ -1699,6 +1697,83 @@ const ProtectedAdminRouteRouteChildren: ProtectedAdminRouteRouteChildren = {
 
 const ProtectedAdminRouteRouteWithChildren =
   ProtectedAdminRouteRoute._addFileChildren(ProtectedAdminRouteRouteChildren)
+
+interface ProtectedBinsBinIdRouteRouteChildren {
+  ProtectedBinsBinIdIndexRoute: typeof ProtectedBinsBinIdIndexRoute
+}
+
+const ProtectedBinsBinIdRouteRouteChildren: ProtectedBinsBinIdRouteRouteChildren =
+  {
+    ProtectedBinsBinIdIndexRoute: ProtectedBinsBinIdIndexRoute,
+  }
+
+const ProtectedBinsBinIdRouteRouteWithChildren =
+  ProtectedBinsBinIdRouteRoute._addFileChildren(
+    ProtectedBinsBinIdRouteRouteChildren,
+  )
+
+interface ProtectedBinsFormularBinIdEditRouteRouteChildren {
+  ProtectedBinsFormularBinIdEditIndexRoute: typeof ProtectedBinsFormularBinIdEditIndexRoute
+}
+
+const ProtectedBinsFormularBinIdEditRouteRouteChildren: ProtectedBinsFormularBinIdEditRouteRouteChildren =
+  {
+    ProtectedBinsFormularBinIdEditIndexRoute:
+      ProtectedBinsFormularBinIdEditIndexRoute,
+  }
+
+const ProtectedBinsFormularBinIdEditRouteRouteWithChildren =
+  ProtectedBinsFormularBinIdEditRouteRoute._addFileChildren(
+    ProtectedBinsFormularBinIdEditRouteRouteChildren,
+  )
+
+interface ProtectedBinsFormularBinIdRouteRouteChildren {
+  ProtectedBinsFormularBinIdEditRouteRoute: typeof ProtectedBinsFormularBinIdEditRouteRouteWithChildren
+}
+
+const ProtectedBinsFormularBinIdRouteRouteChildren: ProtectedBinsFormularBinIdRouteRouteChildren =
+  {
+    ProtectedBinsFormularBinIdEditRouteRoute:
+      ProtectedBinsFormularBinIdEditRouteRouteWithChildren,
+  }
+
+const ProtectedBinsFormularBinIdRouteRouteWithChildren =
+  ProtectedBinsFormularBinIdRouteRoute._addFileChildren(
+    ProtectedBinsFormularBinIdRouteRouteChildren,
+  )
+
+interface ProtectedBinsFormularNewRouteRouteChildren {
+  ProtectedBinsFormularNewIndexRoute: typeof ProtectedBinsFormularNewIndexRoute
+}
+
+const ProtectedBinsFormularNewRouteRouteChildren: ProtectedBinsFormularNewRouteRouteChildren =
+  {
+    ProtectedBinsFormularNewIndexRoute: ProtectedBinsFormularNewIndexRoute,
+  }
+
+const ProtectedBinsFormularNewRouteRouteWithChildren =
+  ProtectedBinsFormularNewRouteRoute._addFileChildren(
+    ProtectedBinsFormularNewRouteRouteChildren,
+  )
+
+interface ProtectedBinsRouteRouteChildren {
+  ProtectedBinsBinIdRouteRoute: typeof ProtectedBinsBinIdRouteRouteWithChildren
+  ProtectedBinsIndexRoute: typeof ProtectedBinsIndexRoute
+  ProtectedBinsFormularBinIdRouteRoute: typeof ProtectedBinsFormularBinIdRouteRouteWithChildren
+  ProtectedBinsFormularNewRouteRoute: typeof ProtectedBinsFormularNewRouteRouteWithChildren
+}
+
+const ProtectedBinsRouteRouteChildren: ProtectedBinsRouteRouteChildren = {
+  ProtectedBinsBinIdRouteRoute: ProtectedBinsBinIdRouteRouteWithChildren,
+  ProtectedBinsIndexRoute: ProtectedBinsIndexRoute,
+  ProtectedBinsFormularBinIdRouteRoute:
+    ProtectedBinsFormularBinIdRouteRouteWithChildren,
+  ProtectedBinsFormularNewRouteRoute:
+    ProtectedBinsFormularNewRouteRouteWithChildren,
+}
+
+const ProtectedBinsRouteRouteWithChildren =
+  ProtectedBinsRouteRoute._addFileChildren(ProtectedBinsRouteRouteChildren)
 
 interface ProtectedDebugRouteRouteChildren {
   ProtectedDebugIndexRoute: typeof ProtectedDebugIndexRoute
@@ -2154,91 +2229,9 @@ const ProtectedVehiclesRouteRouteWithChildren =
     ProtectedVehiclesRouteRouteChildren,
   )
 
-interface ProtectedWasteBinsWasteBinIdRouteRouteChildren {
-  ProtectedWasteBinsWasteBinIdIndexRoute: typeof ProtectedWasteBinsWasteBinIdIndexRoute
-}
-
-const ProtectedWasteBinsWasteBinIdRouteRouteChildren: ProtectedWasteBinsWasteBinIdRouteRouteChildren =
-  {
-    ProtectedWasteBinsWasteBinIdIndexRoute:
-      ProtectedWasteBinsWasteBinIdIndexRoute,
-  }
-
-const ProtectedWasteBinsWasteBinIdRouteRouteWithChildren =
-  ProtectedWasteBinsWasteBinIdRouteRoute._addFileChildren(
-    ProtectedWasteBinsWasteBinIdRouteRouteChildren,
-  )
-
-interface ProtectedWasteBinsFormularWasteBinIdEditRouteRouteChildren {
-  ProtectedWasteBinsFormularWasteBinIdEditIndexRoute: typeof ProtectedWasteBinsFormularWasteBinIdEditIndexRoute
-}
-
-const ProtectedWasteBinsFormularWasteBinIdEditRouteRouteChildren: ProtectedWasteBinsFormularWasteBinIdEditRouteRouteChildren =
-  {
-    ProtectedWasteBinsFormularWasteBinIdEditIndexRoute:
-      ProtectedWasteBinsFormularWasteBinIdEditIndexRoute,
-  }
-
-const ProtectedWasteBinsFormularWasteBinIdEditRouteRouteWithChildren =
-  ProtectedWasteBinsFormularWasteBinIdEditRouteRoute._addFileChildren(
-    ProtectedWasteBinsFormularWasteBinIdEditRouteRouteChildren,
-  )
-
-interface ProtectedWasteBinsFormularWasteBinIdRouteRouteChildren {
-  ProtectedWasteBinsFormularWasteBinIdEditRouteRoute: typeof ProtectedWasteBinsFormularWasteBinIdEditRouteRouteWithChildren
-}
-
-const ProtectedWasteBinsFormularWasteBinIdRouteRouteChildren: ProtectedWasteBinsFormularWasteBinIdRouteRouteChildren =
-  {
-    ProtectedWasteBinsFormularWasteBinIdEditRouteRoute:
-      ProtectedWasteBinsFormularWasteBinIdEditRouteRouteWithChildren,
-  }
-
-const ProtectedWasteBinsFormularWasteBinIdRouteRouteWithChildren =
-  ProtectedWasteBinsFormularWasteBinIdRouteRoute._addFileChildren(
-    ProtectedWasteBinsFormularWasteBinIdRouteRouteChildren,
-  )
-
-interface ProtectedWasteBinsFormularNewRouteRouteChildren {
-  ProtectedWasteBinsFormularNewIndexRoute: typeof ProtectedWasteBinsFormularNewIndexRoute
-}
-
-const ProtectedWasteBinsFormularNewRouteRouteChildren: ProtectedWasteBinsFormularNewRouteRouteChildren =
-  {
-    ProtectedWasteBinsFormularNewIndexRoute:
-      ProtectedWasteBinsFormularNewIndexRoute,
-  }
-
-const ProtectedWasteBinsFormularNewRouteRouteWithChildren =
-  ProtectedWasteBinsFormularNewRouteRoute._addFileChildren(
-    ProtectedWasteBinsFormularNewRouteRouteChildren,
-  )
-
-interface ProtectedWasteBinsRouteRouteChildren {
-  ProtectedWasteBinsWasteBinIdRouteRoute: typeof ProtectedWasteBinsWasteBinIdRouteRouteWithChildren
-  ProtectedWasteBinsIndexRoute: typeof ProtectedWasteBinsIndexRoute
-  ProtectedWasteBinsFormularWasteBinIdRouteRoute: typeof ProtectedWasteBinsFormularWasteBinIdRouteRouteWithChildren
-  ProtectedWasteBinsFormularNewRouteRoute: typeof ProtectedWasteBinsFormularNewRouteRouteWithChildren
-}
-
-const ProtectedWasteBinsRouteRouteChildren: ProtectedWasteBinsRouteRouteChildren =
-  {
-    ProtectedWasteBinsWasteBinIdRouteRoute:
-      ProtectedWasteBinsWasteBinIdRouteRouteWithChildren,
-    ProtectedWasteBinsIndexRoute: ProtectedWasteBinsIndexRoute,
-    ProtectedWasteBinsFormularWasteBinIdRouteRoute:
-      ProtectedWasteBinsFormularWasteBinIdRouteRouteWithChildren,
-    ProtectedWasteBinsFormularNewRouteRoute:
-      ProtectedWasteBinsFormularNewRouteRouteWithChildren,
-  }
-
-const ProtectedWasteBinsRouteRouteWithChildren =
-  ProtectedWasteBinsRouteRoute._addFileChildren(
-    ProtectedWasteBinsRouteRouteChildren,
-  )
-
 interface ProtectedRouteChildren {
   ProtectedAdminRouteRoute: typeof ProtectedAdminRouteRouteWithChildren
+  ProtectedBinsRouteRoute: typeof ProtectedBinsRouteRouteWithChildren
   ProtectedDebugRouteRoute: typeof ProtectedDebugRouteRouteWithChildren
   ProtectedEvaluationsRouteRoute: typeof ProtectedEvaluationsRouteRouteWithChildren
   ProtectedMapRouteRoute: typeof ProtectedMapRouteRouteWithChildren
@@ -2248,7 +2241,6 @@ interface ProtectedRouteChildren {
   ProtectedTreeclusterRouteRoute: typeof ProtectedTreeclusterRouteRouteWithChildren
   ProtectedTreesRouteRoute: typeof ProtectedTreesRouteRouteWithChildren
   ProtectedVehiclesRouteRoute: typeof ProtectedVehiclesRouteRouteWithChildren
-  ProtectedWasteBinsRouteRoute: typeof ProtectedWasteBinsRouteRouteWithChildren
   ProtectedDashboardRoute: typeof ProtectedDashboardRoute
   ProtectedInfoRoute: typeof ProtectedInfoRoute
   ProtectedPluginSlugIndexRoute: typeof ProtectedPluginSlugIndexRoute
@@ -2256,6 +2248,7 @@ interface ProtectedRouteChildren {
 
 const ProtectedRouteChildren: ProtectedRouteChildren = {
   ProtectedAdminRouteRoute: ProtectedAdminRouteRouteWithChildren,
+  ProtectedBinsRouteRoute: ProtectedBinsRouteRouteWithChildren,
   ProtectedDebugRouteRoute: ProtectedDebugRouteRouteWithChildren,
   ProtectedEvaluationsRouteRoute: ProtectedEvaluationsRouteRouteWithChildren,
   ProtectedMapRouteRoute: ProtectedMapRouteRouteWithChildren,
@@ -2265,7 +2258,6 @@ const ProtectedRouteChildren: ProtectedRouteChildren = {
   ProtectedTreeclusterRouteRoute: ProtectedTreeclusterRouteRouteWithChildren,
   ProtectedTreesRouteRoute: ProtectedTreesRouteRouteWithChildren,
   ProtectedVehiclesRouteRoute: ProtectedVehiclesRouteRouteWithChildren,
-  ProtectedWasteBinsRouteRoute: ProtectedWasteBinsRouteRouteWithChildren,
   ProtectedDashboardRoute: ProtectedDashboardRoute,
   ProtectedInfoRoute: ProtectedInfoRoute,
   ProtectedPluginSlugIndexRoute: ProtectedPluginSlugIndexRoute,

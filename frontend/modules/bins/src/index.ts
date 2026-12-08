@@ -1,0 +1,1 @@
+export { binsManifest } from './manifest'

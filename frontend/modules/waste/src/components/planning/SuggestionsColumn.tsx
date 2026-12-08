@@ -136,8 +136,8 @@ const BinSuggestionCard = ({ bin, selected, onSelectedChange }: BinSuggestionCar
       )}
       <div className="min-w-0">
         <Link
-          to="/waste-bins/$wasteBinId"
-          params={{ wasteBinId: bin.id }}
+          to="/bins/$binId"
+          params={{ binId: bin.id }}
           className="font-lato font-semibold tabular-nums text-dark hover:underline"
         >
           {bin.number}

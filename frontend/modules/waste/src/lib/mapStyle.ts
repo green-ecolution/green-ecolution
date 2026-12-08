@@ -1,11 +1,7 @@
-import type { FillStateDto, WasteBinResponse } from '@green-ecolution/backend-client'
+import type { FillStateDto } from '@green-ecolution/backend-client'
 import type { MapColoring } from '@green-ecolution/module-kit/components/map-gl/coloring'
 import type { MapPoint } from '@green-ecolution/module-kit/components/map-gl/layers/usePointLayer'
-
-export const LAYERS = { bins: 'waste-bins' } as const
-
-// A click on this layer opens the popup, so it does not count as a background click.
-export const INTERACTIVE_LAYERS = [LAYERS.bins] as const
+import type { WasteBin } from '../api/client'
 
 // Same palette as the irrigation status colours: red = act, green = fine, greys = nothing to do.
 export const FILL_STATE_COLORS: Record<FillStateDto, string> = {
@@ -30,7 +26,7 @@ export const fillStateColoring: MapColoring = {
   ],
 }
 
-export const binPoints = (bins: WasteBinResponse[], selectedId?: string): MapPoint[] =>
+export const binPoints = (bins: WasteBin[], selectedId?: string): MapPoint[] =>
   bins.map((bin) => ({
     id: bin.id,
     latitude: bin.latitude,

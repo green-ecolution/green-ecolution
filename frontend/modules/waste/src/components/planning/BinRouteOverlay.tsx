@@ -9,7 +9,7 @@ const useOpenBin = () => {
   const navigate = useNavigate()
   return useCallback(
     (id: string) => {
-      navigate({ to: '/waste-bins/$wasteBinId', params: { wasteBinId: id } }).catch((error) =>
+      navigate({ to: '/bins/$binId', params: { binId: id } }).catch((error) =>
         console.error('Navigation failed:', error),
       )
     },

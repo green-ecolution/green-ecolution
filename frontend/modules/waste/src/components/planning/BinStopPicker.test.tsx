@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import userEvent from '@testing-library/user-event'
-import type { WasteBinResponse } from '@green-ecolution/backend-client'
+import type { WasteBin } from '../../api/client'
 import { render, screen, within } from '@green-ecolution/module-kit/testing/utils'
 import type { StopPickerProps } from '@green-ecolution/module-kit/modules/types'
 import BinStopPicker from './BinStopPicker'
@@ -10,8 +10,8 @@ vi.mock('../../api/client', () => ({
   wasteBinApi: { listWasteBins: (params: unknown) => listWasteBins(params) },
 }))
 
-const bin = (id: string, number: string, fillState: WasteBinResponse['fillState']) =>
-  ({ id, number, fillState, fillPercent: null, volumeLiters: 1100 }) as WasteBinResponse
+const bin = (id: string, number: string, fillState: WasteBin['fillState']) =>
+  ({ id, number, fillState, fillPercent: null, volumeLiters: 1100 }) as WasteBin
 
 const bins = [
   bin('b1', 'B-0001', 'full'),

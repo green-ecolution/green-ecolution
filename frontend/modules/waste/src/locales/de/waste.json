@@ -237,9 +237,6 @@
       "routing": {
         "invalid_problem": "Aus den gewählten Angaben lässt sich keine Route berechnen. Prüfe Fahrzeug, Startpunkt und Behälter.",
         "no_station_for_capacity": "Für Leerungstouren fehlt eine Entladestelle. Lege unter Einstellungen → Stationen eine Station mit Laderaum an."
-      },
-      "waste_bin": {
-        "number_taken": "Diese Behälternummer ist in der Organisation bereits vergeben."
       }
     }
   },
@@ -306,20 +303,6 @@
     }
   },
   "validation": {
-    "waste_bin": {
-      "number": {
-        "empty": "Behälternummer ist erforderlich.",
-        "tooLong": "Behälternummer darf maximal {max} Zeichen lang sein."
-      },
-      "volume": {
-        "outOfRange": "Volumen muss zwischen {min} und {max} Litern liegen.",
-        "invalidFormat": "Das Volumen muss eine Zahl sein."
-      },
-      "depth": {
-        "outOfRange": "Tiefe muss zwischen {min} und {max} cm liegen.",
-        "invalidFormat": "Die Tiefe muss eine ganze Zahl sein."
-      }
-    },
     "settings": {
       "full_threshold": {
         "outOfRange": "Voll-Schwelle muss zwischen {min} und {max} Prozent liegen.",

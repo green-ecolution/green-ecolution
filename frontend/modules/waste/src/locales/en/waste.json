@@ -237,9 +237,6 @@
       "routing": {
         "invalid_problem": "No route can be calculated from the chosen details. Check vehicle, start point and bins.",
         "no_station_for_capacity": "Collection tours lack an unloading point. Add a station with cargo space under Settings → Stations."
-      },
-      "waste_bin": {
-        "number_taken": "This bin number is already taken in the organization."
       }
     }
   },
@@ -306,20 +303,6 @@
     }
   },
   "validation": {
-    "waste_bin": {
-      "number": {
-        "empty": "Bin number is required.",
-        "tooLong": "Bin number must be at most {max} characters long."
-      },
-      "volume": {
-        "outOfRange": "Volume must be between {min} and {max} liters.",
-        "invalidFormat": "The volume must be a number."
-      },
-      "depth": {
-        "outOfRange": "Depth must be between {min} and {max} cm.",
-        "invalidFormat": "The depth must be a whole number."
-      }
-    },
     "settings": {
       "full_threshold": {
         "outOfRange": "Full threshold must be between {min} and {max} percent.",

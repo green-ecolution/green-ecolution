@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
-import type { WasteBinResponse } from '@green-ecolution/backend-client'
+import type { WasteBin } from '../../api/client'
 import { render, screen } from '@green-ecolution/module-kit/testing/utils'
 import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
@@ -29,7 +29,7 @@ const fullBin = {
   fillState: 'full',
   fillPercent: 92,
   volumeLiters: 1100,
-} as WasteBinResponse
+} as WasteBin
 
 describe('waste SuggestionsColumn', () => {
   beforeEach(() => {

@@ -1,0 +1,229 @@
+{
+  "label": "Waste bins",
+  "description": "Register and manage waste bins",
+  "nav": {
+    "bins": "Waste bins"
+  },
+  "crumb": {
+    "bins": "Waste bins",
+    "new": "New waste bin",
+    "edit": "Edit bin"
+  },
+  "entity": {
+    "name": "Waste bin",
+    "bin": "Waste bin"
+  },
+  "list": {
+    "title": "Waste bins",
+    "description": "Every registered waste bin.",
+    "createButton": "Register new bin",
+    "searchLabel": "Search bins",
+    "searchPlaceholder": "Search by bin number",
+    "filterNoOptions": "No options found",
+    "loadingLabel": "Loading waste bins",
+    "emptyMessage": "No waste bin has been registered yet.",
+    "emptyFilteredMessage": "No bin matches these filters.",
+    "emptyFilteredAction": "Reset filters",
+    "resultCount_one": "{count} bin",
+    "resultCount_other": "{count} bins",
+    "resultCountFiltered": "{filtered} of {total} bins"
+  },
+  "card": {
+    "numberSrLabel": "Bin number: ",
+    "volumeSrLabel": "Volume: ",
+    "sensorSrLabel": "Sensor: ",
+    "noSensor": "No sensor"
+  },
+  "units": {
+    "liters": "{value} l",
+    "centimeters": "{value} cm"
+  },
+  "detail": {
+    "title": "Bin {number}",
+    "loadingLabel": "Loading waste bin",
+    "notFoundBackLabel": "To all waste bins",
+    "backToList": "To all waste bins",
+    "editLink": "Edit bin",
+    "deleteMenuItem": "Delete bin",
+    "deleteDialogTitle": "Delete bin {number}?",
+    "deleteDialogDescription": "The bin is removed permanently and taken out of every planned tour. An attached sensor is released and stays activated.",
+    "deleteSuccessToast": "The waste bin was deleted.",
+    "deleteErrorToast": "The waste bin could not be deleted.",
+    "transferDialogTitle": "Move bin {number}",
+    "transferDialogDescription": "The bin moves to the chosen organization. An attached sensor moves along.",
+    "transferSuccessToast": "The waste bin was moved.",
+    "transferErrorToast": "The waste bin could not be moved.",
+    "masterData": {
+      "title": "Master data",
+      "numberLabel": "Bin number",
+      "volumeLabel": "Volume",
+      "depthLabel": "Depth",
+      "coordinatesLabel": "Coordinates",
+      "dataSourceLabel": "Data source",
+      "manuallyCreated": "Created manually",
+      "lastUpdateLabel": "Last changed",
+      "sensorLabel": "Sensor",
+      "noSensor": "No sensor attached"
+    }
+  },
+  "form": {
+    "numberLabel": "Bin number",
+    "numberPlaceholder": "e.g. B-0042",
+    "volumeLabel": "Volume in liters",
+    "volumePlaceholder": "e.g. 1100",
+    "depthLabel": "Depth in centimeters",
+    "depthPlaceholder": "e.g. 120",
+    "depthHint": "Distance from the sensor to the bottom of the bin. The fill level is calculated from it.",
+    "organizationHint": "The organization that owns the bin.",
+    "positionLabel": "Location",
+    "positionHint": "Click on the map to set the location. Afterwards the marker can be dragged.",
+    "positionMoveHint": "Drag the marker to change the location.",
+    "positionRequired": "Please choose the location on the map.",
+    "mapAriaLabel": "Map for choosing the bin location",
+    "createLeaveMessage": "The new bin has not been saved yet. Leave the page anyway?",
+    "updateLeaveMessage": "The changes to the bin have not been saved yet. Leave the page anyway?",
+    "createSuccessMessage": "The waste bin was registered.",
+    "updateSuccessMessage": "The waste bin was saved."
+  },
+  "create": {
+    "title": "Register new waste bin",
+    "description": "Enter number, size and location of the bin. You attach a sensor afterwards in the sensor management.",
+    "backLabel": "To all waste bins"
+  },
+  "update": {
+    "title": "Edit bin {number}",
+    "description": "Change number, size or location of the bin.",
+    "backLabel": "Back to the bin"
+  },
+  "statistics": {
+    "bin": {
+      "label": "Waste bins"
+    }
+  },
+  "settings": {
+    "permission": {
+      "resource": {
+        "waste_bin": {
+          "label": "Waste bins",
+          "pluralNoun": "waste bins",
+          "singular": "waste bin",
+          "description": "Bins & fill levels",
+          "hint": {
+            "read": "View waste bins and fill levels",
+            "create": "Register new waste bins",
+            "update": "Change master data and location",
+            "delete": "Permanently remove waste bins"
+          }
+        }
+      }
+    }
+  },
+  "map": {
+    "popup": {
+      "ariaLabel": "Waste bin {number} on the map",
+      "title": "Bin {number}",
+      "detailLink": "Open bin",
+      "notFound": "Bin not found",
+      "notFoundHint": "The bin no longer exists or is not visible to you."
+    }
+  },
+  "errors": {
+    "code": {
+      "bins": {
+        "bin": {
+          "number_taken": "This bin number is already taken in the organization."
+        }
+      }
+    }
+  },
+  "sensor": {
+    "target": {
+      "bin": "Waste bin"
+    },
+    "binTexts": {
+      "activateAction": "Activate & assign bin",
+      "reassignAction": "Assign another bin",
+      "removeLinkAction": "Remove bin link",
+      "removeConfirmTitle": "Remove the bin link and reset the sensor?",
+      "removeConfirmDescription": "The link to the bin is removed and the sensor falls back to the state \"{status}\". Afterwards it can be activated at another bin like a new sensor.",
+      "activateSuccess": "Sensor activated and bin assigned.",
+      "reassignSuccess": "Bin changed.",
+      "activateConflict": "The sensor or the bin is already assigned.",
+      "reassignNotFound": "The sensor or the bin no longer exists.",
+      "reassignConflict": "The bin already has another sensor.",
+      "reassignFailed": "Changing the bin failed. Please try again.",
+      "scanDescription": "Hold the QR code on the sensor unit steady inside the scan frame. It identifies the sensor unambiguously before you assign it to a waste bin in the next step. In poor light it helps to hold the code a little closer.",
+      "alreadyLinkedDescription": "This sensor is already activated and assigned to a waste bin."
+    },
+    "binAssignDialog": {
+      "activate": {
+        "title": "Activate sensor and assign bin",
+        "description": "Search the bin by number and activate the sensor at this bin.",
+        "confirm": "Activate"
+      },
+      "reassign": {
+        "description": "Pick the new bin this sensor should be assigned to.",
+        "confirm": "Assign bin"
+      },
+      "saving": "Saving …"
+    },
+    "binSearch": {
+      "label": "Search bins",
+      "placeholder": "Search by bin number",
+      "loading": "Loading waste bins",
+      "failed": "The waste bins could not be loaded.",
+      "retry": "Try again",
+      "empty": "No bin found.",
+      "taken": "Already has a sensor"
+    },
+    "wizard": {
+      "bin": {
+        "header": {
+          "title": "Assign bin",
+          "description": "Pick the waste bin the sensor is mounted on. The list is sorted by distance to your current position. Only the bin assignment is stored on the sensor, not your coordinates."
+        },
+        "relocateButton": "Update position",
+        "locatingNotice": "Locating …"
+      }
+    },
+    "placement": {
+      "binLabel": "Mounted on bin",
+      "mapAriaLabel": "Map with the sensor position"
+    },
+    "linkedBin": {
+      "loadFailedTitle": "Bin not loaded",
+      "loadFailedDescription": "The linked bin (#{id}) could not be retrieved."
+    }
+  },
+  "validation": {
+    "bins": {
+      "bin": {
+        "number": {
+          "empty": "Bin number is required.",
+          "tooLong": "Bin number must be at most {max} characters long."
+        },
+        "volume": {
+          "outOfRange": "Volume must be between {min} and {max} liters.",
+          "invalidFormat": "The volume must be a number."
+        },
+        "depth": {
+          "outOfRange": "Depth must be between {min} and {max} cm.",
+          "invalidFormat": "The depth must be a whole number."
+        }
+      }
+    }
+  },
+  "dashboard": {
+    "setup": {
+      "title": "Register waste bins",
+      "text": "Register your bins so they appear here and on the map.",
+      "action": "Register bins",
+      "town": {
+        "place": "Waste bins",
+        "placeText": "This is where your bins stand.",
+        "announce": "Register bins and they will stand here in the town.",
+        "done": "The first bins stand."
+      }
+    }
+  }
+}

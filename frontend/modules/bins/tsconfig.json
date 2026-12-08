@@ -1,0 +1,15 @@
+{
+  // The app sources are in the program only for the typed file routes of the route tree;
+  // module code reaches the core through @green-ecolution/module-kit (ESLint, boundary test).
+  "extends": "../../app/tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo"
+  },
+  "include": [
+    "src",
+    "../*/src",
+    "../../packages/module-kit/src",
+    "../../app/src",
+    "../../app/globals.d.ts"
+  ]
+}

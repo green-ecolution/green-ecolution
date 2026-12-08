@@ -1,16 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
-import type {
-  ListResponseWasteBinResponse,
-  ListWasteBinsRequest,
-  WasteBinResponse,
-} from '@green-ecolution/backend-client'
-import {
-  detailQuery,
-  fetchAllPages,
-  inIdOrder,
-  listQuery,
-} from '@green-ecolution/module-kit/api/entityQueries'
-import { wasteBinApi } from './client'
+import { fetchAllPages, inIdOrder } from '@green-ecolution/module-kit/api/entityQueries'
+import { wasteBinApi, type WasteBin } from './client'
 
 export { wasteRoots } from './roots'
 
@@ -20,18 +10,9 @@ const fetchAllBins = () =>
 const MARKERS_KEY = ['waste-bins', 'markers'] as const
 const MARKERS_STALE_TIME = 5 * 60_000
 
-const list = listQuery<ListWasteBinsRequest, ListResponseWasteBinResponse>(
-  ['waste-bins', 'list'],
-  (params) => wasteBinApi.listWasteBins(params),
-)
-
 export const wasteBinQueries = {
-  all: () => ['waste-bins'] as const,
-
-  list,
-
   markers: () =>
-    queryOptions<WasteBinResponse[]>({
+    queryOptions<WasteBin[]>({
       queryKey: MARKERS_KEY,
       queryFn: fetchAllBins,
       staleTime: MARKERS_STALE_TIME,
@@ -43,14 +24,10 @@ export const wasteBinQueries = {
    * missing from the result.
    */
   byIds: (ids: string[]) =>
-    queryOptions<WasteBinResponse[], Error, WasteBinResponse[]>({
+    queryOptions<WasteBin[], Error, WasteBin[]>({
       queryKey: MARKERS_KEY,
       queryFn: fetchAllBins,
       staleTime: MARKERS_STALE_TIME,
       select: (bins) => inIdOrder(bins, ids, (bin) => bin.id),
     }),
-
-  detail: detailQuery<WasteBinResponse>(['waste-bins'], (id) =>
-    wasteBinApi.getWasteBin({ wasteBinId: id }),
-  ),
 }
