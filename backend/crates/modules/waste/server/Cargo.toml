@@ -15,7 +15,7 @@ path = "src/lib.rs"
 
 [dependencies]
 async-trait = { workspace = true }
-axum = { version = "0.8.9", features = ["json"] }
+axum = { workspace = true }
 bins-domain = { path = "../../bins/domain", features = ["sqlx"] }
 chrono = { workspace = true }
 domain = { path = "../../../domain", features = ["sqlx"] }

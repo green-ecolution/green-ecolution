@@ -14,7 +14,7 @@ pub struct FillMeasurement {
     pub measured_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum FillState {
     Empty,
     Normal,

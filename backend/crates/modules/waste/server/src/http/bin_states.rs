@@ -5,7 +5,7 @@ use std::{
 
 use axum::extract::State;
 use chrono::Utc;
-use domain::{Id, organization::Organization};
+use domain::{Id, RepositoryError, organization::Organization};
 use module_kit::{
     error::ServiceError,
     http::{
@@ -43,18 +43,19 @@ async fn answer(
     for org in owners {
         rules.insert(org, state.fill_rules.rules_for(org).await?);
     }
-    Ok(Json(
-        rows.into_iter()
-            .map(|row| {
-                let rule = rules[&row.organization_id];
-                let fill_state = row.state.fill_state(rule.threshold, now, rule.stale_after);
-                (
-                    row.state.bin_id.value().to_string(),
-                    BinStateResponse::new(&row.state, fill_state),
-                )
-            })
-            .collect(),
-    ))
+    rows.into_iter()
+        .map(|row| {
+            let rule = rules.get(&row.organization_id).ok_or_else(|| {
+                RepositoryError::Internal("no fill rules resolved for a listed bin".into())
+            })?;
+            let fill_state = row.state.fill_state(rule.threshold, now, rule.stale_after);
+            Ok((
+                row.state.bin_id.value().to_string(),
+                BinStateResponse::new(&row.state, fill_state),
+            ))
+        })
+        .collect::<Result<HashMap<_, _>, ServiceError>>()
+        .map(Json)
 }
 
 #[utoipa::path(post, path = "/waste/bins/states", tag = "WasteBinStates",

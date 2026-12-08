@@ -4,6 +4,7 @@
 //! public types and the `ModuleContext`, and the bins only through `bins-domain`.
 
 pub mod dashboard;
+pub mod filter;
 pub mod handlers;
 pub mod http;
 pub mod infra;
@@ -141,9 +142,16 @@ impl Module for WasteModule {
         runtime.participants.push((
             ObjectKindRef {
                 module: bins_domain::key(),
-                kind: bin_kind,
+                kind: bin_kind.clone(),
             },
             Arc::new(BinStops::new(ctx.plans.clone())),
+        ));
+        runtime.filters.push((
+            ObjectKindRef {
+                module: bins_domain::key(),
+                kind: bin_kind,
+            },
+            Arc::new(filter::FillStateFilter::new(fill_rules.clone())),
         ));
         runtime.sensor_parsers = vec![Arc::new(DistanceSensorParser)];
         runtime.planning = Some(Arc::new(planning::WastePlanning::new(
