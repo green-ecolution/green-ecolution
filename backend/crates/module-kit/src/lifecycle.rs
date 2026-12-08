@@ -191,18 +191,30 @@ impl ObjectLifecycle {
         self.core.transferred(target, to).await
     }
 
-    async fn around<F, Fut>(
+    /// Asks the participants as `transfer` would and changes nothing, so an
+    /// inventory moving several objects can hear every refusal before it
+    /// moves the first one.
+    pub async fn check_transfer(
         &self,
         target: &TargetRef,
         owner: Id<Organization>,
-        change: ObjectChange,
+        to: Id<Organization>,
         initiator: Option<&ModuleKey>,
-        write: F,
-    ) -> Result<(), ServiceError>
-    where
-        F: FnOnce() -> Fut + Send,
-        Fut: Future<Output = Result<(), ServiceError>> + Send,
-    {
+    ) -> Result<(), ServiceError> {
+        self.checked(target, owner, &ObjectChange::Transfer { to }, initiator)
+            .await
+            .map(drop)
+    }
+
+    /// The participants of `target`, each with how it takes part, after the
+    /// asked ones agreed.
+    async fn checked(
+        &self,
+        target: &TargetRef,
+        owner: Id<Organization>,
+        change: &ObjectChange,
+        initiator: Option<&ModuleKey>,
+    ) -> Result<Vec<(&Participant, Participation)>, ServiceError> {
         if target.module != self.module {
             return Err(RepositoryError::Internal(format!(
                 "module {} ran the lifecycle of an object of {}",
@@ -224,20 +236,41 @@ impl ObjectLifecycle {
         } else {
             self.activation.resolve(owner).await?
         };
-        let how = |p: &Participant| Participation {
-            active: states.get(&p.module).is_some_and(|s| s.active()),
-            initiated_by_self: initiator == Some(&p.module),
-        };
+        let involved: Vec<(&Participant, Participation)> = involved
+            .into_iter()
+            .map(|p| {
+                let how = Participation {
+                    active: states.get(&p.module).is_some_and(|s| s.active()),
+                    initiated_by_self: initiator == Some(&p.module),
+                };
+                (p, how)
+            })
+            .collect();
 
-        for p in &involved {
-            let how = how(p);
+        for (p, how) in &involved {
             if how.active && !how.initiated_by_self {
-                p.participant.check(target, &change).await?;
+                p.participant.check(target, change).await?;
             }
         }
+        Ok(involved)
+    }
+
+    async fn around<F, Fut>(
+        &self,
+        target: &TargetRef,
+        owner: Id<Organization>,
+        change: ObjectChange,
+        initiator: Option<&ModuleKey>,
+        write: F,
+    ) -> Result<(), ServiceError>
+    where
+        F: FnOnce() -> Fut + Send,
+        Fut: Future<Output = Result<(), ServiceError>> + Send,
+    {
+        let involved = self.checked(target, owner, &change, initiator).await?;
         let mut prepared = Vec::with_capacity(involved.len());
-        for p in &involved {
-            let finish = p.participant.prepare(target, &change, how(p)).await?;
+        for (p, how) in &involved {
+            let finish = p.participant.prepare(target, &change, *how).await?;
             prepared.push((&p.module, finish));
         }
 
@@ -670,6 +703,37 @@ mod tests {
             entries(&log),
             ["chore.check", "chore.prepare", "write", "chore.finish"]
         );
+    }
+
+    #[tokio::test]
+    async fn a_transfer_check_asks_like_the_transfer_and_changes_nothing() {
+        let log = Log::default();
+        let owner = Id::new_v7();
+        let core = Arc::new(FakeTargets::default());
+        let lifecycle = lifecycle(
+            core.clone(),
+            FakeActivation::default()
+                .active_in(key("chore"), [owner])
+                .active_in(key("other"), [owner]),
+            vec![
+                ("chore", Arc::new(Recorder::new("chore", &log).vetoing())),
+                ("other", Arc::new(Recorder::new("other", &log))),
+            ],
+        );
+        let target = item(Uuid::now_v7());
+
+        let err = lifecycle
+            .check_transfer(&target, owner, Id::new_v7(), None)
+            .await
+            .unwrap_err();
+        lifecycle
+            .check_transfer(&target, owner, Id::new_v7(), Some(&key("chore")))
+            .await
+            .unwrap();
+
+        assert_eq!(err.code(), "chore.item.in_crew");
+        assert_eq!(entries(&log), ["chore.check", "other.check"]);
+        assert!(core.calls().is_empty());
     }
 
     #[tokio::test]
