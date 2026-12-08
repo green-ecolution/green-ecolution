@@ -64,9 +64,11 @@ pub trait ObjectParticipant: Send + Sync {
     }
 
     /// Runs before the inventory's write, so the participant can still read
-    /// what the write removes. It must not write: when a later step fails the
-    /// prepared change is dropped without `finish`, so an inactive participant
-    /// restores its invariants in `finish`, after the inventory's write.
+    /// what the write removes. When a later step fails the prepared change is
+    /// dropped without `finish`, so an inactive participant restores its
+    /// invariants in `finish`, after the inventory's write. It may write here
+    /// only what must happen before the inventory's write and stays harmless
+    /// if that write fails.
     async fn prepare(
         &self,
         target: &TargetRef,
