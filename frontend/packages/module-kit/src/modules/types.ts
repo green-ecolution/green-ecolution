@@ -45,6 +45,12 @@ export interface ModuleResource {
   textsKey: string
 }
 
+export interface StatisticCompanionTexts {
+  /** The line under the hero's count; receives `{count}`, the companion's count. */
+  companionKey: I18nKey
+  linkLabelKey: I18nKey
+}
+
 export interface ModuleStatistic {
   icon: ComponentType<{ className?: string }>
   labelKey: I18nKey
@@ -52,13 +58,17 @@ export interface ModuleStatistic {
   subtitleKey?: I18nKey
   to?: string
   /**
-   * Features the statistic as the large card. Its companion is the count `companionKind` of the
-   * same module, or a statistic of another active module naming this one in `companionOf`;
-   * without one, the card shows neither `companionKey` (receives `{count}`) nor the link.
+   * Features the statistic as the large card. `companionKind` pairs it with a count of the same
+   * module, worded by the hero; a statistic of another module joins it through `companionOf`.
    */
-  hero?: { companionKind?: string; companionKey: I18nKey; linkLabelKey: I18nKey }
-  /** Pairs the statistic with the hero `kind` of `module`; the hero then links to this `to`. */
-  companionOf?: { module: string; kind: string }
+  hero?:
+    | { companionKind?: never; companionKey?: never; linkLabelKey?: never }
+    | ({ companionKind: string } & StatisticCompanionTexts)
+  /**
+   * Shows the count under the hero `kind` of `module` while both modules are active, worded by
+   * this statistic; the hero then links to this statistic's `to`.
+   */
+  companionOf?: { module: string; kind: string } & StatisticCompanionTexts
 }
 
 export interface MapLegendSpec {
@@ -378,25 +388,25 @@ export interface ContributedFilterOption {
   labelKey: I18nKey
 }
 
-/**
- * For options the task loads itself, the filter brings its own `Control` instead of the
- * dropdown, with the contract of a `ModuleSensorListFilter`; `options` is ignored then.
- */
-type ContributedFilterControl =
-  | { Control?: never; Chips?: never }
+/** A dropdown of static options, or, for options the task loads itself, its own control. */
+type ContributedFilterChoice =
   | {
+      mode?: 'multi' | 'single'
+      options: ContributedFilterOption[]
+      Control?: never
+      Chips?: never
+    }
+  | {
+      /** Same contract as the `Control` of a `ModuleSensorListFilter`. */
       Control: ComponentType<FilterControlProps>
       /** Renders a `FilterChip` per selected value into the list's active-filter row. */
       Chips: ComponentType<FilterControlProps>
+      mode?: never
+      options?: never
     }
 
 /** Sent as `<task>.<name>` to the inventory's list endpoint; the backend owns the semantics. */
-export type ContributedFilter = {
-  name: string
-  labelKey: I18nKey
-  mode?: 'multi' | 'single'
-  options: ContributedFilterOption[]
-} & ContributedFilterControl
+export type ContributedFilter = { name: string; labelKey: I18nKey } & ContributedFilterChoice
 
 /** Sent as `sort=<task>.<name>` beside the inventory's own sorts, with the list's `order`. */
 export interface ContributedSort {
@@ -409,6 +419,12 @@ export interface ObjectColoring<S = unknown> {
   coloring: MapColoring
   /** The value of `coloring.property` for an object's state; also for an object without one. */
   toValue: (state?: S) => string
+}
+
+export interface ContributedMapLayerProps {
+  bbox?: string
+  ids?: string[]
+  beforeId?: string
 }
 
 /** What a task adds to one object kind of the inventory it builds on. */
@@ -435,10 +451,11 @@ export interface ObjectContribution<S = unknown> {
    */
   mapFilters?: string[]
   /**
-   * Drawn under the inventory's object layers on its maps. `bbox` (`swLat,swLng,neLat,neLng`)
-   * and `ids` (the objects the map shows) are passed where the map knows them.
+   * Drawn under the inventory's object layers on its maps: add every layer before `beforeId`,
+   * the inventory's lowest layer. `bbox` (`swLat,swLng,neLat,neLng`) and `ids` (the objects
+   * the map shows) are passed where the map knows them.
    */
-  MapLayer?: ComponentType<{ bbox?: string; ids?: string[] }>
+  MapLayer?: ComponentType<ContributedMapLayerProps>
   coloring?: ObjectColoring<S>
   sensorListFilter?: ModuleSensorListFilter
   /** Vehicle and work the task draws in the setup town for the inventory's objects; the inventory's own win. */

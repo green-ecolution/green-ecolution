@@ -459,27 +459,29 @@ describe('contributed sorts for a loader', () => {
 describe('contributed map layers', () => {
   const StockMap = () => (
     <>
-      <ContributedMapLayers object={item} bbox="1,2,3,4" ids={['a', 'b']} />
+      <ContributedMapLayers object={item} bbox="1,2,3,4" ids={['a', 'b']} beforeId="stock-points" />
       <span data-map-layer="stock" />
     </>
   )
 
-  const layerOrder = (container: HTMLElement) =>
+  const layers = (container: HTMLElement) =>
     [...container.querySelectorAll('[data-map-layer]')].map((layer) =>
       layer.getAttribute('data-map-layer'),
     )
 
-  it('map_layers_of_active_tasks_render_under_the_inventory_map', async () => {
+  it('map_layers_of_active_tasks_are_drawn_before_the_inventory_lowest_layer', async () => {
     activate('chore', 'audit')
     const { container } = render(inSuspense(<StockMap />))
-    expect(await screen.findByText('chore-layer:1,2,3,4:a,b')).toBeInTheDocument()
-    expect(layerOrder(container)).toEqual(['chore', 'stock'])
+    expect(
+      await screen.findByText('chore-layer:1,2,3,4:a,b:before-stock-points'),
+    ).toBeInTheDocument()
+    expect(layers(container)).toEqual(['chore', 'stock'])
   })
 
   it('an_inactive_task_draws_no_layer', async () => {
     activate()
     const { container } = render(inSuspense(<StockMap />))
-    await waitFor(() => expect(layerOrder(container)).toEqual(['stock']))
+    await waitFor(() => expect(layers(container)).toEqual(['stock']))
   })
 })
 

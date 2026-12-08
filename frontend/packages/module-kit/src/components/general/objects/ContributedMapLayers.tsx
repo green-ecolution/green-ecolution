@@ -1,22 +1,18 @@
 import { Suspense } from 'react'
 import { useObjectContributions, type ObjectRef } from '../../../modules/objectContributions'
+import type { ContributedMapLayerProps } from '../../../modules/types'
 
-interface ContributedMapLayersProps {
+interface ContributedMapLayersProps extends ContributedMapLayerProps {
   object: ObjectRef
-  bbox?: string
-  ids?: string[]
 }
 
-/**
- * Mount it before the inventory's own layers: the map stacks layers in mount order. A layer
- * that suspends mounts late and so lands on top.
- */
-const ContributedMapLayers = ({ object, bbox, ids }: ContributedMapLayersProps) => {
+/** `beforeId` is the inventory's lowest layer; the tasks add theirs below it, whenever they mount. */
+const ContributedMapLayers = ({ object, bbox, ids, beforeId }: ContributedMapLayersProps) => {
   const entries = useObjectContributions(object)
   return entries.map(({ manifest, contribution: { MapLayer } }) =>
     MapLayer ? (
       <Suspense key={manifest.key} fallback={null}>
-        <MapLayer bbox={bbox} ids={ids} />
+        <MapLayer bbox={bbox} ids={ids} beforeId={beforeId} />
       </Suspense>
     ) : null,
   )

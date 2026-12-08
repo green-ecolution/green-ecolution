@@ -16,7 +16,11 @@ import { useTranslation } from 'react-i18next'
 import { useNumberFormatter } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 import { planningManifests } from '@green-ecolution/module-kit/modules/planning'
 import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
-import type { I18nKey, ModuleStatistic } from '@green-ecolution/module-kit/modules/types'
+import type {
+  I18nKey,
+  ModuleStatistic,
+  StatisticCompanionTexts,
+} from '@green-ecolution/module-kit/modules/types'
 import HeroStatCard from './HeroStatCard'
 
 // Bar colors for module statistics in manifest order.
@@ -37,23 +41,24 @@ interface StatisticEntry {
 
 interface HeroCompanion {
   count: number | undefined
+  texts: StatisticCompanionTexts
   to: string | undefined
 }
 
 /** `entries` hold only active modules, so a companion of another module is there only while it is on. */
-function companionOf(
+function heroCompanionOf(
   hero: StatisticEntry,
   entries: StatisticEntry[],
   count: (module: string, kind: string) => number | undefined,
 ): HeroCompanion | undefined {
-  const across = entries.find(
-    ({ statistic: { companionOf } }) =>
-      companionOf?.module === hero.module && companionOf.kind === hero.kind,
-  )
-  if (across) return { count: across.count, to: across.statistic.to }
-  const companionKind = hero.statistic.hero?.companionKind
-  if (!companionKind) return undefined
-  return { count: count(hero.module, companionKind), to: hero.statistic.to }
+  for (const { statistic, count: acrossCount } of entries) {
+    const pairing = statistic.companionOf
+    if (pairing?.module === hero.module && pairing.kind === hero.kind)
+      return { count: acrossCount, texts: pairing, to: statistic.to }
+  }
+  const own = hero.statistic.hero
+  if (!own?.companionKind) return undefined
+  return { count: count(hero.module, own.companionKind), texts: own, to: hero.statistic.to }
 }
 
 interface DataTabContentProps {
@@ -81,8 +86,7 @@ const DataTabContent = ({ statsData }: DataTabContentProps) => {
   const planning = planningManifests(manifests)
   const plansLabelKey = planning.length === 1 ? planning[0].planning.plansLabelKey : undefined
   const hero = moduleStatistics.find((entry) => entry.statistic.hero)
-  const heroTexts = hero?.statistic.hero
-  const heroCompanion = hero && companionOf(hero, moduleStatistics, moduleCount)
+  const heroCompanion = hero && heroCompanionOf(hero, moduleStatistics, moduleCount)
 
   const dataChartConfig: ChartConfig = {
     value: {
@@ -124,7 +128,7 @@ const DataTabContent = ({ statsData }: DataTabContentProps) => {
     <div className="space-y-6">
       {/* Hero stat with chart */}
       <div className="grid gap-6 lg:grid-cols-3">
-        {hero && heroTexts && (
+        {hero && (
           <HeroStatCard
             className="lg:col-span-1"
             gradient="bg-gradient-to-br from-green-dark/5 to-transparent"
@@ -137,7 +141,7 @@ const DataTabContent = ({ statsData }: DataTabContentProps) => {
                   search={{ page: 1 }}
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-green-dark hover:underline"
                 >
-                  {translate(heroTexts.linkLabelKey)}
+                  {translate(heroCompanion.texts.linkLabelKey)}
                   <ArrowRight className="size-4" />
                 </Link>
               )
@@ -152,7 +156,7 @@ const DataTabContent = ({ statsData }: DataTabContentProps) => {
               </p>
               {heroCompanion && (
                 <p className="text-sm text-dark-500 mt-2">
-                  {translate(heroTexts.companionKey, {
+                  {translate(heroCompanion.texts.companionKey, {
                     count:
                       heroCompanion.count != null
                         ? numberFormatter.format(heroCompanion.count)

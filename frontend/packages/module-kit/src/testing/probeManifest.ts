@@ -236,7 +236,6 @@ export const probeItemContribution = defineObjectContribution<ChoreState>({
     {
       name: 'crew',
       labelKey: probeKey('chore.filter.crew'),
-      options: [],
       Control: ({ value, onChange }) =>
         createElement(
           'button',
@@ -249,11 +248,11 @@ export const probeItemContribution = defineObjectContribution<ChoreState>({
   ],
   sorts: [{ name: 'due', labelKey: probeKey('chore.sort.due') }],
   mapFilters: ['status'],
-  MapLayer: ({ bbox, ids }) =>
+  MapLayer: ({ bbox, ids, beforeId }) =>
     createElement(
       'span',
       { 'data-map-layer': 'chore' },
-      `chore-layer:${bbox ?? ''}:${(ids ?? []).join(',')}`,
+      `chore-layer:${bbox ?? ''}:${(ids ?? []).join(',')}:before-${beforeId ?? ''}`,
     ),
   coloring: {
     labelKey: probeKey('chore.coloring'),

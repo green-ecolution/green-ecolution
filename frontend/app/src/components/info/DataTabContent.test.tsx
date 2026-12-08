@@ -125,10 +125,7 @@ describe('DataTabContent', () => {
           icon: () => null,
           labelKey: probeKey('statistics.thing.label'),
           to: '/stock',
-          hero: {
-            companionKey: probeKey('statistics.hero.managedIn'),
-            linkLabelKey: probeKey('statistics.hero.viewAllLink'),
-          },
+          hero: {},
         },
       },
     }
@@ -140,7 +137,12 @@ describe('DataTabContent', () => {
           labelKey: probeKey('statistics.group.label'),
           subtitleKey: probeKey('statistics.group.subtitle'),
           to: '/groups',
-          companionOf: { module: 'stock', kind: 'item' },
+          companionOf: {
+            module: 'stock',
+            kind: 'item',
+            companionKey: probeKey('statistics.hero.managedIn'),
+            linkLabelKey: probeKey('statistics.hero.viewAllLink'),
+          },
         },
       },
     }
