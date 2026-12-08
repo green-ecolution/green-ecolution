@@ -6,8 +6,6 @@ pub mod bin_state;
 pub mod fill;
 pub mod sensor;
 pub mod settings;
-// Backs the `waste*` bin validators in domain-wasm until the frontend uses `bins`.
-pub mod values;
 
 use domain::{
     capacity::{CapacityKind, CapacityKindSpec},
