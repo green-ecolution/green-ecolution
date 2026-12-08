@@ -7,7 +7,9 @@ use domain::{
     planning::PlanningProvider,
     target::TargetCatalog,
 };
-use module_kit::{lifecycle::Participant, list::contributed::RegisteredFilter};
+use module_kit::{
+    lifecycle::Participant, list::contributed::RegisteredFilter, provided::ProvidedPorts,
+};
 use utoipa::openapi::OpenApi;
 
 use super::{
@@ -56,7 +58,7 @@ impl ModuleContributions {
         runtime: ModuleRuntime,
         openapi: OpenApi,
         access: ModuleAccess,
-    ) -> Result<(), ModuleSetupError> {
+    ) -> Result<ProvidedPorts, ModuleSetupError> {
         let ModuleRuntime {
             routes,
             event_handlers,
@@ -66,10 +68,21 @@ impl ModuleContributions {
             statistics,
             dashboard,
             sensor_parsers,
-            provided: _,
+            provided,
             participants,
             filters,
         } = runtime;
+        if !provided.is_empty() && !matches!(kind, ModuleKind::Inventory) {
+            return Err(ModuleSetupError::PortFromTask {
+                module: key.clone(),
+            });
+        }
+        if let Some(port) = provided.duplicate() {
+            return Err(ModuleSetupError::DuplicatePort {
+                module: key.clone(),
+                port,
+            });
+        }
         if let Some(provider) = &planning {
             check_planning_kind(key, provider.as_ref(), &self.capacities)?;
         }
@@ -132,7 +145,7 @@ impl ModuleContributions {
                     filter,
                 }),
         );
-        Ok(())
+        Ok(provided)
     }
 }
 
@@ -454,6 +467,70 @@ mod tests {
             assert!(contributions.participants.is_empty());
             assert!(contributions.filters.is_empty());
         }
+    }
+
+    trait Port: Send + Sync {}
+    impl Port for Participant {}
+
+    #[test]
+    fn absorb_rejects_a_port_from_a_task() {
+        let mut runtime = ModuleRuntime::new(ModuleRoutes::empty());
+        runtime.provide::<dyn Port>(Arc::new(Participant));
+        let mut contributions = ModuleContributions::new(Arc::new(catalog()));
+
+        let err = contributions
+            .absorb(&alpha(), &on_stock(), runtime, OpenApi::default(), access())
+            .unwrap_err();
+
+        assert!(
+            matches!(err, ModuleSetupError::PortFromTask { ref module } if module == &alpha()),
+            "{err}"
+        );
+        assert!(contributions.mounts.is_empty());
+    }
+
+    #[test]
+    fn absorb_rejects_a_port_provided_twice() {
+        let mut runtime = ModuleRuntime::new(ModuleRoutes::empty());
+        runtime.provide::<dyn Port>(Arc::new(Participant));
+        runtime.provide_for::<dyn Port>(|_| Arc::new(Participant));
+        let mut contributions = ModuleContributions::new(Arc::new(catalog()));
+
+        let err = contributions
+            .absorb(
+                &stock(),
+                &ModuleKind::Inventory,
+                runtime,
+                OpenApi::default(),
+                access_of(stock()),
+            )
+            .unwrap_err();
+
+        assert!(
+            matches!(err, ModuleSetupError::DuplicatePort { ref module, port }
+                if module == &stock() && port.contains("Port")),
+            "{err}"
+        );
+        assert!(contributions.mounts.is_empty());
+    }
+
+    #[test]
+    fn absorb_hands_back_an_inventory_s_ports() {
+        let mut runtime = ModuleRuntime::new(ModuleRoutes::empty());
+        runtime.provide::<dyn Port>(Arc::new(Participant));
+        let mut contributions = ModuleContributions::new(Arc::new(catalog()));
+
+        let ports = contributions
+            .absorb(
+                &stock(),
+                &ModuleKind::Inventory,
+                runtime,
+                OpenApi::default(),
+                access_of(stock()),
+            )
+            .unwrap();
+
+        assert!(ports.get::<dyn Port>().is_some());
     }
 
     #[test]

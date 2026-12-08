@@ -734,7 +734,8 @@ the factory once per task with the task's key, so the port knows which task star
 and the task is not asked about it, without trusting a key the caller passes. A task fetches
 a port in `Module::build` with `ctx.port::<dyn Port>()`, which fails the start with the
 trait's name when the inventory provided none. Inventories are built before the tasks, so
-the port exists by then.
+the port exists by then. A task module that provides a port, or an inventory that provides
+one port type twice, stops the start.
 
 A task takes part in deleting and transferring the inventory's objects by implementing
 `ObjectParticipant` for an object kind. `check` is asked only while the task is active in

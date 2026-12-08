@@ -20,14 +20,23 @@ enum Entry {
 #[derive(Clone, Default)]
 pub struct ProvidedPorts {
     ports: HashMap<TypeId, Entry>,
+    duplicate: Option<&'static str>,
+}
+
+impl std::fmt::Debug for ProvidedPorts {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ProvidedPorts")
+            .field("ports", &self.ports.len())
+            .field("duplicate", &self.duplicate)
+            .finish()
+    }
 }
 
 impl ProvidedPorts {
     /// Keyed by the trait object type, so `Arc<dyn A>` and `Arc<dyn B>` never
-    /// collide; a second port of the same type replaces the first.
+    /// collide; a second port of the same type is reported by `duplicate`.
     pub fn insert<P: ?Sized + Send + Sync + 'static>(&mut self, port: Arc<P>) {
-        self.ports
-            .insert(TypeId::of::<Arc<P>>(), Entry::Shared(Arc::new(port)));
+        self.add::<P>(Entry::Shared(Arc::new(port)));
     }
 
     /// A port made per task, so it knows which task commands through it.
@@ -36,8 +45,22 @@ impl ProvidedPorts {
         factory: impl Fn(&ModuleKey) -> Arc<P> + Send + Sync + 'static,
     ) {
         let factory: Factory = Arc::new(move |consumer| Arc::new(factory(consumer)) as AnyPort);
-        self.ports
-            .insert(TypeId::of::<Arc<P>>(), Entry::PerConsumer(factory));
+        self.add::<P>(Entry::PerConsumer(factory));
+    }
+
+    fn add<P: ?Sized + 'static>(&mut self, entry: Entry) {
+        if self.ports.insert(TypeId::of::<Arc<P>>(), entry).is_some() {
+            self.duplicate.get_or_insert(std::any::type_name::<P>());
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.ports.is_empty()
+    }
+
+    /// The first port type provided twice; startup refuses such a module.
+    pub fn duplicate(&self) -> Option<&'static str> {
+        self.duplicate
     }
 
     /// The ports as `consumer` sees them: every per-consumer port made for it.
@@ -53,7 +76,10 @@ impl ProvidedPorts {
                 (*id, Entry::Shared(shared))
             })
             .collect();
-        Self { ports }
+        Self {
+            ports,
+            duplicate: self.duplicate,
+        }
     }
 
     /// A per-consumer port only after `bound_to`.
@@ -143,6 +169,21 @@ mod tests {
         let got = ports.bound_to(&key("chore")).get::<dyn Alpha>().unwrap();
 
         assert!(Arc::ptr_eq(&port, &got));
+    }
+
+    #[test]
+    fn a_second_port_of_one_type_is_reported() {
+        let mut ports = ProvidedPorts::default();
+        ports.insert::<dyn Alpha>(Arc::new(Impl));
+        assert_eq!(ports.duplicate(), None);
+
+        ports.insert_for::<dyn Alpha>(|_| Arc::new(Impl));
+
+        assert!(
+            ports.duplicate().is_some_and(|name| name.contains("Alpha")),
+            "{:?}",
+            ports.duplicate()
+        );
     }
 
     #[test]

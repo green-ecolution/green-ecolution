@@ -84,6 +84,13 @@ pub enum ModuleSetupError {
         module: ModuleKey,
         object: ObjectKindRef,
     },
+    #[error("module {module} provides ports but is no inventory, so no module could fetch them")]
+    PortFromTask { module: ModuleKey },
+    #[error("module {module} provides the port {port} twice")]
+    DuplicatePort {
+        module: ModuleKey,
+        port: &'static str,
+    },
     #[error("module {module} registers the filter {name} on {object} twice")]
     DuplicateFilter {
         module: ModuleKey,

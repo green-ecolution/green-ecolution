@@ -340,15 +340,15 @@ impl Application {
                 lifecycle: lifecycle.clone(),
                 filters: filters.clone(),
             };
-            let mut runtime = module
+            let runtime = module
                 .build(ctx)
                 .map_err(|err| std::io::Error::other(err.to_string()))?;
-            provided.insert(key.clone(), std::mem::take(&mut runtime.provided));
-            contributions
+            let ports = contributions
                 .absorb(&key, &module.kind(), runtime, module.openapi(), access)
                 .map_err(|e| {
                     std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string())
                 })?;
+            provided.insert(key.clone(), ports);
         }
         let ModuleContributions {
             capacities: _,
