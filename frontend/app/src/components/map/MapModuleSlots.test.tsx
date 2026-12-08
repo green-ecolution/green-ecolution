@@ -87,6 +87,20 @@ describe('MapToolbars', () => {
   })
 })
 
+describe('MapToolbars touch handling', () => {
+  // The bar ignores pointer events below lg so the map stays pannable; its controls opt back in.
+  it.each(['a', 'button', 'input', 'select', 'label', 'textarea', '[role=button]'])(
+    'lets %s take touches',
+    async (control) => {
+      renderWithActive(['alpha'], <MapToolbars />)
+
+      const bar = (await screen.findByText('alpha toolbar')).parentElement
+      const reEnabled = /\[((?:&_[^\s]+?,?)+)\]:pointer-events-auto/.exec(bar?.className ?? '')?.[1]
+      expect(reEnabled?.split(',')).toContain(`&_${control}`)
+    },
+  )
+})
+
 describe('MapOverlays', () => {
   it('renders the overlay of active modules only', async () => {
     renderWithActive(['alpha', 'beta'], <MapOverlays />)

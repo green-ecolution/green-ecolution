@@ -26,7 +26,7 @@ export const MapToolbars = () => {
   return (
     // Below lg the toolbars float over the map, stacked so no module covers another's;
     // only their controls take touches, so the gaps between them still pan the map.
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col [&_a,&_button,&_input]:pointer-events-auto lg:pointer-events-auto lg:static">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col [&_a,&_button,&_input,&_select,&_label,&_textarea,&_[role=button]]:pointer-events-auto lg:pointer-events-auto lg:static">
       {manifests.map(
         ({ key, map }) =>
           map?.Toolbar && (
