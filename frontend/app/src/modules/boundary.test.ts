@@ -453,6 +453,11 @@ describe('module-kit boundary', () => {
 describe.runIf(ALL_MODULES.length > 0)('module package boundary', () => {
   const filesOf = (root: string) => sourceFiles(path.join(root, 'src'))
 
+  // allowedModuleImport derives a module's package name from its key
+  it.each(ALL_MODULES)('$key is published under the name its key implies', (build) => {
+    expect(packageNames([build])).toEqual([modulePackageName(build.key)])
+  })
+
   it.each(ALL_MODULES)('$key loads no app file', ({ root }) => {
     const into = { dirs: [APP_ROOT], packages: [] }
     const offenders = filesOf(root).filter((f) => crosses(f, readFileSync(f, 'utf8'), into))

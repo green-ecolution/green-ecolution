@@ -24,6 +24,19 @@ function kindViolations(manifests: readonly ModuleManifest[]): string[] {
   })
 }
 
+function contributionKindViolations(manifests: readonly ModuleManifest[]): string[] {
+  return manifests.flatMap((manifest) => {
+    if (manifest.kind.type !== 'task' || !manifest.kind.buildsOn) return []
+    const { buildsOn } = manifest.kind
+    const declared = manifests.find((other) => other.key === buildsOn)?.objects ?? []
+    return (manifest.objectContributions ?? [])
+      .filter(({ kind }) => !declared.some((object) => object.kind === kind))
+      .map(
+        ({ kind }) => `${manifest.key} contributes to ${buildsOn}.${kind}, which is not declared`,
+      )
+  })
+}
+
 describe('module registry', () => {
   // CI runs the core suite with GE_MODULES empty; an unset variable would select every module
   it.runIf(process.env.GE_MODULES === '')('holds no module when GE_MODULES is empty', () => {
@@ -62,6 +75,27 @@ describe('registered modules', () => {
 
   it('has every task build on a selected inventory', () => {
     expect(kindViolations(moduleManifests)).toEqual([])
+  })
+})
+
+describe('registered contributions', () => {
+  it('only target object kinds their inventory declares', () => {
+    expect(contributionKindViolations(moduleManifests)).toEqual([])
+  })
+})
+
+describe('contributionKindViolations', () => {
+  it('accepts a contribution to a declared kind', () => {
+    expect(contributionKindViolations([probeInventoryModule(), probeTaskModule()])).toEqual([])
+  })
+
+  it('flags a contribution to a kind the inventory does not declare', () => {
+    const task = probeTaskModule()
+    const misdeclared = {
+      ...task,
+      objectContributions: [{ ...task.objectContributions![0], kind: 'unlisted' }],
+    }
+    expect(contributionKindViolations([probeInventoryModule(), misdeclared])).toHaveLength(1)
   })
 })
 
