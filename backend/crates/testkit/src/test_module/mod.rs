@@ -37,6 +37,12 @@ use sqlx::{PgPool, migrate::Migrator};
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
+mod chore;
+mod stock;
+
+pub use chore::{CHORE, CHORE_CREW, ChoreModule, DEFAULT_LATE_AFTER_HOURS};
+pub use stock::{ITEM_KIND, STOCK, STOCK_ITEM, StockItem, StockItems, StockModule};
+
 pub const KEY: &str = "test_module";
 static MIGRATOR: Migrator = sqlx::migrate!("test_module/migrations");
 
@@ -624,47 +630,6 @@ impl Module for ParserOnlyModule {
     }
 }
 
-macro_rules! bare_module {
-    ($(#[$doc:meta])* $name:ident, $key:literal, $kind:expr) => {
-        $(#[$doc])*
-        pub struct $name;
-
-        impl Module for $name {
-            fn kind(&self) -> domain::module::ModuleKind {
-                $kind
-            }
-            fn key(&self) -> ModuleKey {
-                ModuleKey::new($key).expect("valid key")
-            }
-            fn default_enabled(&self) -> bool {
-                false
-            }
-            fn openapi(&self) -> utoipa::openapi::OpenApi {
-                OpenApiRouter::<()>::new().into_openapi()
-            }
-            fn build(&self, _ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
-                Ok(ModuleRuntime::new(ModuleRoutes::empty()))
-            }
-        }
-    };
-}
-
-bare_module!(
-    /// An inventory without routes or resources.
-    StockModule,
-    "stock",
-    domain::module::ModuleKind::Inventory
-);
-
-bare_module!(
-    /// A task that builds on [`StockModule`].
-    ChoreModule,
-    "chore",
-    domain::module::ModuleKind::Task {
-        builds_on: Some(ModuleKey::new("stock").expect("valid key")),
-    }
-);
-
 /// Declares capacity kinds and may plan with one; used to prove the startup
 /// checks on capacity kinds.
 pub struct CapacityModule {
@@ -738,4 +703,8 @@ impl Module for CapacityModule {
             .map(|kind| Arc::new(FixedKindPlanning(kind)) as Arc<dyn PlanningProvider>);
         Ok(runtime)
     }
+}
+
+fn db(err: sqlx::Error) -> ServiceError {
+    ServiceError::from(RepositoryError::from(err))
 }
