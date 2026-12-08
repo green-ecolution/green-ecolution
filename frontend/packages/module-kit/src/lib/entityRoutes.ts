@@ -68,6 +68,7 @@ interface ListRouteConfig<
   validateSearch: TValidator
   query: (
     search: ResolveValidatorOutput<TValidator>,
+    queryClient: QueryClient,
   ) => FetchQueryOptions<TQueryFnData, TError, TData, TQueryKey>
   /** Query name for the prefetch failure log. */
   label: string
@@ -97,6 +98,6 @@ export const listRoute = <
     deps: ResolveValidatorOutput<TValidator>
     context: { queryClient: QueryClient }
   }) => {
-    prefetch(queryClient, query(deps), label)
+    prefetch(queryClient, query(deps, queryClient), label)
   },
 })

@@ -643,6 +643,9 @@ importers:
       '@green-ecolution/domain-wasm':
         specifier: workspace:*
         version: link:../../packages/domain-wasm
+      '@green-ecolution/module-bins':
+        specifier: workspace:*
+        version: link:../bins
       '@green-ecolution/module-kit':
         specifier: workspace:*
         version: link:../../packages/module-kit

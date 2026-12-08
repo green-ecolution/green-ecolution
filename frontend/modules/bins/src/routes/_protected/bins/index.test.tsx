@@ -2,7 +2,9 @@ import type { ComponentType } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient } from '@tanstack/react-query'
 import type { z } from 'zod'
+import { modulesQuery } from '@green-ecolution/module-kit/api/queries'
 import { server } from '@green-ecolution/module-kit/testing/mocks/server'
 import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 import { renderInRouter } from '@green-ecolution/module-kit/testing/router'
@@ -111,6 +113,41 @@ describe('/bins list', { timeout: 20_000 }, () => {
     expect(lastSearchUpdate({ page: 3 })).toEqual({
       page: 1,
       'chore.status': ['late', 'ok'],
+    })
+  })
+
+  describe('with a filter key in the URL', () => {
+    const search = { page: 1, 'chore.status': ['late'] }
+    const dotted = (params: URLSearchParams) =>
+      [...params.keys()].filter((key) => key.includes('.'))
+
+    // The loader runs after the module guard, which has put the modules into the cache.
+    const runLoader = async () => {
+      const queryClient = new QueryClient()
+      await queryClient.fetchQuery(modulesQuery())
+      const loader = Route.options.loader as (ctx: {
+        deps: Search
+        context: { queryClient: QueryClient }
+      }) => void
+      loader({ deps: parseSearch(search), context: { queryClient } })
+      await waitFor(() => expect(listRequests.length).toBeGreaterThan(0))
+    }
+
+    it('the_inactive_task_sends_no_dotted_parameter_from_the_loader_or_the_list', async () => {
+      searchMock.current = search
+      await runLoader()
+      renderInRouter(<Bins />)
+      await screen.findByText('B-0042')
+
+      expect(listRequests.length).toBeGreaterThanOrEqual(1)
+      expect(listRequests.flatMap(dotted)).toEqual([])
+    })
+
+    it('the_active_task_filter_goes_out_from_the_loader_as_from_the_list', async () => {
+      activateModules('chore')
+      await runLoader()
+
+      expect(listRequests.map((params) => params.getAll('chore.status').join())).toContain('late')
     })
   })
 

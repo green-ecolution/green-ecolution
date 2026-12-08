@@ -2,10 +2,9 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { FormField, Label, Switch } from '@green-ecolution/ui'
-import type { StopOutcomeDto } from '@green-ecolution/backend-client'
+import type { BinResponse, StopOutcomeDto } from '@green-ecolution/backend-client'
+import { binQueries } from '@green-ecolution/module-bins/public'
 import type { OutcomeInputProps } from '@green-ecolution/module-kit/modules/types'
-import { wasteBinQueries } from '../../api/queries'
-import type { WasteBin } from '../../api/client'
 
 interface BinOutcomeDraft {
   emptied: boolean
@@ -26,7 +25,7 @@ const parseAmount = (raw: string): number | undefined | null => {
 const isInvalidAmount = (raw: string) => parseAmount(raw) === null
 
 const toOutcomes = (
-  bins: WasteBin[],
+  bins: BinResponse[],
   drafts: Record<string, BinOutcomeDraft>,
 ): { outcomes: StopOutcomeDto[]; valid: boolean } => {
   const outcomes: StopOutcomeDto[] = []
@@ -43,7 +42,7 @@ const OutcomeFields = ({
   bins,
   onChange,
 }: {
-  bins: WasteBin[]
+  bins: BinResponse[]
   onChange: OutcomeInputProps['onChange']
 }) => {
   const { t } = useTranslation('waste')
@@ -117,7 +116,7 @@ const OutcomeFields = ({
 }
 
 const BinOutcomeInput = ({ plan, onChange }: OutcomeInputProps) => {
-  const { data: bins } = useSuspenseQuery(wasteBinQueries.byIds(plan.stops))
+  const { data: bins } = useSuspenseQuery(binQueries.byIds(plan.stops))
   return <OutcomeFields key={plan.id} bins={bins} onChange={onChange} />
 }
 

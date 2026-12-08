@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import type { I18nKey } from '@green-ecolution/module-kit/modules/types'
+import { BINS, BIN_KIND } from '@green-ecolution/module-bins/public'
 import { wasteManifest } from './manifest'
 
 describe('waste capacity kind', () => {
@@ -26,6 +27,41 @@ describe('waste capacity kind', () => {
 describe('waste planning', () => {
   it('plans the cargo volume of its own capacity kind', () => {
     expect(wasteManifest.planning?.capacityKind).toBe('cargo_volume')
+  })
+})
+
+describe('waste as a task on bins', () => {
+  const [contribution] = wasteManifest.objectContributions ?? []
+
+  it('builds on the bins inventory', () => {
+    expect(wasteManifest.kind).toEqual({ type: 'task', buildsOn: BINS })
+    expect(contribution.kind).toBe(BIN_KIND)
+  })
+
+  it('contributes the fill state to the bin kind', () => {
+    expect(wasteManifest.objectContributions).toHaveLength(1)
+    expect(contribution.filters?.map(({ name }) => name)).toEqual(['fill_state'])
+    expect(contribution.filters?.[0].options.map(({ value }) => value)).toEqual([
+      'full',
+      'normal',
+      'empty',
+      'unknown',
+    ])
+    expect(contribution.Badge).toBeDefined()
+    expect(contribution.DetailSection).toBeDefined()
+    expect(contribution.PickerLine).toBeDefined()
+    expect(contribution.SensorLine).toBeDefined()
+    expect(contribution.statesInBbox).toBeDefined()
+  })
+
+  it('colors the map by fill state and falls back to unknown without a state', () => {
+    expect(contribution.coloring?.toValue({ fillState: 'full' })).toBe('full')
+    expect(contribution.coloring?.toValue(undefined)).toBe('unknown')
+  })
+
+  it('draws its truck and work in the town of the bins', async () => {
+    const parts = await contribution.town?.()
+    expect(Object.keys(parts ?? {}).sort()).toEqual(['Truck', 'Work'])
   })
 })
 
@@ -77,11 +113,14 @@ describe('waste dashboard contribution', () => {
     expect(lookup(enCatalog, key)).toEqual(expect.any(String))
   })
 
-  it('links to the full bins and to the bin', () => {
+  it('the_figure_links_to_the_filtered_bin_list', () => {
     expect(dashboard.figures?.bin_full.link).toEqual({
       to: '/bins',
       search: { page: 1, 'waste.fill_state': ['full'] },
     })
+  })
+
+  it('links the attention row to the bin', () => {
     expect(dashboard.attention?.bin_full.link('b-1')).toEqual({
       to: '/bins/$binId',
       params: { binId: 'b-1' },

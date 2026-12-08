@@ -3,13 +3,14 @@ import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 import { wastePlanning } from './planning'
 import { cargoVolumeCapacity } from './capacity'
 import { wasteAbilities } from './abilities'
-import { WASTE } from './lib/targets'
+import { BINS_MODULE, WASTE } from './lib/targets'
+import { binFillContribution } from './contribution'
 import { wasteResources } from './resources'
 import { wasteSettingsSection } from './components/settings/settingsSection'
 
 export const wasteManifest: ModuleManifest = {
   key: WASTE,
-  kind: { type: 'task' },
+  kind: { type: 'task', buildsOn: BINS_MODULE },
   order: 20,
   labelKey: 'waste:label',
   icon: Trash2,
@@ -44,6 +45,7 @@ export const wasteManifest: ModuleManifest = {
       },
     },
   },
+  objectContributions: [binFillContribution],
   planning: wastePlanning,
   capacities: [cargoVolumeCapacity],
   abilities: wasteAbilities,

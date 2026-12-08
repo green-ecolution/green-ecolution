@@ -6,11 +6,13 @@ import { z } from 'zod'
 import ListPage from '@green-ecolution/module-kit/components/general/list/ListPage'
 import { useListSearch } from '@green-ecolution/module-kit/components/general/list/useListSearch'
 import ButtonLink from '@green-ecolution/module-kit/components/general/links/ButtonLink'
-import { useContributedFilters } from '@green-ecolution/module-kit/components/general/objects/useContributedFilters'
+import {
+  contributedFilterParams,
+  useContributedFilters,
+} from '@green-ecolution/module-kit/components/general/objects/useContributedFilters'
 import { useContributedStates } from '@green-ecolution/module-kit/components/general/objects/useContributedStates'
 import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
 import { listRoute } from '@green-ecolution/module-kit/lib/entityRoutes'
-import { listFilterValue } from '@green-ecolution/module-kit/lib/targets'
 import { binQueries } from '../../../api/queries'
 import BinCard from '../../../components/BinCard'
 import { BIN_KIND, BINS } from '../../../lib/targets'
@@ -33,16 +35,6 @@ const listParams = (search: BinSearch, filters: Record<string, string[]> = {}) =
   number: search.q,
   filters,
 })
-
-// The loader has no manifests at hand, so it prefetches with every filter key the URL carries.
-const urlFilters = (search: BinSearch) => {
-  const filters: Record<string, string[]> = {}
-  for (const key of Object.keys(search).filter((candidate) => candidate.includes('.'))) {
-    const values = listFilterValue(search, key)
-    if (values.length > 0) filters[key] = values
-  }
-  return filters
-}
 
 // getRouteApi instead of Route: the component is part of Route's own type.
 const routeApi = getRouteApi('/_protected/bins/')
@@ -108,7 +100,8 @@ export const Route = createFileRoute('/_protected/bins/')({
   component: Bins,
   ...listRoute({
     validateSearch: binSearchSchema,
-    query: (search) => binQueries.list(listParams(search, urlFilters(search))),
+    query: (search, queryClient) =>
+      binQueries.list(listParams(search, contributedFilterParams(queryClient, object, search))),
     label: 'binQueries.list',
     pending: { key: 'bins:list.loadingLabel' },
   }),

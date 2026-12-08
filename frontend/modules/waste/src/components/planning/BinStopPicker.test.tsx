@@ -1,23 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import userEvent from '@testing-library/user-event'
-import type { WasteBin } from '../../api/client'
-import { render, screen, within } from '@green-ecolution/module-kit/testing/utils'
+import type { BinResponse } from '@green-ecolution/backend-client'
+import { render, screen, waitFor, within } from '@green-ecolution/module-kit/testing/utils'
 import type { StopPickerProps } from '@green-ecolution/module-kit/modules/types'
+import { answerFillStates, bin, fillState } from '../../testing/bins'
 import BinStopPicker from './BinStopPicker'
 
-const listWasteBins = vi.fn<(params: unknown) => Promise<unknown>>()
-vi.mock('../../api/client', () => ({
-  wasteBinApi: { listWasteBins: (params: unknown) => listWasteBins(params) },
-}))
+const listBins = vi.fn<() => Promise<BinResponse[]>>()
+vi.mock('@green-ecolution/module-bins/public', async () =>
+  (await import('../../testing/bins')).binsPublicMock(() => listBins()),
+)
 
-const bin = (id: string, number: string, fillState: WasteBin['fillState']) =>
-  ({ id, number, fillState, fillPercent: null, volumeLiters: 1100 }) as WasteBin
-
-const bins = [
-  bin('b1', 'B-0001', 'full'),
-  bin('b2', 'B-0002', 'normal'),
-  bin('b3', 'B-0003', 'full'),
-]
+const bins = [bin('b1', 'B-0001'), bin('b2', 'B-0002'), bin('b3', 'B-0003')]
+const states = {
+  b1: fillState('full'),
+  b2: fillState('normal'),
+  b3: fillState('full'),
+}
 
 const props = (overrides: Partial<StopPickerProps> = {}): StopPickerProps => ({
   value: ['b2', 'hidden'],
@@ -39,13 +38,13 @@ const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
   return screen.findByRole('dialog')
 }
 
+vi.stubEnv('VITE_AUTH_BYPASS', 'true')
+
 describe('BinStopPicker', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    listWasteBins.mockResolvedValue({
-      data: bins,
-      pagination: { totalPages: 1, currentPage: 1, totalRecords: bins.length },
-    })
+    listBins.mockResolvedValue(bins)
+    answerFillStates(() => states)
   })
 
   it('lists the selected bins the reader can see', async () => {
@@ -63,7 +62,7 @@ describe('BinStopPicker', () => {
 
     expect(within(dialog).getByRole('checkbox', { name: /B-0001/ })).not.toBeChecked()
     expect(within(dialog).getByRole('checkbox', { name: /B-0002/ })).toBeChecked()
-    expect(within(dialog).getAllByText('Voll')).toHaveLength(2)
+    expect(await within(dialog).findAllByText('Voll')).toHaveLength(2)
     expect(within(dialog).getByText('Normal')).toBeInTheDocument()
   })
 
@@ -73,7 +72,9 @@ describe('BinStopPicker', () => {
     render(<BinStopPicker {...pickerProps} />)
 
     const dialog = await openDialog(user)
-    await user.click(within(dialog).getByRole('button', { name: 'Alle vollen auswählen' }))
+    const selectFull = within(dialog).getByRole('button', { name: 'Alle vollen auswählen' })
+    await waitFor(() => expect(selectFull).toBeEnabled())
+    await user.click(selectFull)
 
     expect(pickerProps.onChange).toHaveBeenLastCalledWith(['b2', 'b1', 'b3', 'hidden'])
   })

@@ -1,7 +1,5 @@
 import type { FillStateDto } from '@green-ecolution/backend-client'
 import type { MapColoring } from '@green-ecolution/module-kit/components/map-gl/coloring'
-import type { MapPoint } from '@green-ecolution/module-kit/components/map-gl/layers/usePointLayer'
-import type { WasteBin } from '../api/client'
 
 // Same palette as the irrigation status colours: red = act, green = fine, greys = nothing to do.
 export const FILL_STATE_COLORS: Record<FillStateDto, string> = {
@@ -25,12 +23,3 @@ export const fillStateColoring: MapColoring = {
     ],
   ],
 }
-
-export const binPoints = (bins: WasteBin[], selectedId?: string): MapPoint[] =>
-  bins.map((bin) => ({
-    id: bin.id,
-    latitude: bin.latitude,
-    longitude: bin.longitude,
-    properties: { fillState: bin.fillState, number: bin.number },
-    selected: bin.id === selectedId,
-  }))

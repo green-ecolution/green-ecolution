@@ -16,18 +16,20 @@ import {
   ListCardActions,
   ListCardContent,
 } from '@green-ecolution/ui'
+import type { BinResponse, BinStateResponse } from '@green-ecolution/backend-client'
+import { binQueries } from '@green-ecolution/module-bins/public'
 import type { StopPickerProps } from '@green-ecolution/module-kit/modules/types'
 import { keepUnresolvedStops } from '@green-ecolution/module-kit/modules/planning'
-import { wasteBinQueries } from '../../api/queries'
-import type { WasteBin } from '../../api/client'
+import { useBinStates } from '../../api/states'
 import FillStateBadge from '../FillStateBadge'
 
 const BinStopPicker = ({ value, onChange, error }: StopPickerProps) => {
   const { t } = useTranslation(['waste', 'common'])
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const binsQuery = useQuery(wasteBinQueries.markers())
+  const binsQuery = useQuery(binQueries.markers())
   const bins = binsQuery.data
+  const { states, loading: statesLoading } = useBinStates(bins?.map(({ id }) => id) ?? [])
 
   const visible = new Map(bins?.map((bin) => [bin.id, bin]))
   // Before the first answer any stop may be hidden, so none is listed yet.
@@ -40,7 +42,7 @@ const BinStopPicker = ({ value, onChange, error }: StopPickerProps) => {
 
   const selectFull = () => {
     const full = (bins ?? [])
-      .filter((bin) => bin.fillState === 'full' && !shown.includes(bin.id))
+      .filter((bin) => states?.[bin.id]?.fillState === 'full' && !shown.includes(bin.id))
       .map(({ id }) => id)
     report([...shown, ...full])
   }
@@ -66,7 +68,12 @@ const BinStopPicker = ({ value, onChange, error }: StopPickerProps) => {
         <ul className="-mx-1 max-h-80 overflow-y-auto px-1">
           {shownBins.map((bin) => (
             <li key={bin.id}>
-              <SelectedBin bin={bin} onRemove={() => toggle(bin.id, false)} />
+              <SelectedBin
+                bin={bin}
+                state={states?.[bin.id]}
+                loading={statesLoading}
+                onRemove={() => toggle(bin.id, false)}
+              />
             </li>
           ))}
         </ul>
@@ -104,7 +111,7 @@ const BinStopPicker = ({ value, onChange, error }: StopPickerProps) => {
               className="min-w-48 flex-1"
               hideLabel
             />
-            <Button type="button" variant="outline" onClick={selectFull} disabled={!bins}>
+            <Button type="button" variant="outline" onClick={selectFull} disabled={!states}>
               {t('planning.stopPicker.selectFull')}
             </Button>
           </div>
@@ -127,6 +134,8 @@ const BinStopPicker = ({ value, onChange, error }: StopPickerProps) => {
                 <li key={bin.id}>
                   <BinOption
                     bin={bin}
+                    state={states?.[bin.id]}
+                    loading={statesLoading}
                     selected={shown.includes(bin.id)}
                     onSelectedChange={(selected) => toggle(bin.id, selected)}
                   />
@@ -146,14 +155,24 @@ const BinStopPicker = ({ value, onChange, error }: StopPickerProps) => {
   )
 }
 
-const SelectedBin = ({ bin, onRemove }: { bin: WasteBin; onRemove: () => void }) => {
+const SelectedBin = ({
+  bin,
+  state,
+  loading,
+  onRemove,
+}: {
+  bin: BinResponse
+  state?: BinStateResponse
+  loading: boolean
+  onRemove: () => void
+}) => {
   const { t } = useTranslation('waste')
   return (
     <ListCard size="compact" hoverable={false} className="mb-3">
       <ListCardContent>
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <span className="font-semibold tabular-nums text-dark">{bin.number}</span>
-          <FillStateBadge state={bin.fillState} percent={bin.fillPercent} />
+          <FillStateBadge state={state} loading={loading} />
           <span className="text-xs tabular-nums text-dark-600">
             {t('units.liters', { value: bin.volumeLiters })}
           </span>
@@ -177,10 +196,14 @@ const SelectedBin = ({ bin, onRemove }: { bin: WasteBin; onRemove: () => void })
 
 const BinOption = ({
   bin,
+  state,
+  loading,
   selected,
   onSelectedChange,
 }: {
-  bin: WasteBin
+  bin: BinResponse
+  state?: BinStateResponse
+  loading: boolean
   selected: boolean
   onSelectedChange: (selected: boolean) => void
 }) => {
@@ -199,7 +222,7 @@ const BinOption = ({
         className="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1"
       >
         <span className="font-medium tabular-nums text-dark">{bin.number}</span>
-        <FillStateBadge state={bin.fillState} percent={bin.fillPercent} />
+        <FillStateBadge state={state} loading={loading} />
         <span className="text-xs tabular-nums text-dark-600">
           {t('units.liters', { value: bin.volumeLiters })}
         </span>

@@ -1,20 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { Suspense } from 'react'
 import userEvent from '@testing-library/user-event'
-import type { WasteBin } from '../../api/client'
+import type { BinResponse } from '@green-ecolution/backend-client'
 import { render, screen, waitFor } from '@green-ecolution/module-kit/testing/utils'
 import { planInList } from '@green-ecolution/module-kit/testing/plans'
+import { bin } from '../../testing/bins'
 import BinOutcomeInput from './BinOutcomeInput'
 
-const listWasteBins = vi.fn<(params: unknown) => Promise<unknown>>()
-vi.mock('../../api/client', () => ({
-  wasteBinApi: { listWasteBins: (params: unknown) => listWasteBins(params) },
-}))
+const listBins = vi.fn<() => Promise<BinResponse[]>>()
+vi.mock('@green-ecolution/module-bins/public', async () =>
+  (await import('../../testing/bins')).binsPublicMock(() => listBins()),
+)
 
-const bins = [
-  { id: 'b1', number: 'B-0001', fillState: 'full', volumeLiters: 1100 },
-  { id: 'b2', number: 'B-0002', fillState: 'normal', volumeLiters: 240 },
-] as WasteBin[]
+const bins = [bin('b1', 'B-0001', 1100), bin('b2', 'B-0002', 240)]
 const plan = planInList({ module: 'waste', stops: ['b1', 'hidden', 'b2'] })
 
 const renderInput = () => {
@@ -30,10 +28,7 @@ const renderInput = () => {
 describe('BinOutcomeInput', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    listWasteBins.mockResolvedValue({
-      data: bins,
-      pagination: { totalPages: 1, currentPage: 1, totalRecords: bins.length },
-    })
+    listBins.mockResolvedValue(bins)
   })
 
   it('starts every visible bin as emptied without an amount', async () => {
