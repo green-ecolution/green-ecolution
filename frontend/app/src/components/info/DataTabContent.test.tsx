@@ -2,7 +2,12 @@ import type { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { DataStatisticsResponse } from '@green-ecolution/backend-client'
 import { probeManifest } from '@green-ecolution/module-kit/testing/planningManifest'
-import { probeKey, probeModule } from '@green-ecolution/module-kit/testing/probeManifest'
+import {
+  probeInventoryModule,
+  probeKey,
+  probeModule,
+  probeTaskModule,
+} from '@green-ecolution/module-kit/testing/probeManifest'
 import { render, screen } from '@green-ecolution/module-kit/testing/utils'
 import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 
@@ -110,5 +115,65 @@ describe('DataTabContent', () => {
     const link = screen.getAllByRole('link').find((a) => a.getAttribute('href') === '/boxes')
     expect(link).toHaveTextContent('Beta')
     expect(link).toHaveTextContent('Aktive Messgeräte')
+  })
+
+  describe('a companion of another module', () => {
+    const stock: ModuleManifest = {
+      ...probeInventoryModule(),
+      statistics: {
+        item: {
+          icon: () => null,
+          labelKey: probeKey('statistics.thing.label'),
+          to: '/stock',
+          hero: {
+            companionKey: probeKey('statistics.hero.managedIn'),
+            linkLabelKey: probeKey('statistics.hero.viewAllLink'),
+          },
+        },
+      },
+    }
+    const chore: ModuleManifest = {
+      ...probeTaskModule(),
+      statistics: {
+        run: {
+          icon: () => null,
+          labelKey: probeKey('statistics.group.label'),
+          subtitleKey: probeKey('statistics.group.subtitle'),
+          to: '/groups',
+          companionOf: { module: 'stock', kind: 'item' },
+        },
+      },
+    }
+    const crossStats: DataStatisticsResponse = {
+      ...stats,
+      modules: [
+        { module: 'stock', kind: 'item', count: 500 },
+        { module: 'chore', kind: 'run', count: 12 },
+      ],
+    }
+
+    it('the_companion_statistic_pairs_across_modules', () => {
+      activeManifests.mockReturnValue([stock, chore])
+      render(<DataTabContent statsData={crossStats} />)
+
+      expect(screen.getByText('Dinge gesamt')).toBeInTheDocument()
+      expect(screen.getByText('500')).toBeInTheDocument()
+      expect(screen.getByText('in 12 Dinggruppen verwaltet')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /Alle Dinggruppen ansehen/ })).toHaveAttribute(
+        'href',
+        '/groups',
+      )
+    })
+
+    it('the_hero_stands_alone_while_its_companion_module_is_off', () => {
+      activeManifests.mockReturnValue([stock])
+      render(<DataTabContent statsData={crossStats} />)
+
+      expect(screen.getByText('Dinge gesamt')).toBeInTheDocument()
+      expect(screen.queryByText(/Dinggruppen verwaltet/)).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('link', { name: /Alle Dinggruppen ansehen/ }),
+      ).not.toBeInTheDocument()
+    })
   })
 })

@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import type { FilterChipDescriptor } from './ActiveFilterChips'
 
 export interface ListFilterSpec {
@@ -10,6 +10,14 @@ export interface ListFilterSpec {
   value: string[]
   onChange: (values: string[]) => void
   chipLabel?: (value: string) => string
+}
+
+/** A filter a module renders itself: control in the toolbar, chips in the active-filter row. */
+export interface CustomListFilter {
+  id: string
+  control: ReactNode
+  chips: ReactNode
+  active: boolean
 }
 
 export const filterChips = (filters: ListFilterSpec[]): FilterChipDescriptor[] =>

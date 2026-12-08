@@ -1,7 +1,13 @@
 import { Suspense, useState } from 'react'
+import {
+  createRootRoute,
+  createRouter,
+  createMemoryHistory,
+  RouterProvider,
+} from '@tanstack/react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { useQuery } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { renderHookWithClient, render, screen, userEvent, waitFor } from '../../../testing/utils'
 import { server } from '../../../testing/mocks/server'
 import { API_BASE } from '../../../testing/api'
@@ -21,6 +27,9 @@ vi.mock('../../../modules/registry', async () => {
       {
         ...probeItemContribution,
         filters: [],
+        sorts: undefined,
+        mapFilters: undefined,
+        MapLayer: undefined,
         Badge: ({ loading }: { loading?: boolean }) =>
           createElement('span', null, loading ? 'audit-loading' : 'audit-badge'),
         PickerLine: undefined,
@@ -40,6 +49,13 @@ const { default: ListPage } = await import('../list/ListPage')
 const { useContributedStates, isLoading } = await import('./useContributedStates')
 const { useContributedTargetStates } = await import('./useContributedTargetStates')
 const { useContributedFilters } = await import('./useContributedFilters')
+const { contributedSortValues, useContributedSorts } = await import('./useContributedSorts')
+const { modulesQuery } = await import('../../../api/queries')
+const { useContributedMapFilters } = await import('./useContributedMapFilters')
+const { default: ContributedMapLayers } = await import('./ContributedMapLayers')
+const { default: ListSortMenu } = await import('../list/ListSortMenu')
+const { mapSearchSchemaFor } = await import('../../../modules/map')
+const { moduleManifests } = await import('../../../modules/registry')
 const { default: ContributedBadges } = await import('./ContributedBadges')
 const { default: ContributedDetailSections } = await import('./ContributedDetailSections')
 const { default: ContributedPickerLines } = await import('./ContributedPickerLines')
@@ -298,15 +314,21 @@ describe('a probe list page', () => {
 
   const StockList = () => {
     const [search, setSearch] = useState<Record<string, string[] | undefined>>({})
+    const [sort, setSort] = useState<{ field: string; order: 'asc' | 'desc' }>()
     const change = (param: string, values: string[]) =>
       setSearch((prev) => ({ ...prev, [param]: values }))
-    const { specs, params } = useContributedFilters(item, search, change)
+    const { specs, customFilters, params } = useContributedFilters(item, search, change)
+    const sortOptions = [{ value: 'name', label: 'Name' }, ...useContributedSorts(item)]
     const query = useQuery({
-      queryKey: ['stock', params],
+      queryKey: ['stock', params, sort],
       queryFn: async () => {
         const url = new URL(`${API_BASE}/v1/stock/items`, window.location.origin)
         for (const [key, values] of Object.entries(params))
           for (const value of values) url.searchParams.append(key, value)
+        if (sort) {
+          url.searchParams.set('sort', sort.field)
+          url.searchParams.set('order', sort.order)
+        }
         const response = await fetch(url)
         return (await response.json()) as { id: string }[]
       },
@@ -322,6 +344,15 @@ describe('a probe list page', () => {
         description="Posten"
         search={{ value: '', onChange: vi.fn(), label: 'Suchen', placeholder: 'Suche' }}
         filters={specs}
+        customFilters={customFilters}
+        sort={
+          <ListSortMenu
+            options={sortOptions}
+            field={sort?.field ?? 'name'}
+            direction={sort?.order ?? 'asc'}
+            onChange={(field, order) => setSort({ field, order })}
+          />
+        }
         onReset={vi.fn()}
         page={{
           data,
@@ -347,15 +378,18 @@ describe('a probe list page', () => {
     )
   }
 
-  it('a_probe_list_page_shows_badges_and_sends_the_filter', async () => {
-    activate('chore')
-    countStatesRequests()
+  const answerStock = () =>
     server.use(
       http.get(`${API_BASE}/v1/stock/items`, ({ request }) => {
         requests.push(new URL(request.url).search)
         return HttpResponse.json([{ id: 'i1' }])
       }),
     )
+
+  it('a_probe_list_page_shows_badges_and_sends_the_filter', async () => {
+    activate('chore')
+    countStatesRequests()
+    answerStock()
     const user = userEvent.setup()
     render(inSuspense(<StockList />))
     expect(await screen.findByText('chore:late')).toBeInTheDocument()
@@ -364,5 +398,151 @@ describe('a probe list page', () => {
     await user.click(screen.getByRole('option', { name: 'Überfällig' }))
 
     await waitFor(() => expect(requests[requests.length - 1]).toBe('?chore.status=late'))
+  })
+
+  it('a_filter_with_its_own_control_renders_it_and_sends_its_values', async () => {
+    activate('chore')
+    countStatesRequests()
+    answerStock()
+    const user = userEvent.setup()
+    render(inSuspense(<StockList />))
+    expect(await screen.findByText('chore:late')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Trupp/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'chore-crew-filter' }))
+
+    await waitFor(() => expect(requests[requests.length - 1]).toBe('?chore.crew=c-1'))
+    expect(screen.getByText('crew-c-1')).toBeInTheDocument()
+  })
+
+  it('contributed_sorts_join_the_sort_menu_only_while_the_task_is_active', async () => {
+    activate()
+    answerStock()
+    const user = userEvent.setup()
+    const inactive = render(inSuspense(<StockList />))
+    await user.click(await screen.findByRole('button', { name: /Name/ }))
+    expect(await screen.findByRole('menuitemradio', { name: 'Name' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitemradio', { name: 'Fälligkeit' })).not.toBeInTheDocument()
+    inactive.unmount()
+
+    activate('chore')
+    countStatesRequests()
+    render(inSuspense(<StockList />))
+    await screen.findByText('chore:late')
+    await user.click(screen.getByRole('button', { name: /Name/ }))
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Fälligkeit' }))
+
+    await waitFor(() => expect(requests[requests.length - 1]).toBe('?sort=chore.due&order=asc'))
+  })
+})
+
+describe('contributed sorts for a loader', () => {
+  const withModules = (...active: string[]) => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(modulesQuery().queryKey, {
+      modules: ['stock', 'chore', 'audit'].map((key) => ({
+        key,
+        kind: key === 'stock' ? 'inventory' : 'task',
+      })),
+      organizations: [{ organizationId: 'org-1', active: ['stock', ...active] }],
+    } as never)
+    return queryClient
+  }
+
+  it('names_the_sorts_of_active_tasks_only', () => {
+    expect(contributedSortValues(withModules('chore', 'audit'), item)).toEqual(['chore.due'])
+    expect(contributedSortValues(withModules('audit'), item)).toEqual([])
+    expect(contributedSortValues(new QueryClient(), item)).toEqual([])
+  })
+})
+
+describe('contributed map layers', () => {
+  const StockMap = () => (
+    <>
+      <ContributedMapLayers object={item} bbox="1,2,3,4" ids={['a', 'b']} />
+      <span data-map-layer="stock" />
+    </>
+  )
+
+  const layerOrder = (container: HTMLElement) =>
+    [...container.querySelectorAll('[data-map-layer]')].map((layer) =>
+      layer.getAttribute('data-map-layer'),
+    )
+
+  it('map_layers_of_active_tasks_render_under_the_inventory_map', async () => {
+    activate('chore', 'audit')
+    const { container } = render(inSuspense(<StockMap />))
+    expect(await screen.findByText('chore-layer:1,2,3,4:a,b')).toBeInTheDocument()
+    expect(layerOrder(container)).toEqual(['chore', 'stock'])
+  })
+
+  it('an_inactive_task_draws_no_layer', async () => {
+    activate()
+    const { container } = render(inSuspense(<StockMap />))
+    await waitFor(() => expect(layerOrder(container)).toEqual(['stock']))
+  })
+})
+
+describe('contributed map filters', () => {
+  const markerRequests: string[] = []
+
+  const StockMarkers = () => {
+    const params = useContributedMapFilters(item)
+    const { data } = useQuery({
+      queryKey: ['stock', 'markers', params],
+      queryFn: async () => {
+        const url = new URL(`${API_BASE}/v1/stock/items/markers`, window.location.origin)
+        for (const [key, values] of Object.entries(params))
+          for (const value of values) url.searchParams.append(key, value)
+        const response = await fetch(url)
+        return (await response.json()) as { id: string }[]
+      },
+    })
+    return <span>{data ? 'markers' : 'loading'}</span>
+  }
+
+  const renderMap = (search: Record<string, unknown>) => {
+    const query = Object.entries(search)
+      .map(([key, value]) => `${key}=${encodeURIComponent(JSON.stringify(value))}`)
+      .join('&')
+    const schema = mapSearchSchemaFor(moduleManifests)
+    const rootRoute = createRootRoute({
+      validateSearch: (raw: Record<string, unknown>) => schema.parse(raw),
+      component: () => inSuspense(<StockMarkers />),
+    })
+    const router = createRouter({
+      routeTree: rootRoute,
+      history: createMemoryHistory({ initialEntries: [`/?${query}`] }),
+    })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+  }
+
+  const answerMarkers = () =>
+    server.use(
+      http.get(`${API_BASE}/v1/stock/items/markers`, ({ request }) => {
+        markerRequests.push(new URL(request.url).search)
+        return HttpResponse.json([])
+      }),
+    )
+
+  it('map_filters_in_the_search_reach_the_markers_request', async () => {
+    activate('chore')
+    answerMarkers()
+    renderMap({ 'chore.status': ['late', 'ok'], 'chore.crew': ['c-1'], zoom: 15 })
+    expect(await screen.findByText('markers')).toBeInTheDocument()
+    expect(markerRequests[markerRequests.length - 1]).toBe('?chore.status=late&chore.status=ok')
+  })
+
+  it('an_inactive_task_does_not_steer_the_markers', async () => {
+    activate()
+    answerMarkers()
+    renderMap({ 'chore.status': ['late'] })
+    expect(await screen.findByText('markers')).toBeInTheDocument()
+    expect(markerRequests[markerRequests.length - 1]).toBe('')
   })
 })

@@ -51,8 +51,14 @@ export interface ModuleStatistic {
   chartLabelKey?: I18nKey
   subtitleKey?: I18nKey
   to?: string
-  /** Features the statistic as the large card; `companionKind` names the count shown below it. */
-  hero?: { companionKind: string; companionKey: I18nKey; linkLabelKey: I18nKey }
+  /**
+   * Features the statistic as the large card. Its companion is the count `companionKind` of the
+   * same module, or a statistic of another active module naming this one in `companionOf`;
+   * without one, the card shows neither `companionKey` (receives `{count}`) nor the link.
+   */
+  hero?: { companionKind?: string; companionKey: I18nKey; linkLabelKey: I18nKey }
+  /** Pairs the statistic with the hero `kind` of `module`; the hero then links to this `to`. */
+  companionOf?: { module: string; kind: string }
 }
 
 export interface MapLegendSpec {
@@ -212,10 +218,12 @@ export interface ModuleTarget {
   listFilter?: ModuleSensorListFilter
 }
 
-export interface SensorListFilterProps {
+export interface FilterControlProps {
   value: string[]
   onChange: (value: string[]) => void
 }
+
+export type SensorListFilterProps = FilterControlProps
 
 export interface ModuleSensorListFilter {
   /** Search param of the sensor list; shared links carry it, so it must stay stable. */
@@ -370,12 +378,30 @@ export interface ContributedFilterOption {
   labelKey: I18nKey
 }
 
+/**
+ * For options the task loads itself, the filter brings its own `Control` instead of the
+ * dropdown, with the contract of a `ModuleSensorListFilter`; `options` is ignored then.
+ */
+type ContributedFilterControl =
+  | { Control?: never; Chips?: never }
+  | {
+      Control: ComponentType<FilterControlProps>
+      /** Renders a `FilterChip` per selected value into the list's active-filter row. */
+      Chips: ComponentType<FilterControlProps>
+    }
+
 /** Sent as `<task>.<name>` to the inventory's list endpoint; the backend owns the semantics. */
-export interface ContributedFilter {
+export type ContributedFilter = {
   name: string
   labelKey: I18nKey
   mode?: 'multi' | 'single'
   options: ContributedFilterOption[]
+} & ContributedFilterControl
+
+/** Sent as `sort=<task>.<name>` beside the inventory's own sorts, with the list's `order`. */
+export interface ContributedSort {
+  name: string
+  labelKey: I18nKey
 }
 
 export interface ObjectColoring<S = unknown> {
@@ -402,6 +428,17 @@ export interface ObjectContribution<S = unknown> {
   /** Renders inside the sensor card's link, so it must hold no interactive content. */
   SensorLine?: ComponentType<{ state?: S; loading?: boolean }>
   filters?: ContributedFilter[]
+  sorts?: ContributedSort[]
+  /**
+   * Names of `filters` the task's own map UI writes into the map search as `<task>.<name>`;
+   * the inventory forwards them to its markers request.
+   */
+  mapFilters?: string[]
+  /**
+   * Drawn under the inventory's object layers on its maps. `bbox` (`swLat,swLng,neLat,neLng`)
+   * and `ids` (the objects the map shows) are passed where the map knows them.
+   */
+  MapLayer?: ComponentType<{ bbox?: string; ids?: string[] }>
   coloring?: ObjectColoring<S>
   sensorListFilter?: ModuleSensorListFilter
   /** Vehicle and work the task draws in the setup town for the inventory's objects; the inventory's own win. */

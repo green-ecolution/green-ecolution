@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { useNumberFormatter } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
 import { planningManifests } from '@green-ecolution/module-kit/modules/planning'
 import { useActiveModules } from '@green-ecolution/module-kit/modules/useActiveModules'
-import type { I18nKey } from '@green-ecolution/module-kit/modules/types'
+import type { I18nKey, ModuleStatistic } from '@green-ecolution/module-kit/modules/types'
 import HeroStatCard from './HeroStatCard'
 
 // Bar colors for module statistics in manifest order.
@@ -26,6 +26,35 @@ const MODULE_FILLS = [
   'hsl(170, 55%, 40%)',
   'hsl(100, 45%, 45%)',
 ]
+
+interface StatisticEntry {
+  id: string
+  module: string
+  kind: string
+  statistic: ModuleStatistic
+  count: number | undefined
+}
+
+interface HeroCompanion {
+  count: number | undefined
+  to: string | undefined
+}
+
+/** `entries` hold only active modules, so a companion of another module is there only while it is on. */
+function companionOf(
+  hero: StatisticEntry,
+  entries: StatisticEntry[],
+  count: (module: string, kind: string) => number | undefined,
+): HeroCompanion | undefined {
+  const across = entries.find(
+    ({ statistic: { companionOf } }) =>
+      companionOf?.module === hero.module && companionOf.kind === hero.kind,
+  )
+  if (across) return { count: across.count, to: across.statistic.to }
+  const companionKind = hero.statistic.hero?.companionKind
+  if (!companionKind) return undefined
+  return { count: count(hero.module, companionKind), to: hero.statistic.to }
+}
 
 interface DataTabContentProps {
   statsData: DataStatisticsResponse | undefined
@@ -41,7 +70,7 @@ const DataTabContent = ({ statsData }: DataTabContentProps) => {
   const moduleCount = (module: string, kind: string) =>
     statsData?.modules.find((m) => m.module === module && m.kind === kind)?.count
   const moduleStatistics = manifests.flatMap((manifest) =>
-    Object.entries(manifest.statistics ?? {}).map(([kind, statistic]) => ({
+    Object.entries(manifest.statistics ?? {}).map(([kind, statistic]): StatisticEntry => ({
       id: `${manifest.key}.${kind}`,
       module: manifest.key,
       kind,
@@ -52,9 +81,8 @@ const DataTabContent = ({ statsData }: DataTabContentProps) => {
   const planning = planningManifests(manifests)
   const plansLabelKey = planning.length === 1 ? planning[0].planning.plansLabelKey : undefined
   const hero = moduleStatistics.find((entry) => entry.statistic.hero)
-  const heroCompanion = hero?.statistic.hero
-  const heroCompanionCount =
-    hero && heroCompanion ? moduleCount(hero.module, heroCompanion.companionKind) : undefined
+  const heroTexts = hero?.statistic.hero
+  const heroCompanion = hero && companionOf(hero, moduleStatistics, moduleCount)
 
   const dataChartConfig: ChartConfig = {
     value: {
@@ -96,20 +124,20 @@ const DataTabContent = ({ statsData }: DataTabContentProps) => {
     <div className="space-y-6">
       {/* Hero stat with chart */}
       <div className="grid gap-6 lg:grid-cols-3">
-        {hero && heroCompanion && (
+        {hero && heroTexts && (
           <HeroStatCard
             className="lg:col-span-1"
             gradient="bg-gradient-to-br from-green-dark/5 to-transparent"
             icon={<hero.statistic.icon className="size-8 text-green-dark" />}
             iconBoxClassName="p-3 bg-green-dark/10"
             footer={
-              hero.statistic.to && (
+              heroCompanion?.to && (
                 <Link
-                  to={hero.statistic.to}
+                  to={heroCompanion.to}
                   search={{ page: 1 }}
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-green-dark hover:underline"
                 >
-                  {translate(heroCompanion.linkLabelKey)}
+                  {translate(heroTexts.linkLabelKey)}
                   <ArrowRight className="size-4" />
                 </Link>
               )
@@ -122,12 +150,16 @@ const DataTabContent = ({ statsData }: DataTabContentProps) => {
               <p className="text-5xl font-bold font-lato text-green-dark tracking-tight">
                 {hero.count != null ? numberFormatter.format(hero.count) : '-'}
               </p>
-              <p className="text-sm text-dark-500 mt-2">
-                {translate(heroCompanion.companionKey, {
-                  count:
-                    heroCompanionCount != null ? numberFormatter.format(heroCompanionCount) : '-',
-                })}
-              </p>
+              {heroCompanion && (
+                <p className="text-sm text-dark-500 mt-2">
+                  {translate(heroTexts.companionKey, {
+                    count:
+                      heroCompanion.count != null
+                        ? numberFormatter.format(heroCompanion.count)
+                        : '-',
+                  })}
+                </p>
+              )}
             </div>
           </HeroStatCard>
         )}

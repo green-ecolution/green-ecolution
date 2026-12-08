@@ -8,7 +8,7 @@ import ActiveFilterChips, { type FilterChipDescriptor } from './ActiveFilterChip
 import ListFilterDropdown from './ListFilterDropdown'
 import ListSearchInput from './ListSearchInput'
 import ListToolbar from './ListToolbar'
-import { filterChips, type ListFilterSpec } from './listFilters'
+import { filterChips, type CustomListFilter, type ListFilterSpec } from './listFilters'
 
 export interface Page<T> {
   data: T[]
@@ -25,8 +25,7 @@ interface ListPageProps<T> {
   search: { value: string; onChange: (q: string) => void; label: string; placeholder: string }
   filters?: ListFilterSpec[]
   extraChips?: FilterChipDescriptor[]
-  /** Filters a module renders itself: control in the toolbar, chips in the active-filter row. */
-  customFilters?: { id: string; control: ReactNode; chips: ReactNode; active: boolean }[]
+  customFilters?: CustomListFilter[]
   sort?: ReactNode
   layout?: 'list' | 'grid'
   /** Shown directly above the items, not while loading or when a filter matched nothing. */

@@ -54,7 +54,8 @@ export const probeCatalog = {
   chore: {
     label: 'Aufgabe',
     description: 'Prüfmodul für eine Aufgabe auf dem Bestand',
-    filter: { status: 'Status der Aufgabe' },
+    filter: { status: 'Status der Aufgabe', crew: 'Trupp' },
+    sort: { due: 'Fälligkeit' },
     status: { ok: 'In Ordnung', late: 'Überfällig', unknown: 'Unbekannt' },
     coloring: 'Aufgabenstatus',
   },
@@ -232,7 +233,28 @@ export const probeItemContribution = defineObjectContribution<ChoreState>({
         { value: 'unknown', labelKey: probeKey('chore.status.unknown') },
       ],
     },
+    {
+      name: 'crew',
+      labelKey: probeKey('chore.filter.crew'),
+      options: [],
+      Control: ({ value, onChange }) =>
+        createElement(
+          'button',
+          { type: 'button', onClick: () => onChange([...value, 'c-1']) },
+          'chore-crew-filter',
+        ),
+      Chips: ({ value }) =>
+        value.map((entry) => createElement('span', { key: entry }, `crew-${entry}`)),
+    },
   ],
+  sorts: [{ name: 'due', labelKey: probeKey('chore.sort.due') }],
+  mapFilters: ['status'],
+  MapLayer: ({ bbox, ids }) =>
+    createElement(
+      'span',
+      { 'data-map-layer': 'chore' },
+      `chore-layer:${bbox ?? ''}:${(ids ?? []).join(',')}`,
+    ),
   coloring: {
     labelKey: probeKey('chore.coloring'),
     toValue: (state) => state?.status ?? 'unknown',
