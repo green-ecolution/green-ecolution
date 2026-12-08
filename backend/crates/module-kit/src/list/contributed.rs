@@ -25,7 +25,7 @@ use crate::{
     ports::Authorizer,
 };
 
-type PushFn = Box<dyn Fn(&mut QueryBuilder<'_, Postgres>) + Send + Sync>;
+pub(super) type PushFn = Box<dyn Fn(&mut QueryBuilder<'_, Postgres>) + Send + Sync>;
 
 /// A `SELECT <object id> …` the kit places inside `<id> IN (…)`.
 ///
@@ -245,11 +245,8 @@ impl ObjectFilters {
         let visible = self.authorization.visible_orgs_for(caller, read).await?;
         let mut applied = Vec::with_capacity(chosen.len());
         for (registered, values) in chosen {
-            let active = self.activation.active_orgs(&registered.module).await?;
-            let orgs: Vec<Id<Organization>> = match &visible {
-                Visibility::Unrestricted => active.into_iter().collect(),
-                Visibility::Only(ids) => ids.intersection(&active).copied().collect(),
-            };
+            let orgs = active_where_visible(&visible, self.activation.as_ref(), &registered.module)
+                .await?;
             if orgs.is_empty() {
                 return Err(ServiceError::FilterInactive {
                     module: registered.module.to_string(),
@@ -263,6 +260,20 @@ impl ObjectFilters {
         }
         Ok(AppliedFilters(applied))
     }
+}
+
+/// The organizations where `module` is active and the caller may read the
+/// objects: the only ones a contribution of `module` may judge objects in.
+pub(crate) async fn active_where_visible(
+    visible: &Visibility,
+    activation: &dyn ModuleActivationReader,
+    module: &ModuleKey,
+) -> Result<Vec<Id<Organization>>, ServiceError> {
+    let active = activation.active_orgs(module).await?;
+    Ok(match visible {
+        Visibility::Unrestricted => active.into_iter().collect(),
+        Visibility::Only(ids) => ids.intersection(&active).copied().collect(),
+    })
 }
 
 #[cfg(test)]

@@ -41,7 +41,7 @@ describe('waste as a task on bins', () => {
   it('contributes the fill state to the bin kind', () => {
     expect(wasteManifest.objectContributions).toHaveLength(1)
     expect(contribution.filters?.map(({ name }) => name)).toEqual(['fill_state'])
-    expect(contribution.filters?.[0].options.map(({ value }) => value)).toEqual([
+    expect(contribution.filters?.[0].options!.map(({ value }) => value)).toEqual([
       'full',
       'normal',
       'empty',

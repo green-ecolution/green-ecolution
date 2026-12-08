@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQuery, type QueryClient } from '@tanstack/react-query'
 import { modulesQuery } from '../api/queries'
 import { activeManifestsFrom } from './activeModules'
 import { moduleManifests, sortManifests } from './registry'
@@ -33,5 +33,16 @@ export function contributionsFor(
 export function useObjectContributions(object: ObjectRef): ContributionEntry[] {
   const { data } = useSuspenseQuery(modulesQuery())
   const active = activeManifestsFrom(moduleManifests, data)
+  return contributionsFor(moduleManifests, new Set(active.map(({ key }) => key)), object)
+}
+
+/** For a loader, which has no hooks; it runs after the module guard, which has the modules in the cache. */
+export function cachedObjectContributions(
+  queryClient: QueryClient,
+  object: ObjectRef,
+): ContributionEntry[] {
+  const modules = queryClient.getQueryData(modulesQuery().queryKey)
+  if (!modules) return []
+  const active = activeManifestsFrom(moduleManifests, modules)
   return contributionsFor(moduleManifests, new Set(active.map(({ key }) => key)), object)
 }

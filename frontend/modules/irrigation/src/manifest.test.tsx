@@ -106,8 +106,8 @@ describe('irrigation statistics', () => {
     const t = getI18n().t
     const { tree, cluster } = irrigationManifest.statistics ?? {}
     expect(t(tree.labelKey)).toBe('Bäume gesamt')
-    expect(t(tree.hero!.companionKey, { count: 30 })).toBe('in 30 Bewässerungsgruppen verwaltet')
-    expect(t(tree.hero!.linkLabelKey)).toBe('Alle Bewässerungsgruppen ansehen')
+    expect(t(tree.hero!.companionKey!, { count: 30 })).toBe('in 30 Bewässerungsgruppen verwaltet')
+    expect(t(tree.hero!.linkLabelKey!)).toBe('Alle Bewässerungsgruppen ansehen')
     expect(tree.to).toBe('/treecluster')
     expect(t(cluster.subtitleKey!)).toBe('Verwaltete Bewässerungsgruppen')
   })

@@ -37,6 +37,18 @@ function contributionKindViolations(manifests: readonly ModuleManifest[]): strin
   })
 }
 
+function mapFilterViolations(manifests: readonly ModuleManifest[]): string[] {
+  return manifests.flatMap((manifest) =>
+    (manifest.objectContributions ?? []).flatMap(({ kind, filters, mapFilters }) =>
+      (mapFilters ?? [])
+        .filter((name) => !(filters ?? []).some((filter) => filter.name === name))
+        .map(
+          (name) => `${manifest.key} maps the filter ${name} on ${kind}, which it does not declare`,
+        ),
+    ),
+  )
+}
+
 describe('module registry', () => {
   // CI runs the core suite with GE_MODULES empty; an unset variable would select every module
   it.runIf(process.env.GE_MODULES === '')('holds no module when GE_MODULES is empty', () => {
@@ -81,6 +93,27 @@ describe('registered modules', () => {
 describe('registered contributions', () => {
   it('only target object kinds their inventory declares', () => {
     expect(contributionKindViolations(moduleManifests)).toEqual([])
+  })
+
+  it('only map filters they declare', () => {
+    expect(mapFilterViolations(moduleManifests)).toEqual([])
+  })
+})
+
+describe('mapFilterViolations', () => {
+  it('accepts map filters the contribution declares', () => {
+    expect(mapFilterViolations([probeInventoryModule(), probeTaskModule()])).toEqual([])
+  })
+
+  it('flags a map filter the contribution does not declare', () => {
+    const task = probeTaskModule()
+    const misdeclared = {
+      ...task,
+      objectContributions: [{ ...task.objectContributions![0], mapFilters: ['status', 'missing'] }],
+    }
+    expect(mapFilterViolations([misdeclared])).toEqual([
+      'chore maps the filter missing on item, which it does not declare',
+    ])
   })
 })
 

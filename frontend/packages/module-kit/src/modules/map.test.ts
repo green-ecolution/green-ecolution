@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { probeModule } from '../testing/probeManifest'
+import { probeInventoryModule, probeModule, probeTaskModule } from '../testing/probeManifest'
 import { interactiveLayerIdsFor, mapSearchSchemaFor } from './map'
 import type { ModuleManifest, ModuleMap } from './types'
 
@@ -36,6 +36,19 @@ describe('mapSearchSchemaFor', () => {
 
   it('ignores the parameters of a manifest it was not given', () => {
     expect(mapSearchSchemaFor([]).parse({ probeId: 'p-1' })).not.toHaveProperty('probeId')
+  })
+
+  it('keeps the map filters a task contributes under their dotted key', () => {
+    const schema = mapSearchSchemaFor([probeInventoryModule(), probeTaskModule()])
+    expect(schema.parse({ 'chore.status': ['late'], 'chore.crew': ['c-1'] })).toEqual({
+      'chore.status': ['late'],
+    })
+  })
+
+  it('drops a map filter value that is no list of strings', () => {
+    const schema = mapSearchSchemaFor([probeTaskModule()])
+    expect(schema.parse({ 'chore.status': 'late' })).toEqual({})
+    expect(schema.parse({ 'chore.status': [1, 'late'] })).toEqual({})
   })
 })
 

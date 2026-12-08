@@ -8,13 +8,15 @@ use domain::{
     target::TargetCatalog,
 };
 use module_kit::{
-    lifecycle::Participant, list::contributed::RegisteredFilter, provided::ProvidedPorts,
+    lifecycle::Participant,
+    list::{contributed::RegisteredFilter, contributed_sort::RegisteredSort},
+    provided::ProvidedPorts,
 };
 use utoipa::openapi::OpenApi;
 
 use super::{
     BackgroundTask, ModuleMount, ModuleRuntime, ModuleSetupError, check_filters, check_object_kind,
-    check_participants, check_planning_kind,
+    check_participants, check_planning_kind, check_sorts,
 };
 use crate::service::{module_access::ModuleAccess, sensor_parsers::SensorPayloadParser};
 
@@ -32,6 +34,7 @@ pub struct ModuleContributions {
     pub dashboard: BTreeMap<ModuleKey, (Arc<dyn DashboardProvider>, ModuleAccess)>,
     pub participants: Vec<Participant>,
     pub filters: Vec<RegisteredFilter>,
+    pub sorts: Vec<RegisteredSort>,
 }
 
 impl ModuleContributions {
@@ -48,6 +51,7 @@ impl ModuleContributions {
             dashboard: BTreeMap::new(),
             participants: Vec::new(),
             filters: Vec::new(),
+            sorts: Vec::new(),
         }
     }
 
@@ -71,6 +75,7 @@ impl ModuleContributions {
             provided,
             participants,
             filters,
+            sorts,
         } = runtime;
         if !provided.is_empty() && !matches!(kind, ModuleKind::Inventory) {
             return Err(ModuleSetupError::PortFromTask {
@@ -94,10 +99,16 @@ impl ModuleContributions {
                 .iter()
                 .map(|(object, filter)| (object, filter.name())),
         )?;
+        check_sorts(
+            key,
+            kind,
+            sorts.iter().map(|(object, sort)| (object, sort.name())),
+        )?;
         for object in participants
             .iter()
             .map(|(object, _)| object)
             .chain(filters.iter().map(|(object, _)| object))
+            .chain(sorts.iter().map(|(object, _)| object))
         {
             check_object_kind(
                 key,
@@ -145,6 +156,12 @@ impl ModuleContributions {
                     filter,
                 }),
         );
+        self.sorts
+            .extend(sorts.into_iter().map(|(object, sort)| RegisteredSort {
+                object,
+                module: key.clone(),
+                sort,
+            }));
         Ok(provided)
     }
 }
@@ -172,7 +189,10 @@ mod tests {
             NothingToFinish, ObjectChange, ObjectKindRef, ObjectParticipant, Participation,
             PreparedChange,
         },
-        list::contributed::{ObjectFilter, ObjectSubquery},
+        list::{
+            contributed::{ObjectFilter, ObjectSubquery},
+            contributed_sort::{ObjectSort, ObjectSortSubquery},
+        },
         sensor_parsers::{PayloadError, ReadingIngest},
     };
 
@@ -281,6 +301,21 @@ mod tests {
             _: &[Id<Organization>],
         ) -> Result<ObjectSubquery, ServiceError> {
             unreachable!("absorb never resolves filters")
+        }
+    }
+
+    struct Due;
+
+    #[async_trait::async_trait]
+    impl ObjectSort for Due {
+        fn name(&self) -> &'static str {
+            "due"
+        }
+        async fn subquery(
+            &self,
+            _: &[Id<Organization>],
+        ) -> Result<ObjectSortSubquery, ServiceError> {
+            unreachable!("absorb never resolves sorts")
         }
     }
 
@@ -545,6 +580,7 @@ mod tests {
             .participants
             .push((items_of("stock"), Arc::new(Participant)));
         runtime.filters.push((items_of("stock"), Arc::new(Status)));
+        runtime.sorts.push((items_of("stock"), Arc::new(Due)));
         let mut contributions = after_stock(Some(Arc::new(Catalog(&ITEMS))));
 
         contributions
@@ -575,5 +611,42 @@ mod tests {
         assert_eq!(contributions.filters[0].module, alpha());
         assert_eq!(contributions.filters[0].object, items_of("stock"));
         assert_eq!(contributions.filters[0].filter.name(), "status");
+        assert_eq!(contributions.sorts.len(), 1);
+        assert_eq!(contributions.sorts[0].module, alpha());
+        assert_eq!(contributions.sorts[0].object, items_of("stock"));
+        assert_eq!(contributions.sorts[0].sort.name(), "due");
+    }
+
+    #[test]
+    fn absorb_rejects_a_sort_outside_the_inventory_twice_or_on_an_undeclared_kind() {
+        let shelf = kind_of("stock", "shelf");
+        let cases = [
+            (vec![items_of("other")], "outside"),
+            (vec![items_of("stock"), items_of("stock")], "twice"),
+            (vec![shelf.clone()], "undeclared"),
+        ];
+        for (sorts, case) in cases {
+            let mut runtime = ModuleRuntime::new(ModuleRoutes::empty());
+            runtime.sorts = sorts
+                .into_iter()
+                .map(|object| (object, Arc::new(Due) as Arc<dyn ObjectSort>))
+                .collect();
+            let mut contributions = after_stock(Some(Arc::new(Catalog(&ITEMS))));
+
+            let err = contributions
+                .absorb(&alpha(), &on_stock(), runtime, OpenApi::default(), access())
+                .unwrap_err();
+
+            let expected = match case {
+                "outside" => matches!(err, ModuleSetupError::SortOutsideInventory { .. }),
+                "twice" => matches!(err, ModuleSetupError::DuplicateSort { .. }),
+                _ => {
+                    matches!(err, ModuleSetupError::UnknownObjectKind { ref object, .. } if object == &shelf)
+                }
+            };
+            assert!(expected, "{case}: {err}");
+            assert_eq!(contributions.mounts.len(), 1);
+            assert!(contributions.sorts.is_empty());
+        }
     }
 }

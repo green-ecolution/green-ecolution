@@ -17,16 +17,22 @@ use module_kit::{
     error::ServiceError,
     http::{
         auth::AuthUserExtractor,
+        dto::SortOrderParam,
         extractors::{Json, Path, Query},
         objects::BboxQuery,
         pagination::PaginationParams,
     },
     lifecycle::ObjectLifecycle,
-    list::{ListSpec, Predicate, contributed::ContributedFilterParams, contributed::ObjectFilters},
+    list::{
+        ListSort, ListSpec, Predicate, SortColumns,
+        contributed::{ContributedFilterParams, ObjectFilters},
+        contributed_sort::ObjectSorts,
+    },
     module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime},
 };
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Postgres, QueryBuilder, migrate::Migrator};
+use utoipa::PartialSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
@@ -94,6 +100,7 @@ impl Module for StockModule {
             pool: ctx.pool.clone(),
             items: ctx.object_access(STOCK_ITEM),
             filters: ctx.object_filters(ITEM_KIND)?,
+            sorts: ctx.object_sorts(ITEM_KIND)?,
             lifecycle: ctx.lifecycle.clone(),
         });
         let mut runtime = ModuleRuntime::new(ModuleRoutes {
@@ -188,7 +195,25 @@ struct StockState {
     pool: PgPool,
     items: ObjectAccess,
     filters: ObjectFilters,
+    sorts: ObjectSorts,
     lifecycle: ObjectLifecycle,
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+enum ItemSort {
+    Number,
+}
+
+const ITEM_SORT_COLUMNS: SortColumns = &[("number", &["x.number"])];
+
+#[derive(Deserialize, utoipa::IntoParams)]
+struct ItemSortParams {
+    /// The item's own `number` or a task's `<task key>.<name>`.
+    #[param(nullable, schema_with = ListSort::<ItemSort>::schema)]
+    sort: Option<ListSort<ItemSort>>,
+    #[param(nullable, inline)]
+    order: Option<SortOrderParam>,
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -261,11 +286,12 @@ async fn create_item(
     ))
 }
 
-#[utoipa::path(get, path = "/stock/items", params(PaginationParams), responses((status = 200, body = ItemPage)))]
+#[utoipa::path(get, path = "/stock/items", params(PaginationParams, ItemSortParams), responses((status = 200, body = ItemPage)))]
 async fn list_items(
     State(state): State<Arc<StockState>>,
     user: AuthUserExtractor,
     Query(page): Query<PaginationParams>,
+    Query(sorting): Query<ItemSortParams>,
     contributed: ContributedFilterParams,
 ) -> Result<Json<ItemPage>, ServiceError> {
     let orgs = state
@@ -285,11 +311,21 @@ async fn list_items(
         .filters
         .resolve(user.caller(), read(), &contributed)
         .await?;
-    let found = ListSpec::new("stock_items x", "x.id")
+    let descending = matches!(sorting.order, Some(SortOrderParam::Desc));
+    let spec = ListSpec::new("stock_items x", "x.id")
         .scope(Predicate::any_of("x.organization_id", orgs))
         .contributed("x.id", "x.organization_id", applied)
         .tiebreak("x.number")
-        .page((&page).into())
+        .page((&page).into());
+    let spec = match sorting.sort {
+        None => spec,
+        Some(ListSort::Own(ItemSort::Number)) => spec.sort("number", descending, ITEM_SORT_COLUMNS),
+        Some(ListSort::Contributed(key)) => {
+            let applied = state.sorts.resolve(user.caller(), read(), &key).await?;
+            spec.contributed_sort("x.id", "x.organization_id", applied, descending)
+        }
+    };
+    let found = spec
         .fetch::<Item>(&state.pool, "x.id, x.organization_id, x.number")
         .await?;
     Ok(Json(ItemPage {

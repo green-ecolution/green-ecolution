@@ -14,6 +14,7 @@
 //! and the integration tests are what keep the column names honest.
 
 pub mod contributed;
+pub mod contributed_sort;
 pub mod order;
 pub mod predicate;
 mod sql;
@@ -25,6 +26,7 @@ use domain::{
 use sqlx::{PgPool, Postgres, QueryBuilder, postgres::PgRow};
 
 pub use contributed::AppliedFilters;
+pub use contributed_sort::{AppliedSort, ListSort};
 pub use order::SortColumns;
 pub use predicate::{ArchiveFilter, Predicate};
 
@@ -40,8 +42,16 @@ pub struct ListSpec<'a> {
     filters: Vec<Predicate>,
     sort: Option<(&'a str, bool, SortColumns)>,
     sort_by_value: Option<(&'a str, String, &'a str, bool)>,
+    contributed_sort: Option<ContributedOrder<'a>>,
     tiebreak: Option<&'a str>,
     pagination: Pagination,
+}
+
+struct ContributedOrder<'a> {
+    id_expr: &'a str,
+    org_expr: &'a str,
+    applied: AppliedSort,
+    descending: bool,
 }
 
 impl<'a> ListSpec<'a> {
@@ -58,6 +68,7 @@ impl<'a> ListSpec<'a> {
             filters: Vec::new(),
             sort: None,
             sort_by_value: None,
+            contributed_sort: None,
             tiebreak: None,
             pagination: Pagination::default(),
         }
@@ -136,6 +147,28 @@ impl<'a> ListSpec<'a> {
         self
     }
 
+    /// Orders by a sort another module contributed, objects without a key
+    /// last; takes precedence over `sort` and `sort_by_value`. The join
+    /// reaches only the page query: it yields at most one row per object, so
+    /// the counts stay as they are. `id_expr` and `org_expr` are the aliased
+    /// object id and owning organization. The join adds the columns
+    /// `contributed_sort.id` and `sort_key`, so project explicitly, not `*`.
+    pub fn contributed_sort(
+        mut self,
+        id_expr: &'a str,
+        org_expr: &'a str,
+        applied: AppliedSort,
+        descending: bool,
+    ) -> Self {
+        self.contributed_sort = Some(ContributedOrder {
+            id_expr,
+            org_expr,
+            applied,
+            descending,
+        });
+        self
+    }
+
     /// Extra ordering appended after the sort column and before the primary
     /// key, always ascending. Use it where a list has a natural secondary
     /// order a reader expects among ties — a name, say — that is not the
@@ -196,11 +229,30 @@ impl<'a> ListSpec<'a> {
         for join in self.filter_joins.iter().chain(self.projection_joins.iter()) {
             qb.push(" ").push(*join);
         }
+        if let Some(order) = &self.contributed_sort {
+            order
+                .applied
+                .push_join(&mut qb, order.id_expr, order.org_expr);
+        }
         self.push_where(&mut qb, true);
         if let Some(group_by) = self.group_by {
             qb.push(" GROUP BY ").push(group_by);
+            // Postgres wants an ordered column grouped; one key per object
+            // keeps the groups as they are.
+            if self.contributed_sort.is_some() {
+                qb.push(", ").push(AppliedSort::key_expr());
+            }
         }
-        if let Some((before, value, after, descending)) = &self.sort_by_value {
+        if let Some(order) = &self.contributed_sort {
+            qb.push(" ORDER BY ")
+                .push(AppliedSort::key_expr())
+                .push(if order.descending { " DESC" } else { " ASC" })
+                .push(" NULLS LAST, ");
+            if let Some(tiebreak) = self.tiebreak {
+                qb.push(tiebreak).push(" ASC, ");
+            }
+            qb.push(self.primary_key).push(" ASC");
+        } else if let Some((before, value, after, descending)) = &self.sort_by_value {
             qb.push(" ORDER BY ")
                 .push(*before)
                 .push_bind(value.clone())
@@ -408,6 +460,67 @@ mod tests {
         assert!(
             unfiltered.contains("x.organization_id = ANY($1)"),
             "{unfiltered}"
+        );
+    }
+
+    fn due_sort() -> AppliedSort {
+        AppliedSort {
+            orgs: vec![uuid::Uuid::nil()],
+            subquery: contributed_sort::ObjectSortSubquery::new(|qb| {
+                qb.push("SELECT s.item_id AS id, s.due_at AS sort_key FROM chore_item_states s WHERE s.status <> ")
+                    .push_bind("x'); DROP TABLE x; --".to_owned());
+            }),
+        }
+    }
+
+    fn sorted_items() -> ListSpec<'static> {
+        ListSpec::new("stock_items x", "x.id")
+            .scope(Predicate::any_of(
+                "x.organization_id",
+                vec![uuid::Uuid::nil()],
+            ))
+            .sort("model", false, COLUMNS)
+            .contributed_sort("x.id", "x.organization_id", due_sort(), true)
+            .tiebreak("x.number")
+            .page(Pagination::default())
+    }
+
+    #[test]
+    fn a_contributed_sort_left_joins_its_subquery_and_orders_by_its_key_nulls_last() {
+        let sql = sorted_items().page_sql("x.id");
+
+        assert_eq!(
+            sql,
+            "SELECT x.id FROM stock_items x \
+             LEFT JOIN (SELECT s.item_id AS id, s.due_at AS sort_key FROM chore_item_states s WHERE s.status <> $1) contributed_sort \
+             ON contributed_sort.id = x.id AND x.organization_id = ANY($2) \
+             WHERE x.organization_id = ANY($3) \
+             ORDER BY contributed_sort.sort_key DESC NULLS LAST, x.number ASC, x.id ASC \
+             LIMIT $4 OFFSET $5"
+        );
+        assert!(!sql.contains("DROP"));
+    }
+
+    #[test]
+    fn a_contributed_sort_leaves_the_counts_alone() {
+        let spec = sorted_items();
+
+        assert!(!spec.has_filters());
+        assert!(!spec.count_sql(true).contains("contributed_sort"));
+    }
+
+    #[test]
+    fn a_grouped_list_groups_by_the_contributed_key_too() {
+        let sql = ListSpec::new("thing_groups tc", "tc.id")
+            .projection_join("LEFT JOIN things t ON t.group_id = tc.id")
+            .group_by("tc.id")
+            .contributed_sort("tc.id", "tc.organization_id", due_sort(), false)
+            .page(Pagination::default())
+            .page_sql("tc.id, count(t.id)");
+
+        assert!(
+            sql.contains(" GROUP BY tc.id, contributed_sort.sort_key ORDER BY contributed_sort.sort_key ASC NULLS LAST, tc.id ASC"),
+            "{sql}"
         );
     }
 

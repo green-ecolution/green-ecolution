@@ -142,9 +142,10 @@ impl IntoResponse for ServiceError {
             ServiceError::Validation(e) => (StatusCode::BAD_REQUEST, e.to_string()),
             ServiceError::Malformed { .. } => (StatusCode::BAD_REQUEST, self.to_string()),
             ServiceError::InvalidInput(msg) => (StatusCode::BAD_REQUEST, msg.clone()),
-            ServiceError::UnknownFilter { .. } | ServiceError::FilterInactive { .. } => {
-                (StatusCode::BAD_REQUEST, self.to_string())
-            }
+            ServiceError::UnknownFilter { .. }
+            | ServiceError::FilterInactive { .. }
+            | ServiceError::UnknownSort { .. }
+            | ServiceError::SortInactive { .. } => (StatusCode::BAD_REQUEST, self.to_string()),
             ServiceError::Auth(e) => {
                 let (status, message) = auth_error_response(e);
                 if status.is_server_error() {
@@ -284,7 +285,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn filter_errors_answer_400_with_their_codes() {
+    async fn filter_and_sort_errors_answer_400_with_their_codes() {
         let cases = [
             (
                 ServiceError::UnknownFilter {
@@ -297,6 +298,18 @@ mod tests {
                     module: "chore".into(),
                 },
                 "filter.inactive",
+            ),
+            (
+                ServiceError::UnknownSort {
+                    param: "chore.colour".into(),
+                },
+                "sort.unknown",
+            ),
+            (
+                ServiceError::SortInactive {
+                    module: "chore".into(),
+                },
+                "sort.inactive",
             ),
         ];
         for (err, code) in cases {

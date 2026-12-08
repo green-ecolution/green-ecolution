@@ -165,6 +165,13 @@ pub enum ServiceError {
     /// the objects of, so the filter could only ever match nothing.
     #[error("module {module} is not active in any organization visible here")]
     FilterInactive { module: String },
+    /// A list sort `<module>.<name>` no module registered on this object kind.
+    #[error("unknown sort {param}")]
+    UnknownSort { param: String },
+    /// Like `FilterInactive`: the sort's module is active nowhere the caller
+    /// can read the objects, so every key would be empty.
+    #[error("module {module} is not active in any organization visible here")]
+    SortInactive { module: String },
     #[error("module {module} does not accept {kind} targets for this purpose")]
     TargetNotAccepted { module: String, kind: String },
     #[error("{message}")]
@@ -247,6 +254,8 @@ impl ServiceError {
             Self::ModuleDisabled { .. } => "module.disabled",
             Self::UnknownFilter { .. } => "filter.unknown",
             Self::FilterInactive { .. } => "filter.inactive",
+            Self::UnknownSort { .. } => "sort.unknown",
+            Self::SortInactive { .. } => "sort.inactive",
             Self::TargetNotAccepted { .. } => "target.not_accepted",
             Self::VehicleCapacityMissing { .. } => "vehicle.capacity_missing",
             Self::UnknownCapacityKind { .. } => "capacity.unknown_kind",

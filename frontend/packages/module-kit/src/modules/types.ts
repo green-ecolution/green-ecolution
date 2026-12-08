@@ -45,14 +45,30 @@ export interface ModuleResource {
   textsKey: string
 }
 
+export interface StatisticCompanionTexts {
+  /** The line under the hero's count; receives `{count}`, the companion's count. */
+  companionKey: I18nKey
+  linkLabelKey: I18nKey
+}
+
 export interface ModuleStatistic {
   icon: ComponentType<{ className?: string }>
   labelKey: I18nKey
   chartLabelKey?: I18nKey
   subtitleKey?: I18nKey
   to?: string
-  /** Features the statistic as the large card; `companionKind` names the count shown below it. */
-  hero?: { companionKind: string; companionKey: I18nKey; linkLabelKey: I18nKey }
+  /**
+   * Features the statistic as the large card. `companionKind` pairs it with a count of the same
+   * module, worded by the hero; a statistic of another module joins it through `companionOf`.
+   */
+  hero?:
+    | { companionKind?: never; companionKey?: never; linkLabelKey?: never }
+    | ({ companionKind: string } & StatisticCompanionTexts)
+  /**
+   * Shows the count under the hero `kind` of `module` while both modules are active, worded by
+   * this statistic; the hero then links to this statistic's `to`.
+   */
+  companionOf?: { module: string; kind: string } & StatisticCompanionTexts
 }
 
 export interface MapLegendSpec {
@@ -212,10 +228,12 @@ export interface ModuleTarget {
   listFilter?: ModuleSensorListFilter
 }
 
-export interface SensorListFilterProps {
+export interface FilterControlProps {
   value: string[]
   onChange: (value: string[]) => void
 }
+
+export type SensorListFilterProps = FilterControlProps
 
 export interface ModuleSensorListFilter {
   /** Search param of the sensor list; shared links carry it, so it must stay stable. */
@@ -370,12 +388,34 @@ export interface ContributedFilterOption {
   labelKey: I18nKey
 }
 
+export interface ContributedFilterControlProps extends FilterControlProps {
+  label: string
+}
+
+/** A dropdown of static options, or, for options the task loads itself, its own control. */
+type ContributedFilterChoice =
+  | {
+      mode?: 'multi' | 'single'
+      options: ContributedFilterOption[]
+      Control?: never
+      Chips?: never
+    }
+  | {
+      /** Same contract as the `Control` of a `ModuleSensorListFilter`, plus the translated `labelKey`. */
+      Control: ComponentType<ContributedFilterControlProps>
+      /** Renders a `FilterChip` per selected value into the list's active-filter row. */
+      Chips: ComponentType<FilterControlProps>
+      mode?: never
+      options?: never
+    }
+
 /** Sent as `<task>.<name>` to the inventory's list endpoint; the backend owns the semantics. */
-export interface ContributedFilter {
+export type ContributedFilter = { name: string; labelKey: I18nKey } & ContributedFilterChoice
+
+/** Sent as `sort=<task>.<name>` beside the inventory's own sorts, with the list's `order`. */
+export interface ContributedSort {
   name: string
   labelKey: I18nKey
-  mode?: 'multi' | 'single'
-  options: ContributedFilterOption[]
 }
 
 export interface ObjectColoring<S = unknown> {
@@ -383,6 +423,12 @@ export interface ObjectColoring<S = unknown> {
   coloring: MapColoring
   /** The value of `coloring.property` for an object's state; also for an object without one. */
   toValue: (state?: S) => string
+}
+
+export interface ContributedMapLayerProps {
+  bbox?: string
+  ids?: string[]
+  beforeId?: string
 }
 
 /** What a task adds to one object kind of the inventory it builds on. */
@@ -402,6 +448,19 @@ export interface ObjectContribution<S = unknown> {
   /** Renders inside the sensor card's link, so it must hold no interactive content. */
   SensorLine?: ComponentType<{ state?: S; loading?: boolean }>
   filters?: ContributedFilter[]
+  sorts?: ContributedSort[]
+  /**
+   * Names of `filters` the task's own map UI writes into the map search as `<task>.<name>`;
+   * the inventory forwards them to its markers request.
+   */
+  mapFilters?: string[]
+  /**
+   * Drawn under the inventory's object layers on its maps: add every layer before `beforeId`,
+   * the inventory's lowest layer, which is on the map when the component mounts (the inventory
+   * mounts `ContributedMapLayers`, which waits for it). `bbox` (`swLat,swLng,neLat,neLng`) and
+   * `ids` (the objects the map shows) are passed where the map knows them.
+   */
+  MapLayer?: ComponentType<ContributedMapLayerProps>
   coloring?: ObjectColoring<S>
   sensorListFilter?: ModuleSensorListFilter
   /** Vehicle and work the task draws in the setup town for the inventory's objects; the inventory's own win. */

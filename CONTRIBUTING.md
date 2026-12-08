@@ -725,7 +725,7 @@ after the module's write, the request answers 500 and the sensor stays attached 
 gone or moved object, so keep the write and the call in one service method.
 
 A task module that builds on an inventory works with the inventory's objects through
-four contracts, all declared in `ModuleRuntime` and wired by the core at startup.
+five contracts, all declared in `ModuleRuntime` and wired by the core at startup.
 
 An inventory hands typed ports to its tasks with `ModuleRuntime::provide::<dyn Port>(arc)`,
 one port shared by every task. A port that commands the inventory (moving or deleting its
@@ -763,6 +763,36 @@ the generated client does not type them; send them repeated without brackets
 (`chore.status=a&chore.status=b`, not `chore.status[]=a`). An inventory must not name a
 query parameter of its own with a dot, since the list endpoint would take it for a
 contributed filter and answer 400 `filter.unknown`.
+
+List sorts work the same way through `ObjectSort` (`name`, `subquery`). The subquery is an
+`ObjectSortSubquery` that yields `id` and `sort_key` with at most one row per object;
+the key may be any expression of an orderable type, such as a `CASE` for an enum's own
+order or a timestamp. The kit joins it with `LEFT JOIN` and orders by the key with
+`NULLS LAST` in both directions, so objects without a row still appear at the end. The
+organization guard is the kit's: objects outside the organizations the task may judge
+get no key. The subquery receives those `orgs` and may restrict itself to them to stay
+small. On the wire a contributed sort is the value `<task key>.<name>` of the list's
+`sort` parameter, beside the inventory's own sort names, which therefore must not
+contain a dot. An unknown sort answers 400 `sort.unknown`, one whose task is active in no
+organization the caller may read in answers 400 `sort.inactive`, and a value that is
+neither an own name nor a valid dotted key 400 `request.malformed_query_parameter`. The
+inventory declares the parameter as `sort: Option<ListSort<T>>` with
+`#[param(nullable, schema_with = ListSort::<T>::schema)]` and `utoipa::PartialSchema` in
+scope, because `inline` fails for a generic type. It resolves the value through
+`ctx.object_sorts(kind)` and hands it to `ListSpec::contributed_sort`. The join adds the
+columns `contributed_sort.id` and `contributed_sort.sort_key` to the page query, so the
+inventory's list query projects its columns explicitly instead of `*`.
+
+In the frontend a task declares these slots in its manifest's `objectContributions`:
+`filters` with static options or with an own `Control` and `Chips` (the control receives
+the translated label), `sorts`, a `MapLayer` that the inventory mounts through
+`ContributedMapLayers` with the id of its lowest layer as `beforeId` (the task layers
+mount once that layer is on the map) and `mapFilters` naming the filters its map UI
+writes into the map search. A statistic of the task shows its count under the
+inventory's hero card through `companionOf`, worded by the task. An inventory sorts its
+list by `effectiveSort` in the loader and `useEffectiveSort` in the component, which drop
+a task sort from a link while the task is off, so the list keeps its default order
+instead of failing with 400.
 
 A task serves its own state for inventory objects as module routes. By ids it takes a
 `module_kit::http::objects::ObjectIdsBody` (at most `ObjectIdsBody::MAX`, 1000, duplicates
