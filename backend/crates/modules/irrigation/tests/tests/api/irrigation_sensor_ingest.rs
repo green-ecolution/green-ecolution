@@ -1,4 +1,6 @@
-use crate::helpers::{IrrigationFixtures, NewTree, insert_tree, spawn_app, tree_target};
+use crate::helpers::{
+    IrrigationFixtures, NewTree, insert_tree, spawn_app, stored_state, stored_status, tree_target,
+};
 use domain::{
     Id,
     sensor::{SensorId, repository::NormalizedValue},
@@ -85,13 +87,7 @@ async fn ecodrizzler_ingest_updates_linked_tree_watering_status() {
     // 5 centibar across all depths → score=0 per depth (year 0/1 calibration) → Good.
     app.ingest_ecodrizzler("eui-mqtt-eco-2", 5).await.unwrap();
 
-    let status: String = sqlx::query_scalar!(
-        r#"SELECT COALESCE(s.watering_status, 'unknown')::text AS "ws!" FROM trees t LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id WHERE t.number = 'T-MQ-ECO-2'"#
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
-    assert_eq!(status, "good");
+    assert_eq!(stored_status(&app, tree_id).await, "good");
 }
 
 /// Inserts a cluster with a given KA5 soil_condition; returns its id.
@@ -167,7 +163,7 @@ async fn set_soil(app: &TestApp, cluster_id: Uuid, soil: SoilCondition) {
 }
 
 async fn watering_status(app: &TestApp, number: &str) -> String {
-    sqlx::query_scalar::<_, String>("SELECT COALESCE(s.watering_status, 'unknown')::text FROM trees t LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id WHERE t.number = $1")
+    sqlx::query_scalar::<_, String>("SELECT s.watering_status::text FROM trees t JOIN irrigation_tree_states s ON s.tree_id = t.id WHERE t.number = $1")
         .bind(number)
         .fetch_one(&app.db_pool)
         .await
@@ -208,6 +204,13 @@ async fn volumetric_status_depends_on_soil_and_age() {
     .await;
     ingest_moisture(&app, "eui-soil-young", model_id, 25.0, 15.0).await;
     assert_eq!(watering_status(&app, "T-SOIL-YOUNG").await, "good");
+    for tree in [old_tree, young_tree] {
+        assert_eq!(
+            stored_state(&app, tree).await.unwrap().cluster_id,
+            Some(cluster),
+            "a status write keeps the tree in its cluster"
+        );
+    }
 }
 
 /// The TTN shape goes through the irrigation module's own parser, the core
@@ -319,6 +322,10 @@ async fn soil_condition_change_retriggers_tree_and_cluster_status() {
         cluster_watering_status(&app, cluster_id).await,
         "bad",
         "cluster must be bad after soil changed to Uu"
+    );
+    assert_eq!(
+        stored_state(&app, tree_id).await.unwrap().cluster_id,
+        Some(cluster_id)
     );
 }
 
@@ -563,11 +570,5 @@ async fn ingest_leaves_a_tree_planted_in_the_future_on_unknown() {
         .await
         .unwrap();
 
-    let status: String = sqlx::query_scalar!(
-        r#"SELECT COALESCE(s.watering_status, 'unknown')::text AS "ws!" FROM trees t LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id WHERE t.number = 'T-MQ-FUT-2'"#
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
-    assert_eq!(status, "unknown");
+    assert_eq!(stored_status(&app, tree_id).await, "unknown");
 }

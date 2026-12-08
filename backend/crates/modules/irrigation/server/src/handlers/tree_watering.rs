@@ -103,7 +103,7 @@ impl TreeWateringFromSensorHandler {
         if events.is_empty() {
             return Ok(vec![]);
         }
-        self.state_writer.save(&state).await?;
+        self.state_writer.save_status(&state).await?;
         Ok(events)
     }
 }

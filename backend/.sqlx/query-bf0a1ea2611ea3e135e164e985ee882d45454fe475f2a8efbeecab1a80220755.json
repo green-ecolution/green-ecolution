@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE irrigation_tree_states SET cluster_id = NULL\n            WHERE tree_id = $1 AND cluster_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bf0a1ea2611ea3e135e164e985ee882d45454fe475f2a8efbeecab1a80220755"
+}

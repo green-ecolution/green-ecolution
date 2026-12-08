@@ -31,7 +31,7 @@ use irrigation_domain::{
 };
 use module_kit::fakes::FakeTargets;
 use trees_domain::{
-    port::{TreeCommandError, TreeCommands, TreeDirectory},
+    port::{RefusalKind, TreeCommandError, TreeCommands, TreeDirectory},
     tree::Tree,
 };
 
@@ -43,6 +43,7 @@ pub struct Memory {
     pub states: Mutex<Vec<TreeState>>,
     pub clusters: Mutex<Vec<TreeCluster>>,
     pub transfers: Mutex<Vec<Transfer>>,
+    pub refuse_transfers: Mutex<bool>,
     targets: Arc<FakeTargets>,
     calls_at_write: Mutex<Vec<usize>>,
 }
@@ -53,6 +54,7 @@ impl Memory {
             states: Mutex::new(Vec::new()),
             clusters: Mutex::new(Vec::new()),
             transfers: Mutex::new(Vec::new()),
+            refuse_transfers: Mutex::new(false),
             targets,
             calls_at_write: Mutex::new(Vec::new()),
         }
@@ -123,6 +125,13 @@ impl TreeCommands for Memory {
         ids: &[Id<Tree>],
         to: Id<Organization>,
     ) -> Result<(), TreeCommandError> {
+        if *self.refuse_transfers.lock().unwrap() {
+            return Err(TreeCommandError::Refused {
+                kind: RefusalKind::Conflict,
+                code: "chore.tree.busy",
+                message: "busy".into(),
+            });
+        }
         self.record_write();
         self.transfers.lock().unwrap().push((ids.to_vec(), to));
         Ok(())
@@ -174,7 +183,7 @@ impl TreeStateReader for Memory {
 
 #[async_trait::async_trait]
 impl TreeStateWriter for Memory {
-    async fn save(&self, state: &TreeState) -> Result<(), RepositoryError> {
+    async fn save_status(&self, state: &TreeState) -> Result<(), RepositoryError> {
         self.record_write();
         let mut states = self.states.lock().unwrap();
         if let Some(slot) = states.iter_mut().find(|s| s.tree_id == state.tree_id) {
@@ -182,11 +191,11 @@ impl TreeStateWriter for Memory {
         }
         Ok(())
     }
-    async fn set_cluster_members(
+    async fn leave_cluster(
         &self,
+        _tree: Id<Tree>,
         _cluster: Id<TreeCluster>,
-        _ids: &[Id<Tree>],
-    ) -> Result<(), RepositoryError> {
+    ) -> Result<bool, RepositoryError> {
         unimplemented!()
     }
 }
@@ -271,7 +280,10 @@ impl TreeClusterWriter for Memory {
     async fn save_new(&self, _draft: TreeClusterDraft) -> Result<TreeCluster, RepositoryError> {
         unimplemented!()
     }
-    async fn save(&self, cluster: &TreeCluster) -> Result<(), RepositoryError> {
+    async fn save(&self, _cluster: &TreeCluster) -> Result<(), RepositoryError> {
+        unimplemented!()
+    }
+    async fn save_without_members(&self, cluster: &TreeCluster) -> Result<(), RepositoryError> {
         self.record_write();
         let mut clusters = self.clusters.lock().unwrap();
         if let Some(slot) = clusters.iter_mut().find(|c| c.id == cluster.id) {
@@ -282,6 +294,12 @@ impl TreeClusterWriter for Memory {
     async fn delete(&self, id: Id<TreeCluster>) -> Result<(), RepositoryError> {
         self.record_write();
         self.clusters.lock().unwrap().retain(|c| c.id != id);
+        // As the foreign key does.
+        for state in self.states.lock().unwrap().iter_mut() {
+            if state.cluster_id() == Some(id) {
+                state.move_to_cluster(None);
+            }
+        }
         Ok(())
     }
     async fn archive(&self, _id: Id<TreeCluster>) -> Result<(), RepositoryError> {

@@ -77,6 +77,7 @@ impl ObjectParticipant for TreeMembership {
             ObjectChange::Transfer { .. } if !how.active && !how.initiated_by_self => {
                 Box::new(Detach {
                     state,
+                    cluster,
                     state_writer: self.state_writer.clone(),
                     event_bus: self.event_bus.clone(),
                 })
@@ -111,6 +112,7 @@ impl PreparedChange for Recompute {
 
 struct Detach {
     state: TreeState,
+    cluster: Id<TreeCluster>,
     state_writer: Arc<dyn TreeStateWriter>,
     event_bus: Arc<dyn EventBus>,
 }
@@ -119,9 +121,15 @@ struct Detach {
 impl PreparedChange for Detach {
     async fn finish(self: Box<Self>) -> Result<(), ServiceError> {
         let mut state = self.state;
-        let events = state.move_to_cluster(None);
-        self.state_writer.save(&state).await?;
-        self.event_bus.publish_all(events).await;
+        if self
+            .state_writer
+            .leave_cluster(state.tree_id, self.cluster)
+            .await?
+        {
+            self.event_bus
+                .publish_all(state.move_to_cluster(None))
+                .await;
+        }
         Ok(())
     }
 }
@@ -167,18 +175,23 @@ mod tests {
 
     #[async_trait]
     impl TreeStateWriter for Store {
-        async fn save(&self, state: &TreeState) -> Result<(), domain::RepositoryError> {
-            let mut states = self.states.lock().unwrap();
-            states.retain(|s| s.tree_id != state.tree_id);
-            states.push(state.clone());
-            Ok(())
-        }
-        async fn set_cluster_members(
-            &self,
-            _cluster: Id<TreeCluster>,
-            _ids: &[Id<Tree>],
-        ) -> Result<(), domain::RepositoryError> {
+        async fn save_status(&self, _state: &TreeState) -> Result<(), domain::RepositoryError> {
             unimplemented!()
+        }
+        async fn leave_cluster(
+            &self,
+            tree: Id<Tree>,
+            cluster: Id<TreeCluster>,
+        ) -> Result<bool, domain::RepositoryError> {
+            let mut states = self.states.lock().unwrap();
+            let Some(state) = states
+                .iter_mut()
+                .find(|s| s.tree_id == tree && s.cluster_id() == Some(cluster))
+            else {
+                return Ok(false);
+            };
+            state.move_to_cluster(None);
+            Ok(true)
         }
     }
 
@@ -293,6 +306,27 @@ mod tests {
             IrrigationEvent::from_domain(&published[0]),
             Some(IrrigationEvent::TreeMovedBetweenClusters { from, to: None, .. }) if *from == Some(cluster)
         ));
+    }
+
+    #[tokio::test]
+    async fn a_detach_leaves_a_tree_that_joined_another_cluster_meanwhile_alone() {
+        let store = Arc::new(Store::default());
+        let (target, _) = clustered(&store);
+        let prepared = participant(&store)
+            .prepare(
+                &target,
+                &ObjectChange::Transfer { to: Id::new_v7() },
+                INACTIVE,
+            )
+            .await
+            .unwrap();
+        let other = Id::new_v7();
+        store.states.lock().unwrap()[0].move_to_cluster(Some(other));
+
+        prepared.finish().await.unwrap();
+
+        assert_eq!(cluster_of(&store, &target), Some(other));
+        assert!(store.published.lock().unwrap().is_empty());
     }
 
     #[tokio::test]

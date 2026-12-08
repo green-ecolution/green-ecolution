@@ -171,18 +171,36 @@ pub fn tree_target(tree_id: impl std::fmt::Display) -> Value {
     })
 }
 
-/// What irrigation stores about a tree; the tree routes no longer show it.
-pub async fn tree_state(app: &TestApp, tree_id: &str) -> Value {
-    let (status, watered): (String, Option<String>) = sqlx::query_as(
-        "SELECT COALESCE(s.watering_status, 'unknown')::text, s.last_watered::text
-         FROM trees t LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id
-         WHERE t.id = $1::uuid",
+/// A row of `irrigation_tree_states`; the tree routes no longer show it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StoredState {
+    pub cluster_id: Option<Uuid>,
+    pub watering_status: String,
+    pub last_watered: Option<chrono::NaiveDateTime>,
+}
+
+/// `None` when irrigation stores nothing for the tree.
+pub async fn stored_state(app: &TestApp, tree_id: impl std::fmt::Display) -> Option<StoredState> {
+    let row: Option<(Option<Uuid>, String, Option<chrono::NaiveDateTime>)> = sqlx::query_as(
+        "SELECT cluster_id, watering_status::text, last_watered
+         FROM irrigation_tree_states WHERE tree_id = $1::uuid",
     )
-    .bind(tree_id)
-    .fetch_one(&app.db_pool)
+    .bind(tree_id.to_string())
+    .fetch_optional(&app.db_pool)
     .await
     .expect("test fixture reads a tree state");
-    json!({ "watering_status": status, "last_watered": watered })
+    row.map(|(cluster_id, watering_status, last_watered)| StoredState {
+        cluster_id,
+        watering_status,
+        last_watered,
+    })
+}
+
+pub async fn stored_status(app: &TestApp, tree_id: impl std::fmt::Display) -> String {
+    stored_state(app, tree_id)
+        .await
+        .expect("irrigation stores a state for the tree")
+        .watering_status
 }
 
 /// Trees carry no cluster any more; a tree joins one through the cluster update.

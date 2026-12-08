@@ -14,14 +14,18 @@ pub trait TreeStateReader: Send + Sync {
     -> Result<Vec<TreeState>, RepositoryError>;
 }
 
+/// Status and membership are written apart, so a status handler working on an
+/// older read cannot undo a membership change made meanwhile, nor the other way
+/// round. Whole member sets are written with the cluster (`TreeClusterWriter::save`).
 #[async_trait]
 pub trait TreeStateWriter: Send + Sync {
-    /// Upserts the state columns only; the tree's master data is never touched.
-    async fn save(&self, state: &TreeState) -> Result<(), RepositoryError>;
-    /// Makes `ids` exactly the members of `cluster`: listed trees join it, former members not listed leave it.
-    async fn set_cluster_members(
+    /// Upserts watering status and last watering; the cluster stays as stored.
+    async fn save_status(&self, state: &TreeState) -> Result<(), RepositoryError>;
+    /// Takes the tree out of `cluster`. A tree that has left it meanwhile stays
+    /// where it is; returns whether this call took it out.
+    async fn leave_cluster(
         &self,
+        tree: Id<Tree>,
         cluster: Id<TreeCluster>,
-        ids: &[Id<Tree>],
-    ) -> Result<(), RepositoryError>;
+    ) -> Result<bool, RepositoryError>;
 }

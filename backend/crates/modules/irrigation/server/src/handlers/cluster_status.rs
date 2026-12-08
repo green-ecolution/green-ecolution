@@ -102,7 +102,7 @@ impl EventHandler for ClusterStatusAggregatorHandler {
                 .collect();
 
             cluster.recalculate_watering_status(&statuses);
-            self.cluster_writer.save(&cluster).await?;
+            self.cluster_writer.save_without_members(&cluster).await?;
         }
         Ok(vec![])
     }

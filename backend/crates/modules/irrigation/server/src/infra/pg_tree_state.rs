@@ -130,16 +130,15 @@ impl TreeStateReader for PgTreeStateRepository {
 
 #[async_trait]
 impl TreeStateWriter for PgTreeStateRepository {
-    async fn save(&self, state: &TreeState) -> Result<(), RepositoryError> {
+    async fn save_status(&self, state: &TreeState) -> Result<(), RepositoryError> {
+        // A new row starts without cluster: had the tree joined one, the row would exist.
         sqlx::query!(
-            r#"INSERT INTO irrigation_tree_states (tree_id, cluster_id, watering_status, last_watered)
-            VALUES ($1, $2, $3, $4)
+            r#"INSERT INTO irrigation_tree_states (tree_id, watering_status, last_watered)
+            VALUES ($1, $2, $3)
             ON CONFLICT (tree_id) DO UPDATE SET
-                cluster_id = EXCLUDED.cluster_id,
                 watering_status = EXCLUDED.watering_status,
                 last_watered = EXCLUDED.last_watered"#,
             state.tree_id.value(),
-            state.cluster_id().map(|c| c.value()),
             state.watering_status() as WateringStatus,
             state.last_watered().map(|t| t.naive_utc()),
         )
@@ -148,20 +147,24 @@ impl TreeStateWriter for PgTreeStateRepository {
         Ok(())
     }
 
-    async fn set_cluster_members(
+    async fn leave_cluster(
         &self,
+        tree: Id<Tree>,
         cluster: Id<TreeCluster>,
-        ids: &[Id<Tree>],
-    ) -> Result<(), RepositoryError> {
-        let mut tx = self.pool.begin().await?;
-        set_members(&mut tx, cluster, ids).await?;
-        tx.commit().await?;
-        Ok(())
+    ) -> Result<bool, RepositoryError> {
+        let result = sqlx::query!(
+            r#"UPDATE irrigation_tree_states SET cluster_id = NULL
+            WHERE tree_id = $1 AND cluster_id = $2"#,
+            tree.value(),
+            cluster.value(),
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected() > 0)
     }
 }
 
-/// Shared with the cluster writer, which sets the members in the transaction
-/// that saves the cluster.
+/// Runs in the transaction that saves the cluster.
 pub(crate) async fn set_members(
     conn: &mut PgConnection,
     cluster: Id<TreeCluster>,

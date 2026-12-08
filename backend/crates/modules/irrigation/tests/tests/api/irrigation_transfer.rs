@@ -1,7 +1,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::helpers::{IrrigationFixtures, spawn_app, tree_target};
+use crate::helpers::{IrrigationFixtures, spawn_app, stored_state, tree_target};
 use testkit::{TBZ_ORG_ID, TBZ_SUB_ORG_ID};
 use testkit::{TestApp, seed_transfer_orgs};
 
@@ -76,12 +76,12 @@ async fn activate_sensor(app: &TestApp, sensor_id: &str, tree_id: &str) {
 }
 
 #[tokio::test]
-async fn transfer_tree_in_cluster_returns_409() {
+async fn transfer_of_a_clustered_tree_is_409_while_irrigation_is_on() {
     let app = spawn_app().await;
     seed_transfer_orgs(&app).await;
 
     let tree_id = create_tree(&app, "TRANSFER-B-001", TBZ_ORG_ID).await;
-    let _cluster_id = create_cluster(&app, &[&tree_id], TBZ_ORG_ID).await;
+    let cluster_id = create_cluster(&app, &[&tree_id], TBZ_ORG_ID).await;
 
     let resp = app
         .patch_json(
@@ -90,18 +90,33 @@ async fn transfer_tree_in_cluster_returns_409() {
         )
         .await;
     assert_eq!(resp.status(), 409);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["code"], "conflict.tree_in_cluster");
+
+    let tree: serde_json::Value = app
+        .get(&format!("/api/v1/trees/{tree_id}"))
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(tree["organization_id"], TBZ_ORG_ID.to_string());
+    assert_eq!(
+        stored_state(&app, &tree_id).await.unwrap().cluster_id,
+        Some(Uuid::parse_str(&cluster_id).unwrap())
+    );
 }
 
 #[tokio::test]
-async fn transfer_cluster_cascades_to_trees_and_sensors() {
+async fn a_cluster_transfer_moves_its_trees_and_their_sensors() {
     let app = spawn_app().await;
     seed_transfer_orgs(&app).await;
 
     let sensor_id = "eui-transfer-cluster-a";
     create_sensor(&app, sensor_id, TBZ_ORG_ID).await;
     let tree_id = create_tree(&app, "TRANSFER-CLUSTER-A-001", TBZ_ORG_ID).await;
+    let other_tree = create_tree(&app, "TRANSFER-CLUSTER-A-002", TBZ_ORG_ID).await;
     activate_sensor(&app, sensor_id, &tree_id).await;
-    let cluster_id = create_cluster(&app, &[&tree_id], TBZ_ORG_ID).await;
+    let cluster_id = create_cluster(&app, &[&tree_id, &other_tree], TBZ_ORG_ID).await;
 
     let resp = app
         .patch_json(
@@ -115,9 +130,16 @@ async fn transfer_cluster_cascades_to_trees_and_sensors() {
     let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
     assert_eq!(cluster["organization_id"], TBZ_SUB_ORG_ID.to_string());
 
-    let tree_resp = app.get(&format!("/api/v1/trees/{tree_id}")).await;
-    let tree: serde_json::Value = tree_resp.json().await.unwrap();
-    assert_eq!(tree["organization_id"], TBZ_SUB_ORG_ID.to_string());
+    for tree in [&tree_id, &other_tree] {
+        let tree_resp = app.get(&format!("/api/v1/trees/{tree}")).await;
+        let body: serde_json::Value = tree_resp.json().await.unwrap();
+        assert_eq!(body["organization_id"], TBZ_SUB_ORG_ID.to_string());
+        assert_eq!(
+            stored_state(&app, tree).await.unwrap().cluster_id,
+            Some(Uuid::parse_str(&cluster_id).unwrap()),
+            "the trees move along inside their cluster"
+        );
+    }
 
     let sensor_resp = app.get(&format!("/api/v1/sensors/{sensor_id}")).await;
     let sensor: serde_json::Value = sensor_resp.json().await.unwrap();

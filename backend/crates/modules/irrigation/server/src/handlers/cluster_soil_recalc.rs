@@ -137,7 +137,7 @@ impl EventHandler for ClusterSoilRecalcHandler {
             };
             let evs = state.record_watering_status(new_status);
             if !evs.is_empty() {
-                self.state_writer.save(&state).await?;
+                self.state_writer.save_status(&state).await?;
                 follow_ups.extend(evs);
             }
         }

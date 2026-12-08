@@ -47,11 +47,11 @@ impl ClusterJustWateredHandler {
         let mut cluster = self.cluster_reader.by_id(cluster_id).await?;
         for mut state in states_of(self.states.as_ref(), &cluster.tree_ids).await? {
             state.mark_just_watered(finished_at);
-            self.state_writer.save(&state).await?;
+            self.state_writer.save_status(&state).await?;
         }
 
         cluster.mark_just_watered(finished_at);
-        self.cluster_writer.save(&cluster).await?;
+        self.cluster_writer.save_without_members(&cluster).await?;
         Ok(())
     }
 }

@@ -248,6 +248,84 @@ async fn transferring_a_visible_cluster_is_module_disabled() {
     .await;
 }
 
+/// A second organization below the root in which the fixture's caller may
+/// update trees and clusters, with irrigation released but switched off.
+async fn target_without_irrigation(f: &Fixture) -> Uuid {
+    let target: Uuid = sqlx::query_scalar(
+        "INSERT INTO organizations (id, parent_id, name)
+         VALUES (gen_random_uuid(), $1, 'Target') RETURNING id",
+    )
+    .bind(ROOT_ORG_ID)
+    .fetch_one(&f.app.db_pool)
+    .await
+    .unwrap();
+    let role: Uuid = sqlx::query_scalar(
+        "INSERT INTO roles (id, organization_id, name, permissions)
+         VALUES (gen_random_uuid(), $1, 'Target-Rolle', $2) RETURNING id",
+    )
+    .bind(target)
+    .bind(vec![
+        "tree:update".to_string(),
+        "tree_cluster:update".to_string(),
+    ])
+    .fetch_one(&f.app.db_pool)
+    .await
+    .unwrap();
+    let caller: Uuid = sqlx::query_scalar(
+        "SELECT user_id FROM role_assignments ra JOIN roles r ON r.id = ra.role_id
+         WHERE r.organization_id = $1 LIMIT 1",
+    )
+    .bind(f.tenant)
+    .fetch_one(&f.app.db_pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO role_assignments (user_id, role_id) VALUES ($1, $2)")
+        .bind(caller)
+        .bind(role)
+        .execute(&f.app.db_pool)
+        .await
+        .unwrap();
+    set_module(&f.app, target, "irrigation", true, false).await;
+    target
+}
+
+#[tokio::test]
+async fn a_tree_transfer_is_gated_by_trees_not_by_irrigation() {
+    let (_harness, f) = switched_on().await;
+    let target = target_without_irrigation(&f).await;
+
+    let resp = patch_organization(
+        &f,
+        &format!("/api/v1/trees/{}/organization", f.tree),
+        target,
+    )
+    .await;
+    assert_eq!(resp.status(), 204, "{}", resp.text().await.unwrap());
+}
+
+#[tokio::test]
+async fn a_cluster_transfer_needs_irrigation_in_the_target() {
+    let (_harness, f) = switched_on().await;
+    let target = target_without_irrigation(&f).await;
+
+    assert_module_disabled(
+        patch_organization(
+            &f,
+            &format!("/api/v1/clusters/{}/organization", f.cluster),
+            target,
+        )
+        .await,
+    )
+    .await;
+    let owner: Uuid =
+        sqlx::query_scalar("SELECT organization_id FROM tree_clusters WHERE id = $1::uuid")
+            .bind(&f.cluster)
+            .fetch_one(&f.app.db_pool)
+            .await
+            .unwrap();
+    assert_eq!(owner, f.tenant);
+}
+
 #[tokio::test]
 async fn the_evaluation_counts_nothing_while_irrigation_is_off() {
     let (_harness, f) = switched_on().await;

@@ -16,6 +16,7 @@ mod irrigation_settings;
 mod irrigation_statistics;
 mod irrigation_targets;
 mod irrigation_transfer;
+mod lifecycle;
 mod scoping_cluster;
 mod sensor_soil_moisture;
 mod tree_lists;

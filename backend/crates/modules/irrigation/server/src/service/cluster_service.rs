@@ -207,13 +207,18 @@ impl ClusterService {
             .collect())
     }
 
+    /// The members leave with the cluster's row (the foreign key clears their
+    /// cluster), so the delete is one write.
     #[tracing::instrument(level = "debug", skip_all, fields(cluster.id = %id))]
     pub async fn delete(&self, id: Id<TreeCluster>) -> Result<(), IrrigationError> {
-        let mut events = Vec::new();
-        for mut state in self.trees.states.by_cluster(id).await? {
-            events.extend(state.move_to_cluster(None));
-            self.trees.state_writer.save(&state).await?;
-        }
+        let events: Vec<DomainEvent> = self
+            .trees
+            .states
+            .by_cluster(id)
+            .await?
+            .into_iter()
+            .flat_map(|mut state| state.move_to_cluster(None))
+            .collect();
         self.plans
             .remove_stop(&crate::key(), StopRef::new(id.value()))
             .await?;
@@ -259,7 +264,7 @@ impl ClusterService {
         let mut states = states_of(self.trees.states.as_ref(), &cluster.tree_ids).await?;
         for state in states.iter_mut() {
             if state.expire_just_watered() {
-                self.trees.state_writer.save(state).await?;
+                self.trees.state_writer.save_status(state).await?;
             }
         }
 
@@ -270,7 +275,7 @@ impl ClusterService {
             .map(|t| t.watering_status())
             .collect();
         cluster.recalculate_watering_status(&statuses);
-        self.writer.save(cluster).await?;
+        self.writer.save_without_members(cluster).await?;
         Ok(())
     }
 
@@ -350,12 +355,13 @@ impl ClusterService {
         })
     }
 
-    /// Transfers ownership of the cluster and, through the trees inventory,
-    /// its member trees and their attached sensors to `target`.
+    /// Transfers its member trees with their sensors through the trees
+    /// inventory, then the cluster itself, to `target`.
     ///
-    /// No distributed rollback: the trees move one after the other, so an
-    /// error midway leaves a partially transferred cluster. Accepted: transfer
-    /// is an admin operation and idempotent to retry.
+    /// The trees go first: the inventory asks every other task about every
+    /// tree before it moves one, so a refusal leaves trees and cluster where
+    /// they are. A storage error midway leaves the trees moved so far moved;
+    /// accepted, as a retry completes it.
     #[tracing::instrument(level = "debug", skip_all, fields(cluster.id = %id))]
     pub async fn transfer(
         &self,
@@ -363,19 +369,18 @@ impl ClusterService {
         target: Id<Organization>,
     ) -> Result<(), IrrigationError> {
         let mut cluster = self.reader.by_id(id).await?;
-        let events = cluster.transfer_to(target);
-        self.writer.save(&cluster).await?;
-        self.targets
-            .transferred(&cluster_target(id), target)
-            .await?;
-        let moved = self
-            .trees
+        self.trees
             .commands
             .transfer(&cluster.tree_ids, target)
             .await
-            .map_err(command_error);
+            .map_err(command_error)?;
+        let events = cluster.transfer_to(target);
+        self.writer.save_without_members(&cluster).await?;
+        self.targets
+            .transferred(&cluster_target(id), target)
+            .await?;
         self.event_bus.publish_all(events).await;
-        moved
+        Ok(())
     }
 }
 
@@ -407,6 +412,16 @@ mod tests {
     use super::*;
     use crate::service::fakes::{Memory, cluster, member};
 
+    #[derive(Default)]
+    struct Published(std::sync::Mutex<Vec<DomainEvent>>);
+
+    #[async_trait::async_trait]
+    impl EventBus for Published {
+        async fn publish(&self, event: DomainEvent) {
+            self.0.lock().unwrap().push(event);
+        }
+    }
+
     struct Fixture {
         service: ClusterService,
         memory: Arc<Memory>,
@@ -416,6 +431,10 @@ mod tests {
     }
 
     fn fixture() -> Fixture {
+        fixture_with(Arc::new(NoopEventBus))
+    }
+
+    fn fixture_with(bus: Arc<dyn EventBus>) -> Fixture {
         let org = Id::new_v7();
         let id = Id::new_v7();
         let (a, b) = (member(id), member(id));
@@ -431,7 +450,7 @@ mod tests {
             memory.clone(),
             memory.clone(),
             memory.tree_access(),
-            Arc::new(NoopEventBus),
+            bus,
             targets.clone(),
             Arc::new(FakePlans::default()),
         );
@@ -450,7 +469,7 @@ mod tests {
 
         f.service.delete(f.cluster).await.unwrap();
 
-        assert_eq!(f.memory.calls_at_write(), vec![0, 0, 0]);
+        assert_eq!(f.memory.calls_at_write(), vec![0]);
         assert_eq!(
             f.targets.calls(),
             vec![TargetCall::Deleted(cluster_target(f.cluster))]
@@ -464,7 +483,7 @@ mod tests {
 
         f.service.transfer(f.cluster, org).await.unwrap();
 
-        assert_eq!(f.memory.calls_at_write(), vec![0, 1]);
+        assert_eq!(f.memory.calls_at_write(), vec![0, 0]);
         assert_eq!(
             f.targets.calls(),
             vec![TargetCall::Transferred(cluster_target(f.cluster), org)]
@@ -473,6 +492,56 @@ mod tests {
             *f.memory.transfers.lock().unwrap(),
             vec![(f.trees.to_vec(), org)]
         );
+    }
+
+    #[tokio::test]
+    async fn delete_leaves_the_members_to_the_store_and_reports_each_of_them() {
+        let bus = Arc::new(Published::default());
+        let f = fixture_with(bus.clone());
+
+        f.service.delete(f.cluster).await.unwrap();
+
+        assert_eq!(
+            f.memory.calls_at_write(),
+            vec![0],
+            "the cluster's delete is the only write"
+        );
+        let left: Vec<Id<Tree>> = bus
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(|e| match IrrigationEvent::from_domain(e) {
+                Some(IrrigationEvent::TreeMovedBetweenClusters {
+                    tree_id,
+                    from,
+                    to: None,
+                }) if *from == Some(f.cluster) => Some(*tree_id),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(left, f.trees);
+    }
+
+    #[tokio::test]
+    async fn a_refused_tree_transfer_leaves_the_cluster_where_it_is() {
+        let f = fixture();
+        let owner = f.memory.clusters.lock().unwrap()[0].organization_id();
+        *f.memory.refuse_transfers.lock().unwrap() = true;
+
+        let err = f
+            .service
+            .transfer(f.cluster, Id::new_v7())
+            .await
+            .unwrap_err();
+
+        assert_eq!(ServiceError::from(err).code(), "chore.tree.busy");
+        assert_eq!(
+            f.memory.clusters.lock().unwrap()[0].organization_id(),
+            owner
+        );
+        assert!(f.memory.calls_at_write().is_empty());
+        assert!(f.targets.calls().is_empty());
     }
 
     #[test]

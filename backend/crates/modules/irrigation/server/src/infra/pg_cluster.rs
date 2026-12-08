@@ -3,7 +3,7 @@ use std::sync::Arc;
 use chrono::{DateTime, NaiveDateTime, Utc};
 use domain::{IdSliceExt, RawId};
 use serde_json::Value;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 
 use domain::{
     Id, RepositoryError,
@@ -581,54 +581,16 @@ impl TreeClusterWriter for PgTreeClusterRepository {
     #[tracing::instrument(level = "trace", skip_all)]
     async fn save(&self, cluster: &TreeCluster) -> Result<(), RepositoryError> {
         let mut tx = self.pool.begin().await?;
-
-        let soil = cluster.soil_condition.unwrap_or(SoilCondition::Unknown);
-        let provider = cluster
-            .provenance()
-            .provider()
-            .map(|p| p.as_str().to_string());
-        let additional_info = cluster.provenance().additional_info().cloned();
-        let latitude = cluster.coordinates().map(|c| c.latitude());
-        let longitude = cluster.coordinates().map(|c| c.longitude());
-        let region_id = cluster.region_id().map(|id| id.value());
-        let last_watered = cluster.last_watered.map(|dt| dt.naive_utc());
-
-        let result = sqlx::query!(
-            r#"UPDATE tree_clusters SET
-                name = $2, address = $3, description = $4, soil_condition = $5,
-                provider = $6, additional_informations = $7,
-                latitude = $8, longitude = $9,
-                geometry = ST_SetSRID(ST_MakePoint($9, $8), 4326),
-                region_id = $10,
-                watering_status = $11, last_watered = $12, archived = $13,
-                moisture_level = $14, organization_id = $15
-            WHERE id = $1"#,
-            cluster.id.value(),
-            cluster.name.as_str(),
-            cluster.address.as_str(),
-            cluster.description,
-            soil as SoilCondition,
-            provider,
-            additional_info,
-            latitude,
-            longitude,
-            region_id,
-            cluster.watering_status() as WateringStatus,
-            last_watered,
-            cluster.archived(),
-            cluster.moisture_level,
-            cluster.organization_id().value(),
-        )
-        .execute(&mut *tx)
-        .await?;
-
-        if result.rows_affected() == 0 {
-            return Err(RepositoryError::NotFound);
-        }
+        update_cluster(&mut tx, cluster).await?;
         set_members(&mut tx, cluster.id, &cluster.tree_ids).await?;
-
         tx.commit().await?;
         Ok(())
+    }
+
+    #[tracing::instrument(level = "trace", skip_all)]
+    async fn save_without_members(&self, cluster: &TreeCluster) -> Result<(), RepositoryError> {
+        let mut conn = self.pool.acquire().await?;
+        update_cluster(&mut conn, cluster).await
     }
 
     #[tracing::instrument(level = "trace", skip_all)]
@@ -718,4 +680,54 @@ impl TreeClusterWriter for PgTreeClusterRepository {
         tx.commit().await?;
         Ok(())
     }
+}
+
+async fn update_cluster(
+    conn: &mut PgConnection,
+    cluster: &TreeCluster,
+) -> Result<(), RepositoryError> {
+    let soil = cluster.soil_condition.unwrap_or(SoilCondition::Unknown);
+    let provider = cluster
+        .provenance()
+        .provider()
+        .map(|p| p.as_str().to_string());
+    let additional_info = cluster.provenance().additional_info().cloned();
+    let latitude = cluster.coordinates().map(|c| c.latitude());
+    let longitude = cluster.coordinates().map(|c| c.longitude());
+    let region_id = cluster.region_id().map(|id| id.value());
+    let last_watered = cluster.last_watered.map(|dt| dt.naive_utc());
+
+    let result = sqlx::query!(
+        r#"UPDATE tree_clusters SET
+            name = $2, address = $3, description = $4, soil_condition = $5,
+            provider = $6, additional_informations = $7,
+            latitude = $8, longitude = $9,
+            geometry = ST_SetSRID(ST_MakePoint($9, $8), 4326),
+            region_id = $10,
+            watering_status = $11, last_watered = $12, archived = $13,
+            moisture_level = $14, organization_id = $15
+        WHERE id = $1"#,
+        cluster.id.value(),
+        cluster.name.as_str(),
+        cluster.address.as_str(),
+        cluster.description,
+        soil as SoilCondition,
+        provider,
+        additional_info,
+        latitude,
+        longitude,
+        region_id,
+        cluster.watering_status() as WateringStatus,
+        last_watered,
+        cluster.archived(),
+        cluster.moisture_level,
+        cluster.organization_id().value(),
+    )
+    .execute(&mut *conn)
+    .await?;
+
+    if result.rows_affected() == 0 {
+        return Err(RepositoryError::NotFound);
+    }
+    Ok(())
 }

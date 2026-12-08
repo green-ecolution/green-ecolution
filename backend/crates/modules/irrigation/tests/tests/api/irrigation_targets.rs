@@ -58,6 +58,8 @@ async fn releasing_a_tree_sensor_forgets_the_measured_status() {
         .await;
     assert_eq!(res.status(), 200);
 
-    let tree = crate::helpers::tree_state(&app, tree_id).await;
-    assert_eq!(tree["watering_status"], "unknown");
+    assert_eq!(
+        crate::helpers::stored_status(&app, tree_id).await,
+        "unknown"
+    );
 }

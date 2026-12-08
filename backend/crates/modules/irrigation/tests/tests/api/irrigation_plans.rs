@@ -181,15 +181,19 @@ async fn finish_plan_marks_just_watered_and_persists_outcomes() {
         "cluster must be flagged just watered after plan finish"
     );
 
-    let tree_after = helpers::tree_state(&app, tree_id).await;
+    let tree_after = helpers::stored_state(&app, tree_id).await.unwrap();
     assert_eq!(
-        tree_after["watering_status"], "just_watered",
+        tree_after.watering_status, "just_watered",
         "trees of a watered cluster must be flagged just watered"
     );
     assert!(
-        tree_after["last_watered"].is_string(),
-        "tree.last_watered must be set after plan finish, got {:?}",
-        tree_after["last_watered"]
+        tree_after.last_watered.is_some(),
+        "tree.last_watered must be set after plan finish"
+    );
+    assert_eq!(
+        tree_after.cluster_id.map(|c| c.to_string()).as_deref(),
+        Some(cid),
+        "watering keeps the tree in its cluster"
     );
 }
 
@@ -236,11 +240,16 @@ async fn just_watered_expires_back_to_sensor_derived_status() {
         "expiry must keep last_watered"
     );
 
-    let tree_after = helpers::tree_state(&app, tree_id).await;
-    assert_eq!(tree_after["watering_status"], "unknown");
+    let tree_after = helpers::stored_state(&app, tree_id).await.unwrap();
+    assert_eq!(tree_after.watering_status, "unknown");
     assert!(
-        tree_after["last_watered"].is_string(),
+        tree_after.last_watered.is_some(),
         "expiry must keep last_watered"
+    );
+    assert_eq!(
+        tree_after.cluster_id.map(|c| c.to_string()).as_deref(),
+        Some(cid),
+        "expiry keeps the tree in its cluster"
     );
 }
 
