@@ -8,5 +8,6 @@ import type { QueryKey } from '@tanstack/react-query'
  */
 export const irrigationRoots = {
   cluster: [['treecluster'], ['treeclusters'], ['clusters']],
+  treeState: [['irrigation-trees']],
   evaluation: [['evaluation']],
 } as const satisfies Record<string, readonly QueryKey[]>

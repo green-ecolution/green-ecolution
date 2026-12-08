@@ -12,8 +12,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
 
-const MapButtons = () => {
-  const { t } = useTranslation('irrigation', { keyPrefix: 'map' })
+const AddTreeButton = () => {
+  const { t } = useTranslation('trees', { keyPrefix: 'map' })
   const [isModalOpen, setIsModalOpen] = useState(false)
   return (
     <Can permission={['tree:create']}>
@@ -48,4 +48,4 @@ const MapButtons = () => {
   )
 }
 
-export default MapButtons
+export default AddTreeButton

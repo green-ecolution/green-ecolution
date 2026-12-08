@@ -39,7 +39,13 @@
     "deleteSuccess": "The tree was deleted.",
     "deleteError": "The tree could not be deleted.",
     "entityName": "Tree",
-    "backToList": "To the tree list"
+    "backToList": "To the tree list",
+    "toolbar": {
+      "katasterSettingsAriaLabel": "Register settings",
+      "katasterSettingsTitle": "More register settings",
+      "katasterSettingsDescription": "This view offers further settings, for example adding trees to the register manually.",
+      "addTreeManually": "Add a new tree manually"
+    }
   },
   "sensor": {
     "target": {

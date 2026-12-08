@@ -1,6 +1,6 @@
 {
   "label": "Bewässerung",
-  "description": "Bäume, Bewässerungsgruppen und Gießeinsätze",
+  "description": "Gießstatus, Gruppen und Gießtouren",
   "nav": {
     "clusters": "Bewässerungsgruppen",
     "evaluations": "Auswertung"
@@ -32,11 +32,7 @@
       "searchPlaceholder": "Bewässerungsgruppe…",
       "filterAndActionsAriaLabel": "Filter und Aktionen",
       "filterDialogHeadline": "Bewässerungsgruppen filtern",
-      "createGroup": "Gruppe anlegen",
-      "katasterSettingsAriaLabel": "Kataster-Einstellungen",
-      "katasterSettingsTitle": "Weitere Kataster-Einstellungen",
-      "katasterSettingsDescription": "In dieser Ansicht können weitere Einstellungen vorgenommen werden. Es können zum Beispiel manuell Bäume zum Kataster hinzugefügt werden.",
-      "addTreeManually": "Neuen Baum manuell hinzufügen"
+      "createGroup": "Gruppe anlegen"
     },
     "statusLegend": {
       "heading": "Bewässerungsstatus"
@@ -141,16 +137,6 @@
     "list": {
       "filterCluster": "Gruppe",
       "clusterUnknown": "Unbekannte Gruppe"
-    },
-    "placement": {
-      "clusterLabel": "Bewässerungsgruppe",
-      "treeCount_one": "{count} Baum",
-      "treeCount_other": "{count} Bäume",
-      "noClusterDescription": "Der Baum gehört zu keiner Bewässerungsgruppe.",
-      "mapAriaLabel": "Karte mit der Sensor-Position, nahegelegenen Bäumen und Bewässerungsgruppen"
-    },
-    "nearestTreeList": {
-      "unassignedGroup": "Nicht zugeordnet"
     },
     "soilMoistureChart": {
       "title": "Bodenfeuchte-Verlauf",
@@ -424,5 +410,36 @@
     "consequence": "Die bisher ausgewählten Bäume ({count}) werden dabei verworfen, weil eine Gruppe nur Bäume einer Organisation enthalten darf.",
     "understood": "Verstanden",
     "switchAction": "Wechseln"
+  },
+  "tree": {
+    "kpi": {
+      "wateringStatusLabel": "Bewässerungszustand",
+      "lastWateredLabel": "Letzte Bewässerung",
+      "lastWateredInfo": "Wird aktualisiert, sobald ein Einsatzplan mit diesem Baum als »Beendet« markiert wird."
+    },
+    "clusterCard": {
+      "title": "Bewässerungsgruppe",
+      "treeCount_one": "{count} Baum",
+      "treeCount_other": "{count} Bäume",
+      "noRegion": "Keine Region",
+      "deviatesNote": "Der Gruppenzustand ist ein Mehrheitswert. Dieser Baum ist als »{status}« bewertet.",
+      "noClusterNote": "Dieser Baum ist keiner Bewässerungsgruppe zugeordnet. Ohne Gruppe fehlt die Bodenart, weshalb sich der Bewässerungszustand aus Feuchtemesswerten nicht berechnen lässt."
+    },
+    "cluster": {
+      "srLabel": "Bewässerungsgruppe: ",
+      "unassigned": "keine Gruppe",
+      "unknown": "Unbekannte Gruppe"
+    },
+    "list": {
+      "filterStatus": "Status",
+      "filterCluster": "Gruppe",
+      "filterNoOptions": "Keine Auswahl vorhanden.",
+      "clusterOptionAny": "Mit Gruppe",
+      "clusterOptionNone": "Ohne Gruppe",
+      "clusterUnknown": "Unbekannte Gruppe",
+      "sortStatus": "Bewässerungszustand",
+      "sortLastWatered": "Letzte Bewässerung",
+      "sortCluster": "Bewässerungsgruppe"
+    }
   }
 }

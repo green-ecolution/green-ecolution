@@ -1,6 +1,6 @@
 {
   "label": "Irrigation",
-  "description": "Trees, watering groups and watering runs",
+  "description": "Watering status, groups and watering runs",
   "nav": {
     "clusters": "Watering groups",
     "evaluations": "Evaluation"
@@ -32,11 +32,7 @@
       "searchPlaceholder": "Watering group…",
       "filterAndActionsAriaLabel": "Filters and actions",
       "filterDialogHeadline": "Filter watering groups",
-      "createGroup": "Add group",
-      "katasterSettingsAriaLabel": "Register settings",
-      "katasterSettingsTitle": "More register settings",
-      "katasterSettingsDescription": "This view offers further settings, for example adding trees to the register manually.",
-      "addTreeManually": "Add a new tree manually"
+      "createGroup": "Add group"
     },
     "statusLegend": {
       "heading": "Watering status"
@@ -141,16 +137,6 @@
     "list": {
       "filterCluster": "Group",
       "clusterUnknown": "Unknown group"
-    },
-    "placement": {
-      "clusterLabel": "Watering group",
-      "treeCount_one": "{count} tree",
-      "treeCount_other": "{count} trees",
-      "noClusterDescription": "The tree is not part of any watering group.",
-      "mapAriaLabel": "Map with the sensor position, nearby trees and watering groups"
-    },
-    "nearestTreeList": {
-      "unassignedGroup": "Not assigned"
     },
     "soilMoistureChart": {
       "title": "Soil moisture history",
@@ -424,5 +410,36 @@
     "consequence": "The trees selected so far ({count}) will be discarded, because a group may only contain trees from one organization.",
     "understood": "Understood",
     "switchAction": "Switch"
+  },
+  "tree": {
+    "kpi": {
+      "wateringStatusLabel": "Watering status",
+      "lastWateredLabel": "Last watered",
+      "lastWateredInfo": "Updates once a watering plan involving this tree is marked »Finished«."
+    },
+    "clusterCard": {
+      "title": "Watering group",
+      "treeCount_one": "{count} tree",
+      "treeCount_other": "{count} trees",
+      "noRegion": "No region",
+      "deviatesNote": "The group status is a majority value. This tree is rated as »{status}«.",
+      "noClusterNote": "This tree is not assigned to a watering group. Without a group, the soil type is missing, so the watering status cannot be calculated from moisture readings."
+    },
+    "cluster": {
+      "srLabel": "Watering group: ",
+      "unassigned": "no group",
+      "unknown": "Unknown group"
+    },
+    "list": {
+      "filterStatus": "Status",
+      "filterCluster": "Group",
+      "filterNoOptions": "No options available.",
+      "clusterOptionAny": "With group",
+      "clusterOptionNone": "No group",
+      "clusterUnknown": "Unknown group",
+      "sortStatus": "Watering status",
+      "sortLastWatered": "Last watered",
+      "sortCluster": "Watering group"
+    }
   }
 }

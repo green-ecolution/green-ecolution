@@ -1,8 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import type { I18nKey } from '@green-ecolution/module-kit/modules/types'
-import { interactiveLayerIdsFor, mapSearchSchemaFor } from '@green-ecolution/module-kit/modules/map'
+import {
+  interactiveLayerIdsFor,
+  mapFilterParams,
+  mapSearchSchemaFor,
+} from '@green-ecolution/module-kit/modules/map'
+import { TREE_KIND, TREES } from '@green-ecolution/module-trees/public'
 import { irrigationManifest } from './manifest'
+import { irrigationMapSearchSchema } from './lib/mapSearch'
+import { clusterQueries } from './api/queries'
+import { treeStatesByIds } from './api/states'
 
 // Node loads fiber's CommonJS build here, whose `require("three")` prints a deprecation warning.
 vi.mock('@react-three/fiber', () => ({ useFrame: () => undefined }))
@@ -11,10 +19,22 @@ describe('irrigation map', () => {
   it('keeps existing irrigation links with ?cluster= valid', () => {
     const search = mapSearchSchemaFor([irrigationManifest]).parse({
       cluster: 'c-1',
-      wateringStatuses: ['bad'],
+      'irrigation.watering_status': ['bad'],
       q: 'Nord',
     })
-    expect(search).toEqual({ cluster: 'c-1', wateringStatuses: ['bad'], q: 'Nord' })
+    expect(search).toEqual({ cluster: 'c-1', 'irrigation.watering_status': ['bad'], q: 'Nord' })
+  })
+
+  it('reads the status filter from the key the trees forward to their markers request', () => {
+    const [contribution] = irrigationManifest.objectContributions ?? []
+    const params = mapFilterParams(irrigationManifest.key, contribution)
+
+    expect(params).toEqual(['irrigation.watering_status'])
+    expect(Object.keys(irrigationMapSearchSchema.shape)).toEqual(expect.arrayContaining(params))
+  })
+
+  it('leaves the legend to the coloring it contributes to the trees', () => {
+    expect(irrigationManifest.map?.legend).toBeUndefined()
   })
 
   it('names the irrigation cluster and boundary layers', () => {
@@ -91,6 +111,96 @@ describe('irrigation statistics', () => {
     const { cluster } = irrigationManifest.statistics ?? {}
     expect(Object.keys(irrigationManifest.statistics ?? {})).toEqual(['cluster'])
     expect(t(cluster.subtitleKey!)).toBe('Verwaltete Bewässerungsgruppen')
+  })
+
+  it('counts its groups under the hero of the trees', () => {
+    const t = getI18n().t
+    const { companionOf } = irrigationManifest.statistics?.cluster ?? {}
+    expect(companionOf).toMatchObject({ module: TREES, kind: TREE_KIND })
+    expect(t(companionOf!.companionKey, { count: 4 })).toBe('in 4 Bewässerungsgruppen verwaltet')
+    expect(t(companionOf!.linkLabelKey)).toBe('Alle Bewässerungsgruppen ansehen')
+  })
+})
+
+describe('irrigation as a task on trees', () => {
+  const [contribution] = irrigationManifest.objectContributions ?? []
+
+  it('builds on the trees inventory', () => {
+    expect(irrigationManifest.kind).toEqual({ type: 'task', buildsOn: TREES })
+    expect(irrigationManifest.objectContributions).toHaveLength(1)
+    expect(contribution.kind).toBe(TREE_KIND)
+  })
+
+  it('says what it adds to the trees', () => {
+    const t = getI18n().t
+    expect(t(irrigationManifest.descriptionKey)).toBe('Gießstatus, Gruppen und Gießtouren')
+  })
+
+  it('contributes watering status and group to the tree kind', () => {
+    expect(contribution.filters?.map(({ name }) => name)).toEqual(['watering_status', 'cluster'])
+    expect(contribution.filters?.[0].options?.map(({ value }) => value)).toEqual([
+      'good',
+      'moderate',
+      'bad',
+      'just_watered',
+      'unknown',
+    ])
+    expect(contribution.filters?.[1].Control).toBeDefined()
+    expect(contribution.filters?.[1].Chips).toBeDefined()
+    expect(contribution.sorts?.map(({ name }) => name)).toEqual([
+      'watering_status',
+      'last_watered',
+      'cluster',
+    ])
+    expect(contribution.mapFilters).toEqual(['watering_status'])
+    expect(contribution.Badge).toBeDefined()
+    expect(contribution.DetailSection).toBeDefined()
+    expect(contribution.PickerLine).toBeDefined()
+    expect(contribution.SensorLine).toBeDefined()
+    expect(contribution.MapLayer).toBeDefined()
+    expect(contribution.statesInBbox).toBeDefined()
+  })
+
+  it('has texts for its filters and sorts', () => {
+    const t = getI18n().t
+    expect(contribution.filters?.map(({ labelKey }) => t(labelKey))).toEqual(['Status', 'Gruppe'])
+    expect(contribution.sorts?.map(({ labelKey }) => t(labelKey))).toEqual([
+      'Bewässerungszustand',
+      'Letzte Bewässerung',
+      'Bewässerungsgruppe',
+    ])
+  })
+
+  it('colors the trees by watering status and a tree without state as unknown', () => {
+    expect(contribution.coloring?.coloring.property).toBe('status')
+    expect(contribution.coloring?.toValue({ wateringStatus: 'bad' })).toBe('bad')
+    expect(contribution.coloring?.toValue(undefined)).toBe('unknown')
+  })
+
+  it('narrows the sensor list to the sensors of the chosen groups', () => {
+    const { sensorListFilter } = contribution
+    expect(sensorListFilter?.param).toBe('clusterIds')
+    expect(sensorListFilter?.sensorIds(['c2', 'c1']).queryKey).toEqual([
+      'sensors',
+      'by-cluster',
+      ['c1', 'c2'],
+    ])
+  })
+
+  it('has the trees refresh its groups and tree states after they changed a tree', () => {
+    const covered = (key: readonly unknown[]) =>
+      (contribution.invalidates ?? []).some((root) =>
+        root.every((part, index) => key[index] === part),
+      )
+    expect(covered(clusterQueries.detail('c1').queryKey)).toBe(true)
+    expect(covered(clusterQueries.markers().queryKey)).toBe(true)
+    expect(covered(clusterQueries.boundaries().queryKey)).toBe(true)
+    expect(covered(treeStatesByIds(['t1']).queryKey)).toBe(true)
+  })
+
+  it('draws its tanker and watering in the town of the trees', async () => {
+    const parts = await contribution.town?.()
+    expect(Object.keys(parts ?? {}).sort()).toEqual(['Truck', 'Work'])
   })
 })
 

@@ -3,7 +3,8 @@ import { Droplets, FolderClosed, PieChart, Route, TreeDeciduous, Trees } from 'l
 import { WateringStatus } from '@green-ecolution/backend-client'
 import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
 import { irrigationSettingsSection } from './components/settings/settingsSection'
-import { IRRIGATION } from './lib/targets'
+import { IRRIGATION, TREE_KIND, TREES_MODULE } from './lib/targets'
+import { treeWateringContribution } from './contribution'
 import { irrigationMap } from './map'
 import { irrigationPlanning } from './planning'
 import { waterCapacity } from './capacity'
@@ -12,7 +13,7 @@ import { EVALUATION_READ, irrigationResources } from './resources'
 
 export const irrigationManifest: ModuleManifest = {
   key: IRRIGATION,
-  kind: { type: 'task', buildsOn: 'trees' },
+  kind: { type: 'task', buildsOn: TREES_MODULE },
   order: 10,
   labelKey: 'irrigation:label',
   icon: Droplets,
@@ -82,8 +83,15 @@ export const irrigationManifest: ModuleManifest = {
       chartLabelKey: 'irrigation:statistics.cluster.chartLabel',
       subtitleKey: 'irrigation:statistics.cluster.subtitle',
       to: '/treecluster',
+      companionOf: {
+        module: TREES_MODULE,
+        kind: TREE_KIND,
+        companionKey: 'irrigation:statistics.hero.managedInGroups',
+        linkLabelKey: 'irrigation:statistics.hero.viewAllGroupsLink',
+      },
     },
   },
+  objectContributions: [treeWateringContribution],
   map: irrigationMap,
   planning: irrigationPlanning,
   capacities: [waterCapacity],

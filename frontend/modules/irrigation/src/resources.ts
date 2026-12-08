@@ -21,7 +21,10 @@ export const irrigationResources: readonly ModuleResource[] = [
   },
 ]
 
-/** The evaluation spans core, tree and irrigation data, so any read right of them opens it. */
+/**
+ * The evaluation spans core, tree and irrigation data, so any read right of them opens it.
+ * `tree` is the trees resource, spelled out because the manifest may not import trees statically.
+ */
 export const EVALUATION_READ = readPermissionsOf([
   ...CORE_RESOURCES,
   'tree',

@@ -105,6 +105,7 @@ describe('irrigation route permissions', () => {
 
   it('open the evaluations with any read grant', () => {
     expect(can('/evaluations', 'vehicle:read')).toBe(true)
+    expect(can('/evaluations', 'tree:read')).toBe(true)
     expect(can('/evaluations', 'vehicle:update')).toBe(false)
   })
 })

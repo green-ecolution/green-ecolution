@@ -39,7 +39,13 @@
     "deleteSuccess": "Der Baum wurde gelöscht.",
     "deleteError": "Der Baum konnte nicht gelöscht werden.",
     "entityName": "Baum",
-    "backToList": "Zur Baumliste"
+    "backToList": "Zur Baumliste",
+    "toolbar": {
+      "katasterSettingsAriaLabel": "Kataster-Einstellungen",
+      "katasterSettingsTitle": "Weitere Kataster-Einstellungen",
+      "katasterSettingsDescription": "Hier kannst du weitere Einstellungen vornehmen und zum Beispiel Bäume manuell zum Kataster hinzufügen.",
+      "addTreeManually": "Neuen Baum manuell hinzufügen"
+    }
   },
   "sensor": {
     "target": {
