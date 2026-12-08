@@ -13,121 +13,86 @@
  */
 
 import { mapValues } from '../runtime';
-import type { FillStateDto } from './FillStateDto';
-import {
-    FillStateDtoFromJSON,
-    FillStateDtoFromJSONTyped,
-    FillStateDtoToJSON,
-    FillStateDtoToJSONTyped,
-} from './FillStateDto';
-
 /**
- * A waste container with its current fill level.
+ * A bin as inventory: where it stands and how big it is.
  * @export
- * @interface WasteBinResponse
+ * @interface BinResponse
  */
-export interface WasteBinResponse {
+export interface BinResponse {
     /**
      * 
      * @type {string}
-     * @memberof WasteBinResponse
+     * @memberof BinResponse
      */
     createdAt: string;
     /**
-     * Inner height; the distance a sensor reads when the bin is empty.
+     * Inner height; the distance a level sensor reads when the bin is empty.
      * @type {number}
-     * @memberof WasteBinResponse
+     * @memberof BinResponse
      */
     depthCm: number;
     /**
      * 
      * @type {string}
-     * @memberof WasteBinResponse
-     */
-    fillMeasuredAt?: string | null;
-    /**
-     * Last measured fill level, rounded to whole percent.
-     * @type {number}
-     * @memberof WasteBinResponse
-     */
-    fillPercent?: number | null;
-    /**
-     * 
-     * @type {FillStateDto}
-     * @memberof WasteBinResponse
-     */
-    fillState: FillStateDto;
-    /**
-     * 
-     * @type {string}
-     * @memberof WasteBinResponse
+     * @memberof BinResponse
      */
     id: string;
     /**
      * 
-     * @type {string}
-     * @memberof WasteBinResponse
-     */
-    lastEmptiedAt?: string | null;
-    /**
-     * 
      * @type {number}
-     * @memberof WasteBinResponse
+     * @memberof BinResponse
      */
     latitude: number;
     /**
      * 
      * @type {number}
-     * @memberof WasteBinResponse
+     * @memberof BinResponse
      */
     longitude: number;
     /**
      * 
      * @type {string}
-     * @memberof WasteBinResponse
+     * @memberof BinResponse
      */
     number: string;
     /**
      * 
      * @type {string}
-     * @memberof WasteBinResponse
+     * @memberof BinResponse
      */
     organizationId: string;
     /**
      * 
      * @type {string}
-     * @memberof WasteBinResponse
+     * @memberof BinResponse
      */
     provider?: string | null;
     /**
      * 
      * @type {string}
-     * @memberof WasteBinResponse
+     * @memberof BinResponse
      */
     sensorId?: string | null;
     /**
      * 
      * @type {string}
-     * @memberof WasteBinResponse
+     * @memberof BinResponse
      */
     updatedAt: string;
     /**
      * 
      * @type {number}
-     * @memberof WasteBinResponse
+     * @memberof BinResponse
      */
     volumeLiters: number;
 }
 
-
-
 /**
- * Check if a given object implements the WasteBinResponse interface.
+ * Check if a given object implements the BinResponse interface.
  */
-export function instanceOfWasteBinResponse(value: object): value is WasteBinResponse {
+export function instanceOfBinResponse(value: object): value is BinResponse {
     if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
     if (!('depthCm' in value) || value['depthCm'] === undefined) return false;
-    if (!('fillState' in value) || value['fillState'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
     if (!('latitude' in value) || value['latitude'] === undefined) return false;
     if (!('longitude' in value) || value['longitude'] === undefined) return false;
@@ -138,11 +103,11 @@ export function instanceOfWasteBinResponse(value: object): value is WasteBinResp
     return true;
 }
 
-export function WasteBinResponseFromJSON(json: any): WasteBinResponse {
-    return WasteBinResponseFromJSONTyped(json, false);
+export function BinResponseFromJSON(json: any): BinResponse {
+    return BinResponseFromJSONTyped(json, false);
 }
 
-export function WasteBinResponseFromJSONTyped(json: any, ignoreDiscriminator: boolean): WasteBinResponse {
+export function BinResponseFromJSONTyped(json: any, ignoreDiscriminator: boolean): BinResponse {
     if (json == null) {
         return json;
     }
@@ -150,11 +115,7 @@ export function WasteBinResponseFromJSONTyped(json: any, ignoreDiscriminator: bo
         
         'createdAt': json['created_at'],
         'depthCm': json['depth_cm'],
-        'fillMeasuredAt': json['fill_measured_at'] == null ? undefined : json['fill_measured_at'],
-        'fillPercent': json['fill_percent'] == null ? undefined : json['fill_percent'],
-        'fillState': FillStateDtoFromJSON(json['fill_state']),
         'id': json['id'],
-        'lastEmptiedAt': json['last_emptied_at'] == null ? undefined : json['last_emptied_at'],
         'latitude': json['latitude'],
         'longitude': json['longitude'],
         'number': json['number'],
@@ -166,11 +127,11 @@ export function WasteBinResponseFromJSONTyped(json: any, ignoreDiscriminator: bo
     };
 }
 
-export function WasteBinResponseToJSON(json: any): WasteBinResponse {
-    return WasteBinResponseToJSONTyped(json, false);
+export function BinResponseToJSON(json: any): BinResponse {
+    return BinResponseToJSONTyped(json, false);
 }
 
-export function WasteBinResponseToJSONTyped(value?: WasteBinResponse | null, ignoreDiscriminator: boolean = false): any {
+export function BinResponseToJSONTyped(value?: BinResponse | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -179,11 +140,7 @@ export function WasteBinResponseToJSONTyped(value?: WasteBinResponse | null, ign
         
         'created_at': value['createdAt'],
         'depth_cm': value['depthCm'],
-        'fill_measured_at': value['fillMeasuredAt'],
-        'fill_percent': value['fillPercent'],
-        'fill_state': FillStateDtoToJSON(value['fillState']),
         'id': value['id'],
-        'last_emptied_at': value['lastEmptiedAt'],
         'latitude': value['latitude'],
         'longitude': value['longitude'],
         'number': value['number'],

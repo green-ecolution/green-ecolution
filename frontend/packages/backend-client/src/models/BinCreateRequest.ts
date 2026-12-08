@@ -16,51 +16,51 @@ import { mapValues } from '../runtime';
 /**
  * 
  * @export
- * @interface WasteBinCreateRequest
+ * @interface BinCreateRequest
  */
-export interface WasteBinCreateRequest {
+export interface BinCreateRequest {
     /**
      * 
      * @type {number}
-     * @memberof WasteBinCreateRequest
+     * @memberof BinCreateRequest
      */
     depthCm: number;
     /**
      * 
      * @type {number}
-     * @memberof WasteBinCreateRequest
+     * @memberof BinCreateRequest
      */
     latitude: number;
     /**
      * 
      * @type {number}
-     * @memberof WasteBinCreateRequest
+     * @memberof BinCreateRequest
      */
     longitude: number;
     /**
      * 
      * @type {string}
-     * @memberof WasteBinCreateRequest
+     * @memberof BinCreateRequest
      */
     number: string;
     /**
      * Defaults to the caller's own organization.
      * @type {string}
-     * @memberof WasteBinCreateRequest
+     * @memberof BinCreateRequest
      */
     organizationId?: string | null;
     /**
      * 
      * @type {number}
-     * @memberof WasteBinCreateRequest
+     * @memberof BinCreateRequest
      */
     volumeLiters: number;
 }
 
 /**
- * Check if a given object implements the WasteBinCreateRequest interface.
+ * Check if a given object implements the BinCreateRequest interface.
  */
-export function instanceOfWasteBinCreateRequest(value: object): value is WasteBinCreateRequest {
+export function instanceOfBinCreateRequest(value: object): value is BinCreateRequest {
     if (!('depthCm' in value) || value['depthCm'] === undefined) return false;
     if (!('latitude' in value) || value['latitude'] === undefined) return false;
     if (!('longitude' in value) || value['longitude'] === undefined) return false;
@@ -69,11 +69,11 @@ export function instanceOfWasteBinCreateRequest(value: object): value is WasteBi
     return true;
 }
 
-export function WasteBinCreateRequestFromJSON(json: any): WasteBinCreateRequest {
-    return WasteBinCreateRequestFromJSONTyped(json, false);
+export function BinCreateRequestFromJSON(json: any): BinCreateRequest {
+    return BinCreateRequestFromJSONTyped(json, false);
 }
 
-export function WasteBinCreateRequestFromJSONTyped(json: any, ignoreDiscriminator: boolean): WasteBinCreateRequest {
+export function BinCreateRequestFromJSONTyped(json: any, ignoreDiscriminator: boolean): BinCreateRequest {
     if (json == null) {
         return json;
     }
@@ -88,11 +88,11 @@ export function WasteBinCreateRequestFromJSONTyped(json: any, ignoreDiscriminato
     };
 }
 
-export function WasteBinCreateRequestToJSON(json: any): WasteBinCreateRequest {
-    return WasteBinCreateRequestToJSONTyped(json, false);
+export function BinCreateRequestToJSON(json: any): BinCreateRequest {
+    return BinCreateRequestToJSONTyped(json, false);
 }
 
-export function WasteBinCreateRequestToJSONTyped(value?: WasteBinCreateRequest | null, ignoreDiscriminator: boolean = false): any {
+export function BinCreateRequestToJSONTyped(value?: BinCreateRequest | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

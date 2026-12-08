@@ -16,45 +16,45 @@ import { mapValues } from '../runtime';
 /**
  * 
  * @export
- * @interface WasteBinUpdateRequest
+ * @interface BinUpdateRequest
  */
-export interface WasteBinUpdateRequest {
+export interface BinUpdateRequest {
     /**
      * 
      * @type {number}
-     * @memberof WasteBinUpdateRequest
+     * @memberof BinUpdateRequest
      */
     depthCm: number;
     /**
      * 
      * @type {number}
-     * @memberof WasteBinUpdateRequest
+     * @memberof BinUpdateRequest
      */
     latitude: number;
     /**
      * 
      * @type {number}
-     * @memberof WasteBinUpdateRequest
+     * @memberof BinUpdateRequest
      */
     longitude: number;
     /**
      * 
      * @type {string}
-     * @memberof WasteBinUpdateRequest
+     * @memberof BinUpdateRequest
      */
     number: string;
     /**
      * 
      * @type {number}
-     * @memberof WasteBinUpdateRequest
+     * @memberof BinUpdateRequest
      */
     volumeLiters: number;
 }
 
 /**
- * Check if a given object implements the WasteBinUpdateRequest interface.
+ * Check if a given object implements the BinUpdateRequest interface.
  */
-export function instanceOfWasteBinUpdateRequest(value: object): value is WasteBinUpdateRequest {
+export function instanceOfBinUpdateRequest(value: object): value is BinUpdateRequest {
     if (!('depthCm' in value) || value['depthCm'] === undefined) return false;
     if (!('latitude' in value) || value['latitude'] === undefined) return false;
     if (!('longitude' in value) || value['longitude'] === undefined) return false;
@@ -63,11 +63,11 @@ export function instanceOfWasteBinUpdateRequest(value: object): value is WasteBi
     return true;
 }
 
-export function WasteBinUpdateRequestFromJSON(json: any): WasteBinUpdateRequest {
-    return WasteBinUpdateRequestFromJSONTyped(json, false);
+export function BinUpdateRequestFromJSON(json: any): BinUpdateRequest {
+    return BinUpdateRequestFromJSONTyped(json, false);
 }
 
-export function WasteBinUpdateRequestFromJSONTyped(json: any, ignoreDiscriminator: boolean): WasteBinUpdateRequest {
+export function BinUpdateRequestFromJSONTyped(json: any, ignoreDiscriminator: boolean): BinUpdateRequest {
     if (json == null) {
         return json;
     }
@@ -81,11 +81,11 @@ export function WasteBinUpdateRequestFromJSONTyped(json: any, ignoreDiscriminato
     };
 }
 
-export function WasteBinUpdateRequestToJSON(json: any): WasteBinUpdateRequest {
-    return WasteBinUpdateRequestToJSONTyped(json, false);
+export function BinUpdateRequestToJSON(json: any): BinUpdateRequest {
+    return BinUpdateRequestToJSONTyped(json, false);
 }
 
-export function WasteBinUpdateRequestToJSONTyped(value?: WasteBinUpdateRequest | null, ignoreDiscriminator: boolean = false): any {
+export function BinUpdateRequestToJSONTyped(value?: BinUpdateRequest | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

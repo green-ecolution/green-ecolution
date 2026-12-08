@@ -1,4 +1,5 @@
 .openapi-generator-ignore
+apis/BinsApi.ts
 apis/CommentsApi.ts
 apis/DashboardApi.ts
 apis/EvaluationApi.ts
@@ -16,7 +17,7 @@ apis/TreeClustersApi.ts
 apis/TreesApi.ts
 apis/UsersApi.ts
 apis/VehiclesApi.ts
-apis/WasteBinsApi.ts
+apis/WasteBinStatesApi.ts
 apis/index.ts
 index.ts
 models/AcknowledgeDataQualityRequest.ts
@@ -24,6 +25,10 @@ models/ActivateSensorRequest.ts
 models/AddressDto.ts
 models/AppInfoResponse.ts
 models/AssignRoleRequest.ts
+models/BinCreateRequest.ts
+models/BinResponse.ts
+models/BinStateResponse.ts
+models/BinUpdateRequest.ts
 models/ClusterBoundaryListResponse.ts
 models/ClusterBoundaryResponse.ts
 models/ClusterMarkerListResponse.ts
@@ -55,6 +60,8 @@ models/IngestSummaryResponse.ts
 models/ItineraryEntryResponse.ts
 models/ItineraryKind.ts
 models/ItineraryResponse.ts
+models/ListResponseBinResponse.ts
+models/ListResponseBinResponseDataInner.ts
 models/ListResponseCommentResponse.ts
 models/ListResponseCommentResponseDataInner.ts
 models/ListResponsePlanInListResponse.ts
@@ -73,8 +80,6 @@ models/ListResponseUserResponse.ts
 models/ListResponseUserResponseDataInner.ts
 models/ListResponseVehicleResponse.ts
 models/ListResponseVehicleResponseDataInner.ts
-models/ListResponseWasteBinResponse.ts
-models/ListResponseWasteBinResponseDataInner.ts
 models/LorawanCredentialsRequest.ts
 models/LorawanInfoResponse.ts
 models/MapInfoResponse.ts
@@ -89,6 +94,7 @@ models/ModuleSettingField.ts
 models/ModuleSummary.ts
 models/NavigationRequest.ts
 models/NearestTreeListResponse.ts
+models/ObjectIdsBody.ts
 models/OrganizationCreateRequest.ts
 models/OrganizationDetailResponse.ts
 models/OrganizationModuleResponse.ts
@@ -195,9 +201,6 @@ models/VersionInfoResponse.ts
 models/ViewTicketRedeemRequest.ts
 models/ViewTicketRedeemResponse.ts
 models/ViewTicketUserResponse.ts
-models/WasteBinCreateRequest.ts
-models/WasteBinResponse.ts
-models/WasteBinUpdateRequest.ts
 models/WateringStatus.ts
 models/index.ts
 runtime.ts

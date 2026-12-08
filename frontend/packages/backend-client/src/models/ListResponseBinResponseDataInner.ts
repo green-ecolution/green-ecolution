@@ -13,121 +13,86 @@
  */
 
 import { mapValues } from '../runtime';
-import type { FillStateDto } from './FillStateDto';
-import {
-    FillStateDtoFromJSON,
-    FillStateDtoFromJSONTyped,
-    FillStateDtoToJSON,
-    FillStateDtoToJSONTyped,
-} from './FillStateDto';
-
 /**
- * A waste container with its current fill level.
+ * A bin as inventory: where it stands and how big it is.
  * @export
- * @interface ListResponseWasteBinResponseDataInner
+ * @interface ListResponseBinResponseDataInner
  */
-export interface ListResponseWasteBinResponseDataInner {
+export interface ListResponseBinResponseDataInner {
     /**
      * 
      * @type {string}
-     * @memberof ListResponseWasteBinResponseDataInner
+     * @memberof ListResponseBinResponseDataInner
      */
     createdAt: string;
     /**
-     * Inner height; the distance a sensor reads when the bin is empty.
+     * Inner height; the distance a level sensor reads when the bin is empty.
      * @type {number}
-     * @memberof ListResponseWasteBinResponseDataInner
+     * @memberof ListResponseBinResponseDataInner
      */
     depthCm: number;
     /**
      * 
      * @type {string}
-     * @memberof ListResponseWasteBinResponseDataInner
-     */
-    fillMeasuredAt?: string | null;
-    /**
-     * Last measured fill level, rounded to whole percent.
-     * @type {number}
-     * @memberof ListResponseWasteBinResponseDataInner
-     */
-    fillPercent?: number | null;
-    /**
-     * 
-     * @type {FillStateDto}
-     * @memberof ListResponseWasteBinResponseDataInner
-     */
-    fillState: FillStateDto;
-    /**
-     * 
-     * @type {string}
-     * @memberof ListResponseWasteBinResponseDataInner
+     * @memberof ListResponseBinResponseDataInner
      */
     id: string;
     /**
      * 
-     * @type {string}
-     * @memberof ListResponseWasteBinResponseDataInner
-     */
-    lastEmptiedAt?: string | null;
-    /**
-     * 
      * @type {number}
-     * @memberof ListResponseWasteBinResponseDataInner
+     * @memberof ListResponseBinResponseDataInner
      */
     latitude: number;
     /**
      * 
      * @type {number}
-     * @memberof ListResponseWasteBinResponseDataInner
+     * @memberof ListResponseBinResponseDataInner
      */
     longitude: number;
     /**
      * 
      * @type {string}
-     * @memberof ListResponseWasteBinResponseDataInner
+     * @memberof ListResponseBinResponseDataInner
      */
     number: string;
     /**
      * 
      * @type {string}
-     * @memberof ListResponseWasteBinResponseDataInner
+     * @memberof ListResponseBinResponseDataInner
      */
     organizationId: string;
     /**
      * 
      * @type {string}
-     * @memberof ListResponseWasteBinResponseDataInner
+     * @memberof ListResponseBinResponseDataInner
      */
     provider?: string | null;
     /**
      * 
      * @type {string}
-     * @memberof ListResponseWasteBinResponseDataInner
+     * @memberof ListResponseBinResponseDataInner
      */
     sensorId?: string | null;
     /**
      * 
      * @type {string}
-     * @memberof ListResponseWasteBinResponseDataInner
+     * @memberof ListResponseBinResponseDataInner
      */
     updatedAt: string;
     /**
      * 
      * @type {number}
-     * @memberof ListResponseWasteBinResponseDataInner
+     * @memberof ListResponseBinResponseDataInner
      */
     volumeLiters: number;
 }
 
-
-
 /**
- * Check if a given object implements the ListResponseWasteBinResponseDataInner interface.
+ * Check if a given object implements the ListResponseBinResponseDataInner interface.
  */
-export function instanceOfListResponseWasteBinResponseDataInner(value: object): value is ListResponseWasteBinResponseDataInner {
+export function instanceOfListResponseBinResponseDataInner(value: object): value is ListResponseBinResponseDataInner {
     if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
     if (!('depthCm' in value) || value['depthCm'] === undefined) return false;
-    if (!('fillState' in value) || value['fillState'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
     if (!('latitude' in value) || value['latitude'] === undefined) return false;
     if (!('longitude' in value) || value['longitude'] === undefined) return false;
@@ -138,11 +103,11 @@ export function instanceOfListResponseWasteBinResponseDataInner(value: object): 
     return true;
 }
 
-export function ListResponseWasteBinResponseDataInnerFromJSON(json: any): ListResponseWasteBinResponseDataInner {
-    return ListResponseWasteBinResponseDataInnerFromJSONTyped(json, false);
+export function ListResponseBinResponseDataInnerFromJSON(json: any): ListResponseBinResponseDataInner {
+    return ListResponseBinResponseDataInnerFromJSONTyped(json, false);
 }
 
-export function ListResponseWasteBinResponseDataInnerFromJSONTyped(json: any, ignoreDiscriminator: boolean): ListResponseWasteBinResponseDataInner {
+export function ListResponseBinResponseDataInnerFromJSONTyped(json: any, ignoreDiscriminator: boolean): ListResponseBinResponseDataInner {
     if (json == null) {
         return json;
     }
@@ -150,11 +115,7 @@ export function ListResponseWasteBinResponseDataInnerFromJSONTyped(json: any, ig
         
         'createdAt': json['created_at'],
         'depthCm': json['depth_cm'],
-        'fillMeasuredAt': json['fill_measured_at'] == null ? undefined : json['fill_measured_at'],
-        'fillPercent': json['fill_percent'] == null ? undefined : json['fill_percent'],
-        'fillState': FillStateDtoFromJSON(json['fill_state']),
         'id': json['id'],
-        'lastEmptiedAt': json['last_emptied_at'] == null ? undefined : json['last_emptied_at'],
         'latitude': json['latitude'],
         'longitude': json['longitude'],
         'number': json['number'],
@@ -166,11 +127,11 @@ export function ListResponseWasteBinResponseDataInnerFromJSONTyped(json: any, ig
     };
 }
 
-export function ListResponseWasteBinResponseDataInnerToJSON(json: any): ListResponseWasteBinResponseDataInner {
-    return ListResponseWasteBinResponseDataInnerToJSONTyped(json, false);
+export function ListResponseBinResponseDataInnerToJSON(json: any): ListResponseBinResponseDataInner {
+    return ListResponseBinResponseDataInnerToJSONTyped(json, false);
 }
 
-export function ListResponseWasteBinResponseDataInnerToJSONTyped(value?: ListResponseWasteBinResponseDataInner | null, ignoreDiscriminator: boolean = false): any {
+export function ListResponseBinResponseDataInnerToJSONTyped(value?: ListResponseBinResponseDataInner | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -179,11 +140,7 @@ export function ListResponseWasteBinResponseDataInnerToJSONTyped(value?: ListRes
         
         'created_at': value['createdAt'],
         'depth_cm': value['depthCm'],
-        'fill_measured_at': value['fillMeasuredAt'],
-        'fill_percent': value['fillPercent'],
-        'fill_state': FillStateDtoToJSON(value['fillState']),
         'id': value['id'],
-        'last_emptied_at': value['lastEmptiedAt'],
         'latitude': value['latitude'],
         'longitude': value['longitude'],
         'number': value['number'],

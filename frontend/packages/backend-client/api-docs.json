@@ -66,6 +66,581 @@
         }
       }
     },
+    "/v1/bins": {
+      "get": {
+        "tags": [
+          "Bins"
+        ],
+        "summary": "List bins",
+        "description": "Returns a paginated list of the bins visible to the caller in organizations where the bins module is active, sorted by number. `number` filters by a case-insensitive substring. Task modules built on bins add filters as `<module>.<name>` parameters.",
+        "operationId": "listBins",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 1,
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1
+            },
+            "example": 25
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "description": "Case-insensitive substring of the bin number.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "K-1"
+          },
+          {
+            "name": "organization_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of bins",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse_BinResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Bins"
+        ],
+        "summary": "Create a bin",
+        "description": "Creates a bin in `organization_id`, or in the caller's own organization when none is given.",
+        "operationId": "createBin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BinCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Bin created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BinResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, e.g. a depth outside 1-1000 cm (code `request.validation_failed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing the create right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The number is already used in the organization (code `bins.bin.number_taken`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request body of the wrong shape (code `request.malformed_body`), or no organization to create in (code `organization.missing`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/bins/{bin_id}": {
+      "get": {
+        "tags": [
+          "Bins"
+        ],
+        "summary": "Get a bin by ID",
+        "operationId": "getBin",
+        "parameters": [
+          {
+            "name": "bin_id",
+            "in": "path",
+            "description": "Bin ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bin found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BinResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, not visible to the caller, or the module is off in its organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Bins"
+        ],
+        "summary": "Update a bin",
+        "description": "Replaces number, position, volume and depth of a bin. The organization stays unchanged.",
+        "operationId": "updateBin",
+        "parameters": [
+          {
+            "name": "bin_id",
+            "in": "path",
+            "description": "Bin ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BinUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Bin updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BinResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (code `request.validation_failed`), malformed `X-Organization-Scope` header (code `organization_scope.invalid`), or malformed path parameter (code `request.malformed_path_parameter`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing the update right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The number is already used in the organization (code `bins.bin.number_taken`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request body of the wrong shape (code `request.malformed_body`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Bins"
+        ],
+        "summary": "Delete a bin",
+        "description": "Deletes a bin, releases its sensor and deletes its comments. Task modules built on bins drop what they keep about it, e.g. its stops in tours.",
+        "operationId": "deleteBin",
+        "parameters": [
+          {
+            "name": "bin_id",
+            "in": "path",
+            "description": "Bin ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Bin deleted"
+          },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing the delete right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/bins/{bin_id}/organization": {
+      "patch": {
+        "tags": [
+          "Bins"
+        ],
+        "summary": "Transfer a bin to another organization",
+        "description": "Moves a bin, and an attached sensor with it, to another organization. Requires `waste_bin:update` and an active bins module in both the source and the target organization.",
+        "operationId": "transferBin",
+        "parameters": [
+          {
+            "name": "bin_id",
+            "in": "path",
+            "description": "Bin ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Bin transferred"
+          },
+          "400": {
+            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`), malformed path parameter (code `request.malformed_path_parameter`) or request body with invalid syntax (code `request.malformed_body`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing the update right in the source or the target organization, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off there (code `module.disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Object or organization not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The number is already used in the target organization (code `bins.bin.number_taken`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request body of the wrong shape (code `request.malformed_body`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/clusters": {
       "get": {
         "tags": [
@@ -10214,112 +10789,42 @@
         }
       }
     },
-    "/v1/waste-bins": {
+    "/v1/waste/bins/states": {
       "get": {
         "tags": [
-          "WasteBins"
+          "WasteBinStates"
         ],
-        "summary": "List waste bins",
-        "description": "Returns a paginated list of the waste bins visible to the caller in organizations where the waste module is active, sorted by number. `number` filters by a case-insensitive substring. `fill_state` is judged per bin by the full threshold and sensor offline period of the bin's own organization, the same rules that label it.",
-        "operationId": "listWasteBins",
+        "summary": "Fill states of the bins in a map section",
+        "operationId": "binStatesInBbox",
         "parameters": [
           {
-            "name": "page",
+            "name": "bbox",
             "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "default": 1,
-              "minimum": 1
-            },
-            "example": 1
-          },
-          {
-            "name": "per_page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "default": 25,
-              "maximum": 100,
-              "minimum": 1
-            },
-            "example": 25
-          },
-          {
-            "name": "number",
-            "in": "query",
-            "description": "Case-insensitive substring of the bin number.",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string"
-            },
-            "example": "K-1"
-          },
-          {
-            "name": "organization_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "fill_state",
-            "in": "query",
-            "description": "Judged by the threshold and offline period of `organization_id`, or of\nthe caller's organization when none is given.",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/FillStateDto"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Paginated list of waste bins",
+            "description": "Fill state per bin ID",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListResponse_WasteBinResponse"
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/BinStateResponse"
+                  },
+                  "propertyNames": {
+                    "type": "string"
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid query parameter or `X-Organization-Scope` header (code `request.validation_failed`, or `organization_scope.invalid`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
+            "description": "Malformed bbox",
             "content": {
               "application/json": {
                 "schema": {
@@ -10332,201 +10837,15 @@
       },
       "post": {
         "tags": [
-          "WasteBins"
+          "WasteBinStates"
         ],
-        "summary": "Create a waste bin",
-        "description": "Creates a waste bin in `organization_id`, or in the caller's own organization when none is given.",
-        "operationId": "createWasteBin",
+        "summary": "Fill states of the given bins",
+        "operationId": "binStatesByIds",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/WasteBinCreateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Waste bin created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WasteBinResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input, e.g. a depth outside 1-1000 cm (code `request.validation_failed`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Missing the create right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The number is already used in the organization (code `waste_bin.number_taken`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Request body of the wrong shape (code `request.malformed_body`), or no organization to create in (code `organization.missing`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/waste-bins/{waste_bin_id}": {
-      "get": {
-        "tags": [
-          "WasteBins"
-        ],
-        "summary": "Get a waste bin by ID",
-        "operationId": "getWasteBin",
-        "parameters": [
-          {
-            "name": "waste_bin_id",
-            "in": "path",
-            "description": "Waste bin ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Waste bin found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WasteBinResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found, not visible to the caller, or the module is off in its organization",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "WasteBins"
-        ],
-        "summary": "Update a waste bin",
-        "description": "Replaces number, position, volume and depth of a waste bin. Fill level and organization stay unchanged.",
-        "operationId": "updateWasteBin",
-        "parameters": [
-          {
-            "name": "waste_bin_id",
-            "in": "path",
-            "description": "Waste bin ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WasteBinUpdateRequest"
+                "$ref": "#/components/schemas/ObjectIdsBody"
               }
             }
           },
@@ -10534,259 +10853,23 @@
         },
         "responses": {
           "200": {
-            "description": "Waste bin updated",
+            "description": "Fill state per bin ID",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WasteBinResponse"
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/BinStateResponse"
+                  },
+                  "propertyNames": {
+                    "type": "string"
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid input (code `request.validation_failed`), malformed `X-Organization-Scope` header (code `organization_scope.invalid`), or malformed path parameter (code `request.malformed_path_parameter`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Missing the update right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found, or not visible to the caller",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The number is already used in the organization (code `waste_bin.number_taken`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Request body of the wrong shape (code `request.malformed_body`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "WasteBins"
-        ],
-        "summary": "Delete a waste bin",
-        "description": "Deletes a waste bin, releases its sensor, removes it from every collection plan and deletes its comments.",
-        "operationId": "deleteWasteBin",
-        "parameters": [
-          {
-            "name": "waste_bin_id",
-            "in": "path",
-            "description": "Waste bin ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Waste bin deleted"
-          },
-          "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`) or malformed path parameter (code `request.malformed_path_parameter`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Missing the delete right, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off in the organization (code `module.disabled`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found, or not visible to the caller",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/waste-bins/{waste_bin_id}/organization": {
-      "patch": {
-        "tags": [
-          "WasteBins"
-        ],
-        "summary": "Transfer a waste bin to another organization",
-        "description": "Moves a waste bin, and an attached sensor with it, to another organization. Requires `waste_bin:update` and an active waste module in both the source and the target organization.",
-        "operationId": "transferWasteBin",
-        "parameters": [
-          {
-            "name": "waste_bin_id",
-            "in": "path",
-            "description": "Waste bin ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TransferRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Waste bin transferred"
-          },
-          "400": {
-            "description": "Malformed `X-Organization-Scope` header (code `organization_scope.invalid`), malformed path parameter (code `request.malformed_path_parameter`) or request body with invalid syntax (code `request.malformed_body`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Missing the update right in the source or the target organization, scope outside the caller's organizations (code `organization_scope.invalid`), or the module is off there (code `module.disabled`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Object or organization not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The number is already used in the target organization (code `waste_bin.number_taken`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Request body of the wrong shape (code `request.malformed_body`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
+            "description": "No ids, or more than 1000",
             "content": {
               "application/json": {
                 "schema": {
@@ -10909,6 +10992,216 @@
         },
         "example": {
           "role_id": "01980000-0000-7000-8000-0000000000b2"
+        }
+      },
+      "BinCreateRequest": {
+        "type": "object",
+        "required": [
+          "number",
+          "latitude",
+          "longitude",
+          "volume_liters",
+          "depth_cm"
+        ],
+        "properties": {
+          "depth_cm": {
+            "type": "integer",
+            "format": "int32",
+            "example": 120,
+            "maximum": 1000,
+            "minimum": 1
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "example": 54.7937,
+            "maximum": 90,
+            "minimum": -90
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "example": 9.4469,
+            "maximum": 180,
+            "minimum": -180
+          },
+          "number": {
+            "type": "string",
+            "example": "K-12"
+          },
+          "organization_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Defaults to the caller's own organization."
+          },
+          "volume_liters": {
+            "type": "number",
+            "format": "double",
+            "example": 1100.0,
+            "maximum": 100000,
+            "minimum": 1
+          }
+        }
+      },
+      "BinResponse": {
+        "type": "object",
+        "description": "A bin as inventory: where it stands and how big it is.",
+        "required": [
+          "id",
+          "number",
+          "latitude",
+          "longitude",
+          "volume_liters",
+          "depth_cm",
+          "organization_id",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "example": "2026-10-27T10:30:00+00:00"
+          },
+          "depth_cm": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Inner height; the distance a level sensor reads when the bin is empty.",
+            "example": 120
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0190a8e9-7c4f-7000-8000-000000000000"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "example": 54.7937,
+            "maximum": 90,
+            "minimum": -90
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "example": 9.4469,
+            "maximum": 180,
+            "minimum": -180
+          },
+          "number": {
+            "type": "string",
+            "example": "K-12"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "green-ecolution"
+          },
+          "sensor_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "eui-a81758fffe0c3b52"
+          },
+          "updated_at": {
+            "type": "string",
+            "example": "2026-10-27T10:30:00+00:00"
+          },
+          "volume_liters": {
+            "type": "number",
+            "format": "double",
+            "example": 1100.0
+          }
+        }
+      },
+      "BinStateResponse": {
+        "type": "object",
+        "description": "What waste knows about one bin.",
+        "required": [
+          "fill_state"
+        ],
+        "properties": {
+          "fill_measured_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "2026-11-02T08:00:00+00:00"
+          },
+          "fill_percent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Last measured fill level, rounded to whole percent.",
+            "example": 75,
+            "maximum": 100,
+            "minimum": 0
+          },
+          "fill_state": {
+            "$ref": "#/components/schemas/FillStateDto"
+          },
+          "last_emptied_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "2026-11-02T09:30:00+00:00"
+          }
+        }
+      },
+      "BinUpdateRequest": {
+        "type": "object",
+        "required": [
+          "number",
+          "latitude",
+          "longitude",
+          "volume_liters",
+          "depth_cm"
+        ],
+        "properties": {
+          "depth_cm": {
+            "type": "integer",
+            "format": "int32",
+            "example": 120,
+            "maximum": 1000,
+            "minimum": 1
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "example": 54.7937,
+            "maximum": 90,
+            "minimum": -90
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "example": 9.4469,
+            "maximum": 180,
+            "minimum": -180
+          },
+          "number": {
+            "type": "string",
+            "example": "K-12"
+          },
+          "volume_liters": {
+            "type": "number",
+            "format": "double",
+            "example": 1100.0,
+            "maximum": 100000,
+            "minimum": 1
+          }
         }
       },
       "ClusterBoundaryListResponse": {
@@ -11804,6 +12097,98 @@
           "plan_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "ListResponse_BinResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A bin as inventory: where it stands and how big it is.",
+              "required": [
+                "id",
+                "number",
+                "latitude",
+                "longitude",
+                "volume_liters",
+                "depth_cm",
+                "organization_id",
+                "created_at",
+                "updated_at"
+              ],
+              "properties": {
+                "created_at": {
+                  "type": "string",
+                  "example": "2026-10-27T10:30:00+00:00"
+                },
+                "depth_cm": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Inner height; the distance a level sensor reads when the bin is empty.",
+                  "example": 120
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "example": "0190a8e9-7c4f-7000-8000-000000000000"
+                },
+                "latitude": {
+                  "type": "number",
+                  "format": "double",
+                  "example": 54.7937,
+                  "maximum": 90,
+                  "minimum": -90
+                },
+                "longitude": {
+                  "type": "number",
+                  "format": "double",
+                  "example": 9.4469,
+                  "maximum": 180,
+                  "minimum": -180
+                },
+                "number": {
+                  "type": "string",
+                  "example": "K-12"
+                },
+                "organization_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "provider": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "example": "green-ecolution"
+                },
+                "sensor_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "example": "eui-a81758fffe0c3b52"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "example": "2026-10-27T10:30:00+00:00"
+                },
+                "volume_liters": {
+                  "type": "number",
+                  "format": "double",
+                  "example": 1100.0
+                }
+              }
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PaginationResponse"
           }
         }
       },
@@ -12818,127 +13203,6 @@
           }
         }
       },
-      "ListResponse_WasteBinResponse": {
-        "type": "object",
-        "required": [
-          "data",
-          "pagination"
-        ],
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "description": "A waste container with its current fill level.",
-              "required": [
-                "id",
-                "number",
-                "latitude",
-                "longitude",
-                "volume_liters",
-                "depth_cm",
-                "organization_id",
-                "fill_state",
-                "created_at",
-                "updated_at"
-              ],
-              "properties": {
-                "created_at": {
-                  "type": "string",
-                  "example": "2026-10-27T10:30:00+00:00"
-                },
-                "depth_cm": {
-                  "type": "integer",
-                  "format": "int32",
-                  "description": "Inner height; the distance a sensor reads when the bin is empty.",
-                  "example": 120
-                },
-                "fill_measured_at": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "example": "2026-11-02T08:00:00+00:00"
-                },
-                "fill_percent": {
-                  "type": [
-                    "integer",
-                    "null"
-                  ],
-                  "format": "int32",
-                  "description": "Last measured fill level, rounded to whole percent.",
-                  "example": 75,
-                  "maximum": 100,
-                  "minimum": 0
-                },
-                "fill_state": {
-                  "$ref": "#/components/schemas/FillStateDto"
-                },
-                "id": {
-                  "type": "string",
-                  "format": "uuid",
-                  "example": "0190a8e9-7c4f-7000-8000-000000000000"
-                },
-                "last_emptied_at": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "example": "2026-11-02T09:30:00+00:00"
-                },
-                "latitude": {
-                  "type": "number",
-                  "format": "double",
-                  "example": 54.7937,
-                  "maximum": 90,
-                  "minimum": -90
-                },
-                "longitude": {
-                  "type": "number",
-                  "format": "double",
-                  "example": 9.4469,
-                  "maximum": 180,
-                  "minimum": -180
-                },
-                "number": {
-                  "type": "string",
-                  "example": "K-12"
-                },
-                "organization_id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "provider": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "example": "green-ecolution"
-                },
-                "sensor_id": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "example": "eui-a81758fffe0c3b52"
-                },
-                "updated_at": {
-                  "type": "string",
-                  "example": "2026-10-27T10:30:00+00:00"
-                },
-                "volume_liters": {
-                  "type": "number",
-                  "format": "double",
-                  "example": 1100.0
-                }
-              }
-            }
-          },
-          "pagination": {
-            "$ref": "#/components/schemas/PaginationResponse"
-          }
-        }
-      },
       "LorawanCredentialsRequest": {
         "type": "object",
         "description": "LoRaWAN credentials supplied when registering a new sensor. `app_key` is\nwrite-only and never echoed back in responses.",
@@ -13358,6 +13622,22 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TreeWithDistanceResponse"
+            }
+          }
+        }
+      },
+      "ObjectIdsBody": {
+        "type": "object",
+        "description": "Body of a task module's state request for a set of inventory objects.",
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         }
@@ -17966,208 +18246,6 @@
           }
         }
       },
-      "WasteBinCreateRequest": {
-        "type": "object",
-        "required": [
-          "number",
-          "latitude",
-          "longitude",
-          "volume_liters",
-          "depth_cm"
-        ],
-        "properties": {
-          "depth_cm": {
-            "type": "integer",
-            "format": "int32",
-            "example": 120,
-            "maximum": 1000,
-            "minimum": 1
-          },
-          "latitude": {
-            "type": "number",
-            "format": "double",
-            "example": 54.7937,
-            "maximum": 90,
-            "minimum": -90
-          },
-          "longitude": {
-            "type": "number",
-            "format": "double",
-            "example": 9.4469,
-            "maximum": 180,
-            "minimum": -180
-          },
-          "number": {
-            "type": "string",
-            "example": "K-12"
-          },
-          "organization_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "description": "Defaults to the caller's own organization."
-          },
-          "volume_liters": {
-            "type": "number",
-            "format": "double",
-            "example": 1100.0,
-            "maximum": 100000,
-            "minimum": 1
-          }
-        }
-      },
-      "WasteBinResponse": {
-        "type": "object",
-        "description": "A waste container with its current fill level.",
-        "required": [
-          "id",
-          "number",
-          "latitude",
-          "longitude",
-          "volume_liters",
-          "depth_cm",
-          "organization_id",
-          "fill_state",
-          "created_at",
-          "updated_at"
-        ],
-        "properties": {
-          "created_at": {
-            "type": "string",
-            "example": "2026-10-27T10:30:00+00:00"
-          },
-          "depth_cm": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Inner height; the distance a sensor reads when the bin is empty.",
-            "example": 120
-          },
-          "fill_measured_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "example": "2026-11-02T08:00:00+00:00"
-          },
-          "fill_percent": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int32",
-            "description": "Last measured fill level, rounded to whole percent.",
-            "example": 75,
-            "maximum": 100,
-            "minimum": 0
-          },
-          "fill_state": {
-            "$ref": "#/components/schemas/FillStateDto"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "example": "0190a8e9-7c4f-7000-8000-000000000000"
-          },
-          "last_emptied_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "example": "2026-11-02T09:30:00+00:00"
-          },
-          "latitude": {
-            "type": "number",
-            "format": "double",
-            "example": 54.7937,
-            "maximum": 90,
-            "minimum": -90
-          },
-          "longitude": {
-            "type": "number",
-            "format": "double",
-            "example": 9.4469,
-            "maximum": 180,
-            "minimum": -180
-          },
-          "number": {
-            "type": "string",
-            "example": "K-12"
-          },
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "provider": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "example": "green-ecolution"
-          },
-          "sensor_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "example": "eui-a81758fffe0c3b52"
-          },
-          "updated_at": {
-            "type": "string",
-            "example": "2026-10-27T10:30:00+00:00"
-          },
-          "volume_liters": {
-            "type": "number",
-            "format": "double",
-            "example": 1100.0
-          }
-        }
-      },
-      "WasteBinUpdateRequest": {
-        "type": "object",
-        "required": [
-          "number",
-          "latitude",
-          "longitude",
-          "volume_liters",
-          "depth_cm"
-        ],
-        "properties": {
-          "depth_cm": {
-            "type": "integer",
-            "format": "int32",
-            "example": 120,
-            "maximum": 1000,
-            "minimum": 1
-          },
-          "latitude": {
-            "type": "number",
-            "format": "double",
-            "example": 54.7937,
-            "maximum": 90,
-            "minimum": -90
-          },
-          "longitude": {
-            "type": "number",
-            "format": "double",
-            "example": 9.4469,
-            "maximum": 180,
-            "minimum": -180
-          },
-          "number": {
-            "type": "string",
-            "example": "K-12"
-          },
-          "volume_liters": {
-            "type": "number",
-            "format": "double",
-            "example": 1100.0,
-            "maximum": 100000,
-            "minimum": 1
-          }
-        }
-      },
       "WateringStatus": {
         "type": "string",
         "description": "Current watering status of a tree or tree cluster.",
@@ -18240,6 +18318,10 @@
       "description": "Per-organization operational defaults — sensor thresholds and the map viewport — resolved along the organization tree."
     },
     {
+      "name": "Bins",
+      "description": "Manage containers as inventory: their number, location, volume and depth. Task modules built on bins, such as waste collection, keep their own state per bin."
+    },
+    {
       "name": "Tree Clusters",
       "description": "Manage tree clusters — logical groupings of trees that share soil conditions and watering schedules. Clusters are the primary unit for watering plan assignments."
     },
@@ -18256,8 +18338,8 @@
       "description": "Per-organization irrigation defaults — water demand and just-watered duration — resolved along the organization tree."
     },
     {
-      "name": "WasteBins",
-      "description": "Manage waste containers, their location and size. The fill level comes from an attached distance sensor and is classified per organization as empty, normal, full or unknown."
+      "name": "WasteBinStates",
+      "description": "Fill state and emptying of bins, judged by the rules of each bin's organization."
     }
   ]
 }
