@@ -142,6 +142,9 @@ impl IntoResponse for ServiceError {
             ServiceError::Validation(e) => (StatusCode::BAD_REQUEST, e.to_string()),
             ServiceError::Malformed { .. } => (StatusCode::BAD_REQUEST, self.to_string()),
             ServiceError::InvalidInput(msg) => (StatusCode::BAD_REQUEST, msg.clone()),
+            ServiceError::UnknownFilter { .. } | ServiceError::FilterInactive { .. } => {
+                (StatusCode::BAD_REQUEST, self.to_string())
+            }
             ServiceError::Auth(e) => {
                 let (status, message) = auth_error_response(e);
                 if status.is_server_error() {
@@ -278,6 +281,30 @@ mod tests {
             unprocessable.into_response().status(),
             StatusCode::UNPROCESSABLE_ENTITY
         );
+    }
+
+    #[tokio::test]
+    async fn filter_errors_answer_400_with_their_codes() {
+        let cases = [
+            (
+                ServiceError::UnknownFilter {
+                    param: "chore.colour".into(),
+                },
+                "filter.unknown",
+            ),
+            (
+                ServiceError::FilterInactive {
+                    module: "chore".into(),
+                },
+                "filter.inactive",
+            ),
+        ];
+        for (err, code) in cases {
+            let response = err.into_response();
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+            let body: serde_json::Value = serde_json::from_str(&body_of(response).await).unwrap();
+            assert_eq!(body["code"], code);
+        }
     }
 
     #[tokio::test]

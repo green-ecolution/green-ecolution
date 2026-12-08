@@ -297,9 +297,20 @@ impl Application {
                 services.comment.clone(),
             ),
         );
+        let participants = module_kit::lifecycle::ParticipantRegistry::default();
+        let filters = module_kit::list::contributed::FilterRegistry::default();
         let mut contributions = ModuleContributions::new(capacity_catalog.clone());
-        for module in &modules {
+        let mut provided: BTreeMap<ModuleKey, module_kit::provided::ProvidedPorts> =
+            BTreeMap::new();
+        for index in crate::module::build_order(&modules) {
+            let module = &modules[index];
             let key = module.key();
+            let inventory_ports = module
+                .kind()
+                .builds_on()
+                .and_then(|inventory| provided.get(inventory))
+                .map(|ports| ports.bound_to(&key))
+                .unwrap_or_default();
             let access = module_access
                 .get(&key)
                 .cloned()
@@ -320,15 +331,24 @@ impl Application {
                 regions: repos.region_reader.clone(),
                 targets: target_lifecycle.clone(),
                 plugin_auth: plugin_auth.clone(),
+                inventory_ports,
+                lifecycle: module_kit::lifecycle::ObjectLifecycle::new(
+                    target_lifecycle.clone(),
+                    module_activation_repo.clone(),
+                    participants.clone(),
+                    access.key().clone(),
+                ),
+                filters: filters.clone(),
             };
             let runtime = module
                 .build(ctx)
                 .map_err(|err| std::io::Error::other(err.to_string()))?;
-            contributions
-                .absorb(&key, runtime, module.openapi(), access)
+            let ports = contributions
+                .absorb(&key, &module.kind(), runtime, module.openapi(), access)
                 .map_err(|e| {
                     std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string())
                 })?;
+            provided.insert(key.clone(), ports);
         }
         let ModuleContributions {
             capacities: _,
@@ -340,7 +360,15 @@ impl Application {
             planning: planning_providers,
             statistics: statistics_providers,
             dashboard: dashboard_providers,
+            participants: object_participants,
+            filters: object_filters,
         } = contributions;
+        participants
+            .install(object_participants)
+            .map_err(|e| std::io::Error::other(e.to_string()))?;
+        filters
+            .install(object_filters)
+            .map_err(|e| std::io::Error::other(e.to_string()))?;
         targets
             .install(target_catalogs)
             .map_err(|e| std::io::Error::other(e.to_string()))?;

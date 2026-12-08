@@ -18,6 +18,8 @@ struct Package {
     name: String,
     /// The path segment after `crates/modules/`.
     module: Option<String>,
+    /// The path segment after `crates/modules/<module>/` (`domain`, `server`, …).
+    role: Option<String>,
     harness: bool,
     declared: BTreeSet<String>,
 }
@@ -61,11 +63,13 @@ impl Workspace {
                     .components()
                     .map(|c| c.as_os_str().to_string_lossy().into_owned())
                     .collect();
-                let module = match relative.as_slice() {
-                    [crates, modules, module, ..] if crates == "crates" && modules == "modules" => {
-                        Some(module.clone())
+                let (module, role) = match relative.as_slice() {
+                    [crates, modules, module, role, ..]
+                        if crates == "crates" && modules == "modules" =>
+                    {
+                        (Some(module.clone()), Some(role.clone()))
                     }
-                    _ => None,
+                    _ => (None, None),
                 };
                 let declared = package["dependencies"]
                     .as_array()
@@ -85,6 +89,7 @@ impl Workspace {
                             .expect("package has a name")
                             .to_owned(),
                         module,
+                        role,
                         harness: support::is_harness(package),
                         declared,
                     },
@@ -190,18 +195,55 @@ fn module_crates_reach_no_core_runtime() {
     );
 }
 
+/// `from` and `to` are `(module, crate role)`. A module reaches itself freely;
+/// another module only as a task reaching the domain crate of the inventory it
+/// builds on.
+fn allowed_module_edge(from: (&str, &str), to: (&str, &str), builds_on: Option<&str>) -> bool {
+    from.0 == to.0 || (builds_on == Some(to.0) && to.1 == "domain")
+}
+
+/// Module directory to the module it builds on. A directory without a
+/// registered module counts as a task without an inventory.
+fn builds_on_by_module() -> BTreeMap<String, Option<String>> {
+    app::modules::registered()
+        .iter()
+        .map(|module| {
+            (
+                module.key().as_str().to_owned(),
+                module.kind().builds_on().map(|key| key.as_str().to_owned()),
+            )
+        })
+        .collect()
+}
+
 #[test]
 fn module_crates_reach_no_other_module() {
     let workspace = Workspace::load();
+    let builds_on = builds_on_by_module();
     let violations = workspace
         .module_packages()
         .into_iter()
         .filter(|(_, package)| !package.harness)
         .flat_map(|(id, package)| {
+            let from = (
+                package.module.as_deref().unwrap_or_default(),
+                package.role.as_deref().unwrap_or_default(),
+            );
+            let inventory = builds_on.get(from.0).and_then(Option::as_deref);
             workspace
                 .reached_from(id)
                 .into_iter()
-                .filter(|reached| reached.module.is_some() && reached.module != package.module)
+                .filter(|reached| {
+                    reached.module.is_some()
+                        && !allowed_module_edge(
+                            from,
+                            (
+                                reached.module.as_deref().unwrap_or_default(),
+                                reached.role.as_deref().unwrap_or_default(),
+                            ),
+                            inventory,
+                        )
+                })
                 .map(|reached| format!("{} reaches {}", package.name, reached.name))
                 .collect::<Vec<_>>()
         })
@@ -261,4 +303,50 @@ fn no_shipped_crate_depends_on_a_harness_crate() {
         })
         .collect();
     assert_none(violations, "a non-harness crate depends on a harness crate");
+}
+
+#[test]
+fn a_task_may_reach_its_inventorys_domain_crate() {
+    assert!(allowed_module_edge(
+        ("waste", "server"),
+        ("bins", "domain"),
+        Some("bins")
+    ));
+}
+
+#[test]
+fn a_task_may_not_reach_its_inventorys_server_crate() {
+    assert!(!allowed_module_edge(
+        ("waste", "server"),
+        ("bins", "server"),
+        Some("bins")
+    ));
+}
+
+#[test]
+fn a_task_may_not_reach_another_task() {
+    assert!(!allowed_module_edge(
+        ("waste", "server"),
+        ("irrigation", "domain"),
+        Some("bins")
+    ));
+    assert!(!allowed_module_edge(
+        ("waste", "server"),
+        ("irrigation", "domain"),
+        None
+    ));
+}
+
+#[test]
+fn an_inventory_reaches_no_module() {
+    assert!(!allowed_module_edge(
+        ("bins", "server"),
+        ("waste", "domain"),
+        None
+    ));
+    assert!(allowed_module_edge(
+        ("bins", "server"),
+        ("bins", "domain"),
+        None
+    ));
 }

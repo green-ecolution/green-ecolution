@@ -43,6 +43,14 @@ impl ModuleAccess {
         &self.key
     }
 
+    pub(crate) fn authorization(&self) -> Arc<dyn Authorizer> {
+        self.authorization.clone()
+    }
+
+    pub(crate) fn activation(&self) -> Arc<dyn ModuleActivationReader> {
+        self.activation.clone()
+    }
+
     pub async fn ensure_active(&self, org: Id<Organization>) -> Result<(), ServiceError> {
         ensure_module_active(self.activation.as_ref(), &self.key, org).await
     }

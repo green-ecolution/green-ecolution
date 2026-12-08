@@ -625,6 +625,20 @@ fn module_references() -> BTreeMap<String, (BTreeSet<&'static str>, Vec<Referenc
     modules
 }
 
+/// What a module may read besides the core's published tables: its own, and
+/// for a task the tables its inventory owns.
+fn readable_tables(
+    key: &str,
+    kinds: &BTreeMap<String, Option<String>>,
+    owned: &BTreeMap<String, BTreeSet<String>>,
+) -> BTreeSet<String> {
+    let mut readable = owned.get(key).cloned().unwrap_or_default();
+    if let Some(Some(inventory)) = kinds.get(key) {
+        readable.extend(owned.get(inventory).cloned().unwrap_or_default());
+    }
+    readable
+}
+
 fn published() -> BTreeSet<&'static str> {
     PUBLISHED_CORE_TABLES
         .iter()
@@ -691,11 +705,31 @@ fn modules_write_only_their_own_tables() {
 #[test]
 fn modules_read_only_own_or_published_tables() {
     let published = published();
+    let references_by_module = module_references();
+    let kinds: BTreeMap<String, Option<String>> = app::modules::registered()
+        .iter()
+        .map(|module| {
+            (
+                module.key().as_str().to_owned(),
+                module.kind().builds_on().map(|key| key.as_str().to_owned()),
+            )
+        })
+        .collect();
+    let owned_by_module: BTreeMap<String, BTreeSet<String>> = references_by_module
+        .iter()
+        .map(|(key, (owned, _))| {
+            (
+                key.clone(),
+                owned.iter().map(|table| (*table).to_owned()).collect(),
+            )
+        })
+        .collect();
     let mut violations = Vec::new();
-    for (key, (owned, references)) in module_references() {
+    for (key, (_, references)) in references_by_module {
+        let readable = readable_tables(&key, &kinds, &owned_by_module);
         for r in references {
             let table = r.table.as_str();
-            if !r.write && !owned.contains(table) && !published.contains(table) {
+            if !r.write && !readable.contains(table) && !published.contains(table) {
                 violations.push(format!("{}: {key} reads {table}", r.location));
             }
         }
@@ -1096,4 +1130,36 @@ fn no_module_interpolates_a_table_name() {
         "a module builds a table name at runtime, the scan cannot see which table:\n{}",
         offenders.join("\n")
     );
+}
+
+fn synthetic() -> (
+    BTreeMap<String, Option<String>>,
+    BTreeMap<String, BTreeSet<String>>,
+) {
+    let kinds = BTreeMap::from([
+        ("bins".to_owned(), None),
+        ("waste".to_owned(), Some("bins".to_owned())),
+    ]);
+    let owned = BTreeMap::from([
+        ("bins".to_owned(), BTreeSet::from(["bin_rows".to_owned()])),
+        ("waste".to_owned(), BTreeSet::from(["tours".to_owned()])),
+    ]);
+    (kinds, owned)
+}
+
+#[test]
+fn a_task_reads_its_inventorys_owned_tables() {
+    let (kinds, owned) = synthetic();
+    let readable = readable_tables("waste", &kinds, &owned);
+    assert_eq!(
+        readable,
+        BTreeSet::from(["bin_rows".to_owned(), "tours".to_owned()])
+    );
+}
+
+#[test]
+fn an_inventory_reads_no_task_table() {
+    let (kinds, owned) = synthetic();
+    let readable = readable_tables("bins", &kinds, &owned);
+    assert_eq!(readable, BTreeSet::from(["bin_rows".to_owned()]));
 }
