@@ -9,6 +9,7 @@ const ROOT: Uuid = uuid!("01980000-0000-7000-8000-000000000001");
 const ON: Uuid = uuid!("01980000-0000-7000-8000-0000000000c1");
 const OFF: Uuid = uuid!("01980000-0000-7000-8000-0000000000c2");
 const LOCKED: Uuid = uuid!("01980000-0000-7000-8000-0000000000c3");
+const UNRELEASED: Uuid = uuid!("01980000-0000-7000-8000-0000000000c4");
 
 const MEASURED: Uuid = uuid!("01980000-0000-7000-8000-0000000000d1");
 const EMPTIED: Uuid = uuid!("01980000-0000-7000-8000-0000000000d2");
@@ -30,6 +31,7 @@ async fn seed(pool: &PgPool) {
         (ON, "Mit Abfall"),
         (OFF, "Abfall aus"),
         (LOCKED, "Ohne Abfall"),
+        (UNRELEASED, "Abfall nicht freigegeben"),
     ] {
         sqlx::query("INSERT INTO organizations (id, parent_id, name) VALUES ($1, $2, $3)")
             .bind(id)
@@ -40,10 +42,18 @@ async fn seed(pool: &PgPool) {
             .unwrap();
     }
     sqlx::query("DELETE FROM organization_modules WHERE organization_id = ANY($1)")
-        .bind(vec![ON, OFF, LOCKED])
+        .bind(vec![ON, OFF, LOCKED, UNRELEASED])
         .execute(pool)
         .await
         .unwrap();
+    sqlx::query(
+        "INSERT INTO organization_modules (organization_id, module_key, released, enabled)
+         VALUES ($1, 'waste', FALSE, FALSE)",
+    )
+    .bind(UNRELEASED)
+    .execute(pool)
+    .await
+    .unwrap();
     for (org, enabled) in [(ON, true), (OFF, false)] {
         sqlx::query(
             "INSERT INTO organization_modules (organization_id, module_key, released, enabled)
@@ -256,7 +266,14 @@ async fn tenants_get_bins_in_the_state_of_waste() {
     assert_eq!(bins, waste);
     let tenants: Vec<_> = bins
         .into_iter()
-        .filter(|(org, ..)| [ON, OFF, LOCKED].contains(org))
+        .filter(|(org, ..)| [ON, OFF, LOCKED, UNRELEASED].contains(org))
         .collect();
-    assert_eq!(tenants, [(ON, true, true), (OFF, true, false)]);
+    assert_eq!(
+        tenants,
+        [
+            (ON, true, true),
+            (OFF, true, false),
+            (UNRELEASED, false, false)
+        ]
+    );
 }

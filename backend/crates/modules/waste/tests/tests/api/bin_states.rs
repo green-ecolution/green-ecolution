@@ -45,6 +45,26 @@ async fn states_leave_out_bins_where_waste_is_off() {
 }
 
 #[tokio::test]
+async fn deleting_a_bin_removes_its_state_row() {
+    let app = waste_app().await;
+    let bin = id_of(&create_bin(&app, "GONE").await);
+    set_fill(&app, bin, Some(0.5), Some(1), None).await;
+    let rows = |pool| async move {
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM waste_bin_states WHERE bin_id = $1")
+            .bind(bin)
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+    };
+    assert_eq!(rows(app.db_pool.clone()).await, 1);
+
+    let res = app.delete(&format!("/api/v1/bins/{bin}")).await;
+
+    assert_eq!(res.status(), 204);
+    assert_eq!(rows(app.db_pool.clone()).await, 0);
+}
+
+#[tokio::test]
 async fn states_in_a_bbox_take_one_request() {
     let app = waste_app().await;
     let inside = id_of(&create_bin(&app, "INSIDE").await);
