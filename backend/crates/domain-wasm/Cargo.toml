@@ -16,7 +16,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 domain = { path = "../domain" }
 bins-domain = { path = "../modules/bins/domain" }
-irrigation-domain ={ path = "../modules/irrigation/domain" }
+irrigation-domain = { path = "../modules/irrigation/domain" }
 waste-domain = { path = "../modules/waste/domain" }
 chrono = { workspace = true }
 uuid = { workspace = true }

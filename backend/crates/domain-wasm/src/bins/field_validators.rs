@@ -57,6 +57,10 @@ mod tests {
     #[test]
     fn a_whole_depth_in_range_passes() {
         assert!(bin_depth_issue(120.0).is_none());
+    }
+
+    #[test]
+    fn a_nan_depth_is_rejected() {
         assert!(bin_depth_issue(f64::NAN).is_some());
     }
 }
