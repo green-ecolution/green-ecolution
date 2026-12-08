@@ -20,7 +20,9 @@ Mandant schaltet ihn danach auf der Seite
 Unterorganisationen folgen ihm. Damit ist auch der Bestand Abfallbehälter eingeschaltet,
 und die Anwendung hält ihn an, solange die Entleerung läuft. Schaltest du die Entleerung
 aus, bleiben die Behälter erhalten, tragen aber keine Füllstufe mehr, und die
-Leerungstouren sind nicht mehr erreichbar.
+Leerungstouren sind nicht mehr erreichbar. Die Messwerte der Sensoren an den Behältern
+werden auch dann weiter erfasst. Schaltest du die Entleerung wieder ein, ist die Füllstufe
+deshalb sofort aktuell und beginnt nicht erst mit der nächsten Messung.
 
 ## Füllstufe in Liste und Detailseite
 

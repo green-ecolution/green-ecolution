@@ -20,7 +20,9 @@ Seitennavigation und die Behälter auf der Karte.
 Der Bestand zeigt nur, was zu einem Behälter selbst gehört. Füllstufe, Füllstand,
 Schwellwert und Leerungstouren liefert der Aufgabenbereich Entleerung. Ist er
 ausgeschaltet, trägt kein Behälter eine Füllstufe, weder in der Liste noch auf der Karte,
-auf der Detailseite oder in der Auswahl eines Sensors.
+auf der Detailseite oder in der Auswahl eines Sensors. Die Füllmessungen der Sensoren
+erfasst die Anwendung trotzdem weiter, sodass die Füllstufe nach dem Einschalten der
+Entleerung gleich wieder aktuell ist.
 
 ## Die Behälterliste lesen
 
