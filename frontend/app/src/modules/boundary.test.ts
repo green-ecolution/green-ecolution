@@ -467,16 +467,14 @@ describe.runIf(ALL_MODULES.length > 0)('module package boundary', () => {
   it.each(ALL_MODULES)('$key loads no other module package', ({ key, root }) => {
     const others = ALL_MODULES.filter((build) => build.key !== key)
     const from = moduleManifests.find((manifest) => manifest.key === key)
-    if (!from) throw new Error(`no manifest for module ${key}`)
+    // Without the module in the build (GE_MODULES) its kind is unknown, so only
+    // the directory check runs; the runs with every module judge its imports.
+    const allowed = (specifier: string) =>
+      !from || allowedModuleImport(from, specifier, moduleManifests)
     const into = { dirs: others.map((build) => build.root), packages: [] }
     const offenders = filesOf(root).filter((f) => {
       const source = readFileSync(f, 'utf8')
-      return (
-        crosses(f, source, into) ||
-        loadedSpecifiers(source).some(
-          (specifier) => !allowedModuleImport(from, specifier, moduleManifests),
-        )
-      )
+      return crosses(f, source, into) || !loadedSpecifiers(source).every(allowed)
     })
     expect(offenders.map((f) => path.relative(root, f))).toEqual([])
   })
