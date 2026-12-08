@@ -752,8 +752,10 @@ restores invariants or cleans up, also when the task is inactive (`Participation
 which case applies). A failing `finish` is logged and does not undo the change; use
 `NothingToFinish` when there is nothing to do. Each object runs through the lifecycle on
 its own, so a batch command through a port (a task moving several objects) is left half
-done when a participant refuses an object midway: check every object first, or accept and
-document the partial outcome.
+done when a participant refuses an object midway: ask `ObjectLifecycle::check_transfer`
+for every object first to get all-or-none, or accept and document the partial outcome.
+`check` therefore must have no side effects, as it may be asked without the change
+following.
 
 A task registers list filters on an inventory's objects by implementing `ObjectFilter`
 (`name`, `subquery`). On the wire the parameter is `<task key>.<name>` on the inventory's
@@ -1094,7 +1096,7 @@ frontmatter; they are hidden from logged-in users for organizations where the mo
 off.
 
 Validation of a module's drafts comes from the Rust crate `domain-wasm`, whose exports
-carry the module key as prefix (`irrigationValidateTreeDraft`). The frontend package
+carry the module key as prefix (`treesValidateTreeDraft`). The frontend package
 `@green-ecolution/domain-wasm` passes every export of the WASM build through and names
 none of them, so a new module needs no change there. The module builds its form resolver
 itself with `draftResolver(validate, translate)` (see `src/lib/drafts.ts` of the existing

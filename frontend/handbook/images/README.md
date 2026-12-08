@@ -91,6 +91,10 @@ be re-shot under the capture conditions above.
   section holding "Sensoren", list pages carry their create action in the page header,
   status badges use dark text, the cluster list sorts by "Dringlichkeit" by default and
   the board fits all columns at 1440 px. They need a re-shoot.
+- `map-overview.png`, `map-legend.png`, `map-tree-new.png` and `sensor-detail.png` were
+  not re-shot after the split of trees and irrigation: the map toolbars now stack per
+  module, the legend and the tree form come from the trees module, and the sensor page
+  shows the task lines through the placement. They need a re-shoot.
 - `sensor-list.png` shows the old link wording. The sensor list now says "Verknüpft" and
   "Nicht verknüpft" and offers target-neutral filters, so it needs a re-shoot.
 - Pending re-shoots after the settings were reorganised around one organisation (the

@@ -223,7 +223,11 @@ export interface ModuleTarget {
   invalidate: readonly QueryKey[]
   AssignDialog: ComponentType<TargetAssignDialogProps>
   WizardStep: ComponentType<TargetWizardStepProps>
-  /** `children` is the core's coordinates panel; it belongs between the map and the rows. */
+  /**
+   * `children` is the core's coordinates panel; it belongs between the map and the rows.
+   * The core renders no contributed sensor lines (`ContributedSensorLines`) when a
+   * placement exists, so the placement must render them itself.
+   */
   Placement: ComponentType<{ sensor: SensorResponse; children?: ReactNode }>
   listFilter?: ModuleSensorListFilter
 }

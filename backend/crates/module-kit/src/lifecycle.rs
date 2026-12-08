@@ -58,7 +58,9 @@ pub struct Participation {
 pub trait ObjectParticipant: Send + Sync {
     /// Asked only while the participant's module is active in the object's
     /// organization and did not start the change. An error refuses the change
-    /// and reaches the caller unchanged.
+    /// and reaches the caller unchanged. Must have no side effects: it may be
+    /// asked without the change following (`check_transfer` asks standalone,
+    /// and a batch asks once up front and again when each object runs).
     async fn check(&self, _target: &TargetRef, _change: &ObjectChange) -> Result<(), ServiceError> {
         Ok(())
     }
