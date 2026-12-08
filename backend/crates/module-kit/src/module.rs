@@ -26,7 +26,10 @@ use crate::{
     config::ModuleConfig,
     http::{error::ErrorBody, plugin::PluginAuthenticator},
     lifecycle::{ObjectKindRef, ObjectLifecycle, ObjectParticipant},
-    list::contributed::{FilterRegistry, ObjectFilter, ObjectFilters},
+    list::{
+        contributed::{FilterRegistry, ObjectFilter, ObjectFilters},
+        contributed_sort::{ObjectSort, ObjectSorts, SortRegistry},
+    },
     ports::{Authorizer, PlanPort, SensorPort, TargetLifecycle, UserDirectory},
     provided::ProvidedPorts,
     seeds::{Seed, SeedSetupError},
@@ -119,6 +122,9 @@ pub struct ModuleContext {
     /// The filters tasks register on this inventory's objects; read them
     /// through `object_filters`.
     pub filters: FilterRegistry,
+    /// The sorts tasks register on this inventory's objects; read them
+    /// through `object_sorts`.
+    pub sorts: SortRegistry,
 }
 
 impl ModuleContext {
@@ -129,19 +135,34 @@ impl ModuleContext {
     /// The filters tasks registered on `kind`, one of this inventory's own
     /// object kinds.
     pub fn object_filters(&self, kind: &str) -> Result<ObjectFilters, ModuleBuildError> {
-        let kind = TargetKind::new(kind).map_err(|err| ModuleBuildError {
-            module: self.config.key().clone(),
-            reason: err.to_string(),
-        })?;
         Ok(ObjectFilters::new(
-            ObjectKindRef {
-                module: self.access.key().clone(),
-                kind,
-            },
+            self.own_object(kind)?,
             self.access.authorization(),
             self.access.activation(),
             self.filters.clone(),
         ))
+    }
+
+    /// The sorts tasks registered on `kind`, one of this inventory's own
+    /// object kinds.
+    pub fn object_sorts(&self, kind: &str) -> Result<ObjectSorts, ModuleBuildError> {
+        Ok(ObjectSorts::new(
+            self.own_object(kind)?,
+            self.access.authorization(),
+            self.access.activation(),
+            self.sorts.clone(),
+        ))
+    }
+
+    fn own_object(&self, kind: &str) -> Result<ObjectKindRef, ModuleBuildError> {
+        let kind = TargetKind::new(kind).map_err(|err| ModuleBuildError {
+            module: self.config.key().clone(),
+            reason: err.to_string(),
+        })?;
+        Ok(ObjectKindRef {
+            module: self.access.key().clone(),
+            kind,
+        })
     }
 
     /// A port that commands the inventory reaches the core services through
@@ -229,6 +250,9 @@ pub struct ModuleRuntime {
     /// Only for objects of the inventory this task builds on; the name is
     /// unique per object kind.
     pub filters: Vec<(ObjectKindRef, Arc<dyn ObjectFilter>)>,
+    /// Only for objects of the inventory this task builds on; the name is
+    /// unique per object kind.
+    pub sorts: Vec<(ObjectKindRef, Arc<dyn ObjectSort>)>,
 }
 
 impl ModuleRuntime {
@@ -245,6 +269,7 @@ impl ModuleRuntime {
             provided: ProvidedPorts::default(),
             participants: Vec::new(),
             filters: Vec::new(),
+            sorts: Vec::new(),
         }
     }
 

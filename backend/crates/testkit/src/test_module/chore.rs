@@ -1,5 +1,6 @@
 //! Task test module `chore`, built on `stock`: crews of items, a state per
-//! item and a status filter on the item list, judged per organization.
+//! item, a status filter on the item list, judged per organization, and a
+//! sort by due date.
 
 use std::{
     collections::{BTreeSet, HashMap},
@@ -28,7 +29,10 @@ use module_kit::{
         NothingToFinish, ObjectChange, ObjectKindRef, ObjectParticipant, Participation,
         PreparedChange,
     },
-    list::contributed::{ObjectFilter, ObjectSubquery},
+    list::{
+        contributed::{ObjectFilter, ObjectSubquery},
+        contributed_sort::{ObjectSort, ObjectSortSubquery},
+    },
     module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime},
 };
 use serde::{Deserialize, Serialize};
@@ -105,6 +109,7 @@ impl Module for ChoreModule {
                 pool: ctx.pool.clone(),
             }),
         ));
+        runtime.sorts.push((items(), Arc::new(DueSort)));
         Ok(runtime)
     }
 }
@@ -339,6 +344,25 @@ impl ObjectFilter for StatusFilter {
             for status in &wanted {
                 qb.push(" OR ").push(status.condition());
             }
+        }))
+    }
+}
+
+/// Items without a state row have no due date and sort last.
+struct DueSort;
+
+#[async_trait::async_trait]
+impl ObjectSort for DueSort {
+    fn name(&self) -> &'static str {
+        "due"
+    }
+
+    async fn subquery(
+        &self,
+        _orgs: &[Id<Organization>],
+    ) -> Result<ObjectSortSubquery, ServiceError> {
+        Ok(ObjectSortSubquery::new(|qb| {
+            qb.push("SELECT s.item_id AS id, s.due_at AS sort_key FROM chore_item_states s");
         }))
     }
 }

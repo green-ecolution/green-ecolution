@@ -523,3 +523,169 @@ async fn an_item_without_a_state_row_is_unknown_and_creating_writes_none() {
         set(&[fresh])
     );
 }
+
+/// A due date at a fixed offset from one shared instant, so two items can tie.
+async fn due_at(app: &TestApp, item: Uuid, hours: i32) {
+    sqlx::query(
+        "INSERT INTO chore_item_states (item_id, status, due_at)
+         VALUES ($1, 'open', timestamptz '2026-01-01 00:00:00+00' + make_interval(hours => $2))",
+    )
+    .bind(item)
+    .bind(hours)
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+}
+
+fn in_order(list: &Value) -> Vec<Uuid> {
+    list.as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["id"].as_str().unwrap().parse().unwrap())
+        .collect()
+}
+
+fn numbers(list: &Value) -> Vec<String> {
+    list.as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["number"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[tokio::test]
+async fn sorts_by_a_task_key_nulls_last() {
+    let app = app().await;
+    let a = tenant(&app, "A", true).await;
+    let soon = item(&app, a, "A-1").await;
+    let overdue = item(&app, a, "A-2").await;
+    let without = item(&app, a, "A-3").await;
+    let later = item(&app, a, "A-4").await;
+    due_at(&app, soon, 5).await;
+    due_at(&app, overdue, -30).await;
+    due_at(&app, later, 50).await;
+
+    let asc = list(&app, "sort=chore.due&order=asc").await;
+    let desc = list(&app, "sort=chore.due&order=desc").await;
+
+    assert_eq!(in_order(&asc["items"]), vec![overdue, soon, later, without]);
+    assert_eq!(
+        in_order(&desc["items"]),
+        vec![later, soon, overdue, without]
+    );
+    assert_eq!(asc["total"], 4);
+    assert_eq!(asc["total_unfiltered"], 4);
+}
+
+#[tokio::test]
+async fn ties_break_by_id_across_pages() {
+    let app = app().await;
+    let a = tenant(&app, "A", true).await;
+    let mut tied = Vec::new();
+    for _ in 0..3 {
+        let id = item(&app, a, "same").await;
+        due_at(&app, id, 1).await;
+        tied.push(id);
+    }
+    let first = item(&app, a, "same").await;
+    due_at(&app, first, -1).await;
+    let mut without = Vec::new();
+    for _ in 0..3 {
+        without.push(item(&app, a, "same").await);
+    }
+    tied.sort();
+    without.sort();
+
+    let mut seen = Vec::new();
+    for page in 1..=4 {
+        let body = list(&app, &format!("sort=chore.due&per_page=2&page={page}")).await;
+        assert_eq!(body["total"], 7);
+        seen.extend(in_order(&body["items"]));
+    }
+
+    let mut expected = vec![first];
+    expected.extend(tied);
+    expected.extend(without);
+    assert_eq!(seen, expected);
+}
+
+#[tokio::test]
+async fn a_key_in_an_organization_without_the_task_sorts_as_none() {
+    let app = app().await;
+    let a = tenant(&app, "A", true).await;
+    let c = tenant(&app, "C", false).await;
+    let early_elsewhere = item(&app, c, "C-1").await;
+    let late_here = item(&app, a, "Z-1").await;
+    due_at(&app, early_elsewhere, -100).await;
+    due_at(&app, late_here, 100).await;
+
+    let body = list(&app, "sort=chore.due").await;
+
+    assert_eq!(in_order(&body["items"]), vec![late_here, early_elsewhere]);
+}
+
+#[tokio::test]
+async fn a_task_sort_combines_with_a_task_filter() {
+    let app = app().await;
+    let s = seed_across(&app).await;
+
+    let body = list(&app, "chore.status=late&sort=chore.due&order=desc").await;
+
+    assert_eq!(in_order(&body["items"]), vec![s.b_late, s.a_late]);
+    assert_eq!(body["total"], 2);
+    assert_eq!(body["total_unfiltered"], 7);
+}
+
+#[tokio::test]
+async fn an_unknown_sort_is_400() {
+    let app = app().await;
+    tenant(&app, "A", true).await;
+
+    for sort in ["chore.colour", "other.due"] {
+        let res = app.get(&format!("/api/v1/stock/items?sort={sort}")).await;
+        assert_eq!(code_of(res, 400).await, "sort.unknown", "{sort}");
+    }
+    for sort in ["colour", "Bad.due", "chore."] {
+        let res = app.get(&format!("/api/v1/stock/items?sort={sort}")).await;
+        assert_eq!(
+            code_of(res, 400).await,
+            "request.malformed_query_parameter",
+            "{sort}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_inactive_task_sort_is_400() {
+    let (harness, app) = testkit::auth::spawn_with_auth(modules()).await;
+    let a = insert_org(&app, ROOT_ORG_ID, "A").await;
+    let b = insert_org(&app, ROOT_ORG_ID, "B").await;
+    switch(&app, a, true).await;
+    switch(&app, b, false).await;
+    let (_, reader) = seed_user_in_org(&harness, &app, b, "Lesen", &["stock_item:read"]).await;
+    let (_, both) = seed_user_in_org(&harness, &app, a, "Beide", &["stock_item:read"]).await;
+    let query = "/api/v1/stock/items?sort=chore.due";
+
+    let res = app.get_with_bearer(query, &reader).await;
+    assert_eq!(code_of(res, 400).await, "sort.inactive");
+
+    let res = app.get_with_bearer(query, &both).await;
+    assert_eq!(res.status(), 200, "{}", res.text().await.unwrap());
+}
+
+#[tokio::test]
+async fn the_inventory_own_sorts_still_work() {
+    let app = app().await;
+    let a = tenant(&app, "A", true).await;
+    for number in ["B", "C", "A"] {
+        item(&app, a, number).await;
+    }
+
+    let default = list(&app, "").await;
+    let asc = list(&app, "sort=number").await;
+    let desc = list(&app, "sort=number&order=desc").await;
+
+    assert_eq!(numbers(&default["items"]), ["A", "B", "C"]);
+    assert_eq!(numbers(&asc["items"]), ["A", "B", "C"]);
+    assert_eq!(numbers(&desc["items"]), ["C", "B", "A"]);
+}

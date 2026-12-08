@@ -299,6 +299,7 @@ impl Application {
         );
         let participants = module_kit::lifecycle::ParticipantRegistry::default();
         let filters = module_kit::list::contributed::FilterRegistry::default();
+        let sorts = module_kit::list::contributed_sort::SortRegistry::default();
         let mut contributions = ModuleContributions::new(capacity_catalog.clone());
         let mut provided: BTreeMap<ModuleKey, module_kit::provided::ProvidedPorts> =
             BTreeMap::new();
@@ -339,6 +340,7 @@ impl Application {
                     access.key().clone(),
                 ),
                 filters: filters.clone(),
+                sorts: sorts.clone(),
             };
             let runtime = module
                 .build(ctx)
@@ -362,12 +364,16 @@ impl Application {
             dashboard: dashboard_providers,
             participants: object_participants,
             filters: object_filters,
+            sorts: object_sorts,
         } = contributions;
         participants
             .install(object_participants)
             .map_err(|e| std::io::Error::other(e.to_string()))?;
         filters
             .install(object_filters)
+            .map_err(|e| std::io::Error::other(e.to_string()))?;
+        sorts
+            .install(object_sorts)
             .map_err(|e| std::io::Error::other(e.to_string()))?;
         targets
             .install(target_catalogs)

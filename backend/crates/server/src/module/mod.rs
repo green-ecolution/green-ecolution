@@ -78,7 +78,14 @@ pub enum ModuleSetupError {
         object: ObjectKindRef,
     },
     #[error(
-        "module {module} takes part in or filters {object}, a kind the inventory does not declare"
+        "module {module} registers a sort on {object}, which is no object of the inventory it builds on"
+    )]
+    SortOutsideInventory {
+        module: ModuleKey,
+        object: ObjectKindRef,
+    },
+    #[error(
+        "module {module} takes part in, filters or sorts {object}, a kind the inventory does not declare"
     )]
     UnknownObjectKind {
         module: ModuleKey,
@@ -97,32 +104,78 @@ pub enum ModuleSetupError {
         object: ObjectKindRef,
         name: String,
     },
+    #[error("module {module} registers the sort {name} on {object} twice")]
+    DuplicateSort {
+        module: ModuleKey,
+        object: ObjectKindRef,
+        name: String,
+    },
 }
 
-/// Like participants, a task filters only the objects of the inventory it
-/// builds on, and a name is unique per object kind since it is the wire key.
+enum NamedContributionError<'a> {
+    OutsideInventory(&'a ObjectKindRef),
+    Duplicate(&'a ObjectKindRef, &'a str),
+}
+
+/// Like participants, a task contributes only to the objects of the
+/// inventory it builds on, and a name is unique per object kind since it is
+/// the wire key.
+fn check_named<'a>(
+    kind: &ModuleKind,
+    contributions: impl IntoIterator<Item = (&'a ObjectKindRef, &'a str)>,
+) -> Result<(), NamedContributionError<'a>> {
+    let mut seen = BTreeSet::new();
+    for (object, name) in contributions {
+        if kind.builds_on() != Some(&object.module) {
+            return Err(NamedContributionError::OutsideInventory(object));
+        }
+        if !seen.insert((object, name)) {
+            return Err(NamedContributionError::Duplicate(object, name));
+        }
+    }
+    Ok(())
+}
+
 pub fn check_filters<'a>(
     module: &ModuleKey,
     kind: &ModuleKind,
     filters: impl IntoIterator<Item = (&'a ObjectKindRef, &'a str)>,
 ) -> Result<(), ModuleSetupError> {
-    let mut seen = BTreeSet::new();
-    for (object, name) in filters {
-        if kind.builds_on() != Some(&object.module) {
-            return Err(ModuleSetupError::FilterOutsideInventory {
+    check_named(kind, filters).map_err(|err| match err {
+        NamedContributionError::OutsideInventory(object) => {
+            ModuleSetupError::FilterOutsideInventory {
                 module: module.clone(),
                 object: object.clone(),
-            });
+            }
         }
-        if !seen.insert((object, name)) {
-            return Err(ModuleSetupError::DuplicateFilter {
+        NamedContributionError::Duplicate(object, name) => ModuleSetupError::DuplicateFilter {
+            module: module.clone(),
+            object: object.clone(),
+            name: name.to_owned(),
+        },
+    })
+}
+
+/// The same rules as `check_filters`; sorts and filters name apart, since
+/// they travel in different query parameters.
+pub fn check_sorts<'a>(
+    module: &ModuleKey,
+    kind: &ModuleKind,
+    sorts: impl IntoIterator<Item = (&'a ObjectKindRef, &'a str)>,
+) -> Result<(), ModuleSetupError> {
+    check_named(kind, sorts).map_err(|err| match err {
+        NamedContributionError::OutsideInventory(object) => {
+            ModuleSetupError::SortOutsideInventory {
                 module: module.clone(),
                 object: object.clone(),
-                name: name.to_owned(),
-            });
+            }
         }
-    }
-    Ok(())
+        NamedContributionError::Duplicate(object, name) => ModuleSetupError::DuplicateSort {
+            module: module.clone(),
+            object: object.clone(),
+            name: name.to_owned(),
+        },
+    })
 }
 
 /// A task takes part only in the objects of the inventory it builds on.
@@ -143,7 +196,7 @@ pub fn check_participants<'a>(
     }
 }
 
-/// A participant or filter on a kind the inventory's catalog does not list
+/// A participant, filter or sort on a kind the inventory's catalog does not list
 /// would never match an object, so a veto would be lost without a word.
 pub fn check_object_kind(
     module: &ModuleKey,
@@ -575,6 +628,41 @@ mod tests {
         let (item, shelf) = (object("stock"), shelf());
         assert!(
             check_filters(
+                &alpha,
+                &task_on("stock"),
+                [(&item, "status"), (&shelf, "status"), (&item, "due")]
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn a_sort_for_a_foreign_inventory_or_twice_on_one_kind_stops_the_start() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        let (item, other) = (object("stock"), object("other"));
+
+        let outside = check_sorts(&alpha, &task_on("stock"), [(&other, "due")]).unwrap_err();
+        let twice =
+            check_sorts(&alpha, &task_on("stock"), [(&item, "due"), (&item, "due")]).unwrap_err();
+
+        assert!(
+            matches!(outside, ModuleSetupError::SortOutsideInventory { ref module, ref object }
+                if module == &alpha && object == &other),
+            "{outside}"
+        );
+        assert!(
+            matches!(twice, ModuleSetupError::DuplicateSort { ref module, ref object, ref name }
+                if module == &alpha && object == &item && name == "due"),
+            "{twice}"
+        );
+    }
+
+    #[test]
+    fn one_sort_name_on_two_kinds_of_its_own_inventory_passes() {
+        let alpha = ModuleKey::new("alpha").unwrap();
+        let (item, shelf) = (object("stock"), shelf());
+        assert!(
+            check_sorts(
                 &alpha,
                 &task_on("stock"),
                 [(&item, "status"), (&shelf, "status"), (&item, "due")]
