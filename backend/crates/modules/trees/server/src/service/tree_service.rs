@@ -191,6 +191,20 @@ impl TreeService {
         Ok(())
     }
 
+    /// Asks the tasks as `transfer_as` would, without moving the tree.
+    pub async fn check_transfer_as(
+        &self,
+        id: Id<Tree>,
+        to: Id<Organization>,
+        initiator: Option<&ModuleKey>,
+    ) -> Result<(), TreesError> {
+        let owner = self.reader.by_id(id).await?.organization_id();
+        self.lifecycle
+            .check_transfer(&tree_target(id), owner, to, initiator)
+            .await?;
+        Ok(())
+    }
+
     #[tracing::instrument(level = "debug", skip_all, fields(query.limit = limit))]
     pub async fn nearest(
         &self,

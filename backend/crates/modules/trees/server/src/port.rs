@@ -51,6 +51,12 @@ impl TreeCommands for TreeCommandsAdapter {
     ) -> Result<(), TreeCommandError> {
         for id in ids {
             self.trees
+                .check_transfer_as(*id, to, Some(&self.task))
+                .await
+                .map_err(command_error)?;
+        }
+        for id in ids {
+            self.trees
                 .transfer_as(*id, to, Some(&self.task))
                 .await
                 .map_err(command_error)?;
@@ -80,7 +86,18 @@ fn command_error(err: TreesError) -> TreeCommandError {
 
 #[cfg(test)]
 mod tests {
+    use domain::target::{TargetKind, TargetRef};
+    use module_kit::{
+        events::NoopEventBus,
+        fakes::{FakeActivation, FakeTargets},
+        lifecycle::{
+            NothingToFinish, ObjectChange, ObjectKindRef, ObjectLifecycle, ObjectParticipant,
+            Participant, ParticipantRegistry, Participation, PreparedChange,
+        },
+    };
+
     use super::*;
+    use crate::service::tree_service::fakes::{Store, tree};
 
     #[test]
     fn a_vetoed_change_keeps_its_kind_and_code() {
@@ -106,6 +123,82 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    struct Busy(Id<Tree>);
+
+    #[async_trait::async_trait]
+    impl ObjectParticipant for Busy {
+        async fn check(&self, target: &TargetRef, _: &ObjectChange) -> Result<(), ServiceError> {
+            if target.id == self.0.value() {
+                return Err(ServiceError::Module {
+                    kind: ModuleErrorKind::Conflict,
+                    code: "chore.tree.busy",
+                    message: "busy".into(),
+                });
+            }
+            Ok(())
+        }
+
+        async fn prepare(
+            &self,
+            _: &TargetRef,
+            _: &ObjectChange,
+            _: Participation,
+        ) -> Result<Box<dyn PreparedChange>, ServiceError> {
+            Ok(Box::new(NothingToFinish))
+        }
+    }
+
+    #[tokio::test]
+    async fn a_refusal_for_one_tree_moves_none_of_them() {
+        let org = Id::new_v7();
+        let (free, busy) = (tree(org), tree(org));
+        let store = Arc::new(Store::with(&[&free, &busy]));
+        let chore = ModuleKey::new("chore").unwrap();
+        let lifecycle = ObjectLifecycle::new(
+            Arc::new(FakeTargets::default()),
+            Arc::new(FakeActivation::default().active_in(chore.clone(), [org])),
+            ParticipantRegistry::installed(vec![Participant {
+                object: ObjectKindRef {
+                    module: crate::key(),
+                    kind: TargetKind::new(trees_domain::TREE_KIND).unwrap(),
+                },
+                module: chore,
+                participant: Arc::new(Busy(busy.id)),
+            }]),
+            crate::key(),
+        );
+        let service = Arc::new(TreeService::new(
+            store.clone(),
+            store.clone(),
+            store.clone(),
+            lifecycle,
+            Arc::new(NoopEventBus),
+        ));
+        let commands = TreeCommandsAdapter::new(service, ModuleKey::new("other").unwrap());
+
+        let err = commands
+            .transfer(&[free.id, busy.id], Id::new_v7())
+            .await
+            .unwrap_err();
+
+        assert!(matches!(
+            err,
+            TreeCommandError::Refused {
+                code: "chore.tree.busy",
+                ..
+            }
+        ));
+        assert_eq!(*store.writes.lock().unwrap(), 0);
+        assert!(
+            store
+                .trees
+                .lock()
+                .unwrap()
+                .iter()
+                .all(|t| t.organization_id() == org)
+        );
     }
 
     #[test]
