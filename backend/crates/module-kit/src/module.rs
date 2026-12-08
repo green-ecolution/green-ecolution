@@ -107,8 +107,9 @@ pub struct ModuleContext {
     /// Same rule as `sensors`: hold as `Weak` in event handlers.
     pub targets: Arc<dyn TargetLifecycle>,
     pub plugin_auth: PluginAuthenticator,
-    /// The ports of the inventory this task builds on; empty for inventories
-    /// and for tasks without `builds_on`.
+    /// The ports of the inventory this task builds on, per-consumer ports
+    /// already bound to this task; empty for inventories and for tasks
+    /// without `builds_on`.
     pub inventory_ports: ProvidedPorts,
     /// For an inventory deleting or transferring its own objects, so the tasks
     /// built on it take part.
@@ -242,8 +243,20 @@ impl ModuleRuntime {
         }
     }
 
+    /// One port shared by every task built on this inventory; for ports that
+    /// do not care which task calls them.
     pub fn provide<P: ?Sized + Send + Sync + 'static>(&mut self, port: Arc<P>) {
         self.provided.insert(port);
+    }
+
+    /// Called once per task at startup with the task's key, so a port that
+    /// commands the inventory knows which task started a change instead of
+    /// trusting a key the caller passes.
+    pub fn provide_for<P: ?Sized + Send + Sync + 'static>(
+        &mut self,
+        factory: impl Fn(&ModuleKey) -> Arc<P> + Send + Sync + 'static,
+    ) {
+        self.provided.insert_for(factory);
     }
 }
 

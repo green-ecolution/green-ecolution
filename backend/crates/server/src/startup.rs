@@ -314,7 +314,7 @@ impl Application {
                 .kind()
                 .builds_on()
                 .and_then(|inventory| provided.get(inventory))
-                .cloned()
+                .map(|ports| ports.bound_to(&key))
                 .unwrap_or_default();
             let access = module_access
                 .get(&key)

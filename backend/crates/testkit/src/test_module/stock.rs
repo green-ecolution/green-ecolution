@@ -52,13 +52,9 @@ pub trait StockItems: Send + Sync {
     /// Unknown ids are left out.
     async fn by_ids(&self, ids: &[Uuid]) -> Result<Vec<StockItem>, ServiceError>;
 
-    /// Moves an item for the task `initiator`, which is not asked about its own move.
-    async fn transfer(
-        &self,
-        id: Uuid,
-        to: Id<Organization>,
-        initiator: &ModuleKey,
-    ) -> Result<(), ServiceError>;
+    /// Moves an item for the task holding this port, which is not asked about
+    /// its own move.
+    async fn transfer(&self, id: Uuid, to: Id<Organization>) -> Result<(), ServiceError>;
 }
 
 /// An inventory with one object kind, `item`, that accepts sensors and comments.
@@ -107,10 +103,14 @@ impl Module for StockModule {
         runtime.targets = Some(Arc::new(ItemCatalog {
             pool: ctx.pool.clone(),
         }));
-        runtime.provide::<dyn StockItems>(Arc::new(PgStockItems {
-            pool: ctx.pool.clone(),
-            lifecycle: ctx.lifecycle.clone(),
-        }));
+        let (pool, lifecycle) = (ctx.pool.clone(), ctx.lifecycle.clone());
+        runtime.provide_for::<dyn StockItems>(move |consumer| {
+            Arc::new(PgStockItems {
+                pool: pool.clone(),
+                lifecycle: lifecycle.clone(),
+                consumer: consumer.clone(),
+            })
+        });
         Ok(runtime)
     }
 }
@@ -147,6 +147,7 @@ fn moving(pool: &PgPool, id: Uuid, to: Id<Organization>) -> impl FnOnce() -> Wri
 struct PgStockItems {
     pool: PgPool,
     lifecycle: ObjectLifecycle,
+    consumer: ModuleKey,
 }
 
 #[async_trait::async_trait]
@@ -169,19 +170,14 @@ impl StockItems for PgStockItems {
             .collect())
     }
 
-    async fn transfer(
-        &self,
-        id: Uuid,
-        to: Id<Organization>,
-        initiator: &ModuleKey,
-    ) -> Result<(), ServiceError> {
+    async fn transfer(&self, id: Uuid, to: Id<Organization>) -> Result<(), ServiceError> {
         let owner = owner_of(&self.pool, id).await?;
         self.lifecycle
             .transfer(
                 &target(id),
                 owner,
                 to,
-                Some(initiator),
+                Some(&self.consumer),
                 moving(&self.pool, id, to),
             )
             .await

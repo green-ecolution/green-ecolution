@@ -727,10 +727,14 @@ gone or moved object, so keep the write and the call in one service method.
 A task module that builds on an inventory works with the inventory's objects through
 four contracts, all declared in `ModuleRuntime` and wired by the core at startup.
 
-An inventory hands typed ports to its tasks with `ModuleRuntime::provide::<dyn Port>(arc)`.
-A task fetches one in `Module::build` with `ctx.port::<dyn Port>()`, which fails the start
-with the trait's name when the inventory provided none. Inventories are built before the
-tasks, so the port exists by then.
+An inventory hands typed ports to its tasks with `ModuleRuntime::provide::<dyn Port>(arc)`,
+one port shared by every task. A port that commands the inventory (moving or deleting its
+objects) uses `ModuleRuntime::provide_for::<dyn Port>(|consumer| arc)` instead: the core calls
+the factory once per task with the task's key, so the port knows which task started a change
+and the task is not asked about it, without trusting a key the caller passes. A task fetches
+a port in `Module::build` with `ctx.port::<dyn Port>()`, which fails the start with the
+trait's name when the inventory provided none. Inventories are built before the tasks, so
+the port exists by then.
 
 A task takes part in deleting and transferring the inventory's objects by implementing
 `ObjectParticipant` for an object kind. `check` is asked only while the task is active in

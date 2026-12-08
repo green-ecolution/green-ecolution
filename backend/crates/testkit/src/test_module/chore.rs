@@ -85,7 +85,6 @@ impl Module for ChoreModule {
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
         let state = Arc::new(ChoreState {
             pool: ctx.pool.clone(),
-            key: self.key(),
             stock: ctx.port::<dyn StockItems>()?,
             crews: ctx.object_access(CHORE_CREW),
             items: ctx.object_access(STOCK_ITEM),
@@ -346,7 +345,6 @@ impl ObjectFilter for StatusFilter {
 
 struct ChoreState {
     pool: PgPool,
-    key: ModuleKey,
     stock: Arc<dyn StockItems>,
     crews: ObjectAccess,
     /// Items through chore's activation: readable and with chore on.
@@ -524,7 +522,7 @@ async fn transfer_crew(
             .await
             .map_err(db)?;
     for item in members {
-        state.stock.transfer(item, to, &state.key).await?;
+        state.stock.transfer(item, to).await?;
     }
     sqlx::query("UPDATE chore_crews SET organization_id = $2 WHERE id = $1")
         .bind(crew)
