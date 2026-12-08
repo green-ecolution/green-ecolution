@@ -37,7 +37,7 @@ vi.mock('../../../modules/registry', async () => {
 })
 
 const { default: ListPage } = await import('../list/ListPage')
-const { useContributedStates } = await import('./useContributedStates')
+const { useContributedStates, isLoading } = await import('./useContributedStates')
 const { useContributedTargetStates } = await import('./useContributedTargetStates')
 const { useContributedFilters } = await import('./useContributedFilters')
 const { default: ContributedBadges } = await import('./ContributedBadges')
@@ -122,10 +122,13 @@ describe('contributed states', () => {
     rerender()
     await new Promise((resolve) => setTimeout(resolve, 30))
     expect(result.current.get('chore')?.a).toEqual({ status: 'ok' })
-    expect(result.current.loading?.has('chore')).toBe(false)
+    expect(isLoading(result.current, 'chore', 'a')).toBe(false)
+    expect(result.current.get('chore')?.b).toBeUndefined()
+    expect(isLoading(result.current, 'chore', 'b')).toBe(true)
 
     release?.()
     await waitFor(() => expect(result.current.get('chore')?.b).toEqual({ status: 'late' }))
+    expect(isLoading(result.current, 'chore', 'b')).toBe(false)
   })
 
   it('a_failed_request_is_not_loading', async () => {

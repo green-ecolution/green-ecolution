@@ -1,5 +1,5 @@
 import { useObjectContributions, type ObjectRef } from '../../../modules/objectContributions'
-import type { ContributedStates } from './useContributedStates'
+import { isLoading, type ContributedStates } from './useContributedStates'
 
 interface ContributedPickerLinesProps {
   object: ObjectRef
@@ -14,7 +14,7 @@ const ContributedPickerLines = ({ object, states, id }: ContributedPickerLinesPr
       <PickerLine
         key={manifest.key}
         state={states.get(manifest.key)?.[id]}
-        loading={states.loading?.has(manifest.key)}
+        loading={isLoading(states, manifest.key, id)}
       />
     ) : null,
   )

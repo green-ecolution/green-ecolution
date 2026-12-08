@@ -1,5 +1,5 @@
 import { useObjectContributions, type ObjectRef } from '../../../modules/objectContributions'
-import { useContributedStates } from './useContributedStates'
+import { isLoading, useContributedStates } from './useContributedStates'
 
 interface ContributedDetailSectionsProps {
   object: ObjectRef
@@ -15,7 +15,7 @@ const ContributedDetailSections = ({ object, id }: ContributedDetailSectionsProp
         key={manifest.key}
         id={id}
         state={states.get(manifest.key)?.[id]}
-        loading={states.loading?.has(manifest.key)}
+        loading={isLoading(states, manifest.key, id)}
       />
     ) : null,
   )

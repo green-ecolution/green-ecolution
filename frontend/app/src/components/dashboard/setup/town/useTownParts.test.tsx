@@ -94,7 +94,7 @@ describe('useTownParts', () => {
         ...base,
         key,
         order,
-        objectContributions: [{ ...base.objectContributions![0]!, town }],
+        objectContributions: [{ ...base.objectContributions![0], town }],
       }
     }
     const withTruck = (extra: Pick<TownModuleParts, 'Truck' | 'Work'>) => () =>

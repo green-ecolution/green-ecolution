@@ -2,7 +2,7 @@ import type { TargetRefDto } from '@green-ecolution/backend-client'
 import { contributionsFor } from '../../../modules/objectContributions'
 import { sortManifests } from '../../../modules/registry'
 import { useActiveModules } from '../../../modules/useActiveModules'
-import type { ContributedStates } from './useContributedStates'
+import { isLoading, type ContributedStates } from './useContributedStates'
 
 interface ContributedSensorLinesProps {
   target: TargetRefDto
@@ -23,7 +23,7 @@ const ContributedSensorLines = ({ target, states }: ContributedSensorLinesProps)
         <SensorLine
           key={manifest.key}
           state={states?.get(manifest.key)?.[target.id]}
-          loading={states?.loading?.has(manifest.key)}
+          loading={isLoading(states, manifest.key, target.id)}
         />
       ))}
     </div>

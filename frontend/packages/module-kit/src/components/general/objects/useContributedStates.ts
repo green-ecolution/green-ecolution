@@ -2,9 +2,14 @@ import { useQueries } from '@tanstack/react-query'
 import { useKeptStates } from './keptStates'
 import { useObjectContributions, type ObjectRef } from '../../../modules/objectContributions'
 
-/** Per task and object id; `loading` names the tasks whose request has no answer yet. */
+/** Per task and object id; `loading` names the tasks with a pending request; see `isLoading` for one object. */
 export type ContributedStates = Map<string, Record<string, unknown>> & {
   loading?: ReadonlySet<string>
+}
+
+/** True while the task's request is pending and has no state for this object yet. */
+export function isLoading(states: ContributedStates | undefined, task: string, id: string) {
+  return (states?.loading?.has(task) ?? false) && states?.get(task)?.[id] === undefined
 }
 
 /** The backend's `ObjectIdsBody::MAX`. */
