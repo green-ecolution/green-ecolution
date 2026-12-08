@@ -1,6 +1,7 @@
 //! Waste module domain: waste bins, their fill level and the collection rules.
 //! Depends on the core `domain` only.
 
+pub mod bin_state;
 pub mod fill;
 pub mod sensor;
 pub mod settings;

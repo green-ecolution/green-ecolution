@@ -139,7 +139,11 @@ impl WasteBin {
         if self.fill.is_some_and(|f| measured_at <= f.measured_at) {
             return false;
         }
-        let Some(fraction) = fill_from_distance(distance_cm, self.depth) else {
+        // Same range as the waste depth; goes away with this aggregate.
+        let Ok(depth) = bins_domain::values::BinDepth::new(self.depth.centimeters() as i64) else {
+            return false;
+        };
+        let Some(fraction) = fill_from_distance(distance_cm, depth) else {
             return false;
         };
         self.fill = Some(FillMeasurement {

@@ -15,10 +15,11 @@ path = "src/lib.rs"
 
 [features]
 default = []
-sqlx = ["dep:sqlx", "domain/sqlx"]
+sqlx = ["dep:sqlx", "domain/sqlx", "bins-domain/sqlx"]
 
 [dependencies]
 async-trait = { workspace = true }
+bins-domain = { path = "../../bins/domain" }
 chrono = { workspace = true }
 domain = { path = "../../../domain" }
 serde_json = { workspace = true }

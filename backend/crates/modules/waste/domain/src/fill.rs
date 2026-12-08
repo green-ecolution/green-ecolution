@@ -2,8 +2,9 @@ use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
 
+use bins_domain::values::BinDepth;
+
 use crate::settings::FullThreshold;
-use crate::values::BinDepth;
 
 /// A fill level between 0.0 (empty) and 1.0 (full) taken at a point in time.
 #[derive(Debug, Clone, Copy, PartialEq)]
