@@ -3,7 +3,9 @@ use testkit::{TestApp, TestAppBuilder};
 use uuid::Uuid;
 use waste_server::sensor_parser::DISTANCE_MODEL;
 
-/// Waste is registered too: it brings the distance sensor model and takes part in bin deletes.
+/// Waste is registered for what these tests exercise across modules: its
+/// migration seeds the distance sensor model they attach to bins, and its
+/// participant takes bins out of collection tours on delete. Bins alone: `standalone`.
 pub fn modules() -> Vec<Box<dyn module_kit::module::Module>> {
     vec![
         Box::new(bins_server::BinsModule),
