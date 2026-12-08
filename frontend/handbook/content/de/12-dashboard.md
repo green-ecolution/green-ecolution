@@ -48,7 +48,9 @@ eingeschalteten Aufgabenbereichen ab:
 - **Gruppen sehr trocken** zählt die Bewässerungsgruppen in diesem Zustand. Der Klick
   öffnet die Gruppenliste, auf diesen Zustand gefiltert. Leicht trockene Gruppen haben
   keine eigene Kachel, sie erscheinen in der Liste **Braucht Aufmerksamkeit**.
-- **Behälter voll** zählt die vollen Abfallbehälter.
+- **Behälter voll** zählt die vollen Abfallbehälter. Die Kachel gehört zur Entleerung und
+  fehlt, solange sie ausgeschaltet ist. Der Klick öffnet die
+  [Behälterliste](./bins.md), auf die Füllstufe **Voll** gefiltert.
 
 Eine Kachel mit einer Zahl über null, die etwas zu tun anzeigt, trägt einen farbigen
 Punkt, rot für kritisch und gelb für eine Warnung. Die Zahl und die Beschriftung nennen
@@ -118,9 +120,10 @@ Pflichtschritte.
 
 ### Die Schritte
 
-Jeder eingeschaltete Aufgabenbereich bringt einen eigenen Schritt mit, in dessen Wortlaut: bei
-der Bewässerung **Bäume anlegen oder importieren**, bei der Abfallsammlung **Abfallbehälter
-anlegen**. Er gilt als erledigt, sobald der Aufgabenbereich Objekte hat. Danach folgen
+Jeder eingeschaltete Aufgabenbereich und jeder eingeschaltete Bestand bringt einen eigenen
+Schritt mit, in dessen Wortlaut: bei der Bewässerung **Bäume anlegen oder importieren**, beim
+Bestand Abfallbehälter **Abfallbehälter anlegen**. Er gilt als erledigt, sobald es dazu Objekte
+gibt. Danach folgen
 **Station anlegen**, wo die Touren beginnen und enden, und **Fahrzeug anlegen**. Dazu kommt der
 Schritt **Sensor anbinden**, als **Empfohlen** markiert. Er zählt nicht zum Fortschritt und hält
 die Einrichtung auch nicht offen. Erledigte Schritte tragen ein Häkchen. Stationen einer
@@ -148,7 +151,7 @@ weiter, auch wenn du die offenen Schritte nicht selbst erledigen darfst.
 Neben der Liste steht eine kleine Stadt in isometrischer Ansicht. Jeder Schritt hat dort seinen
 Ort: das Rathaus für die Aufgabenbereiche, der Betriebshof für die Station, der Stellplatz für
 die Fahrzeuge und die Messstelle für den Sensor. Jeder Aufgabenbereich hat seine eigenen Plätze,
-etwa die Straßenbäume der Bewässerung oder die Abfallbehälter der Abfallsammlung. Zeigst du mit
+etwa die Straßenbäume der Bewässerung oder die Abfallbehälter des gleichnamigen Bestands. Zeigst du mit
 der Maus auf einen Schritt der Liste oder auf eine Markierung in der Stadt, oder fokussierst du
 sie mit der Tastatur, fährt die Ansicht an den Ort des Schritts heran und eine Karte erklärt,
 was dort passiert. Danach geht sie wieder auf die ganze Stadt zurück. Solange der Mauszeiger auf
@@ -158,8 +161,9 @@ Stadt, solange keines arbeitet. Erledigte Schritte erscheinen in der Stadt als f
 Plätze bleiben leer und sind nur markiert.
 
 Sobald es Fahrzeuge gibt und ein Aufgabenbereich Objekte hat, fährt dessen Fahrzeug seine Runde
-und arbeitet an den Objekten, bei der Bewässerung als Gießwagen, bei der Abfallsammlung als
-Sammelwagen. Bei bis zu zwei Fahrzeugen fahren sie nacheinander, bei mehr sind bis zu drei
+und arbeitet an den Objekten, bei der Bewässerung als Gießwagen, bei der Entleerung als
+Müllwagen. Ist nur der Bestand Abfallbehälter eingeschaltet, stehen die Behälter in der
+Stadt, aber der Müllwagen fehlt. Bei bis zu zwei Fahrzeugen fahren sie nacheinander, bei mehr sind bis zu drei
 gleichzeitig unterwegs. Das Licht am Sensor zeigt den Zustand seines Objekts: Grün steht für ein
 frisch versorgtes Objekt, Gelb für eines, das sich verändert, Rot für eines, das an der Reihe
 ist. Fährt das Fahrzeug los, leuchtet es rot, und sobald das Fahrzeug an dem Objekt gearbeitet
@@ -207,7 +211,7 @@ offenem. Das gilt auch für einen Betriebshof, der schon fertig eingerichtet war
 Startseite in diesem Browser zum ersten Mal geöffnet hast: Die Startseite merkt sich dann den
 eingerichteten Stand, ohne etwas anzuzeigen. Die Einrichtung beginnt mit einer Ankündigung: Die
 Ansicht fährt an die leeren Plätze des neuen Aufgabenbereichs, und eine Karte mit dem Titel, zum
-Beispiel **Neu in deiner Stadt: Abfall**, sagt, was als Nächstes zu tun ist. Der Schritt steht
+Beispiel **Neu in deiner Stadt: Abfallbehälter**, sagt, was als Nächstes zu tun ist. Der Schritt steht
 dort als Schaltfläche bereit. Die Stadt, die schon steht, bleibt erhalten, und für die früheren
 Schritte gibt es keine Erfolgsmeldung. Ist der neue Schritt erledigt und sind es die übrigen
 Pflichtschritte auch, folgt nach seiner Erfolgsmeldung wieder der Abschluss. Wird dagegen ein

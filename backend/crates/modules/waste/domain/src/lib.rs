@@ -1,11 +1,11 @@
-//! Waste module domain: waste bins, their fill level and the collection rules.
-//! Depends on the core `domain` only.
+//! Waste module domain: the fill level and emptying of bins and the collection
+//! rules. Depends on the core `domain` and on `bins-domain`, the inventory it
+//! builds on.
 
+pub mod bin_state;
 pub mod fill;
 pub mod sensor;
 pub mod settings;
-pub mod values;
-pub mod waste_bin;
 
 use domain::{
     capacity::{CapacityKind, CapacityKindSpec},

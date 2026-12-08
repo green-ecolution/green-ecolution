@@ -1,0 +1,229 @@
+{
+  "label": "Abfallbehälter",
+  "description": "Abfallbehälter erfassen und verwalten",
+  "nav": {
+    "bins": "Abfallbehälter"
+  },
+  "crumb": {
+    "bins": "Abfallbehälter",
+    "new": "Neuer Abfallbehälter",
+    "edit": "Behälter bearbeiten"
+  },
+  "entity": {
+    "name": "Abfallbehälter",
+    "bin": "Abfallbehälter"
+  },
+  "list": {
+    "title": "Abfallbehälter",
+    "description": "Alle erfassten Abfallbehälter.",
+    "createButton": "Neuen Behälter erfassen",
+    "searchLabel": "Behälter suchen",
+    "searchPlaceholder": "Nach Behälternummer suchen",
+    "filterNoOptions": "Keine Optionen gefunden",
+    "loadingLabel": "Abfallbehälter werden geladen",
+    "emptyMessage": "Es ist noch kein Abfallbehälter erfasst.",
+    "emptyFilteredMessage": "Kein Behälter passt zu diesen Filtern.",
+    "emptyFilteredAction": "Filter zurücksetzen",
+    "resultCount_one": "{count} Behälter",
+    "resultCount_other": "{count} Behälter",
+    "resultCountFiltered": "{filtered} von {total} Behältern"
+  },
+  "card": {
+    "numberSrLabel": "Behälternummer: ",
+    "volumeSrLabel": "Volumen: ",
+    "sensorSrLabel": "Sensor: ",
+    "noSensor": "Kein Sensor"
+  },
+  "units": {
+    "liters": "{value} l",
+    "centimeters": "{value} cm"
+  },
+  "detail": {
+    "title": "Behälter {number}",
+    "loadingLabel": "Abfallbehälter wird geladen",
+    "notFoundBackLabel": "Zu allen Abfallbehältern",
+    "backToList": "Zu allen Abfallbehältern",
+    "editLink": "Behälter bearbeiten",
+    "deleteMenuItem": "Behälter löschen",
+    "deleteDialogTitle": "Behälter {number} löschen?",
+    "deleteDialogDescription": "Der Behälter wird dauerhaft entfernt und aus allen geplanten Touren genommen. Ein verbundener Sensor wird freigegeben und bleibt aktiviert.",
+    "deleteSuccessToast": "Der Abfallbehälter wurde gelöscht.",
+    "deleteErrorToast": "Der Abfallbehälter konnte nicht gelöscht werden.",
+    "transferDialogTitle": "Behälter {number} verschieben",
+    "transferDialogDescription": "Der Behälter wechselt in die gewählte Organisation. Ein verbundener Sensor zieht mit.",
+    "transferSuccessToast": "Der Abfallbehälter wurde verschoben.",
+    "transferErrorToast": "Der Abfallbehälter konnte nicht verschoben werden.",
+    "masterData": {
+      "title": "Stammdaten",
+      "numberLabel": "Behälternummer",
+      "volumeLabel": "Volumen",
+      "depthLabel": "Tiefe",
+      "coordinatesLabel": "Koordinaten",
+      "dataSourceLabel": "Datenquelle",
+      "manuallyCreated": "Manuell erfasst",
+      "lastUpdateLabel": "Zuletzt geändert",
+      "sensorLabel": "Sensor",
+      "noSensor": "Kein Sensor verbunden"
+    }
+  },
+  "form": {
+    "numberLabel": "Behälternummer",
+    "numberPlaceholder": "z. B. B-0042",
+    "volumeLabel": "Volumen in Litern",
+    "volumePlaceholder": "z. B. 1100",
+    "depthLabel": "Tiefe in Zentimetern",
+    "depthPlaceholder": "z. B. 120",
+    "depthHint": "Abstand vom Sensor bis zum Behälterboden. Daraus berechnet sich der Füllstand.",
+    "organizationHint": "Die Organisation, der der Behälter gehört.",
+    "positionLabel": "Standort",
+    "positionHint": "Klicke auf die Karte, um den Standort zu setzen. Danach lässt sich der Marker verschieben.",
+    "positionMoveHint": "Ziehe den Marker, um den Standort zu ändern.",
+    "positionRequired": "Bitte den Standort auf der Karte wählen.",
+    "mapAriaLabel": "Karte zur Wahl des Behälterstandorts",
+    "createLeaveMessage": "Der neue Behälter ist noch nicht gespeichert. Seite trotzdem verlassen?",
+    "updateLeaveMessage": "Die Änderungen am Behälter sind noch nicht gespeichert. Seite trotzdem verlassen?",
+    "createSuccessMessage": "Der Abfallbehälter wurde erfasst.",
+    "updateSuccessMessage": "Der Abfallbehälter wurde gespeichert."
+  },
+  "create": {
+    "title": "Neuen Abfallbehälter erfassen",
+    "description": "Erfasse Nummer, Größe und Standort des Behälters. Einen Sensor verbindest du anschließend in der Sensorverwaltung.",
+    "backLabel": "Zu allen Abfallbehältern"
+  },
+  "update": {
+    "title": "Behälter {number} bearbeiten",
+    "description": "Ändere Nummer, Größe oder Standort des Behälters.",
+    "backLabel": "Zurück zum Behälter"
+  },
+  "statistics": {
+    "bin": {
+      "label": "Abfallbehälter"
+    }
+  },
+  "settings": {
+    "permission": {
+      "resource": {
+        "waste_bin": {
+          "label": "Abfallbehälter",
+          "pluralNoun": "Abfallbehälter",
+          "singular": "Abfallbehälter",
+          "description": "Behälter & Füllstände",
+          "hint": {
+            "read": "Abfallbehälter und Füllstände einsehen",
+            "create": "Neue Abfallbehälter erfassen",
+            "update": "Stammdaten und Standort ändern",
+            "delete": "Abfallbehälter dauerhaft entfernen"
+          }
+        }
+      }
+    }
+  },
+  "map": {
+    "popup": {
+      "ariaLabel": "Abfallbehälter {number} auf der Karte",
+      "title": "Behälter {number}",
+      "detailLink": "Zum Behälter",
+      "notFound": "Behälter nicht gefunden",
+      "notFoundHint": "Der Behälter existiert nicht mehr oder ist für dich nicht sichtbar."
+    }
+  },
+  "errors": {
+    "code": {
+      "bins": {
+        "bin": {
+          "number_taken": "Diese Behälternummer ist in der Organisation bereits vergeben."
+        }
+      }
+    }
+  },
+  "sensor": {
+    "target": {
+      "bin": "Abfallbehälter"
+    },
+    "binTexts": {
+      "activateAction": "Aktivieren & Behälter zuweisen",
+      "reassignAction": "Anderen Behälter zuweisen",
+      "removeLinkAction": "Behälterverknüpfung aufheben",
+      "removeConfirmTitle": "Behälterverknüpfung aufheben und Sensor zurücksetzen?",
+      "removeConfirmDescription": "Die Verknüpfung zum Behälter wird aufgehoben und der Sensor auf den Zustand „{status}“ zurückgesetzt. Anschließend kann er wie ein neuer Sensor an einem anderen Behälter aktiviert werden.",
+      "activateSuccess": "Sensor aktiviert und Behälter zugewiesen.",
+      "reassignSuccess": "Behälter gewechselt.",
+      "activateConflict": "Der Sensor oder der Behälter ist bereits zugeordnet.",
+      "reassignNotFound": "Sensor oder Behälter existiert nicht (mehr).",
+      "reassignConflict": "Der Behälter hat bereits einen anderen Sensor.",
+      "reassignFailed": "Behälterwechsel fehlgeschlagen. Bitte erneut versuchen.",
+      "scanDescription": "Halte den QR-Code auf der Sensoreinheit ruhig in den Scan-Rahmen. Wir identifizieren damit den Sensor eindeutig, bevor du ihn im nächsten Schritt einem Abfallbehälter zuordnest. Bei schlechter Beleuchtung hilft es, den Code etwas näher heranzuhalten.",
+      "alreadyLinkedDescription": "Dieser Sensor ist bereits aktiviert und einem Abfallbehälter zugeordnet."
+    },
+    "binAssignDialog": {
+      "activate": {
+        "title": "Sensor aktivieren und Behälter zuweisen",
+        "description": "Suche den Behälter nach Nummer und aktiviere den Sensor an diesem Behälter.",
+        "confirm": "Aktivieren"
+      },
+      "reassign": {
+        "description": "Wähle den neuen Behälter, dem dieser Sensor zugeordnet werden soll.",
+        "confirm": "Behälter zuweisen"
+      },
+      "saving": "Wird gespeichert …"
+    },
+    "binSearch": {
+      "label": "Behälter suchen",
+      "placeholder": "Nach Behälternummer suchen",
+      "loading": "Abfallbehälter werden geladen",
+      "failed": "Die Abfallbehälter konnten nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "empty": "Kein Behälter gefunden.",
+      "taken": "Hat bereits einen Sensor"
+    },
+    "wizard": {
+      "bin": {
+        "header": {
+          "title": "Behälter zuordnen",
+          "description": "Wähle den Abfallbehälter aus, an dem der Sensor angebracht wird. Die Liste ist nach der Entfernung zu deinem aktuellen Standort sortiert. Gespeichert wird am Sensor nur die Behälter-Zuordnung, nicht deine Koordinaten."
+        },
+        "relocateButton": "Standort aktualisieren",
+        "locatingNotice": "Standort wird ermittelt …"
+      }
+    },
+    "placement": {
+      "binLabel": "Sitzt am Behälter",
+      "mapAriaLabel": "Karte mit der Sensor-Position"
+    },
+    "linkedBin": {
+      "loadFailedTitle": "Behälter nicht geladen",
+      "loadFailedDescription": "Der verknüpfte Behälter (#{id}) konnte nicht abgerufen werden."
+    }
+  },
+  "validation": {
+    "bins": {
+      "bin": {
+        "number": {
+          "empty": "Behälternummer ist erforderlich.",
+          "tooLong": "Behälternummer darf maximal {max} Zeichen lang sein."
+        },
+        "volume": {
+          "outOfRange": "Volumen muss zwischen {min} und {max} Litern liegen.",
+          "invalidFormat": "Das Volumen muss eine Zahl sein."
+        },
+        "depth": {
+          "outOfRange": "Tiefe muss zwischen {min} und {max} cm liegen.",
+          "invalidFormat": "Die Tiefe muss eine ganze Zahl sein."
+        }
+      }
+    }
+  },
+  "dashboard": {
+    "setup": {
+      "title": "Abfallbehälter anlegen",
+      "text": "Erfasse deine Behälter, damit sie hier und auf der Karte erscheinen.",
+      "action": "Behälter erfassen",
+      "town": {
+        "place": "Abfallbehälter",
+        "placeText": "Hier stehen deine Behälter.",
+        "announce": "Erfasse Behälter, dann stehen sie hier in der Stadt.",
+        "done": "Die ersten Behälter stehen."
+      }
+    }
+  }
+}

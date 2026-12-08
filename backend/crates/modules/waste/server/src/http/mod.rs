@@ -1,6 +1,6 @@
+pub mod bin_states;
 pub mod dto;
 pub mod state;
-pub mod waste_bin;
 
 use std::sync::Arc;
 
@@ -9,10 +9,10 @@ use utoipa_axum::router::OpenApiRouter;
 use state::WasteHttpState;
 
 pub fn protected_routes() -> OpenApiRouter<Arc<WasteHttpState>> {
-    OpenApiRouter::new().merge(waste_bin::routes())
+    OpenApiRouter::new().merge(bin_states::routes())
 }
 
 pub const TAGS: &[(&str, &str)] = &[(
-    "WasteBins",
-    "Manage waste containers, their location and size. The fill level comes from an attached distance sensor and is classified per organization as empty, normal, full or unknown.",
+    "WasteBinStates",
+    "Fill state and emptying of bins, judged by the rules of each bin's organization.",
 )];

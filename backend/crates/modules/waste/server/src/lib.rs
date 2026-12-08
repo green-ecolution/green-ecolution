@@ -1,35 +1,40 @@
-//! Waste as a module. Its domain types live in `waste-domain`; the services,
-//! adapters and routes here reach the core only through its public types and
-//! the `ModuleContext`.
+//! Waste as a task module on the bins inventory: the fill level and emptying
+//! of bins and the collection tours. Its domain types live in `waste-domain`;
+//! the services, adapters and routes here reach the core only through its
+//! public types and the `ModuleContext`, and the bins only through `bins-domain`.
 
 pub mod dashboard;
-pub mod error;
+pub mod filter;
 pub mod handlers;
 pub mod http;
 pub mod infra;
+pub mod participant;
 pub mod planning;
 pub mod roles;
 pub mod sensor_parser;
 pub mod service;
 pub mod settings;
-pub mod targets;
 
 use std::sync::Arc;
 
+use bins_domain::port::BinDirectory;
 use domain::{
-    authorization::ResourceKey, capacity::CapacityKindSpec, module::ModuleKey,
+    authorization::ResourceKey,
+    capacity::CapacityKindSpec,
+    module::{ModuleKey, ModuleKind},
     sensor_model::AbilitySpec,
+    target::TargetKind,
 };
 use include_dir::{Dir, include_dir};
+use module_kit::lifecycle::ObjectKindRef;
 use module_kit::module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime};
 use module_kit::seeds::{Seed, SeedSetupError, seeds_from_dir};
 use waste_domain::settings::FullThreshold;
 
-use http::state::WasteHttpState;
-use infra::pg_waste_bin::PgWasteBinRepository;
+use infra::pg_bin_state::PgBinStateRepository;
+use participant::BinStops;
 use sensor_parser::DistanceSensorParser;
-use service::{fill_rules::FillRulesResolver, waste_bin_service::WasteBinService};
-use targets::WasteTargets;
+use service::fill_rules::FillRulesResolver;
 
 pub use waste_domain::{KEY, key};
 
@@ -48,9 +53,8 @@ fn default_full_threshold_percent() -> u8 {
 pub mod resources {
     use domain::authorization::ResourceKey;
 
-    pub const WASTE_BIN: ResourceKey = ResourceKey::declare("waste_bin");
     pub const COLLECTION_PLAN: ResourceKey = ResourceKey::declare("collection_plan");
-    pub const ALL: [ResourceKey; 2] = [WASTE_BIN, COLLECTION_PLAN];
+    pub const ALL: [ResourceKey; 1] = [COLLECTION_PLAN];
 }
 
 static SEEDS: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../seeds");
@@ -59,8 +63,10 @@ static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../migrations");
 pub struct WasteModule;
 
 impl Module for WasteModule {
-    fn kind(&self) -> domain::module::ModuleKind {
-        domain::module::ModuleKind::Task { builds_on: None }
+    fn kind(&self) -> ModuleKind {
+        ModuleKind::Task {
+            builds_on: Some(bins_domain::key()),
+        }
     }
     fn key(&self) -> ModuleKey {
         key()
@@ -95,7 +101,7 @@ impl Module for WasteModule {
     }
 
     fn owned_tables(&self) -> &'static [&'static str] {
-        &["waste_bins"]
+        &["waste_bin_states"]
     }
 
     fn seeds(&self) -> Result<Vec<Seed>, SeedSetupError> {
@@ -114,42 +120,52 @@ impl Module for WasteModule {
     }
 
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
-        let bins = Arc::new(PgWasteBinRepository::new(ctx.pool.clone()));
+        let bins = ctx.port::<dyn BinDirectory>()?;
+        let states = Arc::new(PgBinStateRepository::new(ctx.pool.clone()));
         let fill_rules = Arc::new(FillRulesResolver::new(
             ctx.settings.clone(),
             ctx.own_settings.clone(),
         ));
-        let bin_service = Arc::new(WasteBinService::new(
-            bins.clone(),
-            bins.clone(),
-            ctx.plans.clone(),
-            ctx.targets.clone(),
-            fill_rules.clone(),
-            ctx.organizations.clone(),
-        ));
-        let state = Arc::new(WasteHttpState {
-            bins: bin_service.clone(),
-            bins_access: ctx.object_access(resources::WASTE_BIN),
+        let http_state = Arc::new(http::state::WasteHttpState {
+            states: states.clone(),
+            bins_access: ctx.object_access(bins_domain::WASTE_BIN),
+            fill_rules: fill_rules.clone(),
         });
         let mut runtime = ModuleRuntime::new(ModuleRoutes {
             public: utoipa_axum::router::OpenApiRouter::new(),
-            protected: http::protected_routes().with_state(state),
+            protected: http::protected_routes().with_state(http_state),
         });
-        runtime.targets = Some(Arc::new(WasteTargets::new(bins.clone())));
+        let bin_kind = TargetKind::new(bins_domain::BIN_KIND).map_err(|e| ModuleBuildError {
+            module: key(),
+            reason: e.to_string(),
+        })?;
+        runtime.participants.push((
+            ObjectKindRef {
+                module: bins_domain::key(),
+                kind: bin_kind.clone(),
+            },
+            Arc::new(BinStops::new(ctx.plans.clone())),
+        ));
+        runtime.filters.push((
+            ObjectKindRef {
+                module: bins_domain::key(),
+                kind: bin_kind,
+            },
+            Arc::new(filter::FillStateFilter::new(fill_rules.clone())),
+        ));
         runtime.sensor_parsers = vec![Arc::new(DistanceSensorParser)];
         runtime.planning = Some(Arc::new(planning::WastePlanning::new(
             bins.clone(),
+            states.clone(),
+            ctx.organizations.clone(),
+            fill_rules.clone(),
+        )));
+        runtime.dashboard = Some(Arc::new(dashboard::WasteDashboard::new(
+            states.clone(),
             ctx.organizations.clone(),
             fill_rules,
         )));
-        runtime.statistics = Some(Arc::new(infra::statistics::WasteStatistics::new(
-            ctx.pool.clone(),
-        )));
-        runtime.dashboard = Some(Arc::new(dashboard::WasteDashboard::new(
-            bin_service,
-            ctx.pool.clone(),
-        )));
-        runtime.event_handlers = handlers::all(bins.clone(), bins);
+        runtime.event_handlers = handlers::all(bins, states.clone(), states);
         Ok(runtime)
     }
 }
@@ -186,6 +202,26 @@ mod tests {
             &key(),
             ("full_treshold_percent", "90"),
             include_str!("../../../../../config/base.yaml"),
+        );
+    }
+
+    #[test]
+    fn waste_builds_on_bins() {
+        assert_eq!(WasteModule.kind().builds_on(), Some(&bins_domain::key()));
+        assert_eq!(WasteModule.owned_tables(), ["waste_bin_states"]);
+    }
+
+    #[test]
+    fn the_spec_carries_the_state_routes() {
+        let api = WasteModule.openapi();
+        let item = api.paths.paths.get("/waste/bins/states").expect("path");
+        assert_eq!(
+            item.post.as_ref().unwrap().operation_id.as_deref(),
+            Some("binStatesByIds")
+        );
+        assert_eq!(
+            item.get.as_ref().unwrap().operation_id.as_deref(),
+            Some("binStatesInBbox")
         );
     }
 
@@ -231,7 +267,8 @@ mod tests {
                 "create waste settings",
                 "add distance sensor model",
                 "add waste role templates",
-                "move waste settings"
+                "move waste settings",
+                "split waste bin states"
             ]
         );
     }
@@ -244,7 +281,7 @@ mod tests {
                 .iter()
                 .map(|r| r.as_str())
                 .collect::<Vec<_>>(),
-            ["waste_bin", "collection_plan"]
+            ["collection_plan"]
         );
     }
 }

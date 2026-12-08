@@ -1,13 +1,8 @@
 use wasm_bindgen::prelude::*;
 use waste_domain::settings::FullThreshold;
-use waste_domain::values::{BinDepth, BinVolume, WasteBinNumber};
 
-use crate::field_validators::{finish, report, whole_number_issue};
+use crate::field_validators::{report, whole_number_issue};
 use crate::issue::ValidationIssue;
-
-fn bin_depth_issue(centimeters: f64) -> Option<ValidationIssue> {
-    whole_number_issue(centimeters, "waste_bin.depth", "depthCm", BinDepth::new)
-}
 
 fn full_threshold_issue(percent: f64) -> Option<ValidationIssue> {
     whole_number_issue(
@@ -18,44 +13,9 @@ fn full_threshold_issue(percent: f64) -> Option<ValidationIssue> {
     )
 }
 
-#[wasm_bindgen(js_name = wasteValidateBinNumber)]
-pub fn validate_bin_number(value: &str) -> Result<JsValue, JsError> {
-    finish(WasteBinNumber::new(value), "number")
-}
-
-#[wasm_bindgen(js_name = wasteValidateBinVolume)]
-pub fn validate_bin_volume(liters: f64) -> Result<JsValue, JsError> {
-    finish(BinVolume::new(liters), "volumeLiters")
-}
-
-#[wasm_bindgen(js_name = wasteValidateBinDepth)]
-pub fn validate_bin_depth(centimeters: f64) -> Result<JsValue, JsError> {
-    report(bin_depth_issue(centimeters))
-}
-
 #[wasm_bindgen(js_name = wasteValidateFullThreshold)]
 pub fn validate_full_threshold(percent: f64) -> Result<JsValue, JsError> {
     report(full_threshold_issue(percent))
-}
-
-#[wasm_bindgen(js_name = wasteBinVolumeMin)]
-pub fn bin_volume_min() -> f64 {
-    BinVolume::MIN
-}
-
-#[wasm_bindgen(js_name = wasteBinVolumeMax)]
-pub fn bin_volume_max() -> f64 {
-    BinVolume::MAX
-}
-
-#[wasm_bindgen(js_name = wasteBinDepthMin)]
-pub fn bin_depth_min() -> f64 {
-    BinDepth::MIN as f64
-}
-
-#[wasm_bindgen(js_name = wasteBinDepthMax)]
-pub fn bin_depth_max() -> f64 {
-    BinDepth::MAX as f64
 }
 
 #[wasm_bindgen(js_name = wasteFullThresholdMin)]
@@ -86,18 +46,5 @@ mod tests {
             "settings.full_threshold.outOfRange"
         );
         assert!(full_threshold_issue(80.0).is_none());
-    }
-
-    #[test]
-    fn a_fractional_depth_is_invalid_format() {
-        let issue = bin_depth_issue(12.5).expect("12.5 must be rejected");
-        assert_eq!(issue.path, "depthCm");
-        assert_eq!(issue.key, "waste_bin.depth.invalidFormat");
-    }
-
-    #[test]
-    fn a_whole_depth_in_range_passes() {
-        assert!(bin_depth_issue(120.0).is_none());
-        assert!(bin_depth_issue(f64::NAN).is_some());
     }
 }

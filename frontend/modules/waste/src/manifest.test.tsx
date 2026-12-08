@@ -1,17 +1,15 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
 import type { I18nKey } from '@green-ecolution/module-kit/modules/types'
+import { BINS, BIN_KIND } from '@green-ecolution/module-bins/public'
 import { wasteManifest } from './manifest'
-
-// Node loads fiber's CommonJS build here, whose `require("three")` prints a deprecation warning.
-vi.mock('@react-three/fiber', () => ({ useFrame: () => undefined }))
 
 describe('waste capacity kind', () => {
   it('names the cargo volume wherever the core shows a capacity', () => {
     const t = getI18n().t
     const [cargo] = wasteManifest.capacities ?? []
     expect(cargo.kind).toBe('cargo_volume')
-    expect(t(wasteManifest.labelKey)).toBe('Abfall')
+    expect(t(wasteManifest.labelKey)).toBe('Entleerung')
     expect(t(cargo.texts.label)).toBe('Laderaum')
     expect(t(cargo.texts.vehicleField)).toBe('Laderaum')
     expect(t(cargo.texts.unit)).toBe('Liter')
@@ -32,18 +30,55 @@ describe('waste planning', () => {
   })
 })
 
-describe('waste navigation', () => {
-  it('lists the waste bins under the assets, guarded by waste_bin:read', () => {
-    const t = getI18n().t
-    expect(
-      wasteManifest.nav?.links.map(({ to, section, labelKey }) => [to, section, t(labelKey)]),
-    ).toEqual([['/waste-bins', 'assets', 'Abfallbehälter']])
-    expect(wasteManifest.routePermissions?.['/waste-bins']).toEqual(['waste_bin:read'])
+describe('waste as a task on bins', () => {
+  const [contribution] = wasteManifest.objectContributions ?? []
+
+  it('builds on the bins inventory', () => {
+    expect(wasteManifest.kind).toEqual({ type: 'task', buildsOn: BINS })
+    expect(contribution.kind).toBe(BIN_KIND)
   })
 
-  it('leaves the section of the map link to the core default', () => {
-    expect(wasteManifest.map).toBeDefined()
-    expect(wasteManifest.map?.navSection).toBeUndefined()
+  it('contributes the fill state to the bin kind', () => {
+    expect(wasteManifest.objectContributions).toHaveLength(1)
+    expect(contribution.filters?.map(({ name }) => name)).toEqual(['fill_state'])
+    expect(contribution.filters?.[0].options.map(({ value }) => value)).toEqual([
+      'full',
+      'normal',
+      'empty',
+      'unknown',
+    ])
+    expect(contribution.Badge).toBeDefined()
+    expect(contribution.DetailSection).toBeDefined()
+    expect(contribution.PickerLine).toBeDefined()
+    expect(contribution.SensorLine).toBeDefined()
+    expect(contribution.statesInBbox).toBeDefined()
+  })
+
+  it('colors the map by fill state and leaves a bin without a state to the neutral fallback', () => {
+    expect(contribution.coloring?.toValue({ fillState: 'full' })).toBe('full')
+    expect(contribution.coloring?.toValue(undefined)).toBe('none')
+  })
+
+  it('draws its truck and work in the town of the bins', async () => {
+    const parts = await contribution.town?.()
+    expect(Object.keys(parts ?? {}).sort()).toEqual(['Truck', 'Work'])
+  })
+})
+
+describe('waste module', () => {
+  it('declares only the collection plan resource, the bins are the inventory’s', () => {
+    expect(wasteManifest.resources?.map(({ key }) => key)).toEqual(['collection_plan'])
+  })
+
+  it('has no navigation, map, targets or setup step of its own', () => {
+    expect(wasteManifest.nav).toBeUndefined()
+    expect(wasteManifest.map).toBeUndefined()
+    expect(wasteManifest.targets).toBeUndefined()
+    expect(wasteManifest.dashboard?.setupStep).toBeUndefined()
+  })
+
+  it('offers the full threshold as the module’s settings section', () => {
+    expect(wasteManifest.settingsSection).toBeDefined()
   })
 })
 
@@ -66,19 +101,11 @@ describe('waste dashboard contribution', () => {
       slot.reasonKey,
       slot.stateKey as I18nKey,
     ]),
-    dashboard.setupStep!.titleKey,
-    dashboard.setupStep!.textKey,
-    dashboard.setupStep!.actionKey,
-    dashboard.setupStep!.town!.placeKey,
-    dashboard.setupStep!.town!.placeTextKey,
-    dashboard.setupStep!.town!.announceKey,
-    dashboard.setupStep!.town!.doneKey,
   ].filter((key): key is I18nKey => !!key)
 
   it('contributes the figure and the attention reason the backend sends', () => {
     expect(Object.keys(dashboard.figures ?? {})).toEqual(['bin_full'])
     expect(Object.keys(dashboard.attention ?? {})).toEqual(['bin_full'])
-    expect(dashboard.setupStep?.totalKind).toBe('bin')
   })
 
   it.each(slotKeys)('has a German and an English text for %s', (key) => {
@@ -86,16 +113,18 @@ describe('waste dashboard contribution', () => {
     expect(lookup(enCatalog, key)).toEqual(expect.any(String))
   })
 
-  it('links to the full bins and to the bin', () => {
+  it('the_figure_links_to_the_filtered_bin_list', () => {
     expect(dashboard.figures?.bin_full.link).toEqual({
-      to: '/waste-bins',
-      search: { page: 1, fillState: 'full' },
+      to: '/bins',
+      search: { page: 1, 'waste.fill_state': ['full'] },
     })
+  })
+
+  it('links the attention row to the bin', () => {
     expect(dashboard.attention?.bin_full.link('b-1')).toEqual({
-      to: '/waste-bins/$wasteBinId',
-      params: { wasteBinId: 'b-1' },
+      to: '/bins/$binId',
+      params: { binId: 'b-1' },
     })
-    expect(dashboard.setupStep?.link).toEqual({ to: '/waste-bins/new' })
   })
 
   it('words the attention row after the bin', () => {
@@ -104,29 +133,5 @@ describe('waste dashboard contribution', () => {
     expect(t(slot.titleKey!, { label: 'B-0042' })).toBe('Behälter B-0042')
     expect(t(slot.reasonKey, { percent: 92 })).toBe('92 % voll')
     expect(t(slot.stateKey as I18nKey)).toBe('Voll')
-  })
-
-  it('words its place in the setup town', () => {
-    const t = getI18n().t
-    const town = dashboard.setupStep!.town!
-    expect(t(town.placeKey)).toBe('Abfallbehälter')
-    expect(t(town.placeTextKey)).toBe(
-      'Hier stehen deine Behälter. Der Sammelwagen leert sie auf seiner Tour.',
-    )
-    expect(t(town.announceKey)).toBe(
-      'Erfasse Behälter, dann stehen sie hier in der Stadt und der Sammelwagen leert sie.',
-    )
-    expect(t(town.doneKey)).toBe('Die ersten Behälter stehen.')
-  })
-
-  it('brings its bins, the refuse truck and the emptying to the setup town', async () => {
-    const parts = await dashboard.setupStep!.town!.load()
-    expect(parts.Objects).toBeTypeOf('function')
-    expect(parts.Truck).toBeTypeOf('function')
-    expect(parts.Work).toBeTypeOf('function')
-  })
-
-  it('draws a lazy preview layer on the map', () => {
-    expect(wasteManifest.map?.PreviewLayer).toMatchObject({ $$typeof: Symbol.for('react.lazy') })
   })
 })

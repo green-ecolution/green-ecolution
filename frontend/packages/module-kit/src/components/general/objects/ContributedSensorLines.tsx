@@ -2,7 +2,7 @@ import type { TargetRefDto } from '@green-ecolution/backend-client'
 import { contributionsFor } from '../../../modules/objectContributions'
 import { sortManifests } from '../../../modules/registry'
 import { useActiveModules } from '../../../modules/useActiveModules'
-import type { ContributedStates } from './useContributedStates'
+import { isLoading, type ContributedStates } from './useContributedStates'
 
 interface ContributedSensorLinesProps {
   target: TargetRefDto
@@ -20,7 +20,11 @@ const ContributedSensorLines = ({ target, states }: ContributedSensorLinesProps)
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-dark-600">
       {lines.map(({ manifest, SensorLine }) => (
-        <SensorLine key={manifest.key} state={states?.get(manifest.key)?.[target.id]} />
+        <SensorLine
+          key={manifest.key}
+          state={states?.get(manifest.key)?.[target.id]}
+          loading={isLoading(states, manifest.key, target.id)}
+        />
       ))}
     </div>
   )

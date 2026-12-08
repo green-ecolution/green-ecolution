@@ -2,11 +2,11 @@ import type { ComponentType } from 'react'
 import { CircleAlert, CircleHelp, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, cn, type BadgeProps } from '@green-ecolution/ui'
-import type { FillStateDto } from '@green-ecolution/backend-client'
+import type { BinStateResponse, FillStateDto } from '@green-ecolution/backend-client'
 
 interface FillStateBadgeProps {
-  state: FillStateDto
-  percent?: number | null
+  state?: BinStateResponse
+  loading?: boolean
   size?: BadgeProps['size']
   className?: string
 }
@@ -21,8 +21,19 @@ const display: Record<
   unknown: { variant: 'muted', icon: CircleHelp, dashed: true },
 }
 
-const FillStateBadge = ({ state, percent, size, className }: FillStateBadgeProps) => {
+const FillStateBadge = ({ state: binState, loading, size, className }: FillStateBadgeProps) => {
   const { t } = useTranslation('waste')
+  if (!binState) {
+    return loading ? (
+      <span
+        aria-hidden
+        data-fill-state-loading
+        className="inline-block h-6 w-20 animate-pulse rounded-full bg-dark-100"
+      />
+    ) : null
+  }
+
+  const { fillState: state, fillPercent: percent } = binState
   const { variant, icon: Icon, dashed } = display[state]
   const label = t(`fillState.${state}`)
   // An emptying after the last reading makes that reading's percentage stale.

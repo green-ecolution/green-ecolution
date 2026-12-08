@@ -1,24 +1,33 @@
 use std::sync::Arc;
 
+use bins_domain::{is_bin, port::BinDirectory};
 use chrono::Utc;
-use domain::{Id, RepositoryError, events::DomainEvent, sensor_model::SensorAbilityUnit};
+use domain::{Id, events::DomainEvent, sensor_model::SensorAbilityUnit};
 use module_kit::events::{EventHandler, EventHandlerError};
 use waste_domain::{
+    bin_state::{BinState, BinStateReader, BinStateWriter},
     sensor::DISTANCE,
-    waste_bin::{WasteBinReader, WasteBinWriter},
 };
 
-use crate::targets::is_bin;
-
 /// Records a bin's fill level from the distance reading of the sensor attached to it.
+/// Runs whatever waste's switch says, so the state is current once it is switched on.
 pub struct FillLevelFromSensor {
-    reader: Arc<dyn WasteBinReader>,
-    writer: Arc<dyn WasteBinWriter>,
+    bins: Arc<dyn BinDirectory>,
+    reader: Arc<dyn BinStateReader>,
+    writer: Arc<dyn BinStateWriter>,
 }
 
 impl FillLevelFromSensor {
-    pub fn new(reader: Arc<dyn WasteBinReader>, writer: Arc<dyn WasteBinWriter>) -> Self {
-        Self { reader, writer }
+    pub fn new(
+        bins: Arc<dyn BinDirectory>,
+        reader: Arc<dyn BinStateReader>,
+        writer: Arc<dyn BinStateWriter>,
+    ) -> Self {
+        Self {
+            bins,
+            reader,
+            writer,
+        }
     }
 }
 
@@ -41,14 +50,20 @@ impl EventHandler for FillLevelFromSensor {
         else {
             return Ok(vec![]);
         };
-        let mut bin = match self.reader.by_id(Id::new(target.id)).await {
-            Ok(bin) => bin,
-            Err(RepositoryError::NotFound) => return Ok(vec![]),
-            Err(e) => return Err(e.into()),
+        let id = Id::new(target.id);
+        let Some(bin) = self.bins.by_ids(&[id]).await?.into_iter().next() else {
+            return Ok(vec![]);
         };
+        let mut state = self
+            .reader
+            .by_ids(&[id])
+            .await?
+            .into_iter()
+            .next()
+            .unwrap_or_else(|| BinState::empty(id));
         // The payload carries no timestamp and the handler runs right after ingest.
-        if bin.record_fill_level(reading.value, Utc::now()) {
-            self.writer.save_fill_level(&bin).await?;
+        if state.record_fill_level(reading.value, bin.depth, Utc::now()) {
+            self.writer.save_fill_level(&state).await?;
         }
         Ok(vec![])
     }

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO waste_bin_states (bin_id, last_emptied_at)\n            VALUES ($1, $2)\n            ON CONFLICT (bin_id) DO UPDATE\n               SET last_emptied_at = EXCLUDED.last_emptied_at\n             WHERE waste_bin_states.last_emptied_at IS NULL\n                OR waste_bin_states.last_emptied_at < EXCLUDED.last_emptied_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "127cd9654852e7ce5817bd348a531c799be305152468457f4bbbac757298f185"
+}

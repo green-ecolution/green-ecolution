@@ -1,5 +1,5 @@
 import { useObjectContributions, type ObjectRef } from '../../../modules/objectContributions'
-import type { ContributedStates } from './useContributedStates'
+import { isLoading, type ContributedStates } from './useContributedStates'
 
 interface ContributedBadgesProps {
   object: ObjectRef
@@ -10,7 +10,13 @@ interface ContributedBadgesProps {
 const ContributedBadges = ({ object, states, id }: ContributedBadgesProps) => {
   const entries = useObjectContributions(object)
   return entries.map(({ manifest, contribution: { Badge } }) =>
-    Badge ? <Badge key={manifest.key} state={states.get(manifest.key)?.[id]} /> : null,
+    Badge ? (
+      <Badge
+        key={manifest.key}
+        state={states.get(manifest.key)?.[id]}
+        loading={isLoading(states, manifest.key, id)}
+      />
+    ) : null,
   )
 }
 

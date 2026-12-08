@@ -11,8 +11,8 @@ const loadSuggestionsColumn = () => import('./components/planning/SuggestionsCol
 const prefetch: NonNullable<ModulePlanning['prefetch']> = (queryClient) => {
   // A failed chunk surfaces when the lazy component renders.
   Promise.all([
-    import('./api/queries').then(({ wasteBinQueries }) =>
-      queryClient.prefetchQuery(wasteBinQueries.markers()),
+    import('@green-ecolution/module-bins/public').then(({ binQueries }) =>
+      queryClient.prefetchQuery(binQueries.markers()),
     ),
     loadSuggestionsColumn(),
   ]).catch(() => undefined)
@@ -36,8 +36,9 @@ export const wastePlanning: ModulePlanning = {
   stopCountLabelKey: 'waste:planning.stopCountLabel',
   stopCountKey: 'waste:planning.stopCount',
   stopIcon: Trash2,
-  // Finishing a tour marks its completed bins as emptied.
-  invalidateOnStatusChange: wasteRoots.bin,
+  // Finishing a tour marks its bins as emptied: the fill states change, and so do lists filtered by
+  // them. The bins list root is a literal because this file may not import the bins module statically.
+  invalidateOnStatusChange: [...wasteRoots.bin, ['bins', 'list']],
   // The picker is a dialog on the plan form and never leaves the page.
   stopPickerPaths: [],
   prefetch,

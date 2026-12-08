@@ -226,11 +226,12 @@ async fn a_user_below_a_tenant_with_a_locked_module_gets_no_access() {
     .unwrap();
     let token = harness.sign_token(json!({ "sub": user_id.to_string() }));
 
-    let resp = app.get_with_bearer("/api/v1/waste-bins", &token).await;
+    let resp = app.get_with_bearer("/api/v1/bins", &token).await;
     assert_eq!(resp.status(), 200);
-    set_module(&app, tenant, "waste", false, true).await;
+    set_module(&app, tenant, "waste", false, false).await;
+    set_module(&app, tenant, "bins", false, true).await;
 
-    let resp = app.get_with_bearer("/api/v1/waste-bins", &token).await;
+    let resp = app.get_with_bearer("/api/v1/bins", &token).await;
     assert_eq!(resp.status(), 403);
     let body: Value = resp.json().await.unwrap();
     assert_eq!(body["code"], "module.disabled");
@@ -241,12 +242,7 @@ async fn a_user_below_a_tenant_with_a_locked_module_gets_no_access() {
         .json()
         .await
         .unwrap();
-    assert!(
-        !body["modules"]
-            .as_array()
-            .unwrap()
-            .contains(&json!("waste"))
-    );
+    assert!(!body["modules"].as_array().unwrap().contains(&json!("bins")));
 }
 
 #[tokio::test]
@@ -372,14 +368,14 @@ async fn locking_deletes_no_data() {
     let (tenant, token) =
         seed_user_with_permissions(&harness, &app, "Mandant", &["waste_bin:read"]).await;
     let release = |released: bool| {
-        let body = json!({ "modules": { "waste": released } });
+        let body = json!({ "modules": { "bins": released } });
         let path = releases_path(tenant);
         let (app, member) = (&app, &root_member);
         async move { app.put_json_with_bearer(&path, &body, member).await }
     };
     assert_eq!(release(true).await.status(), 200);
     sqlx::query(
-        "INSERT INTO waste_bins (id, number, latitude, longitude, geometry, volume_liters, depth_cm, organization_id)
+        "INSERT INTO bins (id, number, latitude, longitude, geometry, volume_liters, depth_cm, organization_id)
          VALUES ($1, 'LOCK-1', 54.79, 9.44, ST_SetSRID(ST_MakePoint(9.44, 54.79), 4326), 1100, 120, $2)",
     )
     .bind(Uuid::now_v7())
@@ -389,20 +385,19 @@ async fn locking_deletes_no_data() {
     .unwrap();
 
     assert_eq!(release(false).await.status(), 200);
-    let locked = app.get_with_bearer("/api/v1/waste-bins", &token).await;
+    let locked = app.get_with_bearer("/api/v1/bins", &token).await;
     assert_eq!(locked.status(), 403);
     let body: Value = locked.json().await.unwrap();
     assert_eq!(body["code"], "module.disabled");
-    let rows: i64 =
-        sqlx::query_scalar("SELECT count(*) FROM waste_bins WHERE organization_id = $1")
-            .bind(tenant)
-            .fetch_one(&app.db_pool)
-            .await
-            .unwrap();
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM bins WHERE organization_id = $1")
+        .bind(tenant)
+        .fetch_one(&app.db_pool)
+        .await
+        .unwrap();
     assert_eq!(rows, 1);
 
     assert_eq!(release(true).await.status(), 200);
-    let resp = app.get_with_bearer("/api/v1/waste-bins", &token).await;
+    let resp = app.get_with_bearer("/api/v1/bins", &token).await;
     assert_eq!(resp.status(), 200);
     let bins: Value = resp.json().await.unwrap();
     let numbers: Vec<&str> = bins["data"]

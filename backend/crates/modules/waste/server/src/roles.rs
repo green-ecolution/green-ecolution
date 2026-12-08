@@ -1,23 +1,17 @@
+use bins_domain::WASTE_BIN;
 use domain::{
     authorization::{Action, Permission, ResourceKey},
     role::{CoreTemplate, RoleTemplateDeclaration, all_actions},
 };
 
-use crate::resources::{COLLECTION_PLAN, WASTE_BIN};
+use crate::resources::COLLECTION_PLAN;
 
+/// `waste_collection` keeps the bin rights it had before bins became their own module.
 pub fn declaration() -> RoleTemplateDeclaration {
     let read = |resource| Permission::new(resource, Action::Read);
     RoleTemplateDeclaration::new()
-        .extend(
-            CoreTemplate::ADMINISTRATOR,
-            [WASTE_BIN, COLLECTION_PLAN]
-                .into_iter()
-                .flat_map(all_actions),
-        )
-        .extend(
-            CoreTemplate::OBSERVER,
-            [WASTE_BIN, COLLECTION_PLAN].map(read),
-        )
+        .extend(CoreTemplate::ADMINISTRATOR, all_actions(COLLECTION_PLAN))
+        .extend(CoreTemplate::OBSERVER, [read(COLLECTION_PLAN)])
         .template(
             "waste_collection",
             "Abfallsammlung",
@@ -39,16 +33,13 @@ pub fn declaration() -> RoleTemplateDeclaration {
 
 #[cfg(test)]
 mod tests {
-    use domain::{
-        module::ModuleKey,
-        role::{RoleTemplateCatalog, RoleTemplateDeclaration},
-    };
+    use domain::role::{RoleTemplateCatalog, RoleTemplateDeclaration};
 
     use super::*;
     use crate::resources;
 
     #[test]
-    fn declaration_fits_the_catalog() {
+    fn declaration_fits_the_catalog_with_the_inventorys_resources() {
         let core = CoreTemplate::ALL
             .into_iter()
             .zip(["Eins", "Zwei", "Drei"])
@@ -58,8 +49,8 @@ mod tests {
         let catalog = RoleTemplateCatalog::new(
             core,
             [(
-                ModuleKey::new("waste").unwrap(),
-                resources::ALL.to_vec(),
+                crate::key(),
+                resources::ALL.into_iter().chain([WASTE_BIN]).collect(),
                 declaration(),
             )],
         )

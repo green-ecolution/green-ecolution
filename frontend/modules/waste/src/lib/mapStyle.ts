@@ -1,11 +1,5 @@
-import type { FillStateDto, WasteBinResponse } from '@green-ecolution/backend-client'
+import type { FillStateDto } from '@green-ecolution/backend-client'
 import type { MapColoring } from '@green-ecolution/module-kit/components/map-gl/coloring'
-import type { MapPoint } from '@green-ecolution/module-kit/components/map-gl/layers/usePointLayer'
-
-export const LAYERS = { bins: 'waste-bins' } as const
-
-// A click on this layer opens the popup, so it does not count as a background click.
-export const INTERACTIVE_LAYERS = [LAYERS.bins] as const
 
 // Same palette as the irrigation status colours: red = act, green = fine, greys = nothing to do.
 export const FILL_STATE_COLORS: Record<FillStateDto, string> = {
@@ -15,9 +9,12 @@ export const FILL_STATE_COLORS: Record<FillStateDto, string> = {
   unknown: '#A2A2A2',
 }
 
+// The inventory's neutral bin color: a bin without an answer is not "unknown", it is just a bin.
+const NEUTRAL_BIN_COLOR = '#747474'
+
 export const fillStateColoring: MapColoring = {
   property: 'fillState',
-  fallback: FILL_STATE_COLORS.unknown,
+  fallback: NEUTRAL_BIN_COLOR,
   groups: [
     [
       { value: 'full', color: FILL_STATE_COLORS.full, labelKey: 'waste:fillState.full' },
@@ -29,12 +26,3 @@ export const fillStateColoring: MapColoring = {
     ],
   ],
 }
-
-export const binPoints = (bins: WasteBinResponse[], selectedId?: string): MapPoint[] =>
-  bins.map((bin) => ({
-    id: bin.id,
-    latitude: bin.latitude,
-    longitude: bin.longitude,
-    properties: { fillState: bin.fillState, number: bin.number },
-    selected: bin.id === selectedId,
-  }))

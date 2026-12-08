@@ -2,9 +2,10 @@ use std::sync::Arc;
 
 use module_kit::access::ObjectAccess;
 
-use crate::service::waste_bin_service::WasteBinService;
+use crate::{infra::pg_bin_state::PgBinStateRepository, service::fill_rules::FillRulesResolver};
 
 pub struct WasteHttpState {
-    pub bins: Arc<WasteBinService>,
+    pub states: Arc<PgBinStateRepository>,
     pub bins_access: ObjectAccess,
+    pub fill_rules: Arc<FillRulesResolver>,
 }

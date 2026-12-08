@@ -39,7 +39,11 @@ und die Mitarbeitenden in seinem gesamten Ast. Die Spalte **Bestand** zählt die
 Sensoren, Fahrzeuge und Einsatzpläne, die ihm und seinen Unterorganisationen gehören.
 Archivierte Fahrzeuge zählen nicht mit. Solange die Zahlen noch geladen werden, steht ein
 Strich an ihrer Stelle. Danach folgt für jedes Modul der Instanz eine eigene Spalte mit
-dem Namen des Moduls und seinem technischen Schlüssel. Am Ende der Zeile steht der Knopf
+dem Namen des Moduls und seinem technischen Schlüssel. Die Spalten sind nach Art des
+Moduls gruppiert: Unter **Bestand** stehen Module, die Objekte wie Abfallbehälter
+mitbringen, unter **Aufgabenbereiche** die Module, die auf einem Bestand aufbauen. Bei
+einem Aufgabenbereich steht in der Spaltenüberschrift, auf welchem Bestand er aufbaut,
+etwa „baut auf Abfallbehälter auf“ bei der Entleerung. Am Ende der Zeile steht der Knopf
 **Als Mandant öffnen**.
 
 Hat die Instanz noch keinen Mandanten, steht anstelle der Tabelle ein Hinweis mit dem
@@ -62,6 +66,23 @@ Mandant das Modul danach nutzt, entscheidet er selbst unter
 **Vom Mandanten eingeschaltet** oder **Vom Mandanten ausgeschaltet**. Ein gesperrtes
 Modul steht dort mit dem Hinweis „Für TBZ nicht sichtbar“, wobei statt TBZ der Name des
 Mandanten steht.
+
+Die Freigabe ist zweistufig: Du gibst ein Modul für den Mandanten frei, der Mandant
+schaltet es danach selbst ein. Ein Bestand wie Abfallbehälter ergibt sich dabei aus den
+Aufgabenbereichen, die auf ihm aufbauen. Gibst du die Entleerung frei, gilt der Bestand
+Abfallbehälter mit als freigegeben, auch ohne eigene Freigabe, und die Zeile unter dem
+Schalter des Bestands nennt dann „Benötigt von Entleerung“. Der Schalter ist in diesem
+Fall fest gesetzt, denn ein Aufgabenbereich braucht seinen Bestand. Hat der Bestand keine
+eigene Freigabe, steht zusätzlich „Ohne Entleerung gesperrt“: Sperrst du die Entleerung,
+ist auch der Bestand wieder gesperrt. Gibst du den Bestand dagegen selbst frei, bleibt
+er auch nach dem Sperren der Entleerung freigegeben. Solange ein freigegebener
+Aufgabenbereich auf einem Bestand aufbaut, lässt sich dieser nicht sperren.
+
+Auch das Einschalten durch den Mandanten folgt dieser Ableitung. Ein Bestand ist beim
+Mandanten eingeschaltet, solange mindestens ein Aufgabenbereich eingeschaltet ist, der
+auf ihm aufbaut. Der Mandant kann einen Bestand aber auch allein einschalten, ohne den
+Aufgabenbereich. Bei Abfallbehältern sieht er dann die Behälter in Liste und Karte,
+jedoch ohne Füllstufe, siehe [Aufgabenbereiche](./settings-areas.md).
 
 Sperren wirkt für den Mandanten und alle seine Unterorganisationen. Das Modul
 verschwindet dort aus der Navigation und aus den Aufgabenbereichen, und seine Seiten

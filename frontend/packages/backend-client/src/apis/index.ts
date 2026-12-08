@@ -1,5 +1,6 @@
 /* tslint:disable */
 /* eslint-disable */
+export * from './BinsApi';
 export * from './CommentsApi';
 export * from './DashboardApi';
 export * from './EvaluationApi';
@@ -17,4 +18,4 @@ export * from './TreeClustersApi';
 export * from './TreesApi';
 export * from './UsersApi';
 export * from './VehiclesApi';
-export * from './WasteBinsApi';
+export * from './WasteBinStatesApi';

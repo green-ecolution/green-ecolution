@@ -35,9 +35,11 @@ server = { path = "../server" }
 sqlx = { workspace = true, features = ["macros", "migrate", "runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "json", "rust_decimal"] }
 tokio = { version = "1.52.3", features = ["full"] }
 tracing = "0.1"
+bins-server = { path = "../modules/bins/server" }
 waste-server = { path = "../modules/waste/server" }
 
 [dev-dependencies]
+chrono = { workspace = true }
 domain = { path = "../domain", features = ["sqlx"] }
 serde_json = { workspace = true }
 testkit = { path = "../testkit" }

@@ -1,0 +1,32 @@
+[package]
+name = "bins-domain"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Green Ecolution bins module: bins as inventory master data"
+publish.workspace = true
+# src/bin holds the `Bin` aggregate, not binaries
+autobins = false
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = []
+sqlx = ["dep:sqlx", "domain/sqlx"]
+
+[dependencies]
+async-trait = { workspace = true }
+chrono = { workspace = true }
+domain = { path = "../../../domain" }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+
+sqlx = { workspace = true, features = ["derive", "postgres"], optional = true }
+
+[dev-dependencies]
+claims = "0.8"

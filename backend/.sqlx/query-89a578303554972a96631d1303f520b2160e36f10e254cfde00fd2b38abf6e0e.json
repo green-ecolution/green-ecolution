@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, b.number, b.organization_id, s.fill_fraction AS \"fill_fraction!\"\n            FROM bins b\n            JOIN waste_bin_states s ON s.bin_id = b.id\n            JOIN unnest($1::uuid[], $2::float8[], $3::timestamptz[])\n                 AS r(organization_id, min_fraction, measured_after)\n                 ON r.organization_id = b.organization_id\n            WHERE s.fill_fraction >= r.min_fraction\n              AND s.fill_measured_at >= r.measured_after\n              AND (s.last_emptied_at IS NULL OR s.last_emptied_at <= s.fill_measured_at)\n            ORDER BY s.fill_fraction DESC, b.number, b.id\n            LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "organization_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "fill_fraction!",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Float8Array",
+        "TimestamptzArray",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "89a578303554972a96631d1303f520b2160e36f10e254cfde00fd2b38abf6e0e"
+}

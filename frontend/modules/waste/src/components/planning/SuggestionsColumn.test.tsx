@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
-import type { WasteBinResponse } from '@green-ecolution/backend-client'
+import type { BinResponse } from '@green-ecolution/backend-client'
 import { render, screen } from '@green-ecolution/module-kit/testing/utils'
 import type { Permissions } from '@green-ecolution/module-kit/lib/auth/permissions'
 import useFormDraftStore from '@green-ecolution/module-kit/store/form/formDraftStore'
+import { answerFillStates, bin, fillState } from '../../testing/bins'
 import SuggestionsColumn from './SuggestionsColumn'
 
 const permissions = vi.fn((): Permissions => new Set<string>())
@@ -18,46 +19,31 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
 }))
 
-const listWasteBins = vi.fn<(params: unknown) => Promise<unknown>>()
-vi.mock('../../api/client', () => ({
-  wasteBinApi: { listWasteBins: (params: unknown) => listWasteBins(params) },
-}))
+const listBins = vi.fn<() => Promise<BinResponse[]>>()
+vi.mock('@green-ecolution/module-bins/public', async () =>
+  (await import('../../testing/bins')).binsPublicMock(() => listBins()),
+)
 
-const fullBin = {
-  id: 'b1',
-  number: 'B-0001',
-  fillState: 'full',
-  fillPercent: 92,
-  volumeLiters: 1100,
-} as WasteBinResponse
+const fullBin = bin('b1', 'B-0001')
+
+vi.stubEnv('VITE_AUTH_BYPASS', 'true')
 
 describe('waste SuggestionsColumn', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     useFormDraftStore.getState().clearAllFormDrafts()
     permissions.mockReturnValue(new Set<string>())
-    listWasteBins.mockResolvedValue({
-      data: [fullBin],
-      pagination: { totalPages: 1, currentPage: 1, totalRecords: 1 },
-    })
+    listBins.mockResolvedValue([fullBin])
+    answerFillStates(() => ({ b1: fillState('full', 92) }))
   })
 
-  it('suggests the bins whose own fill state is full, across every page', async () => {
-    const normalBin = {
-      ...fullBin,
-      id: 'b2',
-      number: 'B-0002',
-      fillState: 'normal',
-      fillPercent: 40,
-    }
-    const laterFullBin = { ...fullBin, id: 'b3', number: 'B-0003', fillPercent: 81 }
-    listWasteBins.mockImplementation((params) =>
-      Promise.resolve(
-        (params as { page: number }).page === 1
-          ? { data: [fullBin, normalBin], pagination: { totalPages: 2 } }
-          : { data: [laterFullBin], pagination: { totalPages: 2 } },
-      ),
-    )
+  it('suggestions_list_the_full_bins_from_the_states', async () => {
+    listBins.mockResolvedValue([fullBin, bin('b2', 'B-0002'), bin('b3', 'B-0003')])
+    const requests = answerFillStates(() => ({
+      b1: fillState('full', 92),
+      b2: fillState('normal', 40),
+      b3: fillState('full', 81),
+    }))
     render(<SuggestionsColumn />)
 
     expect(await screen.findByText('B-0001')).toBeInTheDocument()
@@ -66,7 +52,32 @@ describe('waste SuggestionsColumn', () => {
     expect(screen.getByText('Voll · 92 %')).toBeInTheDocument()
     const header = screen.getByRole('heading', { name: 'Volle Behälter' }).parentElement
     expect(header).toHaveTextContent('2')
-    expect(listWasteBins).not.toHaveBeenCalledWith(expect.objectContaining({ fillState: 'full' }))
+    expect(requests).toEqual([['b1', 'b2', 'b3']])
+  })
+
+  it('leaves out a full bin the states do not answer', async () => {
+    listBins.mockResolvedValue([fullBin, bin('b2', 'B-0002')])
+    answerFillStates(() => ({ b1: fillState('full', 92) }))
+    render(<SuggestionsColumn />)
+
+    expect(await screen.findByText('B-0001')).toBeInTheDocument()
+    expect(screen.queryByText('B-0002')).not.toBeInTheDocument()
+  })
+
+  it('says so when no bin is full', async () => {
+    answerFillStates(() => ({ b1: fillState('normal', 40) }))
+    render(<SuggestionsColumn />)
+
+    expect(await screen.findByText('Aktuell ist kein Behälter voll.')).toBeInTheDocument()
+  })
+
+  it('offers a retry when the states cannot be loaded', async () => {
+    answerFillStates(() => new Response(null, { status: 500 }))
+    render(<SuggestionsColumn />)
+
+    expect(
+      await screen.findByText(/Die vollen Behälter konnten nicht geladen werden/),
+    ).toBeInTheDocument()
   })
 
   it('offers no selection without collection_plan:create', async () => {

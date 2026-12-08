@@ -21,7 +21,8 @@ vi.mock('../../../modules/registry', async () => {
       {
         ...probeItemContribution,
         filters: [],
-        Badge: () => createElement('span', null, 'audit-badge'),
+        Badge: ({ loading }: { loading?: boolean }) =>
+          createElement('span', null, loading ? 'audit-loading' : 'audit-badge'),
         PickerLine: undefined,
         DetailSection: undefined,
       },
@@ -36,7 +37,7 @@ vi.mock('../../../modules/registry', async () => {
 })
 
 const { default: ListPage } = await import('../list/ListPage')
-const { useContributedStates } = await import('./useContributedStates')
+const { useContributedStates, isLoading } = await import('./useContributedStates')
 const { useContributedTargetStates } = await import('./useContributedTargetStates')
 const { useContributedFilters } = await import('./useContributedFilters')
 const { default: ContributedBadges } = await import('./ContributedBadges')
@@ -90,6 +91,61 @@ describe('contributed states', () => {
     expect(result.current.get('chore')?.b).toEqual({ status: 'late' })
   })
 
+  it('two_thousand_ids_make_two_requests', async () => {
+    activate('chore')
+    const bodies = countStatesRequests()
+    const ids = Array.from({ length: 2000 }, (_, index) => `id-${index}`)
+    const { result } = renderHookWithClient(() => useContributedStates(item, ids))
+    await waitFor(() => expect(Object.keys(result.current.get('chore') ?? {})).toHaveLength(2000))
+    expect(bodies.map((body) => body.length)).toEqual([1000, 1000])
+    expect(bodies.flat()).toEqual(ids)
+    expect(result.current.loading?.size).toBe(0)
+  })
+
+  it('paging_keeps_the_previous_states_until_the_next_arrive', async () => {
+    activate('chore')
+    let release: (() => void) | undefined
+    server.use(
+      http.post(`${API_BASE}/v1/chore/items/states`, async ({ request }) => {
+        const { ids } = (await request.json()) as { ids: string[] }
+        if (ids[0] === 'b') await new Promise<void>((resolve) => (release = resolve))
+        return HttpResponse.json(
+          Object.fromEntries(ids.map((id) => [id, { status: id === 'a' ? 'ok' : 'late' }])),
+        )
+      }),
+    )
+    let page = ['a']
+    const { result, rerender } = renderHookWithClient(() => useContributedStates(item, page))
+    await waitFor(() => expect(result.current.get('chore')?.a).toEqual({ status: 'ok' }))
+
+    page = ['b']
+    rerender()
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(result.current.get('chore')?.a).toEqual({ status: 'ok' })
+    expect(isLoading(result.current, 'chore', 'a')).toBe(false)
+    expect(result.current.get('chore')?.b).toBeUndefined()
+    expect(isLoading(result.current, 'chore', 'b')).toBe(true)
+
+    release?.()
+    await waitFor(() => expect(result.current.get('chore')?.b).toEqual({ status: 'late' }))
+    expect(isLoading(result.current, 'chore', 'b')).toBe(false)
+  })
+
+  it('a_failed_request_is_not_loading', async () => {
+    activate('chore')
+    let calls = 0
+    server.use(
+      http.post(`${API_BASE}/v1/chore/items/states`, () => {
+        calls += 1
+        return new HttpResponse(null, { status: 500 })
+      }),
+    )
+    const { result } = renderHookWithClient(() => useContributedStates(item, ['a']))
+    await waitFor(() => expect(calls).toBeGreaterThan(0))
+    await waitFor(() => expect(result.current.loading?.has('chore')).toBe(false))
+    expect(result.current.get('chore')).toBeUndefined()
+  })
+
   it('no_request_without_ids', async () => {
     activate('chore')
     const bodies = countStatesRequests()
@@ -114,6 +170,21 @@ describe('contributed target states', () => {
     await waitFor(() => expect(result.current.get('chore')).toBeDefined())
     expect(bodies).toEqual([['a', 'b']])
     expect(result.current.get('chore')?.b).toEqual({ status: 'late' })
+  })
+})
+
+describe('contributed target states, batched', () => {
+  it('two_thousand_targets_make_two_requests', async () => {
+    activate('chore')
+    const bodies = countStatesRequests()
+    const targets = Array.from({ length: 2000 }, (_, index) => ({
+      module: 'stock',
+      kind: 'item',
+      id: `id-${index}`,
+    }))
+    const { result } = renderHookWithClient(() => useContributedTargetStates(targets))
+    await waitFor(() => expect(Object.keys(result.current.get('chore') ?? {})).toHaveLength(2000))
+    expect(bodies.map((body) => body.length)).toEqual([1000, 1000])
   })
 })
 
@@ -163,6 +234,11 @@ describe('contributed filters', () => {
   })
 })
 
+const StatesBadge = () => {
+  const states = useContributedStates(item, ['a'])
+  return <ContributedBadges object={item} states={states} id="a" />
+}
+
 describe('contributed slots', () => {
   it('two_tasks_show_both_badges_in_order', async () => {
     activate('chore', 'audit')
@@ -172,6 +248,23 @@ describe('contributed slots', () => {
     )
     await screen.findByText('chore:late')
     expect(container.textContent).toBe('chore:lateaudit-badge')
+  })
+
+  it('slots_get_loading_while_pending', async () => {
+    activate('chore', 'audit')
+    let release: (() => void) | undefined
+    server.use(
+      http.post(`${API_BASE}/v1/chore/items/states`, async () => {
+        await new Promise<void>((resolve) => (release = resolve))
+        return HttpResponse.json({ a: { status: 'late' } })
+      }),
+    )
+    render(inSuspense(<StatesBadge />))
+    expect(await screen.findByText('audit-loading')).toBeInTheDocument()
+    expect(screen.getByText('chore:unknown')).toBeInTheDocument()
+    release?.()
+    expect(await screen.findByText('chore:late')).toBeInTheDocument()
+    expect(screen.getByText('audit-badge')).toBeInTheDocument()
   })
 
   it('shows_the_unknown_state_for_an_object_without_one', async () => {

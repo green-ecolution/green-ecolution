@@ -3,6 +3,7 @@ use std::{
     sync::Arc,
 };
 
+use bins_domain::{bin::Bin, port::BinDirectory};
 use chrono::Utc;
 use domain::{
     Id,
@@ -12,30 +13,33 @@ use domain::{
     planning::{PlanningError, PlanningProvider, ResolvedStop, StopRef},
 };
 use waste_domain::{
+    bin_state::{BinState, BinStateReader},
     fill::FillState,
-    waste_bin::{WasteBin, WasteBinReader},
 };
 
 use module_kit::planning::resolve_in_order;
 
 use super::{resources, service::fill_rules::FillRulesResolver};
 
-/// Collection tours visit waste bins and carry away what they hold, so a stop's
+/// Collection tours visit bins and carry away what they hold, so a stop's
 /// demand is the share of the bin's volume that is filled.
 pub struct WastePlanning {
-    bins: Arc<dyn WasteBinReader>,
+    bins: Arc<dyn BinDirectory>,
+    states: Arc<dyn BinStateReader>,
     organizations: Arc<dyn OrganizationReader>,
     fill_rules: Arc<FillRulesResolver>,
 }
 
 impl WastePlanning {
     pub fn new(
-        bins: Arc<dyn WasteBinReader>,
+        bins: Arc<dyn BinDirectory>,
+        states: Arc<dyn BinStateReader>,
         organizations: Arc<dyn OrganizationReader>,
         fill_rules: Arc<FillRulesResolver>,
     ) -> Self {
         Self {
             bins,
+            states,
             organizations,
             fill_rules,
         }
@@ -60,8 +64,15 @@ impl PlanningProvider for WastePlanning {
         if stops.is_empty() {
             return Ok(vec![]);
         }
-        let ids: Vec<Id<WasteBin>> = stops.iter().map(|s| Id::new(s.value())).collect();
+        let ids: Vec<Id<Bin>> = stops.iter().map(|s| Id::new(s.value())).collect();
         let bins = self.bins.by_ids(&ids).await?;
+        let states: HashMap<Id<Bin>, BinState> = self
+            .states
+            .by_ids(&ids)
+            .await?
+            .into_iter()
+            .map(|s| (s.bin_id, s))
+            .collect();
         let hierarchy = self.organizations.hierarchy().await?;
         // A bin is judged by its own organization's rules, as on its label.
         let mut rules = HashMap::new();
@@ -81,13 +92,16 @@ impl PlanningProvider for WastePlanning {
             |stop, bin| {
                 let rules = rules[&bin.organization_id()];
                 let volume = bin.volume.liters();
-                let demand = match (
-                    bin.fill_state(rules.threshold, now, rules.stale_after),
-                    bin.fill(),
-                ) {
-                    (FillState::Empty, _) => 0.0,
-                    (FillState::Full | FillState::Normal, Some(fill)) => volume * fill.fraction,
-                    _ => volume,
+                let demand = match states.get(&bin.id) {
+                    None => volume,
+                    Some(state) => match (
+                        state.fill_state(rules.threshold, now, rules.stale_after),
+                        state.fill(),
+                    ) {
+                        (FillState::Empty, _) => 0.0,
+                        (FillState::Full | FillState::Normal, Some(fill)) => volume * fill.fraction,
+                        _ => volume,
+                    },
                 };
                 ResolvedStop {
                     stop: *stop,
@@ -104,57 +118,44 @@ impl PlanningProvider for WastePlanning {
 mod tests {
     use super::*;
     use crate::settings::FULL_THRESHOLD;
+    use bins_domain::bin::BinSnapshot;
     use chrono::{DateTime, Duration, Utc};
     use domain::{
         RepositoryError,
-        authorization::{OrgHierarchy, Visibility},
+        authorization::OrgHierarchy,
         settings::{
             EffectiveSettings, SettingsResolver,
             values::{DefectStreak, MapView, SensorOfflineAfter},
         },
-        shared::{
-            coordinates::Coordinate,
-            pagination::{Pagination, SearchPage},
-        },
+        shared::coordinates::Coordinate,
     };
     use module_kit::{fakes::FixedSettings, settings::SettingsDeclaration};
     use uuid::Uuid;
-    use waste_domain::{
-        settings::FullThreshold,
-        waste_bin::{WasteBinSearchQuery, WasteBinSnapshot, WasteBinView},
-    };
+    use waste_domain::{bin_state::BinStateSnapshot, settings::FullThreshold};
 
-    struct Bins(Vec<WasteBin>);
+    struct Bins(Vec<(Bin, BinState)>);
 
     #[async_trait::async_trait]
-    impl WasteBinReader for Bins {
-        async fn by_id(&self, _id: Id<WasteBin>) -> Result<WasteBin, RepositoryError> {
-            unimplemented!()
-        }
-        async fn by_ids(&self, ids: &[Id<WasteBin>]) -> Result<Vec<WasteBin>, RepositoryError> {
+    impl BinDirectory for Bins {
+        async fn by_ids(&self, ids: &[Id<Bin>]) -> Result<Vec<Bin>, RepositoryError> {
             Ok(self
                 .0
                 .iter()
-                .filter(|b| ids.contains(&b.id))
-                .cloned()
+                .filter(|(b, _)| ids.contains(&b.id))
+                .map(|(b, _)| b.clone())
                 .collect())
         }
-        async fn view_by_id(&self, _id: Id<WasteBin>) -> Result<WasteBinView, RepositoryError> {
-            unimplemented!()
-        }
-        async fn view_by_ids(
-            &self,
-            _ids: &[Id<WasteBin>],
-        ) -> Result<Vec<WasteBinView>, RepositoryError> {
-            unimplemented!()
-        }
-        async fn view_search(
-            &self,
-            _query: WasteBinSearchQuery,
-            _pagination: Pagination,
-            _visibility: &Visibility,
-        ) -> Result<SearchPage<WasteBinView>, RepositoryError> {
-            unimplemented!()
+    }
+
+    #[async_trait::async_trait]
+    impl BinStateReader for Bins {
+        async fn by_ids(&self, ids: &[Id<Bin>]) -> Result<Vec<BinState>, RepositoryError> {
+            Ok(self
+                .0
+                .iter()
+                .filter(|(b, _)| ids.contains(&b.id))
+                .map(|(_, s)| s.clone())
+                .collect())
         }
     }
 
@@ -241,8 +242,8 @@ mod tests {
         org: Id<Organization>,
         fill: Option<(f64, DateTime<Utc>)>,
         emptied: Option<DateTime<Utc>>,
-    ) -> WasteBin {
-        WasteBin::reconstitute(WasteBinSnapshot {
+    ) -> (Bin, BinState) {
+        let bin = Bin::reconstitute(BinSnapshot {
             id: Uuid::now_v7(),
             number: "AB-1".into(),
             latitude: 54.78,
@@ -252,16 +253,22 @@ mod tests {
             organization_id: org.value(),
             provider: None,
             additional_informations: None,
+        })
+        .unwrap();
+        let state = BinState::reconstitute(BinStateSnapshot {
+            bin_id: bin.id.value(),
             fill_fraction: fill.map(|f| f.0),
             fill_measured_at: fill.map(|f| f.1),
             last_emptied_at: emptied,
-        })
-        .unwrap()
+        });
+        (bin, state)
     }
 
-    fn planning(f: &Fixture, bins: Vec<WasteBin>) -> WastePlanning {
+    fn planning(f: &Fixture, bins: Vec<(Bin, BinState)>) -> WastePlanning {
+        let bins = Arc::new(Bins(bins));
         WastePlanning::new(
-            Arc::new(Bins(bins)),
+            bins.clone(),
+            bins,
             Arc::new(Orgs(vec![
                 (f.root, None),
                 (f.child, Some(f.root)),
@@ -278,8 +285,8 @@ mod tests {
         )
     }
 
-    fn stop(b: &WasteBin) -> StopRef {
-        StopRef::new(b.id.value())
+    fn stop(b: &(Bin, BinState)) -> StopRef {
+        StopRef::new(b.0.id.value())
     }
 
     fn hours_ago(h: i64) -> DateTime<Utc> {
@@ -292,8 +299,10 @@ mod tests {
     async fn a_bin_is_judged_by_its_own_organizations_staleness_limit() {
         let f = fixture();
         let b = bin(f.child, Some((0.1, hours_ago(5))), None);
+        let bins = Arc::new(Bins(vec![b.clone()]));
         let planning = WastePlanning::new(
-            Arc::new(Bins(vec![b.clone()])),
+            bins.clone(),
+            bins,
             Arc::new(Orgs(vec![(f.root, None), (f.child, Some(f.root))])),
             Arc::new(FillRulesResolver::new(
                 Arc::new(OfflineAfterByOrg(std::collections::HashMap::from([(
@@ -321,7 +330,7 @@ mod tests {
             .unwrap();
         assert_eq!(resolved[0].demand, 120.0);
         assert_eq!(resolved[0].stop, stop(&b));
-        assert_eq!(resolved[0].location, Some(b.coordinate));
+        assert_eq!(resolved[0].location, Some(b.0.coordinate));
     }
 
     #[tokio::test]

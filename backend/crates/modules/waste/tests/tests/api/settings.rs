@@ -1,7 +1,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::bins::waste_app;
+use crate::helpers::{create_bin, id_of, set_fill, waste_app};
 use testkit::{ROOT_ORG_ID, TestApp, child_org, set_module};
 
 fn url(org: impl std::fmt::Display) -> String {
@@ -135,27 +135,22 @@ async fn changes_are_written_to_the_shared_settings_history() {
     assert_eq!(rows[1].new_value, Some(json!(90)));
 }
 
+/// Seen on the dashboard until the bin list shows the fill state again.
 #[tokio::test]
 async fn the_inherited_threshold_drives_the_fill_state_of_a_bin() {
     let app = waste_app().await;
     app.put_json(&url(root()), &json!({ "full_threshold": 50 }))
         .await;
-    let bin = crate::bins::create_bin(&app, "B-1").await;
-    let id: Uuid = bin["id"].as_str().unwrap().parse().unwrap();
-    sqlx::query(
-        "UPDATE waste_bins SET fill_fraction = 0.6, fill_measured_at = now() WHERE id = $1",
-    )
-    .bind(id)
-    .execute(&app.db_pool)
-    .await
-    .unwrap();
+    let id = id_of(&create_bin(&app, "B-1").await);
+    set_fill(&app, id, Some(0.6), Some(0), None).await;
 
-    let body: serde_json::Value = app
-        .get(&format!("/api/v1/waste-bins/{id}"))
-        .await
-        .json()
-        .await
-        .unwrap();
+    let body: serde_json::Value = app.get("/api/v1/dashboard").await.json().await.unwrap();
 
-    assert_eq!(body["fill_state"], "full");
+    let full = body["figures"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["module"] == "waste" && f["kind"] == "bin_full")
+        .unwrap_or_else(|| panic!("no bin_full figure in {body}"));
+    assert_eq!(full["count"], 1);
 }

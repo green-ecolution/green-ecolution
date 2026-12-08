@@ -107,6 +107,8 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 name = "app"
 version = "0.9.0"
 dependencies = [
+ "bins-server",
+ "chrono",
  "domain",
  "irrigation-server",
  "module-kit",
@@ -349,6 +351,61 @@ name = "base64ct"
 version = "1.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
+
+[[package]]
+name = "bins-domain"
+version = "0.9.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "claims",
+ "domain",
+ "serde_json",
+ "sqlx",
+ "uuid",
+]
+
+[[package]]
+name = "bins-server"
+version = "0.9.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "bins-domain",
+ "chrono",
+ "config",
+ "domain",
+ "include_dir",
+ "module-kit",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "utoipa",
+ "utoipa-axum",
+ "uuid",
+]
+
+[[package]]
+name = "bins-tests"
+version = "0.9.0"
+dependencies = [
+ "bins-server",
+ "chrono",
+ "domain",
+ "module-kit",
+ "reqwest",
+ "serde_json",
+ "server",
+ "sqlx",
+ "testkit",
+ "tokio",
+ "uuid",
+ "waste-server",
+ "wiremock",
+]
 
 [[package]]
 name = "bit-set"
@@ -1244,6 +1301,7 @@ dependencies = [
 name = "domain-wasm"
 version = "0.9.0"
 dependencies = [
+ "bins-domain",
  "chrono",
  "domain",
  "irrigation-domain",
@@ -4048,9 +4106,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
@@ -5701,6 +5759,7 @@ name = "waste-domain"
 version = "0.9.0"
 dependencies = [
  "async-trait",
+ "bins-domain",
  "chrono",
  "claims",
  "domain",
@@ -5715,6 +5774,7 @@ version = "0.9.0"
 dependencies = [
  "async-trait",
  "axum",
+ "bins-domain",
  "chrono",
  "config",
  "domain",
@@ -5738,6 +5798,8 @@ name = "waste-tests"
 version = "0.9.0"
 dependencies = [
  "async-trait",
+ "bins-domain",
+ "bins-server",
  "chrono",
  "domain",
  "module-kit",

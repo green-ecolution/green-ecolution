@@ -1,7 +1,7 @@
--- Demo data for the waste module: bins around Flensburg in every fill state,
--- simulated distance sensors with a short history, a collection vehicle and
--- one collection tour per board column. Runs after 99_demo_data.sql because
--- the tours reference its users.
+-- Demo data for the waste module: the bins of 98_bins_demo.sql in every fill
+-- state, simulated distance sensors with a short history, a collection vehicle
+-- and one collection tour per board column. Runs after 99_demo_data.sql
+-- because the tours reference its users.
 
 -- Released for TBZ and switched on there; its sub-organizations follow.
 INSERT INTO organization_modules (organization_id, module_key, released, enabled) VALUES
@@ -15,17 +15,6 @@ INSERT INTO vehicle_capacities (vehicle_id, kind, amount) VALUES
   ('019e3fcb-2a51-7601-8000-000000000601'::uuid, 'cargo_volume', 16000.0),
   -- the flatbed from 99_demo_data.sql can take a few bins as well
   ('019e3fcb-2a51-73cf-b612-cd0ccdac6f0d'::uuid, 'cargo_volume', 3000.0);
-
--- depth_cm is the distance from the sensor to the bottom of an empty bin.
-INSERT INTO waste_bins (id, number, latitude, longitude, geometry, volume_liters, depth_cm, organization_id, additional_informations) VALUES
-  ('019e3fcb-2a5f-7001-8000-000000000001'::uuid, 'B-001', 54.79330, 9.43325, ST_SetSRID(ST_MakePoint(9.43325, 54.79330), 4326), 1100.0, 120, '01980000-0000-7000-8000-000000000002', '{"location": "Schiffbrücke, Museumshafen"}'),
-  ('019e3fcb-2a5f-7001-8000-000000000002'::uuid, 'B-002', 54.78189, 9.43374, ST_SetSRID(ST_MakePoint(9.43374, 54.78189), 4326),  240.0, 100, '01980000-0000-7000-8000-000000000002', '{"location": "Südermarkt"}'),
-  ('019e3fcb-2a5f-7001-8000-000000000003'::uuid, 'B-003', 54.79395, 9.43151, ST_SetSRID(ST_MakePoint(9.43151, 54.79395), 4326),  240.0, 100, '01980000-0000-7000-8000-000000000002', '{"location": "Nordertor"}'),
-  ('019e3fcb-2a5f-7001-8000-000000000004'::uuid, 'B-004', 54.78512, 9.43810, ST_SetSRID(ST_MakePoint(9.43810, 54.78512), 4326), 1100.0, 120, '01980000-0000-7000-8000-000000000002', '{"location": "ZOB, Bussteig A"}'),
-  ('019e3fcb-2a5f-7001-8000-000000000005'::uuid, 'B-005', 54.77280, 9.42930, ST_SetSRID(ST_MakePoint(9.42930, 54.77280), 4326),  240.0, 100, '01980000-0000-7000-8000-000000000002', '{"location": "Volkspark, Haupteingang"}'),
-  ('019e3fcb-2a5f-7001-8000-000000000006'::uuid, 'B-006', 54.78329, 9.42911, ST_SetSRID(ST_MakePoint(9.42911, 54.78329), 4326), 1100.0, 120, '01980000-0000-7000-8000-000000000002', '{"location": "Museumsberg"}'),
-  ('019e3fcb-2a5f-7001-8000-000000000007'::uuid, 'B-007', 54.81752, 9.48300, ST_SetSRID(ST_MakePoint(9.48300, 54.81752), 4326),  240.0, 100, '01980000-0000-7000-8000-000000000002', '{"location": "Strandbad Solitüde"}'),
-  ('019e3fcb-2a5f-7001-8000-000000000008'::uuid, 'B-008', 54.77568, 9.45120, ST_SetSRID(ST_MakePoint(9.45120, 54.77568), 4326),  240.0, 100, '01980000-0000-7000-8000-000000000003', '{"location": "Campus Hochschule, Mensa"}');
 
 -- B-005 stays without a sensor, sensor-bin-6 is attached but has not sent
 -- anything yet (B-007), so both show up as "Unbekannt" for different reasons.
@@ -51,13 +40,13 @@ INSERT INTO sensor_lorawan (id, serial_number, dev_eui, app_eui, app_key) VALUES
     ('sensor-bin-7', 'GED-2026-0007', '0004A30B00AC0007', '0004A30B00AC0000', '3C1F6A9E2B7D4E8F90A1B2C3D4E5F607');
 
 INSERT INTO sensor_attachments (sensor_id, module_key, target_kind, target_id) VALUES
-    ('sensor-bin-1', 'waste', 'bin', '019e3fcb-2a5f-7001-8000-000000000001'::uuid),
-    ('sensor-bin-2', 'waste', 'bin', '019e3fcb-2a5f-7001-8000-000000000002'::uuid),
-    ('sensor-bin-3', 'waste', 'bin', '019e3fcb-2a5f-7001-8000-000000000003'::uuid),
-    ('sensor-bin-4', 'waste', 'bin', '019e3fcb-2a5f-7001-8000-000000000004'::uuid),
-    ('sensor-bin-5', 'waste', 'bin', '019e3fcb-2a5f-7001-8000-000000000006'::uuid),
-    ('sensor-bin-6', 'waste', 'bin', '019e3fcb-2a5f-7001-8000-000000000007'::uuid),
-    ('sensor-bin-7', 'waste', 'bin', '019e3fcb-2a5f-7001-8000-000000000008'::uuid);
+    ('sensor-bin-1', 'bins', 'bin', '019e3fcb-2a5f-7001-8000-000000000001'::uuid),
+    ('sensor-bin-2', 'bins', 'bin', '019e3fcb-2a5f-7001-8000-000000000002'::uuid),
+    ('sensor-bin-3', 'bins', 'bin', '019e3fcb-2a5f-7001-8000-000000000003'::uuid),
+    ('sensor-bin-4', 'bins', 'bin', '019e3fcb-2a5f-7001-8000-000000000004'::uuid),
+    ('sensor-bin-5', 'bins', 'bin', '019e3fcb-2a5f-7001-8000-000000000006'::uuid),
+    ('sensor-bin-6', 'bins', 'bin', '019e3fcb-2a5f-7001-8000-000000000007'::uuid),
+    ('sensor-bin-7', 'bins', 'bin', '019e3fcb-2a5f-7001-8000-000000000008'::uuid);
 
 -- Three days of uplinks every three hours per sensor, the fill rising
 -- linearly to its current share. The seed stamps the readings relative to
@@ -95,23 +84,26 @@ WHERE sma.sensor_model_id = (SELECT id FROM sensor_models WHERE name = 'GE Dista
 
 -- The fill level handler is not running during a seed, so derive the bins'
 -- fill from their latest uplink the same way it would (1 - distance / depth).
-UPDATE waste_bins b
-   SET fill_fraction = LEAST(1, GREATEST(0, 1 - (latest.data->>'distance_cm')::float / b.depth_cm)),
-       fill_measured_at = latest.updated_at
-  FROM sensor_attachments sa
+INSERT INTO waste_bin_states (bin_id, fill_fraction, fill_measured_at)
+SELECT b.id,
+       LEAST(1, GREATEST(0, 1 - (latest.data->>'distance_cm')::float / b.depth_cm)),
+       latest.updated_at
+  FROM bins b
+  JOIN sensor_attachments sa
+    ON sa.module_key = 'bins' AND sa.target_kind = 'bin' AND sa.target_id = b.id
   JOIN LATERAL (
       SELECT d.data, d.updated_at
         FROM sensor_data d
        WHERE d.sensor_id = sa.sensor_id
        ORDER BY d.updated_at DESC
        LIMIT 1
-  ) latest ON TRUE
- WHERE sa.module_key = 'waste' AND sa.target_kind = 'bin' AND sa.target_id = b.id;
+  ) latest ON TRUE;
 
 -- Today's finished tour emptied B-003 and B-004 an hour ago.
-UPDATE waste_bins
-   SET last_emptied_at = now() - interval '1 hour'
- WHERE id IN ('019e3fcb-2a5f-7001-8000-000000000003'::uuid, '019e3fcb-2a5f-7001-8000-000000000004'::uuid);
+INSERT INTO waste_bin_states (bin_id, last_emptied_at) VALUES
+  ('019e3fcb-2a5f-7001-8000-000000000003'::uuid, now() - interval '1 hour'),
+  ('019e3fcb-2a5f-7001-8000-000000000004'::uuid, now() - interval '1 hour')
+ON CONFLICT (bin_id) DO UPDATE SET last_emptied_at = EXCLUDED.last_emptied_at;
 
 -- One collection tour per board column: Geplant, Unterwegs, Erledigt.
 -- Demand is volume × fill share (the whole volume for an unknown fill).

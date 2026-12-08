@@ -1,5 +1,8 @@
 import type { PinTone } from '@green-ecolution/module-kit/components/town/palette'
-import { bin, BIN_SCALE } from './bins'
+
+// The bins module draws the bin at this scale and size; the heap is laid out around it.
+const BIN_SCALE = 1.5
+export const BIN_LID_RADIUS = 0.92 * BIN_SCALE
 
 export interface Rubbish {
   at: readonly [number, number, number]
@@ -16,7 +19,7 @@ const rubbishColors = {
 
 // The landing page's heap at its bin's size, relative to the foot of the bin:
 // on the lid and a little on the pavement.
-const landingBinHeight = bin.height / BIN_SCALE
+const landingBinHeight = 2.1
 const landingRubbish: readonly Rubbish[] = [
   { at: [0, landingBinHeight + 0.5, 0], radius: 0.85, color: rubbishColors.paper },
   { at: [0.45, landingBinHeight + 1, -0.25], radius: 0.6, color: rubbishColors.grey },

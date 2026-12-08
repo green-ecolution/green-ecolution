@@ -3,6 +3,7 @@
 //! Thin `#[wasm_bindgen]` wrappers around value-object constructors and
 //! per-aggregate draft validators. No business logic lives here.
 
+mod bins;
 mod coerce;
 mod field_validators;
 mod irrigation;

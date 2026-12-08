@@ -7,7 +7,7 @@ use crate::helpers::{IrrigationFixtures, insert_tree, spawn_app, tree_target};
 async fn create_bin(app: &TestApp) -> Uuid {
     let res = app
         .post_json(
-            "/api/v1/waste-bins",
+            "/api/v1/bins",
             &json!({
                 "number": "AB-1",
                 "latitude": 54.79,
@@ -51,13 +51,13 @@ async fn create_distance_sensor(app: &TestApp, id: &str) {
 }
 
 fn bin_target(id: Uuid) -> Value {
-    json!({ "target": { "module": "waste", "kind": "bin", "id": id.to_string() } })
+    json!({ "target": { "module": "bins", "kind": "bin", "id": id.to_string() } })
 }
 
 #[tokio::test]
 async fn a_sensor_on_a_tree_is_refused_by_activate_and_moves_by_retarget() {
     let app = spawn_app().await;
-    switch_module(&app, "waste", ROOT_ORG_ID, Some(true)).await;
+    switch_module(&app, "bins", ROOT_ORG_ID, Some(true)).await;
     let tree = insert_tree(&app, "T-W-1").await;
     let bin = create_bin(&app).await;
     create_distance_sensor(&app, "eui-both").await;
@@ -93,7 +93,7 @@ async fn a_sensor_on_a_tree_is_refused_by_activate_and_moves_by_retarget() {
     assert_eq!(res.status(), 200, "{}", res.text().await.unwrap());
     assert_eq!(app.sensor_of_tree(tree).await, None);
     let got: Value = app
-        .get(&format!("/api/v1/waste-bins/{bin}"))
+        .get(&format!("/api/v1/bins/{bin}"))
         .await
         .json()
         .await

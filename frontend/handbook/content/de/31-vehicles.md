@@ -80,12 +80,12 @@ hat, und lässt sich nicht absenden.
 ## Kapazitäten
 
 Welche Kapazitäten ein Fahrzeug haben kann, bestimmen die Fachmodule. Die Bewässerung
-bringt den Wassertank mit, der Abfall den Laderaum für seine Leerungstouren. Im Formular
+bringt den Wassertank mit, die Entleerung den Laderaum für seine Leerungstouren. Im Formular
 stehen die Kapazitäten gebündelt im Abschnitt „Kapazität“, und zwar nur die der
 Fachmodule, die in der Organisation des Fahrzeugs aktiv sind. Beim Anlegen ist das die
 Organisation, in der du gerade arbeitest. Jedes Feld zeigt seine Einheit, bei beiden
 heutigen Kapazitäten Liter, und nennt darunter das Fachmodul, zu dem es gehört, etwa „für
-Abfall“. Die Felder starten leer; lässt du eines leer, hat das Fahrzeug diese Kapazität
+Entleerung“. Die Felder starten leer; lässt du eines leer, hat das Fahrzeug diese Kapazität
 nicht.
 
 Werden Kapazitäten angeboten, braucht ein Fahrzeug mindestens eine davon; fehlt jede

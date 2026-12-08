@@ -1,29 +1,29 @@
-import { describe, expect, it } from 'vitest'
-import { wasteBinFixtures } from '../testing/bins'
-import { binPoints } from './mapStyle'
+import { describe, it, expect } from 'vitest'
+import type { MapColoring } from '@green-ecolution/module-kit/components/map-gl/coloring'
+import { binFillContribution } from '../contribution'
+import { FILL_STATE_COLORS, fillStateColoring } from './mapStyle'
 
-describe('binPoints', () => {
-  it('keeps id, coordinates, number and fill state', () => {
-    const [bin] = wasteBinFixtures
-    const [point] = binPoints([bin])
+const colorOf = ({ groups, fallback }: MapColoring, value: string) =>
+  groups.flat().find((entry) => entry.value === value)?.color ?? fallback
 
-    expect(point).toEqual({
-      id: bin.id,
-      latitude: bin.latitude,
-      longitude: bin.longitude,
-      properties: { number: bin.number, fillState: bin.fillState },
-      selected: false,
-    })
+describe('fill state coloring', () => {
+  const toValue = (state?: { fillState: 'full' | 'unknown' }) =>
+    binFillContribution.coloring?.toValue(state) ?? ''
+
+  it('colors a bin without a state answer neutral, not unknown', () => {
+    const color = colorOf(fillStateColoring, toValue(undefined))
+
+    expect(color).not.toBe(FILL_STATE_COLORS.unknown)
+    expect(color).toBe(fillStateColoring.fallback)
   })
 
-  it('marks only the selected bin', () => {
-    const [first, second] = wasteBinFixtures
-    const points = binPoints([first, second], second.id)
-
-    expect(points.map((p) => p.selected)).toEqual([false, true])
+  it('keeps the unknown color for a state that says unknown', () => {
+    expect(colorOf(fillStateColoring, toValue({ fillState: 'unknown' }))).toBe(
+      FILL_STATE_COLORS.unknown,
+    )
   })
 
-  it('returns no points for no bins', () => {
-    expect(binPoints([])).toEqual([])
+  it('lists no legend entry for a missing state', () => {
+    expect(fillStateColoring.groups.flat().map(({ value }) => value)).not.toContain(toValue())
   })
 })

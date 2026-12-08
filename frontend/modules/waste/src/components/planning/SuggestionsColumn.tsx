@@ -11,28 +11,37 @@ import {
   KanbanColumnEmpty,
   KanbanColumnHeader,
 } from '@green-ecolution/ui'
-import { PlanStatus } from '@green-ecolution/backend-client'
+import {
+  PlanStatus,
+  type BinResponse,
+  type BinStateResponse,
+} from '@green-ecolution/backend-client'
+import { binQueries } from '@green-ecolution/module-bins/public'
 import { usePlanDraft } from '@green-ecolution/module-kit/store/form/useFormDraft'
 import type { PlanForm } from '@green-ecolution/module-kit/schema/planSchema'
 import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
-import { wasteBinQueries } from '../../api/queries'
-import type { WasteBin } from '../../api/client'
+import { useBinStates } from '../../api/states'
 import { WASTE } from '../../lib/targets'
 import FillStateBadge from '../FillStateBadge'
 
 const SuggestionsColumn = () => {
   // Same source and rule as the badges and the picker's "select all full", so the column never disagrees with them.
-  const binsQuery = useQuery({
-    ...wasteBinQueries.markers(),
-    select: (bins) => bins.filter((bin) => bin.fillState === 'full'),
-  })
+  const binsQuery = useQuery(binQueries.markers())
+  const statesQuery = useBinStates(binsQuery.data?.map(({ id }) => id) ?? [])
   const [selected, setSelected] = useState<string[]>([])
   const draft = usePlanDraft<PlanForm>('create')
   const navigate = useNavigate()
   const canBundle = useHasPermission(['collection_plan:create'])
   const { t } = useTranslation(['waste', 'common'])
 
-  const bins = binsQuery.data ?? []
+  const { states } = statesQuery
+  const bins = (binsQuery.data ?? []).filter((bin) => states?.[bin.id]?.fillState === 'full')
+  const isError = binsQuery.isError || statesQuery.isError
+  const isSuccess = binsQuery.isSuccess && (binsQuery.data.length === 0 || states !== undefined)
+  const retry = () => {
+    if (binsQuery.isError) void binsQuery.refetch()
+    if (statesQuery.isError) void statesQuery.refetch()
+  }
 
   const toggle = (binId: string, isSelected: boolean) =>
     setSelected((prev) => (isSelected ? [...prev, binId] : prev.filter((id) => id !== binId)))
@@ -62,7 +71,7 @@ const SuggestionsColumn = () => {
         title={t('planning.suggestions.title')}
         count={bins.length}
       />
-      {binsQuery.isError && (
+      {isError && (
         <KanbanColumnEmpty>
           {t('planning.suggestions.loadError')}
           <Button
@@ -70,19 +79,20 @@ const SuggestionsColumn = () => {
             size="sm"
             variant="outline"
             className="mt-2 bg-white"
-            onClick={() => void binsQuery.refetch()}
+            onClick={retry}
           >
             {t('common:actions.retry')}
           </Button>
         </KanbanColumnEmpty>
       )}
-      {binsQuery.isSuccess && bins.length === 0 && (
+      {isSuccess && bins.length === 0 && (
         <KanbanColumnEmpty>{t('planning.suggestions.emptyMessage')}</KanbanColumnEmpty>
       )}
       {bins.map((bin) => (
         <BinSuggestionCard
           key={bin.id}
           bin={bin}
+          state={states?.[bin.id]}
           selected={selected.includes(bin.id)}
           onSelectedChange={canBundle ? (isSelected) => toggle(bin.id, isSelected) : undefined}
         />
@@ -106,13 +116,14 @@ const SuggestionsColumn = () => {
 }
 
 interface BinSuggestionCardProps {
-  bin: WasteBin
+  bin: BinResponse
+  state?: BinStateResponse
   selected: boolean
   /** Omit to render the card read-only. */
   onSelectedChange?: (selected: boolean) => void
 }
 
-const BinSuggestionCard = ({ bin, selected, onSelectedChange }: BinSuggestionCardProps) => {
+const BinSuggestionCard = ({ bin, state, selected, onSelectedChange }: BinSuggestionCardProps) => {
   const { t } = useTranslation('waste')
 
   const toggleOnCardClick = (event: React.MouseEvent) => {
@@ -136,14 +147,14 @@ const BinSuggestionCard = ({ bin, selected, onSelectedChange }: BinSuggestionCar
       )}
       <div className="min-w-0">
         <Link
-          to="/waste-bins/$wasteBinId"
-          params={{ wasteBinId: bin.id }}
+          to="/bins/$binId"
+          params={{ binId: bin.id }}
           className="font-lato font-semibold tabular-nums text-dark hover:underline"
         >
           {bin.number}
         </Link>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-dark-600">
-          <FillStateBadge state={bin.fillState} percent={bin.fillPercent} />
+          <FillStateBadge state={state} />
           <span className="tabular-nums">{t('units.liters', { value: bin.volumeLiters })}</span>
         </div>
       </div>

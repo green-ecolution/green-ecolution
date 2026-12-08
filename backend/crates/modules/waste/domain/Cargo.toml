@@ -7,7 +7,7 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Green Ecolution waste module: waste bins, fill level and collection rules"
+description = "Green Ecolution waste module: fill level and emptying of bins, collection rules"
 publish.workspace = true
 
 [lib]
@@ -15,10 +15,11 @@ path = "src/lib.rs"
 
 [features]
 default = []
-sqlx = ["dep:sqlx", "domain/sqlx"]
+sqlx = ["dep:sqlx", "domain/sqlx", "bins-domain/sqlx"]
 
 [dependencies]
 async-trait = { workspace = true }
+bins-domain = { path = "../../bins/domain" }
 chrono = { workspace = true }
 domain = { path = "../../../domain" }
 serde_json = { workspace = true }

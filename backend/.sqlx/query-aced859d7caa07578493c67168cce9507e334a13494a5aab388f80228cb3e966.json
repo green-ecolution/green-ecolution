@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bins SET\n                number = $2,\n                latitude = $3,\n                longitude = $4,\n                geometry = ST_SetSRID(ST_MakePoint($4, $3), 4326),\n                volume_liters = $5,\n                depth_cm = $6,\n                organization_id = $7,\n                provider = $8,\n                additional_informations = $9\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Float8",
+        "Float8",
+        "Float8",
+        "Int4",
+        "Uuid",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aced859d7caa07578493c67168cce9507e334a13494a5aab388f80228cb3e966"
+}

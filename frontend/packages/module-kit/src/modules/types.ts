@@ -395,14 +395,17 @@ export interface ObjectContribution<S = unknown> {
   statesByIds: (ids: string[]) => UseQueryOptions<Record<string, S>>
   /** `bbox` is `swLat,swLng,neLat,neLng`. */
   statesInBbox?: (bbox: string) => UseQueryOptions<Record<string, S>>
-  Badge?: ComponentType<{ state?: S }>
-  DetailSection?: ComponentType<{ id: string; state?: S }>
-  PickerLine?: ComponentType<{ state?: S }>
+  /** `loading` while the states request is pending; `state` is undefined then and after a failure. */
+  Badge?: ComponentType<{ state?: S; loading?: boolean }>
+  DetailSection?: ComponentType<{ id: string; state?: S; loading?: boolean }>
+  PickerLine?: ComponentType<{ state?: S; loading?: boolean }>
   /** Renders inside the sensor card's link, so it must hold no interactive content. */
-  SensorLine?: ComponentType<{ state?: S }>
+  SensorLine?: ComponentType<{ state?: S; loading?: boolean }>
   filters?: ContributedFilter[]
   coloring?: ObjectColoring<S>
   sensorListFilter?: ModuleSensorListFilter
+  /** Vehicle and work the task draws in the setup town for the inventory's objects; the inventory's own win. */
+  town?: () => Promise<Pick<TownModuleParts, 'Truck' | 'Work'>>
 }
 
 export type ModuleKindDeclaration = { type: 'inventory' } | { type: 'task'; buildsOn?: string }

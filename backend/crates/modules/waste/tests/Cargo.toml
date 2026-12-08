@@ -19,6 +19,8 @@ path = "tests/api/main.rs"
 
 [dev-dependencies]
 async-trait = { workspace = true }
+bins-domain = { path = "../../bins/domain", features = ["sqlx"] }
+bins-server = { path = "../../bins/server" }
 chrono = { workspace = true }
 domain = { path = "../../../domain", features = ["sqlx"] }
 module-kit = { path = "../../../module-kit" }
