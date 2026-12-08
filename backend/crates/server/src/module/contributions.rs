@@ -337,10 +337,10 @@ mod tests {
     #[test]
     fn absorb_rejects_a_filter_outside_the_inventory_or_twice_on_one_kind() {
         let cases = [
-            vec![items_of("other")],
-            vec![items_of("stock"), items_of("stock")],
+            (vec![items_of("other")], true),
+            (vec![items_of("stock"), items_of("stock")], false),
         ];
-        for filters in cases {
+        for (filters, outside) in cases {
             let mut runtime = ModuleRuntime::new(ModuleRoutes::empty());
             runtime
                 .participants
@@ -355,14 +355,17 @@ mod tests {
                 .absorb(&alpha(), &on_stock(), runtime, OpenApi::default(), access())
                 .unwrap_err();
 
-            assert!(
-                matches!(
-                    err,
-                    ModuleSetupError::FilterOutsideInventory { .. }
-                        | ModuleSetupError::DuplicateFilter { .. }
-                ),
-                "{err}"
-            );
+            if outside {
+                assert!(
+                    matches!(err, ModuleSetupError::FilterOutsideInventory { .. }),
+                    "{err}"
+                );
+            } else {
+                assert!(
+                    matches!(err, ModuleSetupError::DuplicateFilter { .. }),
+                    "{err}"
+                );
+            }
             assert!(contributions.mounts.is_empty());
             assert!(contributions.participants.is_empty());
             assert!(contributions.filters.is_empty());
