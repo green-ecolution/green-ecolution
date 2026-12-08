@@ -1,13 +1,17 @@
+import { createElement } from 'react'
 import type { i18n as I18n } from 'i18next'
 import { validateCapacityAmount, type ValidationIssue } from '@green-ecolution/domain-wasm'
 import type { Action, Permission, Resource } from '../lib/auth/permissions'
 import type { TownModuleParts, TownPlaceKind } from '../components/town/types'
+import { API_BASE } from './api'
 import type {
   I18nKey,
   ModuleCapacityKind,
   ModuleDashboard,
   ModuleManifest,
+  ModuleSensorListFilter,
   ModuleTown,
+  ObjectContribution,
 } from '../modules/types'
 
 /**
@@ -46,8 +50,14 @@ export const probeCatalog = {
   description: 'Prüfmodul für Tests',
   alpha: { label: 'Alpha', description: 'Erstes Prüfmodul' },
   beta: { label: 'Beta', description: 'Zweites Prüfmodul' },
-  stock: { label: 'Bestand', description: 'Prüfmodul für einen Bestand' },
-  chore: { label: 'Aufgabe', description: 'Prüfmodul für eine Aufgabe auf dem Bestand' },
+  stock: { label: 'Bestand', description: 'Prüfmodul für einen Bestand', item: 'Posten' },
+  chore: {
+    label: 'Aufgabe',
+    description: 'Prüfmodul für eine Aufgabe auf dem Bestand',
+    filter: { status: 'Status der Aufgabe' },
+    status: { ok: 'In Ordnung', late: 'Überfällig', unknown: 'Unbekannt' },
+    coloring: 'Aufgabenstatus',
+  },
   planning: {
     stopsLabel: 'Prüfstopps',
     stopCountLabel: 'Anzahl der Prüfstopps',
@@ -155,7 +165,95 @@ export const probeInventoryModule = (): ModuleManifest =>
     kind: { type: 'inventory' },
     labelKey: probeKey('stock.label'),
     descriptionKey: probeKey('stock.description'),
+    objects: probeStockObjects,
   })
+
+export type ChoreStatus = 'ok' | 'late' | 'unknown'
+
+export interface ChoreState {
+  status: ChoreStatus
+}
+
+export const probeSensorListFilter: ModuleSensorListFilter = {
+  param: 'chore.late',
+  Control: ({ value, onChange }) =>
+    createElement(
+      'button',
+      { type: 'button', onClick: () => onChange([...value, 'late']) },
+      'chore-sensor-filter',
+    ),
+  Chips: ({ value }) =>
+    value.map((entry) => createElement('span', { key: entry }, `chip-${entry}`)),
+  sensorIds: (value) => ({
+    queryKey: ['chore', 'sensor-ids', value],
+    queryFn: () => Promise.resolve(['s-1']),
+  }),
+}
+
+const choreText = ({ state }: { state?: ChoreState }) =>
+  createElement('span', null, `chore:${state?.status ?? 'unknown'}`)
+
+const choreStates = (init: RequestInit, query: string, key: unknown[]) => ({
+  queryKey: key,
+  queryFn: async (): Promise<Record<string, ChoreState>> => {
+    const response = await fetch(`${API_BASE}/v1/chore/items/states${query}`, init)
+    if (!response.ok) throw new Error(`states answered ${response.status}`)
+    return (await response.json()) as Record<string, ChoreState>
+  },
+})
+
+/** What the task `chore` adds to the `item` kind of `stock`. */
+export const probeItemContribution: ObjectContribution<ChoreState> = {
+  kind: 'item',
+  statesByIds: (ids) =>
+    choreStates(
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      },
+      '',
+      ['chore', 'item-states', 'ids', ids],
+    ),
+  statesInBbox: (bbox) =>
+    choreStates({}, `?bbox=${encodeURIComponent(bbox)}`, ['chore', 'item-states', 'bbox', bbox]),
+  Badge: choreText,
+  DetailSection: ({ state }) => choreText({ state }),
+  PickerLine: choreText,
+  SensorLine: choreText,
+  sensorListFilter: probeSensorListFilter,
+  filters: [
+    {
+      name: 'status',
+      labelKey: probeKey('chore.filter.status'),
+      options: [
+        { value: 'ok', labelKey: probeKey('chore.status.ok') },
+        { value: 'late', labelKey: probeKey('chore.status.late') },
+        { value: 'unknown', labelKey: probeKey('chore.status.unknown') },
+      ],
+    },
+  ],
+  coloring: {
+    labelKey: probeKey('chore.coloring'),
+    toValue: (state) => state?.status ?? 'unknown',
+    coloring: {
+      property: 'choreStatus',
+      fallback: '#9ca3af',
+      groups: [
+        [
+          { value: 'ok', color: '#22c55e', labelKey: probeKey('chore.status.ok') },
+          { value: 'late', color: '#ef4444', labelKey: probeKey('chore.status.late') },
+          { value: 'unknown', color: '#9ca3af', labelKey: probeKey('chore.status.unknown') },
+        ],
+      ],
+    },
+  },
+}
+
+/** Inventory module `stock` offering the object kind `item`. */
+export const probeStockObjects = [
+  { kind: 'item', labelKey: probeKey('stock.item'), icon: () => null },
+]
 
 /** Task module `chore` building on `stock`. */
 export const probeTaskModule = (): ModuleManifest =>
@@ -163,6 +261,7 @@ export const probeTaskModule = (): ModuleManifest =>
     kind: { type: 'task', buildsOn: 'stock' },
     labelKey: probeKey('chore.label'),
     descriptionKey: probeKey('chore.description'),
+    objectContributions: [probeItemContribution as ObjectContribution],
   })
 
 /** `alpha` owns the liquid kind, `beta` the bulk kind; for core code that looks a kind's owner up in the registry. */

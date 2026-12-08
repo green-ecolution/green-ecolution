@@ -84,6 +84,9 @@ const probeFilter = {
   }),
 }
 
+const { probeInventoryModule, probeTaskModule } =
+  await import('@green-ecolution/module-kit/testing/probeManifest')
+
 const withProbeFilter = () => {
   activeManifests.current = [
     probeTargetManifest('probe', [probeTarget('probe', 'probe', { listFilter: probeFilter })]),
@@ -178,6 +181,22 @@ describe('useSensorListFilters', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Nicht verknüpft' }))
 
     expect(setAttached).toHaveBeenCalledExactlyOnceWith(undefined)
+  })
+
+  it('the_task_sensor_filter_is_offered_and_restricts_by_ids', async () => {
+    activeManifests.current = [probeInventoryModule(), probeTaskModule()]
+    renderToolbar()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'chore-sensor-filter' }))
+
+    expect(setFilter).toHaveBeenCalledExactlyOnceWith('chore.late', ['late'])
+  })
+
+  it('offers no task sensor filter while the task is inactive', () => {
+    activeManifests.current = [probeInventoryModule()]
+    renderToolbar()
+
+    expect(screen.queryByRole('button', { name: 'chore-sensor-filter' })).not.toBeInTheDocument()
   })
 
   it('offers no target filter without an active module that brings one', () => {

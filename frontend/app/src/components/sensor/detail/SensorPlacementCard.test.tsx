@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { fireEvent, render, screen } from '@green-ecolution/module-kit/testing/utils'
+import { server } from '@green-ecolution/module-kit/testing/mocks/server'
+import { API_BASE } from '@green-ecolution/module-kit/testing/api'
 import type { ReactNode } from 'react'
 import SensorPlacementCard from './SensorPlacementCard'
 import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
+import {
+  probeInventoryModule,
+  probeTaskModule,
+} from '@green-ecolution/module-kit/testing/probeManifest'
 import {
   probeTarget,
   probeTargetManifest,
@@ -55,6 +62,24 @@ describe('SensorPlacementCard', () => {
     render(<SensorPlacementCard sensor={sensorWith({})} />)
 
     expect(await screen.findByTestId('placement-probe')).toHaveTextContent('eui-test')
+  })
+
+  it('the_placement_shows_the_task_line', async () => {
+    activeManifests.current = [probeInventoryModule(), probeTaskModule()]
+    server.use(
+      http.post(`${API_BASE}/v1/chore/items/states`, () =>
+        HttpResponse.json({ 'i-1': { status: 'late' } }),
+      ),
+    )
+
+    render(
+      <SensorPlacementCard
+        sensor={sensorWith({ target: { module: 'stock', kind: 'item', id: 'i-1' } })}
+      />,
+    )
+
+    expect(await screen.findByText('chore:late')).toBeInTheDocument()
+    expect(screen.getByText('Messpunkt Nord')).toBeInTheDocument()
   })
 
   it('hands the coordinates panel to the placement, so it sits between map and rows', async () => {

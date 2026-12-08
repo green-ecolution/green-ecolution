@@ -359,6 +359,52 @@ export interface ModuleTown {
   load: () => Promise<TownModuleParts>
 }
 
+export interface ModuleObjectKind {
+  kind: string
+  labelKey: I18nKey
+  icon: ComponentType<{ className?: string }>
+}
+
+export interface ContributedFilterOption {
+  value: string
+  labelKey: I18nKey
+}
+
+/** Sent as `<task>.<name>` to the inventory's list endpoint; the backend owns the semantics. */
+export interface ContributedFilter {
+  name: string
+  labelKey: I18nKey
+  mode?: 'multi' | 'single'
+  options: ContributedFilterOption[]
+}
+
+export interface ObjectColoring<S = unknown> {
+  labelKey: I18nKey
+  coloring: MapColoring
+  /** The value of `coloring.property` for an object's state; also for an object without one. */
+  toValue: (state?: S) => string
+}
+
+/** What a task adds to one object kind of the inventory it builds on. */
+export interface ObjectContribution<S = unknown> {
+  kind: string
+  /**
+   * Keyed by object id; an object missing from the answer has no state, and so does one whose
+   * request is pending or failed. At most 1000 ids per request (the backend's `ObjectIdsBody::MAX`).
+   */
+  statesByIds: (ids: string[]) => UseQueryOptions<Record<string, S>>
+  /** `bbox` is `swLat,swLng,neLat,neLng`. */
+  statesInBbox?: (bbox: string) => UseQueryOptions<Record<string, S>>
+  Badge?: ComponentType<{ state?: S }>
+  DetailSection?: ComponentType<{ id: string; state?: S }>
+  PickerLine?: ComponentType<{ state?: S }>
+  /** Renders inside the sensor card's link, so it must hold no interactive content. */
+  SensorLine?: ComponentType<{ state?: S }>
+  filters?: ContributedFilter[]
+  coloring?: ObjectColoring<S>
+  sensorListFilter?: ModuleSensorListFilter
+}
+
 export type ModuleKindDeclaration = { type: 'inventory' } | { type: 'task'; buildsOn?: string }
 
 export interface ModuleManifest {
@@ -387,6 +433,10 @@ export interface ModuleManifest {
   /** Abilities of the module's sensor models; the core describes only device abilities itself. */
   abilities?: readonly SensorAbility[]
   targets?: readonly ModuleTarget[]
+  /** Object kinds an inventory module offers to the tasks building on it. */
+  objects?: readonly ModuleObjectKind[]
+  /** What a task adds to the object kinds of its inventory. */
+  objectContributions?: readonly ObjectContribution[]
   settingsSection?: ModuleSettingsSection
   /** Rendered on every sensor's detail page; the module decides itself whether it has something to show. */
   sensorInsights?: ComponentType<{ sensor: SensorResponse }>

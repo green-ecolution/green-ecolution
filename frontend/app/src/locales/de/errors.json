@@ -75,6 +75,10 @@
       "malformed_query_parameter": "Ein Filter- oder Seitenparameter ist ungültig.",
       "malformed_body": "Die gesendeten Daten konnten nicht gelesen werden."
     },
+    "filter": {
+      "unknown": "Der Filter ist unbekannt.",
+      "inactive": "Der Filter gehört zu einer Funktion, die nicht aktiv ist."
+    },
     "user": {
       "identity_taken": "Der Benutzername oder die E-Mail-Adresse ist bereits vergeben."
     }

@@ -11,14 +11,17 @@ import {
   hasQualityWarning,
 } from '@green-ecolution/module-kit/hooks/details/useDetailsForDataHealth'
 import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatters'
+import ContributedSensorLines from '@green-ecolution/module-kit/components/general/objects/ContributedSensorLines'
+import type { ContributedStates } from '@green-ecolution/module-kit/components/general/objects/useContributedStates'
 import { highlightMatch } from '@green-ecolution/module-kit/lib/highlightMatch'
 
 interface SensorCardProps {
   sensor: Sensor
   query?: string
+  taskStates?: ContributedStates
 }
 
-const SensorCard: React.FC<SensorCardProps> = ({ sensor, query = '' }) => {
+const SensorCard: React.FC<SensorCardProps> = ({ sensor, query = '', taskStates }) => {
   const { t } = useTranslation(['sensor', 'common'])
   const dateLocale = useDateLocale()
   const getSensorStatusDetails = useSensorStatusDetails()
@@ -90,6 +93,8 @@ const SensorCard: React.FC<SensorCardProps> = ({ sensor, query = '' }) => {
             {createdDate}
           </span>
         </div>
+
+        {sensor.target && <ContributedSensorLines target={sensor.target} states={taskStates} />}
       </Link>
     </ListCard>
   )

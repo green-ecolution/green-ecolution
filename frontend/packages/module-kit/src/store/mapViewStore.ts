@@ -14,6 +14,9 @@ interface MapViewState {
   mapZoom: number | null
   setMapCenter: (center: [number, number]) => void
   setMapZoom: (zoom: number) => void
+  /** The task whose states color an object kind's points, keyed `<module>.<kind>`. */
+  coloringChoices: Record<string, string>
+  setColoringChoice: (object: string, taskKey: string) => void
 }
 
 const useMapViewStore = create<MapViewState>()(
@@ -28,6 +31,11 @@ const useMapViewStore = create<MapViewState>()(
       setMapZoom: (zoom) =>
         set((state) => {
           state.mapZoom = zoom
+        }),
+      coloringChoices: {},
+      setColoringChoice: (object, taskKey) =>
+        set((state) => {
+          state.coloringChoices[object] = taskKey
         }),
     })),
     { name: 'map-view' },
