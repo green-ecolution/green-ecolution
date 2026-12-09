@@ -473,6 +473,9 @@ enum TableChange {
 }
 
 /// Tables and views a migration text creates, renames and drops, in order.
+/// Forms it does not parse (`SELECT … INTO`, DDL inside `EXECUTE` strings,
+/// `ALTER VIEW … RENAME`, `CREATE GLOBAL|LOCAL TEMP`) never show up, so the
+/// checks built on it are not exhaustive.
 fn table_changes(sql: &str) -> Vec<TableChange> {
     let tokens = sql_tokens(sql);
     let word = |i: usize| match tokens.get(i) {
@@ -548,24 +551,28 @@ fn tables_created_by(sql: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// Owner of the core's migrations; a module's migrations are owned by its key.
-const CORE: &str = "core";
+/// Where a migration lives: the core's history or a module's directory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Origin {
+    Core,
+    Module,
+}
 
-/// Tables and views left after `migrations` ran in order, each with the owner
+/// Tables and views left after `migrations` ran in order, each with the origin
 /// of the migration that last created or renamed it into place.
 fn tables_after<'a>(
-    migrations: impl IntoIterator<Item = (&'a str, &'a str)>,
-) -> BTreeMap<String, String> {
+    migrations: impl IntoIterator<Item = (Origin, &'a str)>,
+) -> BTreeMap<String, Origin> {
     let mut tables = BTreeMap::new();
-    for (owner, sql) in migrations {
+    for (origin, sql) in migrations {
         for change in table_changes(sql) {
             match change {
                 TableChange::Created(table) => {
-                    tables.insert(table, owner.to_owned());
+                    tables.insert(table, origin);
                 }
                 TableChange::Renamed { from, to } => {
                     tables.remove(&from);
-                    tables.insert(to, owner.to_owned());
+                    tables.insert(to, origin);
                 }
                 TableChange::Dropped(table) => {
                     tables.remove(&table);
@@ -578,13 +585,15 @@ fn tables_after<'a>(
 }
 
 /// Core tables named like a module's own: they would pass as that module's.
+/// A table named exactly `<key>` is exempt: the core created `trees` and
+/// handed it to the trees module, which kept the name; `<key>_…` is not.
 fn core_tables_in_a_module_namespace(
-    tables: &BTreeMap<String, String>,
+    tables: &BTreeMap<String, Origin>,
     keys: &[&str],
 ) -> Vec<String> {
     tables
         .iter()
-        .filter(|(_, owner)| *owner == CORE)
+        .filter(|(_, origin)| **origin == Origin::Core)
         .filter_map(|(table, _)| {
             keys.iter()
                 .find(|key| table.starts_with(&format!("{key}_")))
@@ -593,34 +602,33 @@ fn core_tables_in_a_module_namespace(
         .collect()
 }
 
-/// Every core and module migration with its owner and text, in the order the
-/// merged migrator applies them. A module's directory is named after its key.
-fn migrations() -> Vec<(String, String)> {
+/// Every core and module migration with its origin and text, in the order the
+/// merged migrator applies them.
+fn migrations() -> Vec<(Origin, String)> {
     let root = support::backend_root();
-    let mut owned = Vec::new();
     let mut core = Vec::new();
     files_with_extension(&root.join("migrations"), "sql", &mut core);
-    owned.extend(core.into_iter().map(|path| (CORE.to_owned(), path)));
+    let mut modules = Vec::new();
     for module in fs::read_dir(root.join("crates/modules")).expect("crates/modules is readable") {
-        let dir = module.expect("directory entry is readable").path();
-        let migrations = dir.join("migrations");
+        let migrations = module
+            .expect("directory entry is readable")
+            .path()
+            .join("migrations");
         if migrations.is_dir() {
-            let key = dir
-                .file_name()
-                .expect("a module directory has a name")
-                .to_string_lossy()
-                .into_owned();
-            let mut files = Vec::new();
-            files_with_extension(&migrations, "sql", &mut files);
-            owned.extend(files.into_iter().map(|path| (key.clone(), path)));
+            files_with_extension(&migrations, "sql", &mut modules);
         }
     }
-    owned.sort_by(|(_, a), (_, b)| a.file_name().cmp(&b.file_name()));
-    owned
+    let mut files: Vec<(Origin, PathBuf)> = core
         .into_iter()
-        .map(|(owner, path)| {
+        .map(|path| (Origin::Core, path))
+        .chain(modules.into_iter().map(|path| (Origin::Module, path)))
+        .collect();
+    files.sort_by(|(_, a), (_, b)| a.file_name().cmp(&b.file_name()));
+    files
+        .into_iter()
+        .map(|(origin, path)| {
             let sql = fs::read_to_string(&path).expect("migration is UTF-8");
-            (owner, sql)
+            (origin, sql)
         })
         .collect()
 }
@@ -634,12 +642,12 @@ fn migration_tables() -> BTreeSet<String> {
         .collect()
 }
 
-fn current_tables() -> BTreeMap<String, String> {
+fn current_tables() -> BTreeMap<String, Origin> {
     let migrations = migrations();
     tables_after(
         migrations
             .iter()
-            .map(|(owner, sql)| (owner.as_str(), sql.as_str())),
+            .map(|(origin, sql)| (*origin, sql.as_str())),
     )
 }
 
@@ -1294,12 +1302,12 @@ fn an_inventory_reads_no_task_table() {
 fn a_core_table_with_a_module_prefix_is_refused() {
     let tables = tables_after([
         (
-            CORE,
+            Origin::Core,
             "CREATE TABLE bins (id uuid); CREATE TABLE bins_audit (id uuid);\n\
              CREATE TABLE binsets (id uuid); CREATE TABLE irrigation_settings (id uuid);",
         ),
-        ("waste", "CREATE TABLE waste_tours (id uuid);"),
-        (CORE, "DROP TABLE irrigation_settings;"),
+        (Origin::Module, "CREATE TABLE waste_tours (id uuid);"),
+        (Origin::Core, "DROP TABLE irrigation_settings;"),
     ]);
     assert_eq!(
         core_tables_in_a_module_namespace(&tables, &["bins", "waste", "irrigation"]),
@@ -1308,17 +1316,17 @@ fn a_core_table_with_a_module_prefix_is_refused() {
 }
 
 #[test]
-fn tables_follow_renames_and_drops_with_their_last_owner() {
+fn tables_follow_renames_and_drops_with_their_last_origin() {
     let tables = tables_after([
         (
-            CORE,
+            Origin::Core,
             "CREATE TABLE tree_clusters (id uuid); CREATE TABLE old (id uuid);\n\
              CREATE TABLE gone_a (id uuid); CREATE TABLE gone_b (id uuid);\n\
              CREATE VIEW gone_c AS SELECT 1; CREATE TEMP TABLE map_x ON COMMIT DROP AS SELECT 1;\n\
              ALTER TABLE old RENAME COLUMN id TO old_id; -- DROP TABLE old",
         ),
         (
-            "irrigation",
+            Origin::Module,
             "ALTER TABLE IF EXISTS tree_clusters RENAME TO irrigation_clusters;\n\
              DROP TABLE IF EXISTS gone_a, public.gone_b CASCADE; DROP VIEW gone_c;\n\
              DROP INDEX old_idx; ALTER TABLE old DROP COLUMN old_id;",
@@ -1327,8 +1335,8 @@ fn tables_follow_renames_and_drops_with_their_last_owner() {
     assert_eq!(
         tables,
         BTreeMap::from([
-            ("irrigation_clusters".to_owned(), "irrigation".to_owned()),
-            ("old".to_owned(), CORE.to_owned()),
+            ("irrigation_clusters".to_owned(), Origin::Module),
+            ("old".to_owned(), Origin::Core),
         ])
     );
 }
