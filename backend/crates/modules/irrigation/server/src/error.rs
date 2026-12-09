@@ -60,7 +60,7 @@ mod tests {
     }
 
     #[test]
-    fn irrigation_errors_keep_their_public_codes() {
+    fn irrigation_errors_carry_their_namespaced_codes() {
         let cases = [
             (IrrigationError::TreeInCluster, "irrigation.tree.in_cluster"),
             (
