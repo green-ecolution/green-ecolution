@@ -33,6 +33,7 @@ import { Route as ProtectedAdminIndexRouteImport } from './routes/_protected/adm
 import { Route as ProtectedBinsIndexRouteImport } from './../../modules/bins/src/routes/_protected/bins/index'
 import { Route as ProtectedBinsBinIdRouteRouteImport } from './../../modules/bins/src/routes/_protected/bins/$binId/route'
 import { Route as ProtectedDebugIndexRouteImport } from './routes/_protected/debug/index'
+import { Route as ProtectedIrrigationIndexRouteImport } from './../../modules/irrigation/src/routes/_protected/irrigation/index'
 import { Route as ProtectedIrrigationClustersRouteRouteImport } from './../../modules/irrigation/src/routes/_protected/irrigation/clusters/route'
 import { Route as ProtectedIrrigationEvaluationRouteRouteImport } from './../../modules/irrigation/src/routes/_protected/irrigation/evaluation/route'
 import { Route as ProtectedMapIndexRouteImport } from './routes/_protected/map/index'
@@ -220,6 +221,12 @@ const ProtectedDebugIndexRoute = ProtectedDebugIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ProtectedDebugRouteRoute,
 } as any)
+const ProtectedIrrigationIndexRoute =
+  ProtectedIrrigationIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => ProtectedIrrigationRouteRoute,
+  } as any)
 const ProtectedIrrigationClustersRouteRoute =
   ProtectedIrrigationClustersRouteRouteImport.update({
     id: '/clusters',
@@ -643,6 +650,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof ProtectedAdminIndexRoute
   '/bins/': typeof ProtectedBinsIndexRoute
   '/debug/': typeof ProtectedDebugIndexRoute
+  '/irrigation/': typeof ProtectedIrrigationIndexRoute
   '/map/': typeof ProtectedMapIndexRoute
   '/plans/': typeof ProtectedPlansIndexRoute
   '/sensors/': typeof ProtectedSensorsIndexRoute
@@ -702,7 +710,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/logout': typeof LogoutRoute
-  '/irrigation': typeof ProtectedIrrigationRouteRouteWithChildren
   '/dashboard': typeof ProtectedDashboardRoute
   '/info': typeof ProtectedInfoRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -713,6 +720,7 @@ export interface FileRoutesByTo {
   '/admin': typeof ProtectedAdminIndexRoute
   '/bins': typeof ProtectedBinsIndexRoute
   '/debug': typeof ProtectedDebugIndexRoute
+  '/irrigation': typeof ProtectedIrrigationIndexRoute
   '/map': typeof ProtectedMapIndexRoute
   '/plans': typeof ProtectedPlansIndexRoute
   '/sensors': typeof ProtectedSensorsIndexRoute
@@ -790,6 +798,7 @@ export interface FileRoutesById {
   '/_protected/admin/': typeof ProtectedAdminIndexRoute
   '/_protected/bins/': typeof ProtectedBinsIndexRoute
   '/_protected/debug/': typeof ProtectedDebugIndexRoute
+  '/_protected/irrigation/': typeof ProtectedIrrigationIndexRoute
   '/_protected/map/': typeof ProtectedMapIndexRoute
   '/_protected/plans/': typeof ProtectedPlansIndexRoute
   '/_protected/sensors/': typeof ProtectedSensorsIndexRoute
@@ -883,6 +892,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/bins/'
     | '/debug/'
+    | '/irrigation/'
     | '/map/'
     | '/plans/'
     | '/sensors/'
@@ -942,7 +952,6 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/logout'
-    | '/irrigation'
     | '/dashboard'
     | '/info'
     | '/auth/callback'
@@ -953,6 +962,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/bins'
     | '/debug'
+    | '/irrigation'
     | '/map'
     | '/plans'
     | '/sensors'
@@ -1029,6 +1039,7 @@ export interface FileRouteTypes {
     | '/_protected/admin/'
     | '/_protected/bins/'
     | '/_protected/debug/'
+    | '/_protected/irrigation/'
     | '/_protected/map/'
     | '/_protected/plans/'
     | '/_protected/sensors/'
@@ -1266,6 +1277,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/debug/'
       preLoaderRoute: typeof ProtectedDebugIndexRouteImport
       parentRoute: typeof ProtectedDebugRouteRoute
+    }
+    '/_protected/irrigation/': {
+      id: '/_protected/irrigation/'
+      path: '/'
+      fullPath: '/irrigation/'
+      preLoaderRoute: typeof ProtectedIrrigationIndexRouteImport
+      parentRoute: typeof ProtectedIrrigationRouteRoute
     }
     '/_protected/irrigation/clusters': {
       id: '/_protected/irrigation/clusters'
@@ -1900,6 +1918,7 @@ const ProtectedIrrigationEvaluationRouteRouteWithChildren =
 interface ProtectedIrrigationRouteRouteChildren {
   ProtectedIrrigationClustersRouteRoute: typeof ProtectedIrrigationClustersRouteRouteWithChildren
   ProtectedIrrigationEvaluationRouteRoute: typeof ProtectedIrrigationEvaluationRouteRouteWithChildren
+  ProtectedIrrigationIndexRoute: typeof ProtectedIrrigationIndexRoute
 }
 
 const ProtectedIrrigationRouteRouteChildren: ProtectedIrrigationRouteRouteChildren =
@@ -1908,6 +1927,7 @@ const ProtectedIrrigationRouteRouteChildren: ProtectedIrrigationRouteRouteChildr
       ProtectedIrrigationClustersRouteRouteWithChildren,
     ProtectedIrrigationEvaluationRouteRoute:
       ProtectedIrrigationEvaluationRouteRouteWithChildren,
+    ProtectedIrrigationIndexRoute: ProtectedIrrigationIndexRoute,
   }
 
 const ProtectedIrrigationRouteRouteWithChildren =
