@@ -22,7 +22,7 @@ use crate::helpers::{
 async fn create_cluster(app: &TestApp, trees: &[Uuid], org: Uuid) -> String {
     let resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &json!({
                 "name": "Lebenszyklus",
                 "address": "Am Testfeld 1",
@@ -41,7 +41,7 @@ async fn create_cluster(app: &TestApp, trees: &[Uuid], org: Uuid) -> String {
 }
 
 async fn cluster(app: &TestApp, id: &str) -> Value {
-    let resp = app.get(&format!("/api/v1/clusters/{id}")).await;
+    let resp = app.get(&format!("/api/v1/irrigation/clusters/{id}")).await;
     assert_eq!(resp.status(), 200);
     resp.json().await.unwrap()
 }

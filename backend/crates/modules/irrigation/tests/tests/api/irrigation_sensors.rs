@@ -167,7 +167,9 @@ async fn ingest_for_known_sensor_updates_tree_watering_status() {
 
 async fn cluster_sensor_ids(app: &TestApp, cluster_id: uuid::Uuid) -> Vec<String> {
     let res = app
-        .get(&format!("/api/v1/clusters/{cluster_id}/sensor-ids"))
+        .get(&format!(
+            "/api/v1/irrigation/clusters/{cluster_id}/sensor-ids"
+        ))
         .await;
     assert_eq!(res.status().as_u16(), 200);
     res.json().await.unwrap()

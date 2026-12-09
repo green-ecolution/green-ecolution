@@ -121,6 +121,7 @@ impl ModuleContributions {
                 .insert(key.clone(), (provider, access.clone()));
         }
         self.mounts.push(ModuleMount {
+            key: key.clone(),
             access,
             routes,
             openapi,

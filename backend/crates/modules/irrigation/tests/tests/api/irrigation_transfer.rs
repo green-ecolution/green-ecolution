@@ -50,7 +50,10 @@ async fn create_tree(app: &TestApp, number: &str, org: Uuid) -> String {
 
 async fn create_cluster(app: &TestApp, tree_ids: &[&str], org: Uuid) -> String {
     let resp = app
-        .post_json("/api/v1/clusters", &cluster_payload(tree_ids, org))
+        .post_json(
+            "/api/v1/irrigation/clusters",
+            &cluster_payload(tree_ids, org),
+        )
         .await;
     assert_eq!(resp.status(), 201);
     let body: serde_json::Value = resp.json().await.unwrap();
@@ -120,13 +123,15 @@ async fn a_cluster_transfer_moves_its_trees_and_their_sensors() {
 
     let resp = app
         .patch_json(
-            &format!("/api/v1/clusters/{cluster_id}/organization"),
+            &format!("/api/v1/irrigation/clusters/{cluster_id}/organization"),
             &json!({ "organization_id": TBZ_SUB_ORG_ID }),
         )
         .await;
     assert_eq!(resp.status(), 204);
 
-    let cluster_resp = app.get(&format!("/api/v1/clusters/{cluster_id}")).await;
+    let cluster_resp = app
+        .get(&format!("/api/v1/irrigation/clusters/{cluster_id}"))
+        .await;
     let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
     assert_eq!(cluster["organization_id"], TBZ_SUB_ORG_ID.to_string());
 

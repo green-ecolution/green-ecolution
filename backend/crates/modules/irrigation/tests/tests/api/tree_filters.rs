@@ -29,7 +29,7 @@ fn sorted(mut numbers: Vec<String>) -> Vec<String> {
 async fn create_cluster(app: &TestApp, name: &str, tree_ids: &[Uuid]) -> String {
     let res = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &json!({
                 "name": name,
                 "address": "Parkweg 1",

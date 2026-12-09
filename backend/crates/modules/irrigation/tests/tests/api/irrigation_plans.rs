@@ -52,7 +52,7 @@ async fn create_cluster(app: &testkit::TestApp) -> serde_json::Value {
         "soil_condition": "Su3",
         "tree_ids": []
     });
-    let resp = app.post_json("/api/v1/clusters", &body).await;
+    let resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     resp.json().await.unwrap()
 }
 
@@ -135,7 +135,7 @@ async fn finish_plan_marks_just_watered_and_persists_outcomes() {
     assert_eq!(activate_resp.status().as_u16(), 200);
 
     let cluster_active: serde_json::Value = app
-        .get(&format!("/api/v1/clusters/{}", cid))
+        .get(&format!("/api/v1/irrigation/clusters/{}", cid))
         .await
         .json()
         .await
@@ -169,7 +169,9 @@ async fn finish_plan_marks_just_watered_and_persists_outcomes() {
     assert_eq!(outcomes[0]["completed"], true);
     assert_eq!(outcomes[0]["amount"], 1234.5);
 
-    let cluster_after = app.get(&format!("/api/v1/clusters/{}", cid)).await;
+    let cluster_after = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cid))
+        .await;
     let cluster_after: serde_json::Value = cluster_after.json().await.unwrap();
     assert!(
         cluster_after["last_watered"].is_string(),
@@ -226,7 +228,7 @@ async fn just_watered_expires_back_to_sensor_derived_status() {
     assert_eq!(expired, 1);
 
     let cluster_after: serde_json::Value = app
-        .get(&format!("/api/v1/clusters/{}", cid))
+        .get(&format!("/api/v1/irrigation/clusters/{}", cid))
         .await
         .json()
         .await
@@ -337,7 +339,7 @@ async fn create_cluster_with_trees_in_org(
         "tree_ids": tree_ids,
         "organization_id": org.to_string(),
     });
-    let resp = app.post_json("/api/v1/clusters", &body).await;
+    let resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     assert_eq!(resp.status().as_u16(), 201, "cluster setup failed");
     let cluster: serde_json::Value = resp.json().await.unwrap();
     cluster["id"].as_str().unwrap().to_string()

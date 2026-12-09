@@ -30,7 +30,7 @@ async fn foreign_org_sees_no_clusters_and_gets_404_on_detail() {
     let client = reqwest::Client::new();
 
     let created: serde_json::Value = client
-        .post(format!("{}/api/v1/clusters", app.address))
+        .post(format!("{}/api/v1/irrigation/clusters", app.address))
         .bearer_auth(&token_a)
         .json(&cluster_payload(org_a))
         .send()
@@ -42,7 +42,7 @@ async fn foreign_org_sees_no_clusters_and_gets_404_on_detail() {
     let cluster_id = created["id"].as_str().unwrap().to_owned();
 
     let list_b: serde_json::Value = client
-        .get(format!("{}/api/v1/clusters", app.address))
+        .get(format!("{}/api/v1/irrigation/clusters", app.address))
         .bearer_auth(&token_b)
         .send()
         .await
@@ -53,7 +53,10 @@ async fn foreign_org_sees_no_clusters_and_gets_404_on_detail() {
     assert_eq!(list_b["data"].as_array().unwrap().len(), 0);
 
     let detail_b = client
-        .get(format!("{}/api/v1/clusters/{cluster_id}", app.address))
+        .get(format!(
+            "{}/api/v1/irrigation/clusters/{cluster_id}",
+            app.address
+        ))
         .bearer_auth(&token_b)
         .send()
         .await
@@ -61,7 +64,7 @@ async fn foreign_org_sees_no_clusters_and_gets_404_on_detail() {
     assert_eq!(detail_b.status(), 404);
 
     let list_a: serde_json::Value = client
-        .get(format!("{}/api/v1/clusters", app.address))
+        .get(format!("{}/api/v1/irrigation/clusters", app.address))
         .bearer_auth(&token_a)
         .send()
         .await
@@ -91,7 +94,7 @@ async fn visible_without_update_permission_yields_403() {
 
     let client = reqwest::Client::new();
     let created: serde_json::Value = client
-        .post(format!("{}/api/v1/clusters", app.address))
+        .post(format!("{}/api/v1/irrigation/clusters", app.address))
         .bearer_auth(&token_admin)
         .json(&cluster_payload(org))
         .send()
@@ -103,7 +106,10 @@ async fn visible_without_update_permission_yields_403() {
     let cluster_id = created["id"].as_str().unwrap();
 
     let resp = client
-        .put(format!("{}/api/v1/clusters/{cluster_id}", app.address))
+        .put(format!(
+            "{}/api/v1/irrigation/clusters/{cluster_id}",
+            app.address
+        ))
         .bearer_auth(&token_reader)
         .json(&json!({
             "name": "Anders",

@@ -206,7 +206,7 @@ pub async fn stored_status(app: &TestApp, tree_id: impl std::fmt::Display) -> St
 /// Trees carry no cluster any more; a tree joins one through the cluster update.
 pub async fn join_cluster(app: &TestApp, cluster_id: &str, tree_id: &str) {
     let cluster: Value = app
-        .get(&format!("/api/v1/clusters/{cluster_id}"))
+        .get(&format!("/api/v1/irrigation/clusters/{cluster_id}"))
         .await
         .json()
         .await
@@ -220,7 +220,7 @@ pub async fn join_cluster(app: &TestApp, cluster_id: &str, tree_id: &str) {
     tree_ids.push(json!(tree_id));
     let res = app
         .put_json(
-            &format!("/api/v1/clusters/{cluster_id}"),
+            &format!("/api/v1/irrigation/clusters/{cluster_id}"),
             &json!({
                 "name": cluster["name"],
                 "address": cluster["address"],

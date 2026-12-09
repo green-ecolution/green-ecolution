@@ -31,7 +31,7 @@ async fn app() -> TestApp {
 async fn thing_in(app: &TestApp, org: Uuid) -> Uuid {
     let res = app
         .post_json(
-            "/api/v1/test-module/things",
+            "/api/v1/test_module/things",
             &json!({ "organization_id": org, "latitude": 54.78, "longitude": 9.43 }),
         )
         .await;
@@ -250,7 +250,7 @@ async fn deleting_a_stop_object_removes_it_from_finished_plans_too() {
     put_status(&app, id, update_body(&plan, "finished", Some(outcomes))).await;
 
     assert_eq!(
-        app.delete(&format!("/api/v1/test-module/things/{a}"))
+        app.delete(&format!("/api/v1/test_module/things/{a}"))
             .await
             .status(),
         204

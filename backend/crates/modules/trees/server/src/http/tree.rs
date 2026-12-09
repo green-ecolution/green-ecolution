@@ -76,7 +76,7 @@ async fn sensor_of(
     }
 }
 
-#[utoipa::path(get, path = "/trees", tag = "Trees",
+#[utoipa::path(get, path = "", tag = "Trees",
     operation_id = "listTrees",
     summary = "List all trees",
     description = "Returns a paginated list of the trees visible to the caller in organizations where the trees module is active, with their sensor. \
@@ -162,7 +162,7 @@ pub async fn list_trees(
     Ok(Json(response))
 }
 
-#[utoipa::path(get, path = "/trees/{tree_id}", tag = "Trees",
+#[utoipa::path(get, path = "/{tree_id}", tag = "Trees",
     operation_id = "getTree",
     summary = "Get a tree by ID",
     description = "Returns a single tree by its ID, including its sensor.",
@@ -187,7 +187,7 @@ pub async fn get_tree(
     Ok(Json(TreeResponse::from((&tree, sensor.as_ref()))))
 }
 
-#[utoipa::path(post, path = "/trees", tag = "Trees",
+#[utoipa::path(post, path = "", tag = "Trees",
     operation_id = "createTree",
     summary = "Create a new tree",
     description = "Creates a tree in `organization_id`, or in the caller's own organization when none is given. A sensor is attached through the sensor endpoints once the tree exists.",
@@ -211,7 +211,7 @@ pub async fn create_tree(
     Ok((StatusCode::CREATED, Json(TreeResponse::from((&view, None)))))
 }
 
-#[utoipa::path(put, path = "/trees/{tree_id}", tag = "Trees",
+#[utoipa::path(put, path = "/{tree_id}", tag = "Trees",
     operation_id = "updateTree",
     summary = "Update a tree",
     description = "Performs a full replacement update of a tree's master data by its ID.",
@@ -241,7 +241,7 @@ pub async fn update_tree(
     Ok(Json(TreeResponse::from((&view, sensor.as_ref()))))
 }
 
-#[utoipa::path(delete, path = "/trees/{tree_id}", tag = "Trees",
+#[utoipa::path(delete, path = "/{tree_id}", tag = "Trees",
     operation_id = "deleteTree",
     summary = "Delete a tree",
     description = "Permanently deletes a tree by its ID; an attached sensor is released.",
@@ -266,7 +266,7 @@ pub async fn delete_tree(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[utoipa::path(get, path = "/trees/planting-years", tag = "Trees",
+#[utoipa::path(get, path = "/planting-years", tag = "Trees",
     operation_id = "listPlantingYears",
     summary = "List distinct planting years",
     description = "Returns the distinct planting years of the trees visible to the caller.",
@@ -285,7 +285,7 @@ pub async fn list_planting_years(
     Ok(Json(years.into_iter().map(|y| y.year() as i32).collect()))
 }
 
-#[utoipa::path(get, path = "/trees/nearest", tag = "Trees",
+#[utoipa::path(get, path = "/nearest", tag = "Trees",
     operation_id = "getNearestTrees",
     summary = "Get nearest trees",
     description = "Finds trees closest to a given coordinate.",
@@ -336,7 +336,7 @@ pub async fn get_nearest_trees(
     Ok(Json(NearestTreeListResponse { data }))
 }
 
-#[utoipa::path(get, path = "/trees/markers", tag = "Trees",
+#[utoipa::path(get, path = "/markers", tag = "Trees",
     operation_id = "listTreeMarkers",
     summary = "List tree markers in a bounding box",
     description = "Returns minimal tree markers (id, lat, lng, number, has_sensor, organization) \
@@ -379,7 +379,7 @@ pub async fn list_tree_markers(
     Ok(Json(TreeMarkerListResponse { data }))
 }
 
-#[utoipa::path(patch, path = "/trees/{tree_id}/organization", tag = "Trees",
+#[utoipa::path(patch, path = "/{tree_id}/organization", tag = "Trees",
     operation_id = "transferTree", summary = "Transfer a tree's ownership to another organization",
     description = "Moves a tree (and any attached sensor) to a different owning organization. \
                    Requires `tree:update` in both the source and target organization. A task \

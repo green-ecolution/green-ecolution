@@ -40,7 +40,7 @@ async fn answer(
     ))
 }
 
-#[utoipa::path(post, path = "/irrigation/trees/states", tag = "IrrigationTreeStates",
+#[utoipa::path(post, path = "/trees/states", tag = "IrrigationTreeStates",
     operation_id = "treeStatesByIds",
     summary = "Watering states of the given trees",
     request_body = ObjectIdsBody,
@@ -58,7 +58,7 @@ pub async fn tree_states_by_ids(
     answer(&state, &user, StateScope::Ids(body.checked()?)).await
 }
 
-#[utoipa::path(get, path = "/irrigation/trees/states", tag = "IrrigationTreeStates",
+#[utoipa::path(get, path = "/trees/states", tag = "IrrigationTreeStates",
     operation_id = "treeStatesInBbox",
     summary = "Watering states of the trees in a map section",
     params(BboxQuery),

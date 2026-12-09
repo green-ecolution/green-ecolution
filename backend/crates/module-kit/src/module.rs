@@ -46,7 +46,7 @@ pub trait Module: Send + Sync {
     /// do not inherit it.
     fn default_enabled(&self) -> bool;
     /// Built from the same routes as the runtime router but without state, so
-    /// `dump-openapi` and the startup checks need no database.
+    /// `dump-openapi` needs no database. Paths are relative to the key.
     fn openapi(&self) -> utoipa::openapi::OpenApi;
     /// Resources this module adds to the permission catalog.
     fn resources(&self) -> &'static [ResourceKey] {
@@ -214,7 +214,8 @@ pub fn openapi_of<S: Clone + Send + Sync + 'static>(
     api
 }
 
-/// Routes relative to `/api/v1`. `protected` runs behind the same
+/// Routes relative to `/api/v1/<key>`; a root route declares `path = ""` and
+/// is served as `/api/v1/<key>`. `protected` runs behind the same
 /// authentication layer as the core's protected routes. Both carry their
 /// state already (`.with_state(..)`), so module handlers cannot extract the
 /// core's `AppState`.
