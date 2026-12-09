@@ -29,7 +29,9 @@ wieder zur Verfügung, sobald du sie erneut einschaltest.
 ## Was die Bewässerung den Bäumen hinzufügt
 
 In der [Baumliste](./trees.md#die-baumliste-und-ihre-filter) trägt jede Zeile hinter der
-Baumart den Bewässerungszustand des Baums. Dazu kommen zwei Filter. **Status** schränkt die
+Baumart den Bewässerungszustand des Baums; unter Sensor und Pflanzjahr nennt sie seine
+Bewässerungsgruppe und das Datum der letzten Bewässerung, bei einem nie gegossenen Baum
+**noch nie gegossen**. Dazu kommen zwei Filter. **Status** schränkt die
 Liste auf einen oder mehrere der fünf Zustände ein. **Gruppe** bietet die einzelnen
 Bewässerungsgruppen zur Auswahl und außerdem **Mit Gruppe** und **Ohne Gruppe** für die
 bloße Zugehörigkeit, gleich zu welcher Gruppe; bei vielen Gruppen hilft das Suchfeld im

@@ -40,7 +40,9 @@ mit, über das du die Liste einengst, statt sie durchzublättern. Jede gesetzte 
 erscheint darunter als entfernbarer Chip, daneben ein Link, der alle Filter auf einmal
 zurücksetzt, sowie die Anzahl der gefundenen Bäume. Mit eingeschalteter Bewässerung
 kommen die Filter **Status** und **Gruppe** hinzu, und jede Zeile trägt den
-Bewässerungszustand des Baums.
+Bewässerungszustand des Baums, seine Bewässerungsgruppe oder **keine Gruppe** sowie das
+Datum der letzten Bewässerung. Bei einem schmalen Fenster entfällt das Datum, damit die
+Zeile nicht umbricht.
 
 Über das Sortiermenü ordnest du die Liste nach Baumnummer, Art oder Pflanzjahr, jeweils
 auf- oder absteigend. Bei der Baumnummer werden die Ziffern als Zahl verglichen, 9 steht
