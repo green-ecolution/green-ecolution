@@ -915,9 +915,10 @@ shape in `src/api/settings.ts`.
 
 A module owns exactly the tables named after its key, `<key>` or `<key>_…`, and alone
 writes them; its enum types carry the same prefix. A core table must not start with a
-registered key followed by `_`. Besides its own tables a module may read only the core tables listed in `module_kit::published::PUBLISHED_CORE_TABLES`
-(sensor attachments, regions, vehicles and the operation plan tables) and never writes
-one; anything else goes through a port. `backend/crates/app/tests/module_sql.rs` scans the
+registered key followed by `_`. Besides its own tables a module may read only the core
+tables listed in `module_kit::published::PUBLISHED_CORE_TABLES` (sensor attachments,
+regions, vehicles and the operation plan tables) and never writes one; anything else goes
+through a port. `backend/crates/app/tests/module_sql.rs` scans the
 SQL in every registered module's sources (harness crates excepted) and fails on a violation,
 so a new core table a module needs has to be published there with a reason, or reached
 through a port. Table names must appear literally in the SQL: the scan fails on a
