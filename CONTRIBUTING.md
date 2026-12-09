@@ -817,7 +817,20 @@ A module's error enum implements `module_kit::error::ModuleError`: `core` wraps 
 the core already knows and `classify` returns an `ErrorClass`, either `Core(..)` or
 `Own { kind, code }` with 409 or 422 and the stable code. The blanket conversion into
 `ServiceError` keeps the `Display` message, and `core_error_conversions!` adds the `From`
-impls for `RepositoryError` and `ValidationError`.
+impls for `RepositoryError` and `ValidationError`. A module's own error and validation
+codes are namespaced as `<key>.<object>.<reason>`, for example
+`irrigation.tree.in_cluster` or `waste.settings.full_threshold`; core codes that a module
+merely rewords (`plan.*`, `routing.*`) stay core codes.
+
+A module declares its HTTP routes relative to its own root; the core mounts the public
+and the protected router under `/api/v1/<key>` and nests the module's OpenAPI document the
+same way. A route path therefore never repeats the key (`/clusters`, not
+`/irrigation/clusters`), and the root list of an inventory is `path = ""`, served and
+documented as `/api/v1/trees` without a trailing slash. Public routes (such as a plugin
+ingest) are nested too but stay outside the release guard and the auth layer. Because
+every module lives under its own key, two modules cannot collide; startup only refuses a
+module key that equals the first path segment of a core route
+(`ModuleSetupError::KeyShadowsCore`).
 
 Three helpers remove boilerplate. `module_kit::module::openapi_of(routes, tags)` builds
 `Module::openapi` from the module's routes and tag descriptions.
@@ -1033,9 +1046,15 @@ A module package consists of:
 - `src/routes/`: the module's route files, mirroring the app's paths, for example
   `src/routes/_protected/trees/...` with `createFileRoute('/_protected/trees')`. The
   TanStack Router plugin picks them up through a `virtualRouteConfig`, so the URLs stay
-  what they are. Wrap a module's top-level route in `moduleRoute(key, …)` (from
-  `@green-ecolution/module-kit/modules/moduleRoute`) so an inactive
-  module renders a "module not active" page without sending any module request.
+  what they are. The module key is the namespace of its pages: they live under
+  `_protected/<key>` and, for map pages, under `_protected/map/<key>`. Each of the two
+  branches has a `route.tsx` that is only `createFileRoute(…)(moduleRoute(<KEY>, {}))`
+  (`moduleRoute` from `@green-ecolution/module-kit/modules/moduleRoute`), so an inactive
+  module renders a "module not active" page without sending any module request. No route
+  below calls `moduleRoute` again, and `entityRoutes` takes no `module` option.
+  `packages/module-kit/src/modules/branchLayouts.test.ts` enforces both rules. A
+  module with a single main page may redirect its bare `/<key>` path to it, as irrigation
+  sends `/irrigation` to `/irrigation/clusters`.
 
 A module reaches the core only through `@green-ecolution/module-kit`
 (`frontend/packages/module-kit`): the map base, list, detail and form components,
