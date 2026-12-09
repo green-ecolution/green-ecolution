@@ -55,11 +55,6 @@ pub trait Module: Send + Sync {
     fn migrations(&self) -> Vec<sqlx::migrate::Migration> {
         Vec::new()
     }
-    /// The tables this module owns and alone may write, wherever their
-    /// migration lives; the core and other modules do not query them.
-    fn owned_tables(&self) -> &'static [&'static str] {
-        &[]
-    }
     /// Static like `resources`: vehicle and station services check against
     /// the catalog before any module is built.
     fn capacity_kinds(&self) -> Vec<CapacityKindSpec> {

@@ -178,7 +178,7 @@ async fn seeded_rows_are_spread_rather_than_identical() {
     // land on one spot, so no spatial index is exercised, and all rows belong
     // to one organization, so no scope filter is either.
     let distinct_coords: i64 =
-        sqlx::query_scalar("SELECT COUNT(DISTINCT (latitude, longitude)) FROM tree_clusters")
+        sqlx::query_scalar("SELECT COUNT(DISTINCT (latitude, longitude)) FROM irrigation_clusters")
             .fetch_one(&app.db_pool)
             .await
             .expect("the coordinate probe must run");
@@ -188,7 +188,7 @@ async fn seeded_rows_are_spread_rather_than_identical() {
     );
 
     let distinct_cluster_orgs: i64 =
-        sqlx::query_scalar("SELECT COUNT(DISTINCT organization_id) FROM tree_clusters")
+        sqlx::query_scalar("SELECT COUNT(DISTINCT organization_id) FROM irrigation_clusters")
             .fetch_one(&app.db_pool)
             .await
             .expect("the cluster org probe must run");
@@ -288,11 +288,11 @@ async fn seeded_reference_data_makes_the_dashboard_paths_non_empty() {
     for (label, sql) in [
         (
             "clusters assigned to a region",
-            "SELECT COUNT(*) FROM tree_clusters WHERE region_id IS NOT NULL",
+            "SELECT COUNT(*) FROM irrigation_clusters WHERE region_id IS NOT NULL",
         ),
         (
             "clusters with an outline",
-            "SELECT COUNT(*) FROM tree_clusters WHERE boundary IS NOT NULL",
+            "SELECT COUNT(*) FROM irrigation_clusters WHERE boundary IS NOT NULL",
         ),
         (
             "vehicles linked to a plan",

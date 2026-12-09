@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT tc.id, tc.updated_at, tc.name, tc.address, tc.description,\n                      tc.archived, tc.moisture_level, tc.region_id,\n                      tc.watering_status AS \"watering_status: WateringStatus\",\n                      tc.soil_condition AS \"soil_condition: Option<SoilCondition>\",\n                      tc.latitude, tc.longitude,\n                      tc.last_watered AS \"last_watered: DateTime<Utc>\",\n                      tc.provider,\n                      tc.additional_informations AS additional_info,\n                      tc.organization_id,\n                      COALESCE(ARRAY_AGG(t.id ORDER BY t.number) FILTER (WHERE t.id IS NOT NULL), ARRAY[]::uuid[]) AS \"tree_ids!: Vec<RawId>\",\n                      COUNT(sa.sensor_id) AS \"sensor_count!: i64\"\n            FROM tree_clusters tc\n            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id\n            LEFT JOIN trees t ON t.id = s.tree_id\n            LEFT JOIN sensor_attachments sa\n                   ON sa.module_key = 'trees' AND sa.target_kind = 'tree' AND sa.target_id = t.id\n            WHERE tc.id = ANY($1::uuid[])\n            GROUP BY tc.id",
+  "query": "SELECT tc.id, tc.updated_at, tc.name, tc.address, tc.description,\n                      tc.archived, tc.moisture_level, tc.region_id,\n                      tc.watering_status AS \"watering_status: WateringStatus\",\n                      tc.soil_condition AS \"soil_condition: Option<SoilCondition>\",\n                      tc.latitude, tc.longitude,\n                      tc.last_watered AS \"last_watered: DateTime<Utc>\",\n                      tc.provider,\n                      tc.additional_informations AS additional_info,\n                      tc.organization_id,\n                      COALESCE(ARRAY_AGG(t.id ORDER BY t.number) FILTER (WHERE t.id IS NOT NULL), ARRAY[]::uuid[]) AS \"tree_ids!: Vec<RawId>\",\n                      COUNT(sa.sensor_id) AS \"sensor_count!: i64\"\n            FROM irrigation_clusters tc\n            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id\n            LEFT JOIN trees t ON t.id = s.tree_id\n            LEFT JOIN sensor_attachments sa\n                   ON sa.module_key = 'trees' AND sa.target_kind = 'tree' AND sa.target_id = t.id\n            WHERE tc.id = $1\n            GROUP BY tc.id",
   "describe": {
     "columns": [
       {
@@ -48,7 +48,7 @@
         "name": "watering_status: WateringStatus",
         "type_info": {
           "Custom": {
-            "name": "watering_status",
+            "name": "irrigation_watering_status",
             "kind": {
               "Enum": [
                 "good",
@@ -66,7 +66,7 @@
         "name": "soil_condition: Option<SoilCondition>",
         "type_info": {
           "Custom": {
-            "name": "tree_soil_condition",
+            "name": "irrigation_soil_condition",
             "kind": {
               "Enum": [
                 "Ss",
@@ -152,7 +152,7 @@
     ],
     "parameters": {
       "Left": [
-        "UuidArray"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -176,5 +176,5 @@
       null
     ]
   },
-  "hash": "e9f7fcc49148638499be31846b3ce7d235e5edbd176d693bbfe66eec79a72efc"
+  "hash": "3c92666761d8e41ce5fba29ae98c4e20977784b207e552719fc1a6691d7a1fac"
 }

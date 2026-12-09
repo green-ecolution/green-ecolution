@@ -82,10 +82,6 @@ impl Module for ChoreModule {
         MIGRATOR.iter().cloned().collect()
     }
 
-    fn owned_tables(&self) -> &'static [&'static str] {
-        &["chore_crews", "chore_item_states", "chore_settings"]
-    }
-
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
         let state = Arc::new(ChoreState {
             pool: ctx.pool.clone(),

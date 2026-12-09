@@ -1,5 +1,6 @@
-//! A module's SQL writes only the tables it owns and reads only those plus the
-//! core tables `module_kit::published` lists. The scan reads the string
+//! A module's SQL writes only the tables it owns, those named `<key>` or
+//! `<key>_…`, and reads only those plus the core tables
+//! `module_kit::published` lists. The scan reads the string
 //! literals of every non-harness crate of a registered module, so a
 //! new module is covered without touching this file.
 
@@ -451,8 +452,28 @@ fn hides_a_table(sql: &str) -> bool {
     })
 }
 
-/// Tables and views a migration text creates or renames into place.
-fn tables_created_by(sql: &str) -> BTreeSet<String> {
+/// Whether `table` lies in the namespace of module `key`: the key itself or
+/// `<key>_…`. A module owns exactly these tables and alone may write them.
+fn owns(key: &str, table: &str) -> bool {
+    table
+        .strip_prefix(key)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('_'))
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum TableChange {
+    Created(String),
+    /// Gone again when the migration's session ends.
+    CreatedTemporary(String),
+    Renamed {
+        from: String,
+        to: String,
+    },
+    Dropped(String),
+}
+
+/// Tables and views a migration text creates, renames and drops, in order.
+fn table_changes(sql: &str) -> Vec<TableChange> {
     let tokens = sql_tokens(sql);
     let word = |i: usize| match tokens.get(i) {
         Some(Token::Word { text, .. }) => Some(text.as_str()),
@@ -469,47 +490,157 @@ fn tables_created_by(sql: &str) -> BTreeSet<String> {
             i
         }
     };
-    let mut tables = BTreeSet::new();
+    let mut changes = Vec::new();
     for i in 0..tokens.len() {
         match (word(i), word(i + 1)) {
             (Some("create"), _) => {
-                let at = skip(i + 1, &["or", "replace"]);
-                let at = skip(skip(skip(at, &["unlogged"]), &["temporary"]), &["temp"]);
+                let at = skip(skip(i + 1, &["or", "replace"]), &["unlogged"]);
+                let temporary = matches!(word(at), Some("temporary" | "temp"));
+                let at = skip(skip(at, &["temporary"]), &["temp"]);
                 let at = skip(at, &["materialized"]);
                 if matches!(word(at), Some("table" | "view")) {
                     let at = skip(at + 1, &["if", "not", "exists"]);
-                    tables.extend(word(at).and_then(table_name));
+                    let created = if temporary {
+                        TableChange::CreatedTemporary
+                    } else {
+                        TableChange::Created
+                    };
+                    changes.extend(word(at).and_then(table_name).map(created));
                 }
             }
             (Some("alter"), Some("table")) => {
                 let at = skip(skip(i + 2, &["if", "exists"]), &["only"]);
                 if word(at + 1) == Some("rename") && word(at + 2) == Some("to") {
-                    tables.extend(word(at + 3).and_then(table_name));
+                    let from = word(at).and_then(table_name);
+                    let to = word(at + 3).and_then(table_name);
+                    if let (Some(from), Some(to)) = (from, to) {
+                        changes.push(TableChange::Renamed { from, to });
+                    }
+                }
+            }
+            (Some("drop"), _) => {
+                let at = skip(i + 1, &["materialized"]);
+                if matches!(word(at), Some("table" | "view")) {
+                    let mut at = skip(at + 1, &["if", "exists"]);
+                    changes.extend(word(at).and_then(table_name).map(TableChange::Dropped));
+                    while tokens.get(at + 1) == Some(&Token::Punct(',')) {
+                        at += 2;
+                        changes.extend(word(at).and_then(table_name).map(TableChange::Dropped));
+                    }
                 }
             }
             _ => {}
         }
     }
+    changes
+}
+
+/// Tables and views a migration text creates or renames into place.
+fn tables_created_by(sql: &str) -> BTreeSet<String> {
+    table_changes(sql)
+        .into_iter()
+        .filter_map(|change| match change {
+            TableChange::Created(table)
+            | TableChange::CreatedTemporary(table)
+            | TableChange::Renamed { to: table, .. } => Some(table),
+            TableChange::Dropped(_) => None,
+        })
+        .collect()
+}
+
+/// Owner of the core's migrations; a module's migrations are owned by its key.
+const CORE: &str = "core";
+
+/// Tables and views left after `migrations` ran in order, each with the owner
+/// of the migration that last created or renamed it into place.
+fn tables_after<'a>(
+    migrations: impl IntoIterator<Item = (&'a str, &'a str)>,
+) -> BTreeMap<String, String> {
+    let mut tables = BTreeMap::new();
+    for (owner, sql) in migrations {
+        for change in table_changes(sql) {
+            match change {
+                TableChange::Created(table) => {
+                    tables.insert(table, owner.to_owned());
+                }
+                TableChange::Renamed { from, to } => {
+                    tables.remove(&from);
+                    tables.insert(to, owner.to_owned());
+                }
+                TableChange::Dropped(table) => {
+                    tables.remove(&table);
+                }
+                TableChange::CreatedTemporary(_) => {}
+            }
+        }
+    }
     tables
 }
 
-fn migration_tables() -> BTreeSet<String> {
+/// Core tables named like a module's own: they would pass as that module's.
+fn core_tables_in_a_module_namespace(
+    tables: &BTreeMap<String, String>,
+    keys: &[&str],
+) -> Vec<String> {
+    tables
+        .iter()
+        .filter(|(_, owner)| *owner == CORE)
+        .filter_map(|(table, _)| {
+            keys.iter()
+                .find(|key| table.starts_with(&format!("{key}_")))
+                .map(|key| format!("{table} (namespace of {key})"))
+        })
+        .collect()
+}
+
+/// Every core and module migration with its owner and text, in the order the
+/// merged migrator applies them. A module's directory is named after its key.
+fn migrations() -> Vec<(String, String)> {
     let root = support::backend_root();
-    let mut files = Vec::new();
-    files_with_extension(&root.join("migrations"), "sql", &mut files);
+    let mut owned = Vec::new();
+    let mut core = Vec::new();
+    files_with_extension(&root.join("migrations"), "sql", &mut core);
+    owned.extend(core.into_iter().map(|path| (CORE.to_owned(), path)));
     for module in fs::read_dir(root.join("crates/modules")).expect("crates/modules is readable") {
-        let migrations = module
-            .expect("directory entry is readable")
-            .path()
-            .join("migrations");
+        let dir = module.expect("directory entry is readable").path();
+        let migrations = dir.join("migrations");
         if migrations.is_dir() {
+            let key = dir
+                .file_name()
+                .expect("a module directory has a name")
+                .to_string_lossy()
+                .into_owned();
+            let mut files = Vec::new();
             files_with_extension(&migrations, "sql", &mut files);
+            owned.extend(files.into_iter().map(|path| (key.clone(), path)));
         }
     }
-    files
-        .iter()
-        .flat_map(|path| tables_created_by(&fs::read_to_string(path).expect("migration is UTF-8")))
+    owned.sort_by(|(_, a), (_, b)| a.file_name().cmp(&b.file_name()));
+    owned
+        .into_iter()
+        .map(|(owner, path)| {
+            let sql = fs::read_to_string(&path).expect("migration is UTF-8");
+            (owner, sql)
+        })
         .collect()
+}
+
+/// Every table any migration ever created, including those renamed or dropped
+/// since: a module still naming one of those is caught as well.
+fn migration_tables() -> BTreeSet<String> {
+    migrations()
+        .iter()
+        .flat_map(|(_, sql)| tables_created_by(sql))
+        .collect()
+}
+
+fn current_tables() -> BTreeMap<String, String> {
+    let migrations = migrations();
+    tables_after(
+        migrations
+            .iter()
+            .map(|(owner, sql)| (owner.as_str(), sql.as_str())),
+    )
 }
 
 fn files_with_extension(dir: &Path, extension: &str, files: &mut Vec<PathBuf>) {
@@ -582,7 +713,7 @@ fn module_source_files(key: &str) -> Vec<PathBuf> {
 /// Every table reference in a module's sources, keyed by module. Only names a
 /// migration creates count: anything else is a column, a CTE or prose such as
 /// an OpenAPI description, never a table.
-fn module_references() -> BTreeMap<String, (BTreeSet<&'static str>, Vec<Reference>)> {
+fn module_references() -> BTreeMap<String, Vec<Reference>> {
     let root = support::backend_root();
     let known = migration_tables();
     let mut modules = BTreeMap::new();
@@ -619,24 +750,15 @@ fn module_references() -> BTreeMap<String, (BTreeSet<&'static str>, Vec<Referenc
                 }
             }
         }
-        let owned = module.owned_tables().iter().copied().collect();
-        modules.insert(key, (owned, references));
+        modules.insert(key, references);
     }
     modules
 }
 
-/// What a module may read besides the core's published tables: its own, and
-/// for a task the tables its inventory owns.
-fn readable_tables(
-    key: &str,
-    kinds: &BTreeMap<String, Option<String>>,
-    owned: &BTreeMap<String, BTreeSet<String>>,
-) -> BTreeSet<String> {
-    let mut readable = owned.get(key).cloned().unwrap_or_default();
-    if let Some(Some(inventory)) = kinds.get(key) {
-        readable.extend(owned.get(inventory).cloned().unwrap_or_default());
-    }
-    readable
+/// Whether a module may read `table` besides the core's published tables: its
+/// own, and for a task those its inventory owns.
+fn may_read(key: &str, table: &str, kinds: &BTreeMap<String, Option<String>>) -> bool {
+    owns(key, table) || matches!(kinds.get(key), Some(Some(inventory)) if owns(inventory, table))
 }
 
 fn published() -> BTreeSet<&'static str> {
@@ -688,9 +810,9 @@ fn module_migrations_do_not_write_roles() {
 #[test]
 fn modules_write_only_their_own_tables() {
     let mut violations = Vec::new();
-    for (key, (owned, references)) in module_references() {
+    for (key, references) in module_references() {
         for r in references {
-            if r.write && !owned.contains(r.table.as_str()) {
+            if r.write && !owns(&key, &r.table) {
                 violations.push(format!("{}: {key} writes {}", r.location, r.table));
             }
         }
@@ -715,21 +837,11 @@ fn modules_read_only_own_or_published_tables() {
             )
         })
         .collect();
-    let owned_by_module: BTreeMap<String, BTreeSet<String>> = references_by_module
-        .iter()
-        .map(|(key, (owned, _))| {
-            (
-                key.clone(),
-                owned.iter().map(|table| (*table).to_owned()).collect(),
-            )
-        })
-        .collect();
     let mut violations = Vec::new();
-    for (key, (_, references)) in references_by_module {
-        let readable = readable_tables(&key, &kinds, &owned_by_module);
+    for (key, references) in references_by_module {
         for r in references {
             let table = r.table.as_str();
-            if !r.write && !readable.contains(table) && !published.contains(table) {
+            if !r.write && !may_read(&key, table, &kinds) && !published.contains(table) {
                 violations.push(format!("{}: {key} reads {table}", r.location));
             }
         }
@@ -743,40 +855,49 @@ fn modules_read_only_own_or_published_tables() {
 
 #[test]
 fn every_owned_table_is_referenced() {
+    let tables = current_tables();
     let mut unused = Vec::new();
-    for (key, (owned, references)) in module_references() {
+    for (key, references) in module_references() {
         unused.extend(
-            owned
-                .into_iter()
-                .filter(|table| !references.iter().any(|r| r.table == *table))
+            tables
+                .keys()
+                .filter(|table| owns(&key, table))
+                .filter(|table| !references.iter().any(|r| r.table == **table))
                 .map(|table| format!("{key}: {table}")),
         );
     }
     assert!(
         unused.is_empty(),
-        "owned tables the scan never sees (scan broken or owned_tables stale):\n{}",
+        "owned tables the scan never sees (scan broken or table unused):\n{}",
         unused.join("\n")
     );
 }
 
 #[test]
 fn no_table_is_owned_twice() {
-    let mut owners: BTreeMap<&str, Vec<String>> = published()
-        .into_iter()
-        .map(|table| (table, vec!["core (published)".to_owned()]))
+    let published = published();
+    let keys: Vec<String> = app::modules::registered()
+        .iter()
+        .map(|module| module.key().as_str().to_owned())
         .collect();
-    for module in app::modules::registered() {
-        for table in module.owned_tables() {
-            owners
-                .entry(table)
-                .or_default()
-                .push(module.key().as_str().to_owned());
-        }
-    }
-    let twice: Vec<String> = owners
+    let tables = current_tables();
+    let twice: Vec<String> = tables
+        .keys()
+        .map(String::as_str)
+        .chain(published.iter().copied())
+        .collect::<BTreeSet<_>>()
         .into_iter()
-        .filter(|(_, owners)| owners.len() > 1)
-        .map(|(table, owners)| format!("{table}: {}", owners.join(", ")))
+        .filter_map(|table| {
+            let mut owners: Vec<&str> = keys
+                .iter()
+                .map(String::as_str)
+                .filter(|key| owns(key, table))
+                .collect();
+            if published.contains(table) {
+                owners.push("core (published)");
+            }
+            (owners.len() > 1).then(|| format!("{table}: {}", owners.join(", ")))
+        })
         .collect();
     assert!(
         twice.is_empty(),
@@ -786,25 +907,30 @@ fn no_table_is_owned_twice() {
 }
 
 #[test]
-fn every_owned_table_exists_in_a_migration() {
-    let tables = migration_tables();
-    let mut missing: Vec<String> = published()
-        .into_iter()
-        .filter(|table| !tables.contains(*table))
-        .map(|table| format!("core (published): {table}"))
+fn no_core_table_lies_in_a_module_namespace() {
+    let keys: Vec<String> = app::modules::registered()
+        .iter()
+        .map(|module| module.key().as_str().to_owned())
         .collect();
-    for module in app::modules::registered() {
-        missing.extend(
-            module
-                .owned_tables()
-                .iter()
-                .filter(|table| !tables.contains(**table))
-                .map(|table| format!("{}: {table}", module.key().as_str())),
-        );
-    }
+    let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
+    let offenders = core_tables_in_a_module_namespace(&current_tables(), &keys);
+    assert!(
+        offenders.is_empty(),
+        "core tables named like a module's own; rename them or move them into the module:\n{}",
+        offenders.join("\n")
+    );
+}
+
+#[test]
+fn every_published_table_exists() {
+    let tables = current_tables();
+    let missing: Vec<&str> = published()
+        .into_iter()
+        .filter(|table| !tables.contains_key(*table))
+        .collect();
     assert!(
         missing.is_empty(),
-        "tables no migration creates:\n{}",
+        "published tables no migration leaves in place:\n{}",
         missing.join("\n")
     );
 }
@@ -1132,34 +1258,77 @@ fn no_module_interpolates_a_table_name() {
     );
 }
 
-fn synthetic() -> (
-    BTreeMap<String, Option<String>>,
-    BTreeMap<String, BTreeSet<String>>,
-) {
-    let kinds = BTreeMap::from([
+fn synthetic_kinds() -> BTreeMap<String, Option<String>> {
+    BTreeMap::from([
         ("bins".to_owned(), None),
         ("waste".to_owned(), Some("bins".to_owned())),
-    ]);
-    let owned = BTreeMap::from([
-        ("bins".to_owned(), BTreeSet::from(["bin_rows".to_owned()])),
-        ("waste".to_owned(), BTreeSet::from(["tours".to_owned()])),
-    ]);
-    (kinds, owned)
+    ])
+}
+
+#[test]
+fn a_module_owns_its_key_and_the_tables_prefixed_with_it() {
+    assert!(owns("bins", "bins"));
+    assert!(owns("bins", "bins_lids"));
+    assert!(!owns("bins", "binsx"));
+    assert!(!owns("bins", "waste_bins"));
+    assert!(!owns("waste", "wast"));
 }
 
 #[test]
 fn a_task_reads_its_inventorys_owned_tables() {
-    let (kinds, owned) = synthetic();
-    let readable = readable_tables("waste", &kinds, &owned);
-    assert_eq!(
-        readable,
-        BTreeSet::from(["bin_rows".to_owned(), "tours".to_owned()])
-    );
+    let kinds = synthetic_kinds();
+    for table in ["bins", "bins_lids", "waste_tours"] {
+        assert!(may_read("waste", table, &kinds), "{table}");
+    }
+    assert!(!may_read("waste", "trees", &kinds));
 }
 
 #[test]
 fn an_inventory_reads_no_task_table() {
-    let (kinds, owned) = synthetic();
-    let readable = readable_tables("bins", &kinds, &owned);
-    assert_eq!(readable, BTreeSet::from(["bin_rows".to_owned()]));
+    let kinds = synthetic_kinds();
+    assert!(may_read("bins", "bins_lids", &kinds));
+    assert!(!may_read("bins", "waste_tours", &kinds));
+}
+
+#[test]
+fn a_core_table_with_a_module_prefix_is_refused() {
+    let tables = tables_after([
+        (
+            CORE,
+            "CREATE TABLE bins (id uuid); CREATE TABLE bins_audit (id uuid);\n\
+             CREATE TABLE binsets (id uuid); CREATE TABLE irrigation_settings (id uuid);",
+        ),
+        ("waste", "CREATE TABLE waste_tours (id uuid);"),
+        (CORE, "DROP TABLE irrigation_settings;"),
+    ]);
+    assert_eq!(
+        core_tables_in_a_module_namespace(&tables, &["bins", "waste", "irrigation"]),
+        ["bins_audit (namespace of bins)"]
+    );
+}
+
+#[test]
+fn tables_follow_renames_and_drops_with_their_last_owner() {
+    let tables = tables_after([
+        (
+            CORE,
+            "CREATE TABLE tree_clusters (id uuid); CREATE TABLE old (id uuid);\n\
+             CREATE TABLE gone_a (id uuid); CREATE TABLE gone_b (id uuid);\n\
+             CREATE VIEW gone_c AS SELECT 1; CREATE TEMP TABLE map_x ON COMMIT DROP AS SELECT 1;\n\
+             ALTER TABLE old RENAME COLUMN id TO old_id; -- DROP TABLE old",
+        ),
+        (
+            "irrigation",
+            "ALTER TABLE IF EXISTS tree_clusters RENAME TO irrigation_clusters;\n\
+             DROP TABLE IF EXISTS gone_a, public.gone_b CASCADE; DROP VIEW gone_c;\n\
+             DROP INDEX old_idx; ALTER TABLE old DROP COLUMN old_id;",
+        ),
+    ]);
+    assert_eq!(
+        tables,
+        BTreeMap::from([
+            ("irrigation_clusters".to_owned(), "irrigation".to_owned()),
+            ("old".to_owned(), CORE.to_owned()),
+        ])
+    );
 }

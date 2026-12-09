@@ -93,10 +93,6 @@ impl Module for StockModule {
         MIGRATOR.iter().cloned().collect()
     }
 
-    fn owned_tables(&self) -> &'static [&'static str] {
-        &["stock_items"]
-    }
-
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
         let state = Arc::new(StockState {
             pool: ctx.pool.clone(),

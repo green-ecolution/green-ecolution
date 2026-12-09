@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT tc.id, tc.name,\n                      tc.latitude AS \"latitude!: f64\",\n                      tc.longitude AS \"longitude!: f64\",\n                      tc.watering_status AS \"watering_status: WateringStatus\",\n                      COUNT(t.id) AS \"tree_count!: i64\"\n            FROM tree_clusters tc\n            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id\n            LEFT JOIN trees t ON t.id = s.tree_id\n            WHERE tc.archived = false\n              AND tc.latitude IS NOT NULL\n              AND tc.longitude IS NOT NULL\n              AND ($1::uuid[] IS NULL OR tc.organization_id = ANY($1))\n            GROUP BY tc.id\n            ORDER BY tc.id",
+  "query": "SELECT tc.id, tc.name,\n                      tc.latitude AS \"latitude!: f64\",\n                      tc.longitude AS \"longitude!: f64\",\n                      tc.watering_status AS \"watering_status: WateringStatus\",\n                      COUNT(t.id) AS \"tree_count!: i64\"\n            FROM irrigation_clusters tc\n            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id\n            LEFT JOIN trees t ON t.id = s.tree_id\n            WHERE tc.archived = false\n              AND tc.latitude IS NOT NULL\n              AND tc.longitude IS NOT NULL\n              AND ($1::uuid[] IS NULL OR tc.organization_id = ANY($1))\n            GROUP BY tc.id\n            ORDER BY tc.id",
   "describe": {
     "columns": [
       {
@@ -28,7 +28,7 @@
         "name": "watering_status: WateringStatus",
         "type_info": {
           "Custom": {
-            "name": "watering_status",
+            "name": "irrigation_watering_status",
             "kind": {
               "Enum": [
                 "good",
@@ -61,5 +61,5 @@
       null
     ]
   },
-  "hash": "27e36afa78b360965bacc6c17bb33258246a0e548968d98a56fad33b6cecd139"
+  "hash": "2e231b05a1b84e30e1a63fe4012c67f15d9195563f51719221c54abe18e165a9"
 }

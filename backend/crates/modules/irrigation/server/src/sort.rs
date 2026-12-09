@@ -72,7 +72,7 @@ impl ObjectSort for ClusterSort {
         Ok(ObjectSortSubquery::new(|qb| {
             qb.push(
                 "SELECT st.tree_id AS id, c.name AS sort_key \
-                 FROM irrigation_tree_states st JOIN tree_clusters c ON c.id = st.cluster_id",
+                 FROM irrigation_tree_states st JOIN irrigation_clusters c ON c.id = st.cluster_id",
             );
         }))
     }

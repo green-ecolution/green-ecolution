@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO trees_plugin_refs (plugin_id, external_id, tree_id)\n               VALUES ($1, $2, $3)\n               ON CONFLICT (plugin_id, external_id) DO UPDATE SET tree_id = EXCLUDED.tree_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7b4af94007c5465bba5cf97c47ca07fdccb62e511e854fbb6cebb95d3d626a14"
+}

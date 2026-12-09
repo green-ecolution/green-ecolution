@@ -420,7 +420,7 @@ async fn create_cluster_with_trees_persists_geometry_column() {
 
     let row = sqlx::query!(
         r#"SELECT ST_X(geometry)::float8 AS "x: f64", ST_Y(geometry)::float8 AS "y: f64"
-           FROM tree_clusters WHERE id = $1"#,
+           FROM irrigation_clusters WHERE id = $1"#,
         id,
     )
     .fetch_one(&app.db_pool)
@@ -869,7 +869,7 @@ async fn insert_tree_with(
                     '01980000-0000-7000-8000-000000000001')
             RETURNING id)
         INSERT INTO irrigation_tree_states (tree_id, watering_status)
-        SELECT id, $3::text::watering_status FROM t"#,
+        SELECT id, $3::text::irrigation_watering_status FROM t"#,
         id,
         number,
         watering_status,
@@ -1126,7 +1126,7 @@ async fn list_clusters_filters_by_region() {
         .execute(&app.db_pool)
         .await
         .unwrap();
-    sqlx::query("UPDATE tree_clusters SET region_id = $1 WHERE id = $2")
+    sqlx::query("UPDATE irrigation_clusters SET region_id = $1 WHERE id = $2")
         .bind(region_id)
         .bind(uuid::Uuid::parse_str(&cluster_a).unwrap())
         .execute(&app.db_pool)
@@ -1242,7 +1242,7 @@ async fn list_cluster_boundaries_excludes_archived_clusters() {
     let cluster: serde_json::Value = resp.json().await.unwrap();
     let id = uuid::Uuid::parse_str(cluster["id"].as_str().unwrap()).unwrap();
 
-    sqlx::query("UPDATE tree_clusters SET archived = true WHERE id = $1")
+    sqlx::query("UPDATE irrigation_clusters SET archived = true WHERE id = $1")
         .bind(id)
         .execute(&app.db_pool)
         .await
@@ -1393,17 +1393,17 @@ async fn cluster_statistics_returns_correct_counts() {
     let cluster_c_id = uuid::Uuid::parse_str(cluster_c["id"].as_str().unwrap()).unwrap();
 
     // Force watering_status directly — no sensor data needed
-    sqlx::query("UPDATE tree_clusters SET watering_status = 'bad' WHERE id = $1")
+    sqlx::query("UPDATE irrigation_clusters SET watering_status = 'bad' WHERE id = $1")
         .bind(cluster_a_id)
         .execute(&app.db_pool)
         .await
         .unwrap();
-    sqlx::query("UPDATE tree_clusters SET watering_status = 'bad' WHERE id = $1")
+    sqlx::query("UPDATE irrigation_clusters SET watering_status = 'bad' WHERE id = $1")
         .bind(cluster_b_id)
         .execute(&app.db_pool)
         .await
         .unwrap();
-    sqlx::query("UPDATE tree_clusters SET watering_status = 'good' WHERE id = $1")
+    sqlx::query("UPDATE irrigation_clusters SET watering_status = 'good' WHERE id = $1")
         .bind(cluster_c_id)
         .execute(&app.db_pool)
         .await
@@ -1484,13 +1484,13 @@ async fn list_clusters_search_sort_and_sensor_count() {
     let zob_id = uuid::Uuid::parse_str(zob["id"].as_str().unwrap()).unwrap();
 
     // Give Hafenspitze lower moisture so it sorts before Zob-Vorplatz on asc
-    sqlx::query("UPDATE tree_clusters SET moisture_level = $1 WHERE id = $2")
+    sqlx::query("UPDATE irrigation_clusters SET moisture_level = $1 WHERE id = $2")
         .bind(0.2_f64)
         .bind(hafen_id)
         .execute(&app.db_pool)
         .await
         .unwrap();
-    sqlx::query("UPDATE tree_clusters SET moisture_level = $1 WHERE id = $2")
+    sqlx::query("UPDATE irrigation_clusters SET moisture_level = $1 WHERE id = $2")
         .bind(0.8_f64)
         .bind(zob_id)
         .execute(&app.db_pool)
@@ -1556,7 +1556,7 @@ async fn list_clusters_search_sort_and_sensor_count() {
 
     // 4. sort=watering_status → the drier cluster first on asc
     for (id, status) in [(hafen_id, "good"), (zob_id, "bad")] {
-        sqlx::query("UPDATE tree_clusters SET watering_status = $1::watering_status WHERE id = $2")
+        sqlx::query("UPDATE irrigation_clusters SET watering_status = $1::irrigation_watering_status WHERE id = $2")
             .bind(status)
             .bind(id)
             .execute(&app.db_pool)
@@ -1649,7 +1649,7 @@ async fn create_just_watered_cluster(
     let id = uuid::Uuid::parse_str(cluster["id"].as_str().unwrap()).unwrap();
 
     sqlx::query!(
-        r#"UPDATE tree_clusters
+        r#"UPDATE irrigation_clusters
            SET watering_status = 'just_watered', last_watered = $2
            WHERE id = $1"#,
         id,
@@ -1729,7 +1729,7 @@ async fn set_cluster_last_watered(app: &testkit::TestApp, id: &str, last_watered
     let last_watered = chrono::DateTime::parse_from_rfc3339(last_watered)
         .unwrap()
         .with_timezone(&Utc);
-    sqlx::query("UPDATE tree_clusters SET last_watered = $2 WHERE id = $1")
+    sqlx::query("UPDATE irrigation_clusters SET last_watered = $2 WHERE id = $1")
         .bind(uuid::Uuid::parse_str(id).unwrap())
         .bind(last_watered.naive_utc())
         .execute(&app.db_pool)

@@ -94,9 +94,9 @@ async fn ecodrizzler_ingest_updates_linked_tree_watering_status() {
 async fn insert_cluster_with_soil(app: &TestApp, soil: &str) -> Uuid {
     let id = Uuid::now_v7();
     sqlx::query(
-        r#"INSERT INTO tree_clusters
+        r#"INSERT INTO irrigation_clusters
              (id, name, address, description, moisture_level, soil_condition, watering_status, organization_id)
-           VALUES ($1, 'C', 'A', 'D', 0.5, $2::tree_soil_condition, 'unknown', '01980000-0000-7000-8000-000000000001')"#,
+           VALUES ($1, 'C', 'A', 'D', 0.5, $2::irrigation_soil_condition, 'unknown', '01980000-0000-7000-8000-000000000001')"#,
     )
     .bind(id)
     .bind(soil)
@@ -262,11 +262,13 @@ async fn a_ges_1000_ttn_uplink_sets_the_volumetric_status_through_the_module_par
 }
 
 async fn cluster_watering_status(app: &TestApp, cluster_id: Uuid) -> String {
-    sqlx::query_scalar::<_, String>("SELECT watering_status::text FROM tree_clusters WHERE id = $1")
-        .bind(cluster_id)
-        .fetch_one(&app.db_pool)
-        .await
-        .unwrap()
+    sqlx::query_scalar::<_, String>(
+        "SELECT watering_status::text FROM irrigation_clusters WHERE id = $1",
+    )
+    .bind(cluster_id)
+    .fetch_one(&app.db_pool)
+    .await
+    .unwrap()
 }
 
 /// Changing a cluster's soil condition must re-derive the watering status of

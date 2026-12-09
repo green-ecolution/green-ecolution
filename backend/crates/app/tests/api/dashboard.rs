@@ -52,8 +52,8 @@ async fn insert_cluster(
 ) {
     let id = Uuid::now_v7();
     sqlx::query(
-        "INSERT INTO tree_clusters (id, name, address, description, moisture_level, watering_status, organization_id)
-         VALUES ($1, $2, '', '', 0, $3::watering_status, $4)",
+        "INSERT INTO irrigation_clusters (id, name, address, description, moisture_level, watering_status, organization_id)
+         VALUES ($1, $2, '', '', 0, $3::irrigation_watering_status, $4)",
     )
     .bind(id)
     .bind(name)
@@ -76,7 +76,7 @@ async fn insert_cluster(
         .unwrap();
         sqlx::query(
             "INSERT INTO irrigation_tree_states (tree_id, cluster_id, watering_status)
-             VALUES ($1, $2, $3::watering_status)",
+             VALUES ($1, $2, $3::irrigation_watering_status)",
         )
         .bind(tree)
         .bind(id)

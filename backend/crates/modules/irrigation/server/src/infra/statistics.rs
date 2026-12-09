@@ -21,7 +21,7 @@ impl ModuleStatistics for IrrigationStatistics {
         let row = sqlx::query!(
             r#"
             SELECT
-                (SELECT COUNT(*) FROM tree_clusters WHERE archived = false) AS "clusters!: i64"
+                (SELECT COUNT(*) FROM irrigation_clusters WHERE archived = false) AS "clusters!: i64"
             "#
         )
         .fetch_one(&self.pool)

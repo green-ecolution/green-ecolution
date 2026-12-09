@@ -195,7 +195,7 @@ impl PgTreeStateRepository {
                     s.cluster_id, c.name AS cluster_name \
              FROM trees t \
              LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id \
-             LEFT JOIN tree_clusters c ON c.id = s.cluster_id \
+             LEFT JOIN irrigation_clusters c ON c.id = s.cluster_id \
              WHERE t.organization_id = ANY(",
         );
         qb.push_bind(orgs).push(")");

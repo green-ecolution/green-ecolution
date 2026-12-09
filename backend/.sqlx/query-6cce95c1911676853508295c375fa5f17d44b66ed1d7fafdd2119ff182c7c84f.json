@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COUNT(*) AS \"bad!: i64\"\n            FROM irrigation_clusters\n            WHERE archived = false\n              AND watering_status = 'bad'\n              AND ($1::uuid[] IS NULL OR organization_id = ANY($1))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "bad!: i64",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "6cce95c1911676853508295c375fa5f17d44b66ed1d7fafdd2119ff182c7c84f"
+}

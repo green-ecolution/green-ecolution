@@ -29,7 +29,7 @@ pub struct RegionEvaluation {
 #[async_trait::async_trait]
 pub trait EvaluationRepository: Send + Sync {
     /// `visible` scopes by `tree_cluster:read`, since regions carry no
-    /// organization of their own and the join to `tree_clusters` is what
+    /// organization of their own and the join to `irrigation_clusters` is what
     /// determines whether a row may be shown.
     async fn regions_with_watering_plan(
         &self,
