@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT\n                tc.id                                            AS \"cluster_id!\",\n                tc.name                                          AS \"name!\",\n                tc.watering_status AS \"watering_status: WateringStatus\",\n                ST_AsGeoJSON(tc.boundary)::json                  AS \"boundary!: serde_json::Value\"\n            FROM tree_clusters tc\n            WHERE tc.boundary IS NOT NULL\n              AND tc.archived = false\n              AND ($1::uuid[] IS NULL OR tc.organization_id = ANY($1))",
+  "query": "SELECT\n                tc.id                                            AS \"cluster_id!\",\n                tc.name                                          AS \"name!\",\n                tc.watering_status AS \"watering_status: WateringStatus\",\n                ST_AsGeoJSON(tc.boundary)::json                  AS \"boundary!: serde_json::Value\"\n            FROM irrigation_clusters tc\n            WHERE tc.boundary IS NOT NULL\n              AND tc.archived = false\n              AND ($1::uuid[] IS NULL OR tc.organization_id = ANY($1))",
   "describe": {
     "columns": [
       {
@@ -18,7 +18,7 @@
         "name": "watering_status: WateringStatus",
         "type_info": {
           "Custom": {
-            "name": "watering_status",
+            "name": "irrigation_watering_status",
             "kind": {
               "Enum": [
                 "good",
@@ -49,5 +49,5 @@
       null
     ]
   },
-  "hash": "dee7293d79ba1cde7c758e5ce5ad8b1406fb0ac02a1df7b95e57e6fd69244087"
+  "hash": "0ac24957e8c61c537d4ca59e8e2128903324eaee50628103d64461077f7c0c87"
 }

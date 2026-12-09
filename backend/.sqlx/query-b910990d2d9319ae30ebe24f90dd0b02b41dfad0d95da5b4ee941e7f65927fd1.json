@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE tree_clusters SET\n            name = $2, address = $3, description = $4, soil_condition = $5,\n            provider = $6, additional_informations = $7,\n            latitude = $8, longitude = $9,\n            geometry = ST_SetSRID(ST_MakePoint($9, $8), 4326),\n            region_id = $10,\n            watering_status = $11, last_watered = $12, archived = $13,\n            moisture_level = $14, organization_id = $15\n        WHERE id = $1",
+  "query": "UPDATE irrigation_clusters SET\n            name = $2, address = $3, description = $4, soil_condition = $5,\n            provider = $6, additional_informations = $7,\n            latitude = $8, longitude = $9,\n            geometry = ST_SetSRID(ST_MakePoint($9, $8), 4326),\n            region_id = $10,\n            watering_status = $11, last_watered = $12, archived = $13,\n            moisture_level = $14, organization_id = $15\n        WHERE id = $1",
   "describe": {
     "columns": [],
     "parameters": {
@@ -11,7 +11,7 @@
         "Text",
         {
           "Custom": {
-            "name": "tree_soil_condition",
+            "name": "irrigation_soil_condition",
             "kind": {
               "Enum": [
                 "Ss",
@@ -60,7 +60,7 @@
         "Uuid",
         {
           "Custom": {
-            "name": "watering_status",
+            "name": "irrigation_watering_status",
             "kind": {
               "Enum": [
                 "good",
@@ -80,5 +80,5 @@
     },
     "nullable": []
   },
-  "hash": "e4628b6e7dd5efe50fcb4e0c5e97174b53bc95755f23007767cd1146d1877cc8"
+  "hash": "b910990d2d9319ae30ebe24f90dd0b02b41dfad0d95da5b4ee941e7f65927fd1"
 }

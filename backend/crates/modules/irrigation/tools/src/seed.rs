@@ -249,7 +249,7 @@ async fn seed_regions(pool: &PgPool) -> Result<(), sqlx::Error> {
 }
 
 async fn seed_clusters(pool: &PgPool, scale: Scale) -> Result<i64, sqlx::Error> {
-    let existing = count(pool, "tree_clusters").await?;
+    let existing = count(pool, "irrigation_clusters").await?;
     let missing = scale.clusters() - existing;
     if missing <= 0 {
         return Ok(existing);
@@ -280,7 +280,7 @@ async fn seed_clusters(pool: &PgPool, scale: Scale) -> Result<i64, sqlx::Error> 
                    9.40  + random() * 0.1 AS lng
             FROM generate_series(1, $1) AS i
         )
-        INSERT INTO tree_clusters
+        INSERT INTO irrigation_clusters
             (id, region_id, name, address, description, moisture_level,
              soil_condition, watering_status, archived, latitude, longitude,
              geometry, organization_id)
@@ -291,8 +291,8 @@ async fn seed_clusters(pool: &PgPool, scale: Scale) -> Result<i64, sqlx::Error> 
             'Benchweg ' || g.seq || ', 24937 Flensburg',
             'seeded',
             0.5,
-            'Lu'::tree_soil_condition,
-            (ARRAY['good','moderate','bad','unknown'])[1 + (g.seq % 4)]::watering_status,
+            'Lu'::irrigation_soil_condition,
+            (ARRAY['good','moderate','bad','unknown'])[1 + (g.seq % 4)]::irrigation_watering_status,
             false,
             g.lat,
             g.lng,
@@ -308,7 +308,7 @@ async fn seed_clusters(pool: &PgPool, scale: Scale) -> Result<i64, sqlx::Error> 
     .execute(pool)
     .await?;
 
-    count(pool, "tree_clusters").await
+    count(pool, "irrigation_clusters").await
 }
 
 /// Tree numbers deliberately mix a lettered prefix with a digit part: the
@@ -323,7 +323,7 @@ async fn seed_clusters(pool: &PgPool, scale: Scale) -> Result<i64, sqlx::Error> 
 async fn seed_boundaries(pool: &PgPool) -> Result<(), sqlx::Error> {
     sqlx::query(
         r#"
-        UPDATE tree_clusters tc
+        UPDATE irrigation_clusters tc
         SET boundary = hull.boundary
         FROM (
             SELECT s.cluster_id,
@@ -356,7 +356,7 @@ async fn seed_trees(pool: &PgPool, scale: Scale) -> Result<i64, sqlx::Error> {
             SELECT id, organization_id, latitude, longitude,
                    row_number() OVER (ORDER BY id) AS rn,
                    count(*) OVER ()                AS total
-            FROM tree_clusters
+            FROM irrigation_clusters
         ),
         -- Referenced twice, so Postgres materializes it and both inserts see the same ids.
         generated AS (
@@ -389,7 +389,7 @@ async fn seed_trees(pool: &PgPool, scale: Scale) -> Result<i64, sqlx::Error> {
         )
         INSERT INTO irrigation_tree_states (tree_id, cluster_id, watering_status)
         SELECT g.id, g.cluster_id,
-               (ARRAY['good','moderate','bad','unknown'])[1 + (g.n % 4)]::watering_status
+               (ARRAY['good','moderate','bad','unknown'])[1 + (g.n % 4)]::irrigation_watering_status
         FROM generated g
         JOIN inserted i ON i.id = g.id
         "#,
@@ -666,7 +666,7 @@ async fn seed_plans(pool: &PgPool, scale: Scale) -> Result<i64, sqlx::Error> {
         SELECT c.id, p.id, TRUE, 0
         FROM operation_plans p
         CROSS JOIN LATERAL (
-            SELECT id FROM tree_clusters ORDER BY random() LIMIT 3
+            SELECT id FROM irrigation_clusters ORDER BY random() LIMIT 3
         ) AS c
         WHERE NOT EXISTS (
             SELECT 1 FROM operation_plan_stops existing
@@ -721,7 +721,7 @@ async fn count(pool: &PgPool, table: &str) -> Result<i64, sqlx::Error> {
 /// previous table size, and the next measurement is an artefact of that.
 pub async fn analyze(pool: &PgPool) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "ANALYZE organizations, roles, role_assignments, user_profiles, tree_clusters, trees, irrigation_tree_states, sensors, sensor_data, sensor_data_ability_values, vehicles, operation_plans",
+        "ANALYZE organizations, roles, role_assignments, user_profiles, irrigation_clusters, trees, irrigation_tree_states, sensors, sensor_data, sensor_data_ability_values, vehicles, operation_plans",
     )
         .execute(pool)
         .await?;

@@ -25,7 +25,7 @@ impl EvaluationRepository for PgEvaluationRepository {
             RegionEvaluation,
             r#"SELECT r.name AS "name!", COUNT(DISTINCT ops.plan_id)::int AS "watering_plan_count!: i32"
             FROM regions r
-            INNER JOIN tree_clusters tc ON r.id = tc.region_id
+            INNER JOIN irrigation_clusters tc ON r.id = tc.region_id
             INNER JOIN operation_plan_stops ops ON tc.id = ops.stop_id
             INNER JOIN operation_plans op ON op.id = ops.plan_id
             WHERE op.module_key = 'irrigation'
@@ -75,7 +75,7 @@ impl EvaluationRepository for PgEvaluationRepository {
             r#"SELECT COALESCE(SUM(ops.amount), 0)::float8 AS "total!"
             FROM operation_plan_stops ops
             INNER JOIN operation_plans op ON op.id = ops.plan_id
-            INNER JOIN tree_clusters tc ON tc.id = ops.stop_id
+            INNER JOIN irrigation_clusters tc ON tc.id = ops.stop_id
             WHERE op.module_key = 'irrigation'
               AND ($1::uuid[] IS NULL OR tc.organization_id = ANY($1))"#,
             visible_ids.as_deref(),

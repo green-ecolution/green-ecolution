@@ -166,7 +166,7 @@ impl PluginIngestService {
         item: TreeIngestItem,
     ) -> Result<(IngestStatus, Id<Tree>), ServiceError> {
         // `external_id` is an opaque caller-supplied key that ends up in a
-        // btree primary key column (`plugin_tree_refs`); an unbounded value
+        // btree primary key column (`trees_plugin_refs`); an unbounded value
         // can overflow Postgres' index row-size limit (SQLSTATE 54000, which
         // is unmapped and would otherwise surface as `RepositoryError::Internal`)
         // before any other field is even validated.
@@ -235,7 +235,7 @@ impl PluginIngestService {
                 // organization, not the plugin's own: a tree created by this
                 // plugin can be moved elsewhere by an admin afterwards (e.g.
                 // via `POST /trees/{id}/organization`), and the reference in
-                // `plugin_tree_refs` survives that move untouched.
+                // `trees_plugin_refs` survives that move untouched.
                 if !ctx.allows_in(
                     Permission::new(crate::resources::TREE, Action::Update),
                     tree.organization_id(),
@@ -270,7 +270,7 @@ impl PluginIngestService {
     /// `TreeService::delete`, so the tasks built on trees take part exactly
     /// as for a user-initiated deletion.
     ///
-    /// No separate unlink call afterwards: `plugin_tree_refs.tree_id` cascades
+    /// No separate unlink call afterwards: `trees_plugin_refs.tree_id` cascades
     /// on delete, so the reference row is already gone once the tree is.
     #[tracing::instrument(level = "debug", skip_all, fields(plugin.id = %plugin.id))]
     pub async fn delete_tree(
@@ -884,7 +884,7 @@ mod tests {
 
     /// The critical regression: a tree the plugin created can be moved to
     /// another organization afterwards (e.g. by an admin). The plugin's own reference in
-    /// `plugin_tree_refs` survives that move untouched, so both the update
+    /// `trees_plugin_refs` survives that move untouched, so both the update
     /// and the delete path must check the tree's *current* organization
     /// rather than trusting the plugin's own.
     #[tokio::test]

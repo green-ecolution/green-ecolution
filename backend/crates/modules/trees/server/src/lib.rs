@@ -107,11 +107,6 @@ impl Module for TreesModule {
         MIGRATOR.iter().cloned().collect()
     }
 
-    // The core migrations still create these; only this module queries them.
-    fn owned_tables(&self) -> &'static [&'static str] {
-        &["trees", "plugin_tree_refs"]
-    }
-
     fn seeds(&self) -> Result<Vec<Seed>, SeedSetupError> {
         seeds_from_dir(&SEEDS)
     }
@@ -199,7 +194,7 @@ mod tests {
             .iter()
             .map(|m| m.description.to_string())
             .collect();
-        assert_eq!(names, ["take over trees"]);
+        assert_eq!(names, ["take over trees", "prefix trees tables"]);
     }
 
     #[test]
@@ -212,11 +207,6 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["tree"]
         );
-    }
-
-    #[test]
-    fn trees_owns_its_tables() {
-        assert_eq!(TreesModule.owned_tables(), ["trees", "plugin_tree_refs"]);
     }
 
     #[test]

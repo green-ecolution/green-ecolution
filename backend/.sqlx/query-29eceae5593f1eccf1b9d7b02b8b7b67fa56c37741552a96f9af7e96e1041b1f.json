@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(*) FROM plugin_tree_refs",
+  "query": "SELECT count(*) FROM trees_plugin_refs",
   "describe": {
     "columns": [
       {
@@ -16,5 +16,5 @@
       null
     ]
   },
-  "hash": "20a1483a2c9607a991efe6e410017998e696c793f9d1fcf658e82959c826aeb6"
+  "hash": "29eceae5593f1eccf1b9d7b02b8b7b67fa56c37741552a96f9af7e96e1041b1f"
 }

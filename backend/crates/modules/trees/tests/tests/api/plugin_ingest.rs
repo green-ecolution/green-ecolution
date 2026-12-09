@@ -187,7 +187,7 @@ async fn delete_removes_tree_and_ref() {
         .await;
     assert_eq!(resp.status().as_u16(), 204);
 
-    let left: i64 = sqlx::query_scalar!("SELECT count(*) FROM plugin_tree_refs")
+    let left: i64 = sqlx::query_scalar!("SELECT count(*) FROM trees_plugin_refs")
         .fetch_one(&app.db_pool)
         .await
         .unwrap()
@@ -205,7 +205,7 @@ async fn delete_removes_tree_and_ref() {
 
 /// Critical regression: a tree the plugin created can be moved to a
 /// different organization afterwards (a clusterless tree has no other lock
-/// on it), and the reference in `plugin_tree_refs` survives that move
+/// on it), and the reference in `trees_plugin_refs` survives that move
 /// untouched. Without checking the tree's *current* organization, the
 /// plugin's next import would silently overwrite a tree that no longer
 /// belongs to its tenant, and could delete it outright.
@@ -433,7 +433,7 @@ async fn delete_is_refused_when_trees_is_off_in_the_trees_organization() {
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["code"], "module.disabled");
 
-    let left: i64 = sqlx::query_scalar!("SELECT count(*) FROM plugin_tree_refs")
+    let left: i64 = sqlx::query_scalar!("SELECT count(*) FROM trees_plugin_refs")
         .fetch_one(&app.db_pool)
         .await
         .unwrap()

@@ -100,10 +100,6 @@ impl Module for WasteModule {
         MIGRATOR.iter().cloned().collect()
     }
 
-    fn owned_tables(&self) -> &'static [&'static str] {
-        &["waste_bin_states"]
-    }
-
     fn seeds(&self) -> Result<Vec<Seed>, SeedSetupError> {
         seeds_from_dir(&SEEDS)
     }
@@ -208,7 +204,6 @@ mod tests {
     #[test]
     fn waste_builds_on_bins() {
         assert_eq!(WasteModule.kind().builds_on(), Some(&bins_domain::key()));
-        assert_eq!(WasteModule.owned_tables(), ["waste_bin_states"]);
     }
 
     #[test]

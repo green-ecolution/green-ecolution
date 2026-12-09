@@ -118,7 +118,7 @@ impl IrrigationFixtures for TestApp {
     async fn set_watering_status(&self, tree_id: &str, status: &str) {
         sqlx::query(
             "INSERT INTO irrigation_tree_states (tree_id, watering_status)
-             VALUES ($1::uuid, $2::watering_status)
+             VALUES ($1::uuid, $2::irrigation_watering_status)
              ON CONFLICT (tree_id) DO UPDATE SET watering_status = EXCLUDED.watering_status",
         )
         .bind(tree_id)

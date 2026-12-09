@@ -22,5 +22,5 @@ DELETE FROM sensors WHERE id IN (
     'sensor-prepared-1', 'sensor-prepared-2'
 );
 DELETE FROM irrigation_tree_states;
-DELETE FROM tree_clusters;
+DELETE FROM irrigation_clusters;
 DELETE FROM vehicle_capacities WHERE kind = 'water';

@@ -172,7 +172,7 @@ async fn writes_are_refused_while_irrigation_is_off() {
     ] {
         assert_module_disabled(resp).await;
     }
-    let clusters: i64 = sqlx::query_scalar("SELECT count(*) FROM tree_clusters")
+    let clusters: i64 = sqlx::query_scalar("SELECT count(*) FROM irrigation_clusters")
         .fetch_one(&f.app.db_pool)
         .await
         .unwrap();
@@ -324,7 +324,7 @@ async fn a_cluster_transfer_needs_irrigation_in_the_target() {
     )
     .await;
     let owner: Uuid =
-        sqlx::query_scalar("SELECT organization_id FROM tree_clusters WHERE id = $1::uuid")
+        sqlx::query_scalar("SELECT organization_id FROM irrigation_clusters WHERE id = $1::uuid")
             .bind(&f.cluster)
             .fetch_one(&f.app.db_pool)
             .await

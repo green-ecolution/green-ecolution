@@ -46,7 +46,7 @@ async fn link_sensor_to_new_tree_in_cluster(
 ) -> uuid::Uuid {
     let cluster_id = uuid::Uuid::now_v7();
     sqlx::query(
-        r#"INSERT INTO tree_clusters (id, name, address, description, moisture_level,
+        r#"INSERT INTO irrigation_clusters (id, name, address, description, moisture_level,
                                       organization_id)
         VALUES ($1, $2, 'Teststraße 1', 'Test', 0.5,
                 '01980000-0000-7000-8000-000000000001')"#,

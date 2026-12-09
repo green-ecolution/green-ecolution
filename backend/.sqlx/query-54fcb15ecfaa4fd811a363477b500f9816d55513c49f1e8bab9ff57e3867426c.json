@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT tc.id, tc.name, tc.address, tc.description,\n                      tc.archived, tc.moisture_level, tc.region_id,\n                      tc.watering_status AS \"watering_status: WateringStatus\",\n                      tc.soil_condition AS \"soil_condition: Option<SoilCondition>\",\n                      tc.latitude, tc.longitude,\n                      tc.last_watered AS \"last_watered: DateTime<Utc>\",\n                      tc.provider,\n                      tc.additional_informations AS additional_info,\n                      tc.organization_id,\n                      COALESCE(ARRAY_AGG(t.id ORDER BY t.number) FILTER (WHERE t.id IS NOT NULL), ARRAY[]::uuid[]) AS \"tree_ids!: Vec<RawId>\"\n            FROM tree_clusters tc\n            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id\n            LEFT JOIN trees t ON t.id = s.tree_id\n            WHERE tc.id = $1\n            GROUP BY tc.id",
+  "query": "SELECT tc.id, tc.name, tc.address, tc.description,\n                      tc.archived, tc.moisture_level, tc.region_id,\n                      tc.watering_status AS \"watering_status: WateringStatus\",\n                      tc.soil_condition AS \"soil_condition: Option<SoilCondition>\",\n                      tc.latitude, tc.longitude,\n                      tc.last_watered AS \"last_watered: DateTime<Utc>\",\n                      tc.provider,\n                      tc.additional_informations AS additional_info,\n                      tc.organization_id,\n                      COALESCE(ARRAY_AGG(t.id ORDER BY t.number) FILTER (WHERE t.id IS NOT NULL), ARRAY[]::uuid[]) AS \"tree_ids!: Vec<RawId>\"\n            FROM irrigation_clusters tc\n            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id\n            LEFT JOIN trees t ON t.id = s.tree_id\n            WHERE tc.id = $1\n            GROUP BY tc.id",
   "describe": {
     "columns": [
       {
@@ -43,7 +43,7 @@
         "name": "watering_status: WateringStatus",
         "type_info": {
           "Custom": {
-            "name": "watering_status",
+            "name": "irrigation_watering_status",
             "kind": {
               "Enum": [
                 "good",
@@ -61,7 +61,7 @@
         "name": "soil_condition: Option<SoilCondition>",
         "type_info": {
           "Custom": {
-            "name": "tree_soil_condition",
+            "name": "irrigation_soil_condition",
             "kind": {
               "Enum": [
                 "Ss",
@@ -164,5 +164,5 @@
       null
     ]
   },
-  "hash": "ddff302622a9621ed226315e37c65e8b91cf9b19c108c2a3084c13e939dca940"
+  "hash": "54fcb15ecfaa4fd811a363477b500f9816d55513c49f1e8bab9ff57e3867426c"
 }

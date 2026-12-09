@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT tc.id, tc.name, tc.address, tc.description,\n                      tc.archived, tc.moisture_level, tc.region_id,\n                      tc.watering_status AS \"watering_status: WateringStatus\",\n                      tc.soil_condition AS \"soil_condition: Option<SoilCondition>\",\n                      tc.latitude, tc.longitude,\n                      tc.last_watered AS \"last_watered: DateTime<Utc>\",\n                      tc.provider,\n                      tc.additional_informations AS additional_info,\n                      tc.organization_id,\n                      COALESCE(ARRAY_AGG(t.id ORDER BY t.number) FILTER (WHERE t.id IS NOT NULL), ARRAY[]::uuid[]) AS \"tree_ids!: Vec<RawId>\"\n            FROM tree_clusters tc\n            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id\n            LEFT JOIN trees t ON t.id = s.tree_id\n            WHERE tc.id = ANY($1::uuid[])\n            GROUP BY tc.id",
+  "query": "SELECT tc.id, tc.name, tc.address, tc.description,\n                      tc.archived, tc.moisture_level, tc.region_id,\n                      tc.watering_status AS \"watering_status: WateringStatus\",\n                      tc.soil_condition AS \"soil_condition: Option<SoilCondition>\",\n                      tc.latitude, tc.longitude,\n                      tc.last_watered AS \"last_watered: DateTime<Utc>\",\n                      tc.provider,\n                      tc.additional_informations AS additional_info,\n                      tc.organization_id,\n                      COALESCE(ARRAY_AGG(t.id ORDER BY t.number) FILTER (WHERE t.id IS NOT NULL), ARRAY[]::uuid[]) AS \"tree_ids!: Vec<RawId>\"\n            FROM irrigation_clusters tc\n            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id\n            LEFT JOIN trees t ON t.id = s.tree_id\n            WHERE tc.watering_status = 'just_watered'\n              AND (tc.last_watered IS NULL OR tc.last_watered < $1)\n              AND tc.organization_id = $2\n            GROUP BY tc.id",
   "describe": {
     "columns": [
       {
@@ -43,7 +43,7 @@
         "name": "watering_status: WateringStatus",
         "type_info": {
           "Custom": {
-            "name": "watering_status",
+            "name": "irrigation_watering_status",
             "kind": {
               "Enum": [
                 "good",
@@ -61,7 +61,7 @@
         "name": "soil_condition: Option<SoilCondition>",
         "type_info": {
           "Custom": {
-            "name": "tree_soil_condition",
+            "name": "irrigation_soil_condition",
             "kind": {
               "Enum": [
                 "Ss",
@@ -142,7 +142,8 @@
     ],
     "parameters": {
       "Left": [
-        "UuidArray"
+        "Timestamp",
+        "Uuid"
       ]
     },
     "nullable": [
@@ -164,5 +165,5 @@
       null
     ]
   },
-  "hash": "75779e90e5e0fad83f7b8a6ed2ae209d1409cdb9df352c870575c3419e8bb48f"
+  "hash": "6238e89ea741f057694d0cdbb3ace4890d9835dec2adf410a9a067d8b7b71c69"
 }

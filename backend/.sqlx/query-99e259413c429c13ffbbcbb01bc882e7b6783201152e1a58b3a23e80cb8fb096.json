@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE tree_clusters SET archived = true WHERE id = $1",
+  "query": "DELETE FROM irrigation_clusters WHERE id = $1",
   "describe": {
     "columns": [],
     "parameters": {
@@ -10,5 +10,5 @@
     },
     "nullable": []
   },
-  "hash": "4e383f714f671b92cfd3c11b42dd4974bc235263c244b5bb37d2711d27c0ee5b"
+  "hash": "99e259413c429c13ffbbcbb01bc882e7b6783201152e1a58b3a23e80cb8fb096"
 }

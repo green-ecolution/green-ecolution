@@ -811,7 +811,7 @@ tests enforce them. A task's crates may reach the `<inventory>-domain` crate of 
 inventory it builds on and nothing else of any module; the inventory's server crate,
 other inventories and other tasks stay out of reach. An inventory reaches no module. A
 module writes only tables it owns, and reads its own, the published core tables and,
-for a task, the tables its inventory owns (`Module::owned_tables()`).
+for a task, the tables its inventory owns.
 
 A module's error enum implements `module_kit::error::ModuleError`: `core` wraps an error
 the core already knows and `classify` returns an `ErrorClass`, either `Core(..)` or
@@ -913,8 +913,9 @@ typed through `ctx.own_settings.resolve(org).await?.get(&SETTING)?`; unit tests 
 settings code of its own, and the frontend turns the generic answer into the module's own
 shape in `src/api/settings.ts`.
 
-A module declares in `Module::owned_tables()` the tables it owns and alone writes. Besides
-these it may read only the core tables listed in `module_kit::published::PUBLISHED_CORE_TABLES`
+A module owns exactly the tables named after its key, `<key>` or `<key>_…`, and alone
+writes them; its enum types carry the same prefix. A core table must not start with a
+registered key followed by `_`. Besides its own tables a module may read only the core tables listed in `module_kit::published::PUBLISHED_CORE_TABLES`
 (sensor attachments, regions, vehicles and the operation plan tables) and never writes
 one; anything else goes through a port. `backend/crates/app/tests/module_sql.rs` scans the
 SQL in every registered module's sources (harness crates excepted) and fails on a violation,
