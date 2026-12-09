@@ -8,6 +8,7 @@ routes:
     '/irrigation/clusters',
     '/irrigation/clusters/$clusterId',
     '/map/irrigation/clusters/new',
+    '/map/irrigation/clusters/$clusterId/edit',
     '/map/irrigation/plans/select',
   ]
 module: irrigation
