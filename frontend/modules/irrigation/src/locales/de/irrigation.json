@@ -341,13 +341,16 @@
   },
   "errors": {
     "code": {
-      "organization_mismatch": {
-        "trees_vs_cluster": "Die ausgewählten Bäume gehören zu einer anderen Organisation als die Bewässerungsgruppe.",
-        "cluster_vs_tree": "Die ausgewählte Bewässerungsgruppe gehört zu einer anderen Organisation als der Baum.",
-        "stops_vs_plan": "Die ausgewählten Bewässerungsgruppen liegen außerhalb der Organisation des Einsatzplans."
+      "irrigation": {
+        "tree": {
+          "in_cluster": "Der Baum gehört zu einer Bewässerungsgruppe und muss erst daraus entfernt werden."
+        },
+        "cluster": {
+          "trees_in_other_organization": "Die ausgewählten Bäume gehören zu einer anderen Organisation als die Bewässerungsgruppe."
+        }
       },
-      "conflict": {
-        "tree_in_cluster": "Der Baum gehört zu einer Bewässerungsgruppe und muss erst daraus entfernt werden."
+      "organization_mismatch": {
+        "stops_vs_plan": "Die ausgewählten Bewässerungsgruppen liegen außerhalb der Organisation des Einsatzplans."
       },
       "plan": {
         "outcome_missing": "Für mindestens eine Bewässerungsgruppe fehlt noch die verbrauchte Wassermenge.",
@@ -361,27 +364,29 @@
     }
   },
   "validation": {
-    "cluster": {
-      "name": {
-        "empty": "Name ist erforderlich.",
-        "tooShort": "Name muss mindestens {min} Zeichen lang sein.",
-        "tooLong": "Name darf maximal {max} Zeichen lang sein."
+    "irrigation": {
+      "cluster": {
+        "name": {
+          "empty": "Name ist erforderlich.",
+          "tooShort": "Name muss mindestens {min} Zeichen lang sein.",
+          "tooLong": "Name darf maximal {max} Zeichen lang sein."
+        },
+        "address": {
+          "empty": "Adresse ist erforderlich.",
+          "tooShort": "Adresse muss mindestens {min} Zeichen lang sein.",
+          "tooLong": "Adresse darf maximal {max} Zeichen lang sein."
+        },
+        "soil_condition": {
+          "invalidFormat": "Keine korrekte Bodenbeschaffenheit."
+        }
       },
-      "address": {
-        "empty": "Adresse ist erforderlich.",
-        "tooShort": "Adresse muss mindestens {min} Zeichen lang sein.",
-        "tooLong": "Adresse darf maximal {max} Zeichen lang sein."
-      },
-      "soil_condition": {
-        "invalidFormat": "Keine korrekte Bodenbeschaffenheit."
-      }
-    },
-    "settings": {
-      "water_demand": {
-        "outOfRange": "Wasserbedarf muss zwischen {min} und {max} Liter liegen."
-      },
-      "just_watered_ttl": {
-        "outOfRange": "Nachwirkzeit muss zwischen {min} und {max} liegen."
+      "settings": {
+        "water_demand": {
+          "outOfRange": "Wasserbedarf muss zwischen {min} und {max} Liter liegen."
+        },
+        "just_watered_ttl_secs": {
+          "outOfRange": "Nachwirkzeit muss zwischen {min} und {max} liegen."
+        }
       }
     }
   },

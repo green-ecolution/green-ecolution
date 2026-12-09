@@ -135,10 +135,12 @@
     }
   },
   "validation": {
-    "settings": {
-      "full_threshold": {
-        "outOfRange": "Full threshold must be between {min} and {max} percent.",
-        "invalidFormat": "The full threshold must be a whole number."
+    "waste": {
+      "settings": {
+        "full_threshold": {
+          "outOfRange": "Full threshold must be between {min} and {max} percent.",
+          "invalidFormat": "The full threshold must be a whole number."
+        }
       }
     }
   },
