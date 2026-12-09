@@ -3,7 +3,7 @@ slug: evaluations
 title: Auswertung
 part: planning
 summary: Welche Zahlen die Auswertung zeigt, worauf sie sich beziehen und welche Schlüsse sich daraus ziehen lassen.
-routes: ['/evaluations']
+routes: ['/irrigation/evaluation']
 module: irrigation
 ---
 

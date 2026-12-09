@@ -35,7 +35,7 @@ const mapSelectClusterSchema = z.object({
   wateringPlanId: z.string().optional(),
 })
 
-export const Route = createFileRoute('/_protected/map/watering-plan/select/cluster/')({
+export const Route = createFileRoute('/_protected/map/irrigation/plans/select/')({
   component: SelectCluster,
   validateSearch: mapSelectClusterSchema,
   loader: ({ context: { queryClient } }) => queryClient.prefetchQuery(clusterQueries.list()),
@@ -57,7 +57,7 @@ function SelectCluster() {
 
   const navigationBlocker = useFormNavigationBlocker({
     isDirty: true,
-    allowedPaths: ['/plans/', '/map/watering-plan/select/cluster'],
+    allowedPaths: ['/plans/', '/map/irrigation/plans/select'],
     onLeave: () => draft.clear(),
     message: t('selectCluster.leaveConfirmMessage'),
   })

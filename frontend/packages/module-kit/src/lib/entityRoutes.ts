@@ -4,7 +4,6 @@ import type { ParseKeys } from 'i18next'
 import type { AllNamespaces } from './i18n/languages'
 import type { LocalizedText } from './i18n/localizedText'
 import type { Resource } from './auth/permissions'
-import { moduleRoute } from '../modules/moduleRoute'
 import {
   entityRoute,
   guardedRoute,
@@ -15,7 +14,6 @@ import {
 } from './router'
 
 interface EntityRoutesConfig<TEntity, TKey extends string> {
-  module?: string
   resource: Resource
   crumbs: {
     list: ParseKeys<AllNamespaces>
@@ -30,32 +28,24 @@ const requireCrumb = (crumb: ParseKeys<AllNamespaces> | undefined, route: string
   return crumb
 }
 
-/** Route options for one entity's layout, detail, create and edit routes. */
+/**
+ * Route options for one entity's layout, detail, create and edit routes. A module's
+ * routes need no module guard here: the branch layout of the module key holds it.
+ */
 export const entityRoutes = <TEntity, TKey extends string>({
-  module,
   resource,
   crumbs,
   entity,
 }: EntityRoutesConfig<TEntity, TKey>) => ({
-  root: () => {
-    const options = guardedRoute([`${resource}:read`], qualifiedCrumbRoute(crumbs.list))
-    return module ? moduleRoute(module, options) : options
-  },
+  root: () => guardedRoute([`${resource}:read`], qualifiedCrumbRoute(crumbs.list)),
   entity: () => entityRoute(entity),
-  create: () => {
-    const options = guardedRoute(
+  create: () =>
+    guardedRoute(
       [`${resource}:create`],
       qualifiedCrumbRoute(requireCrumb(crumbs.create, 'create')),
-    )
-    return module ? moduleRoute(module, options) : options
-  },
-  edit: () => {
-    const options = guardedRoute(
-      [`${resource}:update`],
-      qualifiedCrumbRoute(requireCrumb(crumbs.edit, 'edit')),
-    )
-    return module ? moduleRoute(module, options) : options
-  },
+    ),
+  edit: () =>
+    guardedRoute([`${resource}:update`], qualifiedCrumbRoute(requireCrumb(crumbs.edit, 'edit'))),
 })
 
 interface ListRouteConfig<

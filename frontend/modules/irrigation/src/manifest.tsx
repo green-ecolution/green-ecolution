@@ -30,14 +30,14 @@ export const irrigationManifest: ModuleManifest = {
     links: [
       {
         key: 'nav-green-spaces-clusters',
-        to: '/treecluster',
+        to: '/irrigation/clusters',
         labelKey: 'irrigation:nav.clusters',
         icon: FolderClosed,
         section: 'greenspaces',
       },
       {
         key: 'nav-more-evaluation',
-        to: '/evaluations',
+        to: '/irrigation/evaluation',
         labelKey: 'irrigation:nav.evaluations',
         icon: PieChart,
         section: 'analysis',
@@ -45,8 +45,8 @@ export const irrigationManifest: ModuleManifest = {
     ],
   },
   routePermissions: {
-    '/treecluster': ['tree_cluster:read'],
-    '/evaluations': EVALUATION_READ,
+    '/irrigation/clusters': ['tree_cluster:read'],
+    '/irrigation/evaluation': EVALUATION_READ,
   },
   resources: irrigationResources,
   roleTemplates: [
@@ -57,7 +57,10 @@ export const irrigationManifest: ModuleManifest = {
     figures: {
       cluster_bad: {
         labelKey: 'irrigation:dashboard.figures.clusterBad',
-        link: { to: '/treecluster', search: { page: 1, wateringStatuses: [WateringStatus.Bad] } },
+        link: {
+          to: '/irrigation/clusters',
+          search: { page: 1, wateringStatuses: [WateringStatus.Bad] },
+        },
       },
     },
     attention: {
@@ -70,8 +73,8 @@ export const irrigationManifest: ModuleManifest = {
           warning: 'irrigation:dashboard.attention.stateWarning',
         },
         link: (clusterId) => ({
-          to: '/treecluster/$treeclusterId',
-          params: { treeclusterId: clusterId },
+          to: '/irrigation/clusters/$clusterId',
+          params: { clusterId },
         }),
       },
     },
@@ -82,7 +85,7 @@ export const irrigationManifest: ModuleManifest = {
       labelKey: 'irrigation:statistics.cluster.label',
       chartLabelKey: 'irrigation:statistics.cluster.chartLabel',
       subtitleKey: 'irrigation:statistics.cluster.subtitle',
-      to: '/treecluster',
+      to: '/irrigation/clusters',
       companionOf: {
         module: TREES_MODULE,
         kind: TREE_KIND,

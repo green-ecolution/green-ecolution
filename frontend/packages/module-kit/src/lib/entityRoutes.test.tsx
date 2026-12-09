@@ -1,16 +1,11 @@
 import { describe, it, expect, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import type { UserResponse } from '@green-ecolution/backend-client'
-import type { ModuleManifest } from '../modules/types'
 
 vi.mock('./auth/runtimeConfig', () => ({ readAuthBypass: () => false }))
-vi.mock('../modules/registry', () => ({
-  moduleManifests: [{ key: 'beta' }] as ModuleManifest[],
-}))
 
 const { entityRoutes, listRoute } = await import('./entityRoutes')
 const { ForbiddenError } = await import('./router')
-const { ModuleInactiveError } = await import('../modules/moduleRoute')
 
 const me = (permissions: string[]) =>
   ({
@@ -26,13 +21,9 @@ const me = (permissions: string[]) =>
     ],
   }) as unknown as UserResponse
 
-const contextWith = (permissions: string[], activeModules: string[] = ['beta']) => {
+const contextWith = (permissions: string[]) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(['users', 'me'], me(permissions))
-  queryClient.setQueryData(['modules'], {
-    modules: [{ key: 'beta', kind: 'task' }],
-    organizations: [{ organizationId: 'a', active: activeModules }],
-  })
   return { context: { queryClient } }
 }
 
@@ -74,31 +65,6 @@ describe('entityRoutes', () => {
     await expect(root.beforeLoad(contextWith(['vehicle:read']))).resolves.toBeUndefined()
     await expect(root.beforeLoad(contextWith(['sensor:read']))).rejects.toThrow(ForbiddenError)
     expect((await crumbOf(root)).crumb.titleKey).toBe('navigation:crumb.vehicles')
-  })
-
-  it('wraps the root in the module guard when a module is given', async () => {
-    const root = entityRoutes<Vehicle, 'vehicle'>({ ...config, module: 'beta' }).root()
-
-    await expect(root.beforeLoad(contextWith(['vehicle:read']))).resolves.toBeUndefined()
-    await expect(root.beforeLoad(contextWith(['vehicle:read'], []))).rejects.toThrow(
-      ModuleInactiveError,
-    )
-    await expect(root.beforeLoad(contextWith([], ['beta']))).rejects.toThrow(ForbiddenError)
-  })
-
-  it('wraps create and edit in the module guard when a module is given', async () => {
-    const routes = entityRoutes<Vehicle, 'vehicle'>({ ...config, module: 'beta' })
-    const create = routes.create()
-    const edit = routes.edit()
-
-    await expect(create.beforeLoad(contextWith(['vehicle:create']))).resolves.toBeUndefined()
-    await expect(create.beforeLoad(contextWith(['vehicle:create'], []))).rejects.toThrow(
-      ModuleInactiveError,
-    )
-    await expect(edit.beforeLoad(contextWith(['vehicle:update']))).resolves.toBeUndefined()
-    await expect(edit.beforeLoad(contextWith(['vehicle:update'], []))).rejects.toThrow(
-      ModuleInactiveError,
-    )
   })
 
   it('requires create for the create route and update for the edit route', async () => {

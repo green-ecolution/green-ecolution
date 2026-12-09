@@ -33,8 +33,8 @@ const IrrigationMapOverlay = () => {
   const handleEditCluster = useCallback(() => {
     if (!panelClusterId) return
     navigate({
-      to: '/map/treecluster/edit/$treeclusterId',
-      params: { treeclusterId: panelClusterId },
+      to: '/map/irrigation/clusters/$clusterId/edit',
+      params: { clusterId: panelClusterId },
       search: (prev) => prev,
     }).catch((error) => console.error('Navigation failed:', error))
   }, [navigate, panelClusterId])
@@ -42,8 +42,8 @@ const IrrigationMapOverlay = () => {
   const handleOpenDashboard = useCallback(() => {
     if (!panelClusterId) return
     navigate({
-      to: '/treecluster/$treeclusterId',
-      params: { treeclusterId: panelClusterId },
+      to: '/irrigation/clusters/$clusterId',
+      params: { clusterId: panelClusterId },
     }).catch((error) => console.error('Navigation failed:', error))
   }, [navigate, panelClusterId])
 

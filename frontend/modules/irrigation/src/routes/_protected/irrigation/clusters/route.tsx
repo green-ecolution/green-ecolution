@@ -1,6 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { clusterRoutes } from '../../../../lib/routes'
 
-export const Route = createFileRoute('/_protected/treecluster/$treeclusterId')(
-  clusterRoutes.entity(),
-)
+export const Route = createFileRoute('/_protected/irrigation/clusters')(clusterRoutes.root())

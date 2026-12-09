@@ -4,47 +4,44 @@ import { FormProvider, useWatch, type DefaultValues, type SubmitHandler } from '
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { organizationQueries } from '@green-ecolution/module-kit/api/queries'
-import { clusterQueries } from '../../../../../../api/queries'
-import { TreeclusterForm } from '../../../../../../schema/treeclusterSchema'
+import { clusterQueries } from '../../../../../../../api/queries'
+import { TreeclusterForm } from '../../../../../../../schema/treeclusterSchema'
 import {
   entityNotFound,
   forbiddenErrorComponent,
   requirePermission,
 } from '@green-ecolution/module-kit/lib/router'
 import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
-import { moduleRoute } from '@green-ecolution/module-kit/modules/moduleRoute'
-import FormForTreecluster from '../../../../../../components/general/form/FormForTreecluster'
-import ForeignTreeDialog from '../../../../../../components/general/form/ForeignTreeDialog'
+import FormForTreecluster from '../../../../../../../components/general/form/FormForTreecluster'
+import ForeignTreeDialog from '../../../../../../../components/general/form/ForeignTreeDialog'
 import UnsavedChangesDialog from '@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog'
-import { useTreeClusterForm } from '../../../../../../hooks/form/useTreeClusterForm'
+import { useTreeClusterForm } from '../../../../../../../hooks/form/useTreeClusterForm'
 import MapPanel from '@green-ecolution/module-kit/components/map-gl/MapPanel'
 import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 import { isMapAlive } from '@green-ecolution/module-kit/components/map-gl/mapReady'
-import useClusterBoundaryLayer from '../../../../../../components/map-gl/layers/useClusterBoundaryLayer'
+import useClusterBoundaryLayer from '../../../../../../../components/map-gl/layers/useClusterBoundaryLayer'
 import { useSelectableTreeLayer, type ForeignTree } from '@green-ecolution/module-trees/public'
 
-export const Route = createFileRoute('/_protected/map/treecluster/edit/$treeclusterId/')({
-  ...moduleRoute('irrigation', {
-    beforeLoad: requirePermission(['tree_cluster:update']),
-    errorComponent: forbiddenErrorComponent(
-      entityNotFound({
-        entityName: { key: 'irrigation:map.clusterForm.entityName' },
-        backTo: '/treecluster',
-        backLabel: { key: 'irrigation:map.clusterForm.backToList' },
-      }),
-    ),
-  }),
+export const Route = createFileRoute('/_protected/map/irrigation/clusters/$clusterId/edit/')({
+  beforeLoad: requirePermission(['tree_cluster:update']),
+  errorComponent: forbiddenErrorComponent(
+    entityNotFound({
+      entityName: { key: 'irrigation:map.clusterForm.entityName' },
+      backTo: '/irrigation/clusters',
+      backLabel: { key: 'irrigation:map.clusterForm.backToList' },
+    }),
+  ),
   component: EditClusterOnMap,
-  loader: ({ context: { queryClient }, params: { treeclusterId } }) =>
-    queryClient.prefetchQuery(clusterQueries.detail(treeclusterId)),
+  loader: ({ context: { queryClient }, params: { clusterId } }) =>
+    queryClient.prefetchQuery(clusterQueries.detail(clusterId)),
 })
 
 function EditClusterOnMap() {
   const { t } = useTranslation('irrigation', { keyPrefix: 'map' })
-  const { treeclusterId } = Route.useParams()
+  const { clusterId } = Route.useParams()
   const navigate = useNavigate({ from: Route.fullPath })
   const map = useMaplibreMap()
-  const { data: cluster } = useSuspenseQuery(clusterQueries.detail(treeclusterId))
+  const { data: cluster } = useSuspenseQuery(clusterQueries.detail(clusterId))
 
   // Frame the group once when the panel opens.
   const initialCluster = useRef(cluster)
@@ -78,7 +75,7 @@ function EditClusterOnMap() {
   const { mutate, isError, error, form, navigationBlocker, saveDraft } = useTreeClusterForm(
     'update',
     {
-      clusterId: treeclusterId,
+      clusterId,
       initForm,
     },
   )

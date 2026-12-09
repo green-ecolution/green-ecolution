@@ -3,12 +3,12 @@ import type { z } from 'zod'
 import { getRouteApi } from '@tanstack/react-router'
 import { ListClustersSortEnum } from '@green-ecolution/backend-client'
 import { useListSearch } from '@green-ecolution/module-kit/components/general/list/useListSearch'
-import type { treeclusterFilterSchema } from '../../../routes/_protected/treecluster'
+import type { treeclusterFilterSchema } from '../../../routes/_protected/irrigation/clusters'
 import type { SortDirection } from '@green-ecolution/module-kit/components/general/list/ListSortMenu'
 
 // getRouteApi instead of importing Route: the route module imports this hook,
 // so a direct import would close a cycle.
-const routeApi = getRouteApi('/_protected/treecluster/')
+const routeApi = getRouteApi('/_protected/irrigation/clusters/')
 
 type ClusterSearch = z.infer<typeof treeclusterFilterSchema>
 

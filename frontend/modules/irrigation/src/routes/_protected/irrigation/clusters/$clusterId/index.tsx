@@ -1,13 +1,13 @@
-import TreeClusterDashboard from '../../../../components/treecluster/TreeClusterDashboard'
-import { clusterQueries } from '../../../../api/queries'
-import { withSensors } from '../../../../api/clusterMembers'
+import TreeClusterDashboard from '../../../../../components/treecluster/TreeClusterDashboard'
+import { clusterQueries } from '../../../../../api/queries'
+import { withSensors } from '../../../../../api/clusterMembers'
 import { pendingLoading } from '@green-ecolution/module-kit/lib/router'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 
-const treeclusterRoute = getRouteApi('/_protected/treecluster/$treeclusterId')
+const clusterRoute = getRouteApi('/_protected/irrigation/clusters/$clusterId')
 
-export const Route = createFileRoute('/_protected/treecluster/$treeclusterId/')({
+export const Route = createFileRoute('/_protected/irrigation/clusters/$clusterId/')({
   component: SingleTreecluster,
   pendingComponent: pendingLoading({ key: 'treecluster:detail.loadingLabel' }),
 })
@@ -17,12 +17,12 @@ export const Route = createFileRoute('/_protected/treecluster/$treeclusterId/')(
 const LIVE = { refetchInterval: 30_000, refetchOnWindowFocus: true } as const
 
 function SingleTreecluster() {
-  const { treeclusterId } = treeclusterRoute.useParams()
+  const { clusterId } = clusterRoute.useParams()
   const { data: treecluster } = useSuspenseQuery({
-    ...clusterQueries.detail(treeclusterId),
+    ...clusterQueries.detail(clusterId),
     ...LIVE,
   })
-  const { data: sensors } = useSuspenseQuery({ ...clusterQueries.sensors(treeclusterId), ...LIVE })
+  const { data: sensors } = useSuspenseQuery({ ...clusterQueries.sensors(clusterId), ...LIVE })
 
   return (
     <div className="container mt-6">

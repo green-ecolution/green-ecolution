@@ -133,7 +133,7 @@ export const DashboardExample: Story = {
         </a>
       </LinkCard>
       <LinkCard variant="light" asChild>
-        <a href="/treecluster">
+        <a href="/irrigation/clusters">
           <LinkCardTitle>Bewässerungsgruppen</LinkCardTitle>
           <LinkCardDescription>
             Organisieren Sie Bäume in Gruppen für effiziente Bewässerung.

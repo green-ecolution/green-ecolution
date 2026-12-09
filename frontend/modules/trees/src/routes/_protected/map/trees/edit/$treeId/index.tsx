@@ -10,7 +10,7 @@ import { treesRoots } from '../../../../../../api/roots'
 import { treeApi } from '../../../../../../api/client'
 import type { TreeForm } from '../../../../../../schema/treeSchema'
 import { useTreeForm } from '../../../../../../hooks/useTreeForm'
-import { TREES, treeObject } from '../../../../../../lib/targets'
+import { treeObject } from '../../../../../../lib/targets'
 import { useContributedInvalidations } from '@green-ecolution/module-kit/modules/objectContributions'
 import createToast from '@green-ecolution/module-kit/hooks/createToast'
 import { useInvalidateQueryRoots } from '@green-ecolution/module-kit/lib/queryInvalidation'
@@ -21,7 +21,6 @@ import {
   requirePermission,
 } from '@green-ecolution/module-kit/lib/router'
 import { useHasPermission } from '@green-ecolution/module-kit/lib/auth/useHasPermission'
-import { moduleRoute } from '@green-ecolution/module-kit/modules/moduleRoute'
 import FormForTree from '../../../../../../components/form/FormForTree'
 import DeleteConfirmDialog from '@green-ecolution/module-kit/components/general/DeleteConfirmDialog'
 import UnsavedChangesDialog from '@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog'
@@ -34,16 +33,14 @@ import { isMapAlive } from '@green-ecolution/module-kit/components/map-gl/mapRea
 import ContextTreeLayers from '../../../../../../components/map-gl/layers/ContextTreeLayers'
 
 export const Route = createFileRoute('/_protected/map/trees/edit/$treeId/')({
-  ...moduleRoute(TREES, {
-    beforeLoad: requirePermission(['tree:update']),
-    errorComponent: forbiddenErrorComponent(
-      entityNotFound({
-        entityName: { key: 'trees:map.entityName' },
-        backTo: '/trees',
-        backLabel: { key: 'trees:map.backToList' },
-      }),
-    ),
-  }),
+  beforeLoad: requirePermission(['tree:update']),
+  errorComponent: forbiddenErrorComponent(
+    entityNotFound({
+      entityName: { key: 'trees:map.entityName' },
+      backTo: '/trees',
+      backLabel: { key: 'trees:map.backToList' },
+    }),
+  ),
   component: EditTreeOnMap,
   loader: ({ context: { queryClient }, params: { treeId } }) => {
     prefetch(queryClient, treeQueries.detail(treeId), 'treeQueries.detail')

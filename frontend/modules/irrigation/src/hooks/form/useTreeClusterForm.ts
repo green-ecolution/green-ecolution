@@ -40,8 +40,8 @@ export const useTreeClusterForm = (
     invalidates: clusterChangeRoots,
 
     successRoute: (id) => ({
-      to: '/treecluster/$treeclusterId',
-      params: { treeclusterId: id.toString() },
+      to: '/irrigation/clusters/$clusterId',
+      params: { clusterId: id.toString() },
     }),
     replaceOnSuccess: true,
     allowedPaths: [],
