@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { moduleManifests } from './registry'
 
 const MODULE_PACKAGES = path.resolve(import.meta.dirname, '../../../../modules')
 const ROUTE_FILE = /\.[jt]sx?$/
@@ -30,6 +31,14 @@ const withRoutes = modules.filter(({ routes }) => existsSync(routes))
 describe('module branch layouts', () => {
   it('finds modules with routes', () => {
     expect(withRoutes.length).toBeGreaterThan(0)
+  })
+
+  // The branches are named by folder, the guard by manifest key; both must agree.
+  it('finds the folder of every registered module under its manifest key', () => {
+    const folders = new Set(modules.map(({ key }) => key))
+    const strays = moduleManifests.map(({ key }) => key).filter((key) => !folders.has(key))
+
+    expect(strays).toEqual([])
   })
 
   it.each(withRoutes)('$key guards each of its branches in the branch route', ({ key, routes }) => {

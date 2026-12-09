@@ -19,6 +19,9 @@ const STALE_PATHS = [
   '/treecluster',
   '/treecluster/0b7f3f9e-5d5c-4a8e-9a49-3c4bb0a5d1f2',
   '/evaluations',
+  '/map/treecluster/new',
+  '/map/treecluster/edit/0b7f3f9e-5d5c-4a8e-9a49-3c4bb0a5d1f2',
+  '/map/watering-plan/select/cluster',
 ]
 
 const routerAt = (path: string) =>
@@ -31,10 +34,19 @@ const routerAt = (path: string) =>
   })
 
 describe('stale bookmarks of moved module pages', () => {
+  // Below /map the router falls back to the map layout and keeps the unmatched rest as `**`,
+  // which it treats as not found as well.
   it.each(STALE_PATHS)('%s matches no route', (path) => {
-    const [, , found] = routerAt('/').getMatchedRoutes(path)
+    const [, params, found] = routerAt('/').getMatchedRoutes(path)
 
-    expect(found).toBeUndefined()
+    expect(found === undefined || params['**'] !== undefined).toBe(true)
+  })
+
+  it('counts a live path as matched', () => {
+    const [, params, found] = routerAt('/').getMatchedRoutes('/map')
+
+    expect(found).toBeDefined()
+    expect(params['**']).toBeUndefined()
   })
 
   it('shows the not-found page for /treecluster/<uuid>', async () => {
