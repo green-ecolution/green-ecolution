@@ -54,7 +54,10 @@ async fn create_cluster_with_tree_from_foreign_org_is_unprocessable() {
         .await;
     assert_eq!(resp.status(), 422);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["code"], "organization_mismatch.trees_vs_cluster");
+    assert_eq!(
+        body["code"],
+        "irrigation.cluster.trees_in_other_organization"
+    );
 }
 
 #[tokio::test]
