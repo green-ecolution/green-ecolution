@@ -641,7 +641,249 @@
         }
       }
     },
-    "/v1/clusters": {
+    "/v1/dashboard": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Get the start page figures",
+        "description": "Returns the figures, the ranked attention list and the object totals of the start page. Every part is limited to what the caller may read inside the current organization scope; a part the caller may not read, or whose module is off, is absent.",
+        "operationId": "getDashboard",
+        "responses": {
+          "200": {
+            "description": "Start page data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid organization scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/info": {
+      "get": {
+        "tags": [
+          "Info"
+        ],
+        "summary": "Get application info",
+        "description": "Returns version, git, and map configuration metadata.",
+        "operationId": "getInfo",
+        "responses": {
+          "200": {
+            "description": "Application info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppInfoResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/info/map": {
+      "get": {
+        "tags": [
+          "Info"
+        ],
+        "summary": "Get map configuration",
+        "description": "Returns the map center coordinates and bounding box.",
+        "operationId": "getMapInfo",
+        "responses": {
+          "200": {
+            "description": "Map configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapInfoResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/info/server": {
+      "get": {
+        "tags": [
+          "Info"
+        ],
+        "summary": "Get server info",
+        "description": "Returns server OS, hostname, and network information.",
+        "operationId": "getServerInfo",
+        "responses": {
+          "200": {
+            "description": "Server information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerInfoResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/info/services": {
+      "get": {
+        "tags": [
+          "Info"
+        ],
+        "summary": "Get services health",
+        "description": "Returns health status of all connected services (database, routing, etc.).",
+        "operationId": "getServicesInfo",
+        "responses": {
+          "200": {
+            "description": "Services health status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicesInfoResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/info/statistics": {
+      "get": {
+        "tags": [
+          "Info"
+        ],
+        "summary": "Get data statistics",
+        "description": "Returns counts of all managed resources.",
+        "operationId": "getStatistics",
+        "responses": {
+          "200": {
+            "description": "Data statistics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataStatisticsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/irrigation/clusters": {
       "get": {
         "tags": [
           "Tree Clusters"
@@ -895,7 +1137,7 @@
             }
           },
           "422": {
-            "description": "Malformed body, or a selected tree belongs to a different organization (code `organization_mismatch.trees_vs_cluster`)",
+            "description": "Malformed body, or a selected tree belongs to a different organization (code `irrigation.cluster.trees_in_other_organization`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -917,7 +1159,7 @@
         }
       }
     },
-    "/v1/clusters/boundaries": {
+    "/v1/irrigation/clusters/boundaries": {
       "get": {
         "tags": [
           "Tree Clusters"
@@ -979,7 +1221,7 @@
         }
       }
     },
-    "/v1/clusters/markers": {
+    "/v1/irrigation/clusters/markers": {
       "get": {
         "tags": [
           "Tree Clusters"
@@ -1041,7 +1283,7 @@
         }
       }
     },
-    "/v1/clusters/statistics": {
+    "/v1/irrigation/clusters/statistics": {
       "get": {
         "tags": [
           "Tree Clusters"
@@ -1103,7 +1345,7 @@
         }
       }
     },
-    "/v1/clusters/{cluster_id}": {
+    "/v1/irrigation/clusters/{cluster_id}": {
       "get": {
         "tags": [
           "Tree Clusters"
@@ -1267,7 +1509,7 @@
             }
           },
           "422": {
-            "description": "Malformed body, or a selected tree belongs to a different organization (code `organization_mismatch.trees_vs_cluster`)",
+            "description": "Malformed body, or a selected tree belongs to a different organization (code `irrigation.cluster.trees_in_other_organization`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1364,7 +1606,7 @@
         }
       }
     },
-    "/v1/clusters/{cluster_id}/organization": {
+    "/v1/irrigation/clusters/{cluster_id}/organization": {
       "patch": {
         "tags": [
           "Tree Clusters"
@@ -1461,7 +1703,7 @@
         }
       }
     },
-    "/v1/clusters/{cluster_id}/sensor-ids": {
+    "/v1/irrigation/clusters/{cluster_id}/sensor-ids": {
       "get": {
         "tags": [
           "Tree Clusters"
@@ -1548,7 +1790,7 @@
         }
       }
     },
-    "/v1/clusters/{cluster_id}/soil-moisture": {
+    "/v1/irrigation/clusters/{cluster_id}/soil-moisture": {
       "get": {
         "tags": [
           "Tree Clusters"
@@ -1671,59 +1913,7 @@
         }
       }
     },
-    "/v1/dashboard": {
-      "get": {
-        "tags": [
-          "Dashboard"
-        ],
-        "summary": "Get the start page figures",
-        "description": "Returns the figures, the ranked attention list and the object totals of the start page. Every part is limited to what the caller may read inside the current organization scope; a part the caller may not read, or whose module is off, is absent.",
-        "operationId": "getDashboard",
-        "responses": {
-          "200": {
-            "description": "Start page data",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DashboardResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Invalid organization scope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/evaluation": {
+    "/v1/irrigation/evaluation": {
       "get": {
         "tags": [
           "Evaluation"
@@ -1785,85 +1975,81 @@
         }
       }
     },
-    "/v1/info": {
+    "/v1/irrigation/sensors/{sensor_id}/soil-moisture": {
       "get": {
         "tags": [
-          "Info"
+          "Sensors"
         ],
-        "summary": "Get application info",
-        "description": "Returns version, git, and map configuration metadata.",
-        "operationId": "getInfo",
+        "summary": "Bucketed soil-moisture series for a sensor",
+        "description": "Aggregates the sensor's volumetric soil-moisture readings (mean/min/max per probe depth and time bucket). Stress thresholds and the REW condition series are derived from the soil condition of the linked tree's cluster and are empty when the sensor is not linked or the soil is unknown.",
+        "operationId": "getSensorSoilMoisture",
+        "parameters": [
+          {
+            "name": "sensor_id",
+            "in": "path",
+            "description": "Sensor ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Window start (RFC 3339). Defaults to 7 days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Window end (RFC 3339). Defaults to now.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "description": "Aggregation bucket. Allowed: `hour|day`. Defaults to `day`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "example": "day"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Application info",
+            "description": "Aggregated soil-moisture series",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AppInfoResponse"
+                  "$ref": "#/components/schemas/SoilMoistureSeriesResponse"
                 }
               }
             }
           },
-          "500": {
-            "description": "Internal server error",
+          "400": {
+            "description": "Invalid query parameter or `X-Organization-Scope` header (codes `request.validation_failed`, `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/info/map": {
-      "get": {
-        "tags": [
-          "Info"
-        ],
-        "summary": "Get map configuration",
-        "description": "Returns the map center coordinates and bounding box.",
-        "operationId": "getMapInfo",
-        "responses": {
-          "200": {
-            "description": "Map configuration",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MapInfoResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/info/server": {
-      "get": {
-        "tags": [
-          "Info"
-        ],
-        "summary": "Get server info",
-        "description": "Returns server OS, hostname, and network information.",
-        "operationId": "getServerInfo",
-        "responses": {
-          "200": {
-            "description": "Server information",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ServerInfoResponse"
                 }
               }
             }
@@ -1878,40 +2064,8 @@
               }
             }
           },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/info/services": {
-      "get": {
-        "tags": [
-          "Info"
-        ],
-        "summary": "Get services health",
-        "description": "Returns health status of all connected services (database, routing, etc.).",
-        "operationId": "getServicesInfo",
-        "responses": {
-          "200": {
-            "description": "Services health status",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ServicesInfoResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
+          "403": {
+            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1920,40 +2074,8 @@
               }
             }
           },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/info/statistics": {
-      "get": {
-        "tags": [
-          "Info"
-        ],
-        "summary": "Get data statistics",
-        "description": "Returns counts of all managed resources.",
-        "operationId": "getStatistics",
-        "responses": {
-          "200": {
-            "description": "Data statistics",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DataStatisticsResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
+          "404": {
+            "description": "Not found, not visible to the caller, or the module is off in its organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -7365,128 +7487,6 @@
           },
           "409": {
             "description": "Sensor is bound to a target (code `conflict.sensor_bound_to_target`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/sensors/{sensor_id}/soil-moisture": {
-      "get": {
-        "tags": [
-          "Sensors"
-        ],
-        "summary": "Bucketed soil-moisture series for a sensor",
-        "description": "Aggregates the sensor's volumetric soil-moisture readings (mean/min/max per probe depth and time bucket). Stress thresholds and the REW condition series are derived from the soil condition of the linked tree's cluster and are empty when the sensor is not linked or the soil is unknown.",
-        "operationId": "getSensorSoilMoisture",
-        "parameters": [
-          {
-            "name": "sensor_id",
-            "in": "path",
-            "description": "Sensor ID",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "in": "query",
-            "description": "Window start (RFC 3339). Defaults to 7 days before `to`.",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "format": "date-time"
-            }
-          },
-          {
-            "name": "to",
-            "in": "query",
-            "description": "Window end (RFC 3339). Defaults to now.",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "format": "date-time"
-            }
-          },
-          {
-            "name": "bucket",
-            "in": "query",
-            "description": "Aggregation bucket. Allowed: `hour|day`. Defaults to `day`.",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "example": "day"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Aggregated soil-moisture series",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SoilMoistureSeriesResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid query parameter or `X-Organization-Scope` header (codes `request.validation_failed`, `organization_scope.invalid`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The module is released in no organization the caller reaches (code `module.disabled`), or the scope is outside the caller's organizations (code `organization_scope.invalid`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found, not visible to the caller, or the module is off in its organization",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
             "content": {
               "application/json": {
                 "schema": {

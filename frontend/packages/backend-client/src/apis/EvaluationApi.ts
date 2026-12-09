@@ -40,7 +40,7 @@ export class EvaluationApi extends runtime.BaseAPI {
         const headerParameters: runtime.HTTPHeaders = {};
 
 
-        let urlPath = `/v1/evaluation`;
+        let urlPath = `/v1/irrigation/evaluation`;
 
         const response = await this.request({
             path: urlPath,
