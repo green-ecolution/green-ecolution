@@ -78,12 +78,12 @@ describe('irrigation dashboard contribution', () => {
 
   it('links to filtered lists and to the group', () => {
     expect(dashboard.figures?.cluster_bad.link).toEqual({
-      to: '/treecluster',
+      to: '/irrigation/clusters',
       search: { page: 1, wateringStatuses: ['bad'] },
     })
     expect(dashboard.attention?.cluster_dry.link('c-1')).toEqual({
-      to: '/treecluster/$treeclusterId',
-      params: { treeclusterId: 'c-1' },
+      to: '/irrigation/clusters/$clusterId',
+      params: { clusterId: 'c-1' },
     })
   })
 
@@ -238,8 +238,8 @@ describe('irrigation navigation', () => {
     expect(
       irrigationManifest.nav?.links.map(({ to, section, labelKey }) => [to, section, t(labelKey)]),
     ).toEqual([
-      ['/treecluster', 'greenspaces', 'Bewässerungsgruppen'],
-      ['/evaluations', 'analysis', 'Auswertung'],
+      ['/irrigation/clusters', 'greenspaces', 'Bewässerungsgruppen'],
+      ['/irrigation/evaluation', 'analysis', 'Auswertung'],
     ])
   })
 

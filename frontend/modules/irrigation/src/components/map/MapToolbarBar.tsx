@@ -60,7 +60,7 @@ const MapToolbarBar = () => {
           <div className="flex items-center gap-2 lg:ml-auto">
             <Can permission={['tree_cluster:create']}>
               <Button asChild>
-                <Link to="/map/treecluster/new" search={(prev) => prev}>
+                <Link to="/map/irrigation/clusters/new" search={(prev) => prev}>
                   <span className="hidden sm:inline">{t('toolbar.createGroup')}</span>
                   <Plus />
                 </Link>

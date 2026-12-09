@@ -47,7 +47,7 @@ function renderWithRouter(cluster: TreeClusterInList) {
 
   const detailRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: '/treecluster/$treeclusterId',
+    path: '/irrigation/clusters/$clusterId',
     component: () => <div data-testid="detail-page">Detail</div>,
   })
 
@@ -75,7 +75,7 @@ describe('ClusterCard', () => {
     expect(screen.getByText('Details')).toBeInTheDocument()
 
     const link = screen.getByRole('link', { name: /Bewässerungsgruppe Gruppe Hafermarkt/i })
-    expect(link).toHaveAttribute('href', '/treecluster/42')
+    expect(link).toHaveAttribute('href', '/irrigation/clusters/42')
   })
 
   it('shows the "nie" footer when never watered', async () => {

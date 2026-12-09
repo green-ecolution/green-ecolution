@@ -37,7 +37,7 @@ const TreeClusterCard = ({ state }: TreeClusterCardProps) => {
         {state.clusterId ? (
           <>
             <ListCard asChild size="compact">
-              <Link to="/treecluster/$treeclusterId" params={{ treeclusterId: state.clusterId }}>
+              <Link to="/irrigation/clusters/$clusterId" params={{ clusterId: state.clusterId }}>
                 {clusterStatus && <ListCardStatus status={clusterStatus.color} />}
                 <div className="min-w-0 flex-1">
                   <ListCardTitle>{cluster?.name ?? state.clusterName}</ListCardTitle>

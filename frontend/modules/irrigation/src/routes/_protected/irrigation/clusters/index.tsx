@@ -4,20 +4,20 @@ import { useTranslation } from 'react-i18next'
 import ButtonLink from '@green-ecolution/module-kit/components/general/links/ButtonLink'
 import { Plus } from 'lucide-react'
 import ListPage from '@green-ecolution/module-kit/components/general/list/ListPage'
-import TreeclusterCard from '../../../components/general/cards/TreeclusterCard'
-import ClusterCard from '../../../components/treecluster/ClusterCard'
-import { useClusterListFilters } from '../../../components/treecluster/list/useClusterListFilters'
+import TreeclusterCard from '../../../../components/general/cards/TreeclusterCard'
+import ClusterCard from '../../../../components/treecluster/ClusterCard'
+import { useClusterListFilters } from '../../../../components/treecluster/list/useClusterListFilters'
 import {
   DEFAULT_CLUSTER_SORT,
   useClusterListSearch,
-} from '../../../components/treecluster/list/useClusterListSearch'
-import ClusterViewToggle from '../../../components/treecluster/ClusterViewToggle'
+} from '../../../../components/treecluster/list/useClusterListSearch'
+import ClusterViewToggle from '../../../../components/treecluster/ClusterViewToggle'
 import { z } from 'zod'
 import { ListClustersSortEnum, ListClustersOrderEnum } from '@green-ecolution/backend-client'
 import { regionsQuery } from '@green-ecolution/module-kit/api/queries'
-import { clusterQueries } from '../../../api/queries'
+import { clusterQueries } from '../../../../api/queries'
 import { ListCardHeader } from '@green-ecolution/ui'
-import { filterSearchSchema } from '../../../lib/filterSearchSchema'
+import { filterSearchSchema } from '../../../../lib/filterSearchSchema'
 import { pendingLoading, prefetch } from '@green-ecolution/module-kit/lib/router'
 import { SoilCondition } from '@green-ecolution/module-kit/api/backendApi'
 import { Can } from '@green-ecolution/module-kit/lib/auth/Can'
@@ -74,7 +74,7 @@ function Treecluster() {
             <ButtonLink
               icon={Plus}
               label={t('list.createButton')}
-              link={{ to: '/map/treecluster/new' }}
+              link={{ to: '/map/irrigation/clusters/new' }}
             />
           </Can>
         </>
@@ -124,7 +124,7 @@ function Treecluster() {
   )
 }
 
-export const Route = createFileRoute('/_protected/treecluster/')({
+export const Route = createFileRoute('/_protected/irrigation/clusters/')({
   component: Treecluster,
   validateSearch: treeclusterFilterSchema,
   pendingComponent: pendingLoading({ key: 'treecluster:list.loadingLabel' }),

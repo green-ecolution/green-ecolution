@@ -3,23 +3,20 @@ import { useCallback, useState } from 'react'
 import { FormProvider, useWatch, type DefaultValues, type SubmitHandler } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { SoilCondition } from '@green-ecolution/module-kit/api/backendApi'
-import { TreeclusterForm } from '../../../../../schema/treeclusterSchema'
-import FormForTreecluster from '../../../../../components/general/form/FormForTreecluster'
-import ForeignTreeDialog from '../../../../../components/general/form/ForeignTreeDialog'
+import { TreeclusterForm } from '../../../../../../schema/treeclusterSchema'
+import FormForTreecluster from '../../../../../../components/general/form/FormForTreecluster'
+import ForeignTreeDialog from '../../../../../../components/general/form/ForeignTreeDialog'
 import UnsavedChangesDialog from '@green-ecolution/module-kit/components/general/form/UnsavedChangesDialog'
-import { useTreeClusterForm } from '../../../../../hooks/form/useTreeClusterForm'
-import { useClusterOrganizationSelection } from '../../../../../hooks/form/useClusterOrganizationSelection'
+import { useTreeClusterForm } from '../../../../../../hooks/form/useTreeClusterForm'
+import { useClusterOrganizationSelection } from '../../../../../../hooks/form/useClusterOrganizationSelection'
 import { forbiddenErrorComponent, requirePermission } from '@green-ecolution/module-kit/lib/router'
-import { moduleRoute } from '@green-ecolution/module-kit/modules/moduleRoute'
 import MapPanel from '@green-ecolution/module-kit/components/map-gl/MapPanel'
-import useClusterBoundaryLayer from '../../../../../components/map-gl/layers/useClusterBoundaryLayer'
+import useClusterBoundaryLayer from '../../../../../../components/map-gl/layers/useClusterBoundaryLayer'
 import { useSelectableTreeLayer, type ForeignTree } from '@green-ecolution/module-trees/public'
 
-export const Route = createFileRoute('/_protected/map/treecluster/new/')({
-  ...moduleRoute('irrigation', {
-    beforeLoad: requirePermission(['tree_cluster:create']),
-    errorComponent: forbiddenErrorComponent(),
-  }),
+export const Route = createFileRoute('/_protected/map/irrigation/clusters/new/')({
+  beforeLoad: requirePermission(['tree_cluster:create']),
+  errorComponent: forbiddenErrorComponent(),
   component: NewClusterOnMap,
 })
 

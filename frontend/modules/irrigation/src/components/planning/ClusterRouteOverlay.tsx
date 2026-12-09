@@ -35,8 +35,10 @@ const ClusterRouteOverlay = ({ plan }: { plan: PlanResponse }) => {
 
   if (!selectedClusterId) return null
 
-  const goTo = (to: '/treecluster/$treeclusterId' | '/map/treecluster/edit/$treeclusterId') =>
-    navigate({ to, params: { treeclusterId: selectedClusterId } }).catch((error) =>
+  const goTo = (
+    to: '/irrigation/clusters/$clusterId' | '/map/irrigation/clusters/$clusterId/edit',
+  ) =>
+    navigate({ to, params: { clusterId: selectedClusterId } }).catch((error) =>
       console.error('Navigation failed:', error),
     )
 
@@ -46,8 +48,8 @@ const ClusterRouteOverlay = ({ plan }: { plan: PlanResponse }) => {
         key={selectedClusterId}
         clusterId={selectedClusterId}
         onClose={() => setSelectedClusterId(null)}
-        onOpenDashboard={() => void goTo('/treecluster/$treeclusterId')}
-        onEdit={() => void goTo('/map/treecluster/edit/$treeclusterId')}
+        onOpenDashboard={() => void goTo('/irrigation/clusters/$clusterId')}
+        onEdit={() => void goTo('/map/irrigation/clusters/$clusterId/edit')}
       />
     </Suspense>
   )

@@ -43,15 +43,15 @@ const TreeClusterDashboard = ({ treecluster, members }: TreeClusterDashboardProp
   return (
     <>
       <EntityDetailHeader
-        backLink={{ link: { to: '/treecluster' }, label: t('dashboard.backToList') }}
+        backLink={{ link: { to: '/irrigation/clusters' }, label: t('dashboard.backToList') }}
         title={<>{t('dashboard.title', { name: treecluster.name })}</>}
         badge={<Badge variant={wateringStatus.color}>{wateringStatus.label}</Badge>}
         actions={
           <EntityDetailActions
             edit={{
               link: {
-                to: '/map/treecluster/edit/$treeclusterId',
-                params: { treeclusterId: treecluster.id.toString() },
+                to: '/map/irrigation/clusters/$clusterId/edit',
+                params: { clusterId: treecluster.id.toString() },
               },
               label: t('dashboard.editLink'),
               permission: 'tree_cluster:update',
@@ -76,7 +76,7 @@ const TreeClusterDashboard = ({ treecluster, members }: TreeClusterDashboardProp
             remove={{
               permission: 'tree_cluster:delete',
               run: () => clusterApi.deleteCluster({ clusterId: treecluster.id.toString() }),
-              leaveTo: { to: '/treecluster', search: { page: 1 } },
+              leaveTo: { to: '/irrigation/clusters', search: { page: 1 } },
               // Deleting a cluster walks its trees out of it.
               invalidates: clusterChangeRoots,
               texts: {
