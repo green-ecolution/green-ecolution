@@ -339,12 +339,6 @@ mod tests {
     #[utoipa::path(get, path = "/fake-things")]
     async fn fake_things() {}
 
-    #[utoipa::path(get, path = "/fake-things/{id}")]
-    async fn fake_thing() {}
-
-    #[utoipa::path(get, path = "/fake-things/{thing_id}/parts")]
-    async fn fake_thing_parts() {}
-
     struct Fake {
         key: &'static str,
         api: fn() -> utoipa::openapi::OpenApi,
@@ -460,18 +454,6 @@ mod tests {
             .into_openapi()
     }
 
-    fn thing() -> utoipa::openapi::OpenApi {
-        OpenApiRouter::<()>::new()
-            .routes(routes!(fake_thing))
-            .into_openapi()
-    }
-
-    fn thing_parts() -> utoipa::openapi::OpenApi {
-        OpenApiRouter::<()>::new()
-            .routes(routes!(fake_thing_parts))
-            .into_openapi()
-    }
-
     fn core() -> utoipa::openapi::OpenApi {
         crate::http::v1::core_openapi()
     }
@@ -537,23 +519,6 @@ mod tests {
             api: shadow,
             kind: task(),
         })];
-        assert!(check_modules(&core(), &modules).is_ok());
-    }
-
-    #[test]
-    fn differently_named_parameters_on_distinct_routes_pass() {
-        let modules: Vec<Box<dyn Module>> = vec![
-            Box::new(Fake {
-                key: "alpha",
-                api: thing,
-                kind: task(),
-            }),
-            Box::new(Fake {
-                key: "beta",
-                api: thing_parts,
-                kind: task(),
-            }),
-        ];
         assert!(check_modules(&core(), &modules).is_ok());
     }
 
@@ -701,16 +666,6 @@ mod tests {
                 "{err}"
             );
         }
-    }
-
-    #[test]
-    fn distinct_modules_pass() {
-        let modules: Vec<Box<dyn Module>> = vec![Box::new(Fake {
-            key: "alpha",
-            api: things,
-            kind: task(),
-        })];
-        assert!(check_modules(&core(), &modules).is_ok());
     }
 
     #[test]

@@ -232,8 +232,9 @@ pub fn openapi_doc(
     api
 }
 
-/// Appends the module tags in the order `OpenApi::nest` does in
-/// [`openapi_doc`], so the served spec and the dumped one agree.
+/// Appends the module tags in module order, as `OpenApiRouter::nest` and
+/// `merge` collect them in [`openapi_doc`], so the served spec and the dumped
+/// one agree.
 fn append_module_tags(
     api: &mut utoipa::openapi::OpenApi,
     module_docs: Vec<utoipa::openapi::OpenApi>,
