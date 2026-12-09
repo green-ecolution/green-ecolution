@@ -91,6 +91,52 @@ async fn create_cluster_with_trees_links_them() {
 }
 
 #[tokio::test]
+async fn a_cluster_tree_carries_only_what_the_cluster_detail_shows() {
+    let app = spawn_app().await;
+
+    let tree_id = uuid::Uuid::now_v7();
+    sqlx::query!(
+        r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
+        VALUES ($1, 2020, 'Eiche', 'T-001', 53.55, 9.99, ST_SetSRID(ST_MakePoint(9.99, 53.55), 4326), 'Test', '01980000-0000-7000-8000-000000000001')"#,
+        tree_id,
+    )
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
+
+    let body = serde_json::json!({
+        "name": "Stadtpark",
+        "address": "Parkweg 1",
+        "description": "Cluster mit Baum",
+        "soil_condition": "Lu",
+        "tree_ids": [tree_id]
+    });
+    let response = app.post_json("/api/v1/clusters", &body).await;
+    assert_eq!(response.status().as_u16(), 201);
+
+    let cluster: serde_json::Value = response.json().await.unwrap();
+    let tree = cluster["trees"][0].as_object().unwrap();
+    let mut keys: Vec<&str> = tree.keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    assert_eq!(
+        keys,
+        [
+            "id",
+            "last_watered",
+            "latitude",
+            "longitude",
+            "number",
+            "planting_year",
+            "species",
+            "watering_status"
+        ]
+    );
+    assert_eq!(tree["number"], "T-001");
+    assert_eq!(tree["watering_status"], "unknown");
+    assert!(tree["last_watered"].is_null());
+}
+
+#[tokio::test]
 async fn get_cluster_returns_full_response() {
     let app = spawn_app().await;
 
@@ -216,7 +262,9 @@ async fn delete_cluster_unlinks_trees_and_keeps_them_alive() {
     assert_eq!(response.status().as_u16(), 204);
 
     let remaining: Vec<(uuid::Uuid, Option<uuid::Uuid>)> = sqlx::query_as(
-        "SELECT id, tree_cluster_id FROM trees WHERE number IN ('T-DEL-1', 'T-DEL-2') ORDER BY number",
+        "SELECT t.id, s.cluster_id AS tree_cluster_id FROM trees t \
+         LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id \
+         WHERE t.number IN ('T-DEL-1', 'T-DEL-2') ORDER BY t.number",
     )
     .fetch_all(&app.db_pool)
     .await
@@ -436,11 +484,12 @@ async fn tree_create_triggers_cluster_recalculation() {
         "planting_year": 2020,
         "latitude": 53.56,
         "longitude": 10.01,
-        "description": "Test",
-        "tree_cluster_id": cluster_id
+        "description": "Test"
     });
     let tree_resp = app.post_json("/api/v1/trees", &tree_body).await;
     assert_eq!(tree_resp.status().as_u16(), 201);
+    let tree: serde_json::Value = tree_resp.json().await.unwrap();
+    crate::helpers::join_cluster(&app, cluster_id, tree["id"].as_str().unwrap()).await;
 
     // Cluster should now have coordinates from the tree
     let get_resp = app.get(&format!("/api/v1/clusters/{}", cluster_id)).await;
@@ -486,10 +535,15 @@ async fn tree_create_triggers_region_assignment() {
         "planting_year": 2019,
         "latitude": 53.56,
         "longitude": 10.01,
-        "description": "Test",
-        "tree_cluster_id": cluster_id
+        "description": "Test"
     });
-    app.post_json("/api/v1/trees", &tree_body).await;
+    let tree: serde_json::Value = app
+        .post_json("/api/v1/trees", &tree_body)
+        .await
+        .json()
+        .await
+        .unwrap();
+    crate::helpers::join_cluster(&app, cluster_id, tree["id"].as_str().unwrap()).await;
 
     let get_resp = app.get(&format!("/api/v1/clusters/{}", cluster_id)).await;
     let cluster: serde_json::Value = get_resp.json().await.unwrap();
@@ -499,40 +553,6 @@ async fn tree_create_triggers_region_assignment() {
         "region should be assigned after tree creation"
     );
     assert_eq!(cluster["region"]["name"], "Neustadt");
-}
-
-#[tokio::test]
-async fn tree_delete_triggers_cluster_coordinate_reset() {
-    let app = spawn_app().await;
-
-    // Create cluster with one tree
-    let tree_id = insert_tree_at(&app, 53.55, 9.99, "T-DELRESET").await;
-
-    let cluster_body = serde_json::json!({
-        "name": "Delete Reset",
-        "address": "Test",
-        "description": "Test",
-        "soil_condition": "Su3",
-        "tree_ids": [tree_id]
-    });
-    let cluster_resp = app.post_json("/api/v1/clusters", &cluster_body).await;
-    let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
-    let cluster_id = cluster["id"].as_str().unwrap();
-
-    // Verify cluster has coordinates
-    let get_resp = app.get(&format!("/api/v1/clusters/{}", cluster_id)).await;
-    let cluster: serde_json::Value = get_resp.json().await.unwrap();
-    assert!((cluster["latitude"].as_f64().unwrap() - 53.55).abs() < 0.001);
-
-    // Delete the tree → TreeDeleted event → recalc → no trees → coordinates reset
-    app.delete(&format!("/api/v1/trees/{}", tree_id)).await;
-
-    let get_resp = app.get(&format!("/api/v1/clusters/{}", cluster_id)).await;
-    let cluster: serde_json::Value = get_resp.json().await.unwrap();
-
-    // With no trees, center_point fails gracefully → coordinates = 0.0
-    assert_eq!(cluster["latitude"].as_f64().unwrap(), 0.0);
-    assert_eq!(cluster["longitude"].as_f64().unwrap(), 0.0);
 }
 
 #[tokio::test]
@@ -578,20 +598,8 @@ async fn tree_move_to_other_cluster_recalculates_both() {
     let a_body: serde_json::Value = a.json().await.unwrap();
     assert!((a_body["latitude"].as_f64().unwrap() - 53.50).abs() < 0.001);
 
-    // Move tree_a from cluster A to cluster B via tree update
-    let update_body = serde_json::json!({
-        "species": "Eiche",
-        "number": "T-MOVE-A",
-        "planting_year": 2020,
-        "latitude": 53.50,
-        "longitude": 9.90,
-        "description": "Test",
-        "tree_cluster_id": cluster_b_id
-    });
-    let update_resp = app
-        .put_json(&format!("/api/v1/trees/{}", tree_a_id), &update_body)
-        .await;
-    assert_eq!(update_resp.status().as_u16(), 200);
+    // Joining cluster B pulls tree_a out of cluster A.
+    crate::helpers::join_cluster(&app, cluster_b_id, &tree_a_id.to_string()).await;
 
     // Cluster A: no more trees → coordinates reset
     let a_after = app.get(&format!("/api/v1/clusters/{}", cluster_a_id)).await;
@@ -808,11 +816,15 @@ async fn insert_tree_with(
 ) -> uuid::Uuid {
     let id = uuid::Uuid::now_v7();
     sqlx::query!(
-        r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude,
-                              geometry, description, watering_status, organization_id)
-        VALUES ($1, 2020, 'Eiche', $2, 53.55, 9.99,
-                ST_SetSRID(ST_MakePoint(9.99, 53.55), 4326), 'Test',
-                $3::text::watering_status, '01980000-0000-7000-8000-000000000001')"#,
+        r#"WITH t AS (
+            INSERT INTO trees (id, planting_year, species, number, latitude, longitude,
+                               geometry, description, organization_id)
+            VALUES ($1, 2020, 'Eiche', $2, 53.55, 9.99,
+                    ST_SetSRID(ST_MakePoint(9.99, 53.55), 4326), 'Test',
+                    '01980000-0000-7000-8000-000000000001')
+            RETURNING id)
+        INSERT INTO irrigation_tree_states (tree_id, watering_status)
+        SELECT id, $3::text::watering_status FROM t"#,
         id,
         number,
         watering_status,
@@ -971,11 +983,12 @@ async fn list_cluster_markers_includes_cluster_with_trees() {
         "planting_year": 2020,
         "latitude": 54.79,
         "longitude": 9.44,
-        "description": "x",
-        "tree_cluster_id": cluster_id
+        "description": "x"
     });
     let resp = app.post_json("/api/v1/trees", &tree_body).await;
     assert_eq!(resp.status().as_u16(), 201);
+    let tree: serde_json::Value = resp.json().await.unwrap();
+    crate::helpers::join_cluster(&app, cluster_id, tree["id"].as_str().unwrap()).await;
 
     let resp = app.get("/api/v1/clusters/markers").await;
     let json: serde_json::Value = resp.json().await.unwrap();
@@ -1071,64 +1084,6 @@ async fn list_clusters_filters_by_region() {
     let response = app.get(&format!("/api/v1/clusters?region={other}")).await;
     let body: serde_json::Value = response.json().await.unwrap();
     assert_eq!(body["data"].as_array().unwrap().len(), 0);
-}
-
-#[tokio::test]
-async fn tree_position_update_recalculates_cluster_center() {
-    let app = spawn_app().await;
-
-    // Create cluster with one tree at (53.50, 9.90)
-    let tree_id = insert_tree_at(&app, 53.50, 9.90, "T-POS").await;
-
-    let cluster_resp = app
-        .post_json(
-            "/api/v1/clusters",
-            &serde_json::json!({
-                "name": "Position Test",
-                "address": "X",
-                "description": "X",
-                "soil_condition": "Su3",
-                "tree_ids": [tree_id]
-            }),
-        )
-        .await;
-    let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
-    let cluster_id = cluster["id"].as_str().unwrap();
-
-    // Verify initial center at (53.50, 9.90)
-    let before = app.get(&format!("/api/v1/clusters/{}", cluster_id)).await;
-    let before_body: serde_json::Value = before.json().await.unwrap();
-    assert!((before_body["latitude"].as_f64().unwrap() - 53.50).abs() < 0.001);
-    assert!((before_body["longitude"].as_f64().unwrap() - 9.90).abs() < 0.001);
-
-    // Move tree to (53.60, 10.10) → TreeCoordinateChanged event → cluster recalc
-    let update_body = serde_json::json!({
-        "species": "Eiche",
-        "number": "T-POS",
-        "planting_year": 2020,
-        "latitude": 53.60,
-        "longitude": 10.10,
-        "description": "Test",
-        "tree_cluster_id": cluster_id
-    });
-    let update_resp = app
-        .put_json(&format!("/api/v1/trees/{}", tree_id), &update_body)
-        .await;
-    assert_eq!(update_resp.status().as_u16(), 200);
-
-    // Cluster center should now be at (53.60, 10.10)
-    let after = app.get(&format!("/api/v1/clusters/{}", cluster_id)).await;
-    let after_body: serde_json::Value = after.json().await.unwrap();
-    let after_lat = after_body["latitude"].as_f64().unwrap();
-    let after_lng = after_body["longitude"].as_f64().unwrap();
-    assert!(
-        (after_lat - 53.60).abs() < 0.001,
-        "Cluster lat should be ~53.60, got {after_lat}"
-    );
-    assert!(
-        (after_lng - 10.10).abs() < 0.001,
-        "Cluster lng should be ~10.10, got {after_lng}"
-    );
 }
 
 // -- Cluster boundary (convex hull) --
@@ -1283,7 +1238,6 @@ async fn cluster_boundary_follows_tree_moves_and_removals() {
         "latitude": 53.600,
         "longitude": 10.000,
         "description": "Test",
-        "tree_cluster_id": cluster_id,
     });
     let resp = app.put_json(&format!("/api/v1/trees/{t3}"), &moved).await;
     assert_eq!(resp.status().as_u16(), 200);

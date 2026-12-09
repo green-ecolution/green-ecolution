@@ -1,30 +1,35 @@
 use std::sync::Arc;
 
-use crate::targets::is_tree;
-use domain::{Id, RepositoryError, events::DomainEvent};
+use domain::{Id, events::DomainEvent};
 use irrigation_domain::{
     cluster::{TreeCluster, TreeClusterReader, TreeClusterWriter},
     events::IrrigationEvent,
-    tree::TreeReader,
+    tree_state::TreeStateReader,
 };
 use module_kit::events::{EventHandler, EventHandlerError};
+use trees_domain::is_tree;
+
+use crate::{infra::pg_tree_state::TreeSensors, states::states_of};
 
 pub struct ClusterStatusAggregatorHandler {
     cluster_reader: Arc<dyn TreeClusterReader>,
     cluster_writer: Arc<dyn TreeClusterWriter>,
-    tree_reader: Arc<dyn TreeReader>,
+    states: Arc<dyn TreeStateReader>,
+    sensors: Arc<dyn TreeSensors>,
 }
 
 impl ClusterStatusAggregatorHandler {
     pub fn new(
         cluster_reader: Arc<dyn TreeClusterReader>,
         cluster_writer: Arc<dyn TreeClusterWriter>,
-        tree_reader: Arc<dyn TreeReader>,
+        states: Arc<dyn TreeStateReader>,
+        sensors: Arc<dyn TreeSensors>,
     ) -> Self {
         Self {
             cluster_reader,
             cluster_writer,
-            tree_reader,
+            states,
+            sensors,
         }
     }
 
@@ -37,18 +42,17 @@ impl ClusterStatusAggregatorHandler {
             | DomainEvent::SensorDetached { target, .. }
                 if is_tree(target) =>
             {
-                match self.tree_reader.by_id(Id::new(target.id)).await {
-                    Ok(tree) => tree.cluster_id().into_iter().collect(),
-                    Err(RepositoryError::NotFound) => vec![],
-                    Err(e) => return Err(e.into()),
-                }
+                self.states
+                    .by_ids(&[Id::new(target.id)])
+                    .await?
+                    .into_iter()
+                    .filter_map(|s| s.cluster_id())
+                    .collect()
             }
             _ => match IrrigationEvent::from_domain(event) {
-                Some(
-                    IrrigationEvent::TreeCreated { cluster_id, .. }
-                    | IrrigationEvent::TreeDeleted { cluster_id, .. }
-                    | IrrigationEvent::TreeWateringStatusChanged { cluster_id, .. },
-                ) => cluster_id.iter().copied().collect(),
+                Some(IrrigationEvent::TreeWateringStatusChanged { cluster_id, .. }) => {
+                    cluster_id.iter().copied().collect()
+                }
                 Some(IrrigationEvent::TreeMovedBetweenClusters { from, to, .. }) => {
                     let mut ids: Vec<_> = [*from, *to].into_iter().flatten().collect();
                     ids.dedup();
@@ -77,28 +81,28 @@ impl EventHandler for ClusterStatusAggregatorHandler {
                 }
             };
 
-            let trees = match self.tree_reader.by_ids(&cluster.tree_ids).await {
-                Ok(t) => t,
+            let states = match states_of(self.states.as_ref(), &cluster.tree_ids).await {
+                Ok(s) => s,
                 Err(e) => {
-                    tracing::warn!(error = %e, cluster.id = %cluster_id, "skipping cluster status update; tree load failed");
+                    tracing::warn!(error = %e, cluster.id = %cluster_id, "skipping cluster status update; state load failed");
                     continue;
                 }
             };
-            let with_sensor = match self.tree_reader.sensor_ids(&cluster.tree_ids).await {
+            let with_sensor = match self.sensors.sensor_ids(&cluster.tree_ids).await {
                 Ok(s) => s,
                 Err(e) => {
                     tracing::warn!(error = %e, cluster.id = %cluster_id, "skipping cluster status update; sensor load failed");
                     continue;
                 }
             };
-            let statuses: Vec<_> = trees
+            let statuses: Vec<_> = states
                 .iter()
-                .filter(|t| with_sensor.contains_key(&t.id))
-                .map(|t| t.watering_status())
+                .filter(|s| with_sensor.contains_key(&s.tree_id))
+                .map(|s| s.watering_status())
                 .collect();
 
             cluster.recalculate_watering_status(&statuses);
-            self.cluster_writer.save(&cluster).await?;
+            self.cluster_writer.save_without_members(&cluster).await?;
         }
         Ok(vec![])
     }

@@ -1,20 +1,22 @@
 use std::sync::Arc;
 
-use domain::{Id, RepositoryError, events::DomainEvent};
-use irrigation_domain::tree::{TreeReader, TreeWriter};
-
-use crate::targets::is_tree;
+use domain::{Id, events::DomainEvent};
+use irrigation_domain::tree_state::{TreeStateReader, TreeStateWriter};
 use module_kit::events::{EventHandler, EventHandlerError};
+use trees_domain::is_tree;
 
 /// A tree without a sensor shows no measured status.
 pub struct SensorLifecycle {
-    trees: Arc<dyn TreeReader>,
-    tree_writer: Arc<dyn TreeWriter>,
+    states: Arc<dyn TreeStateReader>,
+    state_writer: Arc<dyn TreeStateWriter>,
 }
 
 impl SensorLifecycle {
-    pub fn new(trees: Arc<dyn TreeReader>, tree_writer: Arc<dyn TreeWriter>) -> Self {
-        Self { trees, tree_writer }
+    pub fn new(states: Arc<dyn TreeStateReader>, state_writer: Arc<dyn TreeStateWriter>) -> Self {
+        Self {
+            states,
+            state_writer,
+        }
     }
 }
 
@@ -31,16 +33,14 @@ impl EventHandler for SensorLifecycle {
         if !is_tree(target) {
             return Ok(vec![]);
         }
-        let mut tree = match self.trees.by_id(Id::new(target.id)).await {
-            Ok(tree) => tree,
-            Err(RepositoryError::NotFound) => return Ok(vec![]),
-            Err(e) => return Err(e.into()),
+        let Some(mut state) = self.states.by_ids(&[Id::new(target.id)]).await?.pop() else {
+            return Ok(vec![]);
         };
-        let events = tree.forget_watering_status();
+        let events = state.forget_watering_status();
         if events.is_empty() {
             return Ok(vec![]);
         }
-        self.tree_writer.save(&tree).await?;
+        self.state_writer.save_status(&state).await?;
         Ok(events)
     }
 }

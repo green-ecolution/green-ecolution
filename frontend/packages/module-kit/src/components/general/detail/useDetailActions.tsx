@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate, type LinkOptions } from '@tanstack/react-router'
 import type { QueryKey } from '@tanstack/react-query'
 import createToast from '../../../hooks/createToast'
+import { resolveApiError } from '../../../lib/apiError'
 import { satisfies, type Permission } from '../../../lib/auth/permissions'
 import { usePermissions } from '../../../lib/auth/usePermissions'
 import { useInvalidateQueryRoots } from '../../../lib/queryInvalidation'
@@ -56,9 +57,11 @@ export const useTransferAction = (transfer: TransferConfig | undefined) => {
         showToast(transfer.texts.success)
         await invalidate(transfer.invalidates, { reloadRoutes: true })
       })
-      .catch((error) => {
+      .catch(async (error: unknown) => {
         console.error('Transfer failed:', error)
-        showToast(transfer.texts.error, 'error')
+        // A refusal names its cause, e.g. a task that still holds the object; say that instead.
+        const { message, messageKey } = await resolveApiError(error)
+        showToast(messageKey.startsWith('code.') ? message : transfer.texts.error, 'error')
       })
       .finally(() => setPending(false))
   }

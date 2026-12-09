@@ -178,11 +178,13 @@ betrifft vor allem eigens angelegte Rollen; die Verwaltung ergänzt es unter
 
 Die Kartenseite öffnet sich, zeigt aber weder Bäume noch Bewässerungsgruppen, oder der
 Kartenhintergrund selbst bleibt grau statt der Straßenkarte. Beides hat
-unterschiedliche Ursachen. Fehlen nur die Symbole, ist am wahrscheinlichsten, dass dein
-Zuständigkeitsbereich im dargestellten Kartenausschnitt schlicht noch keine Bäume oder
-Gruppen enthält, oder dass ein gesetzter Filter die Anzeige einschränkt; prüfe die
-Sucheingabe und den Filter nach Bewässerungszustand oberhalb der Karte, siehe
-[Die Karte lesen](./map.md#die-karte-lesen).
+unterschiedliche Ursachen. Fehlen nur die Symbole, prüfe zuerst die Zoomstufe: Einzelne
+Bäume zeigt die Karte erst, wenn du nah genug heranzoomst, und ohne eingeschaltete
+Bewässerung gibt es in weiteren Ansichten auch keine Gruppen, die stattdessen erscheinen.
+Ansonsten ist am wahrscheinlichsten, dass dein Zuständigkeitsbereich im dargestellten
+Kartenausschnitt schlicht noch keine Bäume oder Gruppen enthält, oder dass ein gesetzter
+Filter die Anzeige einschränkt; prüfe die Sucheingabe und die Filter oberhalb der Karte,
+siehe [Die Karte lesen](./map.md#die-karte-lesen).
 
 Bleibt dagegen der Kartenhintergrund selbst leer, lädt Green Ecolution die Kartenkacheln
 von einem externen Kartendienst im Internet, getrennt vom eigenen Server der Anwendung;

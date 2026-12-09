@@ -13,14 +13,6 @@
  */
 
 import { mapValues } from '../runtime';
-import type { WateringStatus } from './WateringStatus';
-import {
-    WateringStatusFromJSON,
-    WateringStatusFromJSONTyped,
-    WateringStatusToJSON,
-    WateringStatusToJSONTyped,
-} from './WateringStatus';
-
 /**
  * Lightweight tree marker for the map.
  * @export
@@ -58,21 +50,13 @@ export interface TreeMarkerResponse {
      */
     number: string;
     /**
-     * Owning organization. Lets the cluster forms tell selectable trees from
-     * foreign ones without a second request.
+     * Owning organization, so a map can tell selectable trees from foreign
+     * ones without a second request.
      * @type {string}
      * @memberof TreeMarkerResponse
      */
     organizationId: string;
-    /**
-     * 
-     * @type {WateringStatus}
-     * @memberof TreeMarkerResponse
-     */
-    wateringStatus: WateringStatus;
 }
-
-
 
 /**
  * Check if a given object implements the TreeMarkerResponse interface.
@@ -84,7 +68,6 @@ export function instanceOfTreeMarkerResponse(value: object): value is TreeMarker
     if (!('longitude' in value) || value['longitude'] === undefined) return false;
     if (!('number' in value) || value['number'] === undefined) return false;
     if (!('organizationId' in value) || value['organizationId'] === undefined) return false;
-    if (!('wateringStatus' in value) || value['wateringStatus'] === undefined) return false;
     return true;
 }
 
@@ -104,7 +87,6 @@ export function TreeMarkerResponseFromJSONTyped(json: any, ignoreDiscriminator: 
         'longitude': json['longitude'],
         'number': json['number'],
         'organizationId': json['organization_id'],
-        'wateringStatus': WateringStatusFromJSON(json['watering_status']),
     };
 }
 
@@ -125,7 +107,6 @@ export function TreeMarkerResponseToJSONTyped(value?: TreeMarkerResponse | null,
         'longitude': value['longitude'],
         'number': value['number'],
         'organization_id': value['organizationId'],
-        'watering_status': WateringStatusToJSON(value['wateringStatus']),
     };
 }
 

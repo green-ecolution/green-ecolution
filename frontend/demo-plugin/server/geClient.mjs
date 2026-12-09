@@ -25,9 +25,9 @@ export const createGeClient = ({ baseUrl, fetchImpl = fetch }) => {
 
   return {
     identity: (key) => call('GET', '/v1/plugins/me', key),
-    upsertTrees: (key, batch) => call('POST', '/v1/plugins/ingest/trees', key, batch),
+    upsertTrees: (key, batch) => call('POST', '/v1/trees/plugins/ingest', key, batch),
     deleteTree: (key, externalId) =>
-      call('DELETE', `/v1/plugins/ingest/trees/${encodeURIComponent(externalId)}`, key),
-    listRefs: (key, limit = 100) => call('GET', `/v1/plugins/ingest/trees?limit=${limit}`, key),
+      call('DELETE', `/v1/trees/plugins/ingest/${encodeURIComponent(externalId)}`, key),
+    listRefs: (key, limit = 100) => call('GET', `/v1/trees/plugins/ingest?limit=${limit}`, key),
   }
 }

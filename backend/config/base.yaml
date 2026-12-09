@@ -52,12 +52,13 @@ analytics:
   enabled: false
   script_url: "https://analytics.progeek.de/a.js"
 modules:
+  trees:
+    nearest_max_radius: 500.0
+    nearest_default_limit: 10
+    nearest_max_limit: 50
   irrigation:
     tree_demand_liters: 80.0 # 1.0-1000.0
     just_watered_ttl_secs: 86400 # 3600-1209600
     just_watered_sweep_interval_secs: 3600
-    nearest_tree_max_radius: 500.0
-    nearest_tree_default_limit: 10
-    nearest_tree_max_limit: 50
   waste:
     full_threshold_percent: 80 # 1-100

@@ -2,8 +2,9 @@ use domain::{
     authorization::{Action, Permission, ResourceKey},
     role::{CoreTemplate, RoleTemplateDeclaration, all_actions},
 };
+use trees_domain::TREE;
 
-use crate::resources::{TREE, TREE_CLUSTER, WATERING_PLAN};
+use crate::resources::{TREE_CLUSTER, WATERING_PLAN};
 
 fn read(resources: impl IntoIterator<Item = ResourceKey>) -> Vec<Permission> {
     resources
@@ -12,19 +13,18 @@ fn read(resources: impl IntoIterator<Item = ResourceKey>) -> Vec<Permission> {
         .collect()
 }
 
+/// `tree_care` and `route_planning` keep the tree rights they had before trees
+/// became their own module.
 pub fn declaration() -> RoleTemplateDeclaration {
     RoleTemplateDeclaration::new()
         .extend(
             CoreTemplate::ADMINISTRATOR,
-            [TREE, TREE_CLUSTER, WATERING_PLAN]
+            [TREE_CLUSTER, WATERING_PLAN]
                 .into_iter()
                 .flat_map(all_actions),
         )
-        .extend(
-            CoreTemplate::OBSERVER,
-            read([TREE, TREE_CLUSTER, WATERING_PLAN]),
-        )
-        .extend(CoreTemplate::SENSORS, read([TREE, TREE_CLUSTER]))
+        .extend(CoreTemplate::OBSERVER, read([TREE_CLUSTER, WATERING_PLAN]))
+        .extend(CoreTemplate::SENSORS, read([TREE_CLUSTER]))
         .template(
             "tree_care",
             "Baumpflege",
@@ -56,16 +56,13 @@ pub fn declaration() -> RoleTemplateDeclaration {
 
 #[cfg(test)]
 mod tests {
-    use domain::{
-        module::ModuleKey,
-        role::{RoleTemplateCatalog, RoleTemplateDeclaration},
-    };
+    use domain::role::{RoleTemplateCatalog, RoleTemplateDeclaration};
 
     use super::*;
     use crate::resources;
 
     #[test]
-    fn declaration_fits_the_catalog() {
+    fn declaration_fits_the_catalog_with_the_inventorys_resources() {
         let core = CoreTemplate::ALL
             .into_iter()
             .zip(["Eins", "Zwei", "Drei"])
@@ -75,8 +72,8 @@ mod tests {
         let catalog = RoleTemplateCatalog::new(
             core,
             [(
-                ModuleKey::new("irrigation").unwrap(),
-                resources::ALL.to_vec(),
+                crate::key(),
+                resources::ALL.into_iter().chain([TREE]).collect(),
                 declaration(),
             )],
         )

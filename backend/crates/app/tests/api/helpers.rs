@@ -12,6 +12,8 @@ pub const BEFORE_MODULE_RELEASE: i64 = 20261119204847;
 pub const BEFORE_START_POINT_RESOURCE: i64 = 20261025100600;
 /// Version of the last migration before bins took over waste's bins.
 pub const BEFORE_BINS_SPLIT: i64 = 20261205100000;
+/// Version of the last migration before trees left irrigation.
+pub const BEFORE_TREES_SPLIT: i64 = 20261209100100;
 
 pub async fn spawn_app() -> TestApp {
     TestAppBuilder::new(app::modules::registered())
@@ -38,7 +40,7 @@ impl IrrigationFixtures for TestApp {
     async fn sensor_of_tree(&self, tree_id: Uuid) -> Option<String> {
         sqlx::query_scalar(
             "SELECT sensor_id FROM sensor_attachments
-             WHERE module_key = 'irrigation' AND target_kind = 'tree' AND target_id = $1",
+             WHERE module_key = 'trees' AND target_kind = 'tree' AND target_id = $1",
         )
         .bind(tree_id)
         .fetch_optional(&self.db_pool)
@@ -86,7 +88,7 @@ pub fn registered_resources() -> Vec<domain::authorization::ResourceKey> {
 
 pub fn tree_target(tree_id: impl std::fmt::Display) -> serde_json::Value {
     json!({
-        "target": { "module": "irrigation", "kind": "tree", "id": tree_id.to_string() }
+        "target": { "module": "trees", "kind": "tree", "id": tree_id.to_string() }
     })
 }
 

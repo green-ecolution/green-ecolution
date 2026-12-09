@@ -4,8 +4,10 @@ use chrono::{DateTime, Utc};
 use domain::sensor::{SensorId, data::SeriesBucket};
 use irrigation_domain::{
     cluster::{SoilMoistureOverview, TreeClusterReader, condition_series},
-    tree::{TreeReader, volumetric_thresholds},
+    tree::volumetric_thresholds,
 };
+
+use crate::infra::pg_tree_state::TreeSensors;
 
 use module_kit::{error::ServiceError, ports::SensorPort};
 
@@ -13,14 +15,14 @@ use module_kit::{error::ServiceError, ports::SensorPort};
 /// tree stands in.
 pub struct IrrigationSensorService {
     sensors: Arc<dyn SensorPort>,
-    trees: Arc<dyn TreeReader>,
+    trees: Arc<dyn TreeSensors>,
     clusters: Arc<dyn TreeClusterReader>,
 }
 
 impl IrrigationSensorService {
     pub fn new(
         sensors: Arc<dyn SensorPort>,
-        trees: Arc<dyn TreeReader>,
+        trees: Arc<dyn TreeSensors>,
         clusters: Arc<dyn TreeClusterReader>,
     ) -> Self {
         Self {
@@ -50,11 +52,7 @@ impl IrrigationSensorService {
                 bucket,
             )
             .await?;
-        let cluster_id = self
-            .trees
-            .by_sensor_id(id)
-            .await?
-            .and_then(|tree| tree.cluster_id());
+        let cluster_id = self.trees.cluster_of_sensor(id).await?;
         let (soil, watering_events) = match cluster_id {
             Some(cluster_id) => {
                 let view = self.clusters.view_by_id(cluster_id).await?;

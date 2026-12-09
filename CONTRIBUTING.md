@@ -618,18 +618,20 @@ backend/                  Cargo workspace (Rust API)
     domain-wasm/             wasm-bindgen wrapper over the core and module
                              domain drafts, used by the frontend for validation.
     modules/
-      irrigation/domain/     `irrigation-domain`: trees, clusters, soil physics;
-                             portable like `domain`.
+      irrigation/domain/     `irrigation-domain`: clusters, tree states, soil
+                             physics; portable like `domain`.
       irrigation/server/     `irrigation-server`: the irrigation module's
                              services, Postgres adapters, routes and event handlers;
                              depends on the core only through `module-kit`.
       irrigation/seeds/      the irrigation module's seed data.
       irrigation/tests/      `irrigation-tests`: the irrigation module's
                              integration tests (harness crate).
-      irrigation/import/     `irrigation-import`: the `import-kataster-fl`
-                             binary (target database from `DATABASE_URL`).
       irrigation/tools/      `irrigation-tools`: the `benchdb` scaling
                              benchmark (harness crate).
+      trees/{domain,server,tests}/ `trees-domain`, `trees-server`, `trees-tests`:
+                             the trees inventory, laid out like irrigation.
+      trees/import/          `trees-import`: the `import-kataster-fl`
+                             binary (target database from `DATABASE_URL`).
       waste/{domain,server,tests}/ `waste-domain`, `waste-server`, `waste-tests`:
                              the waste module,
                              laid out like irrigation; its migrations in
@@ -750,8 +752,10 @@ restores invariants or cleans up, also when the task is inactive (`Participation
 which case applies). A failing `finish` is logged and does not undo the change; use
 `NothingToFinish` when there is nothing to do. Each object runs through the lifecycle on
 its own, so a batch command through a port (a task moving several objects) is left half
-done when a participant refuses an object midway: check every object first, or accept and
-document the partial outcome.
+done when a participant refuses an object midway: ask `ObjectLifecycle::check_transfer`
+for every object first to get all-or-none, or accept and document the partial outcome.
+`check` therefore must have no side effects, as it may be asked without the change
+following.
 
 A task registers list filters on an inventory's objects by implementing `ObjectFilter`
 (`name`, `subquery`). On the wire the parameter is `<task key>.<name>` on the inventory's
@@ -788,7 +792,10 @@ In the frontend a task declares these slots in its manifest's `objectContributio
 the translated label), `sorts`, a `MapLayer` that the inventory mounts through
 `ContributedMapLayers` with the id of its lowest layer as `beforeId` (the task layers
 mount once that layer is on the map) and `mapFilters` naming the filters its map UI
-writes into the map search. A statistic of the task shows its count under the
+writes into the map search, and `invalidates` naming the key prefixes of its own data
+that follow the objects (the inventory invalidates them through
+`useContributedInvalidations` after it created, changed, moved or deleted one). A
+statistic of the task shows its count under the
 inventory's hero card through `companionOf`, worded by the task. An inventory sorts its
 list by `effectiveSort` in the loader and `useEffectiveSort` in the component, which drop
 a task sort from a link while the task is off, so the list keeps its default order
@@ -889,8 +896,8 @@ A module reads its instance configuration from its own `modules.<key>` section o
 YAML config through `ctx.module_config::<T>()`; `modules.<key>.default_enabled` is
 the root organization's switch where it stored none of its own; tenants do not inherit
 it. The irrigation defaults live under `modules.irrigation` (`tree_demand_liters`, `just_watered_ttl_secs`,
-`just_watered_sweep_interval_secs`, `nearest_tree_max_radius`,
-`nearest_tree_default_limit`, `nearest_tree_max_limit`).
+`just_watered_sweep_interval_secs`), the limits of the nearest-tree search under
+`modules.trees` (`nearest_max_radius`, `nearest_default_limit`, `nearest_max_limit`).
 
 Values an organization sets for a module (the irrigation water demand, the waste fill
 threshold) are declared, not stored by the module. `Module::settings(&ModuleConfig)`
@@ -1089,7 +1096,7 @@ frontmatter; they are hidden from logged-in users for organizations where the mo
 off.
 
 Validation of a module's drafts comes from the Rust crate `domain-wasm`, whose exports
-carry the module key as prefix (`irrigationValidateTreeDraft`). The frontend package
+carry the module key as prefix (`treesValidateTreeDraft`). The frontend package
 `@green-ecolution/domain-wasm` passes every export of the WASM build through and names
 none of them, so a new module needs no change there. The module builds its form resolver
 itself with `draftResolver(validate, translate)` (see `src/lib/drafts.ts` of the existing

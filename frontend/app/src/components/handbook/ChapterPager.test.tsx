@@ -47,30 +47,33 @@ describe('ChapterPager', () => {
   })
 
   it('skips chapters hidden by an inactive module', async () => {
-    visible.filter = (slug) => slug !== 'treecluster'
-    renderPager('trees')
+    visible.filter = (slug) => slug !== 'sensor-installation'
+    renderPager('sensor-readings')
 
     expect(await screen.findByRole('navigation')).toBeInTheDocument()
-    expect(pagerHrefs()).toEqual(['/help/map', '/help/watering-plans'])
+    expect(pagerHrefs()).toEqual(['/help/sensors', '/help/settings-profile'])
   })
 
   it('still pages on from a hidden chapter reached by a shared link', async () => {
-    visible.filter = (slug) => slug !== 'trees'
-    renderPager('trees')
+    visible.filter = (slug) => slug !== 'sensor-readings'
+    renderPager('sensor-readings')
 
     expect(await screen.findByRole('navigation')).toBeInTheDocument()
-    expect(pagerHrefs()).toEqual(['/help/map', '/help/treecluster'])
+    expect(pagerHrefs()).toEqual(['/help/sensors', '/help/sensor-installation'])
   })
 
   it('links to both neighbours of a chapter inside a part', async () => {
-    renderPager('trees')
+    renderPager('sensor-readings')
 
     expect(await screen.findByRole('navigation')).toBeInTheDocument()
-    expect(pagerHrefs()).toEqual(['/help/map', '/help/treecluster'])
-    expect(screen.getByRole('link', { name: /Die Karte/ })).toHaveAttribute('href', '/help/map')
-    expect(screen.getByRole('link', { name: /Bewässerungsgruppen/ })).toHaveAttribute(
+    expect(pagerHrefs()).toEqual(['/help/sensors', '/help/sensor-installation'])
+    expect(screen.getByRole('link', { name: /Sensoren im Blick behalten/ })).toHaveAttribute(
       'href',
-      '/help/treecluster',
+      '/help/sensors',
+    )
+    expect(screen.getByRole('link', { name: /Sensor einbauen und aktivieren/ })).toHaveAttribute(
+      'href',
+      '/help/sensor-installation',
     )
   })
 
@@ -85,10 +88,10 @@ describe('ChapterPager', () => {
   })
 
   it('stays quiet about the part while the reader remains inside it', async () => {
-    renderPager('trees')
+    renderPager('sensor-readings')
 
     expect(await screen.findByRole('navigation')).toBeInTheDocument()
-    expect(screen.queryByText('Grünflächen')).not.toBeInTheDocument()
+    expect(screen.queryByText('Sensorik')).not.toBeInTheDocument()
   })
 
   it('offers only the successor on the first chapter', async () => {

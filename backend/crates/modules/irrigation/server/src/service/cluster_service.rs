@@ -20,33 +20,48 @@ use irrigation_domain::{
         TreeClusterView, TreeClusterWriter, condition_series,
     },
     events::IrrigationEvent,
-    tree::{Tree, TreeReader, TreeWriter, volumetric_thresholds},
+    tree::volumetric_thresholds,
+    tree_state::{TreeStateReader, TreeStateWriter},
+};
+use trees_domain::{
+    port::{RefusalKind, TreeCommandError, TreeCommands, TreeDirectory},
+    tree::Tree,
 };
 
 use crate::{
-    error::IrrigationError,
-    targets::{cluster_target, tree_target},
+    error::IrrigationError, infra::pg_tree_state::TreeSensors, states::states_of,
+    targets::cluster_target,
 };
 use domain::event_bus::EventBus;
-use module_kit::ports::{PlanPort, TargetLifecycle};
+use module_kit::{
+    error::{ModuleErrorKind, ServiceError},
+    ports::{PlanPort, TargetLifecycle},
+};
+
+/// What the cluster service needs of trees: their master data from the
+/// inventory, their state from irrigation's own table.
+pub struct TreeAccess {
+    pub directory: Arc<dyn TreeDirectory>,
+    pub commands: Arc<dyn TreeCommands>,
+    pub states: Arc<dyn TreeStateReader>,
+    pub state_writer: Arc<dyn TreeStateWriter>,
+    pub sensors: Arc<dyn TreeSensors>,
+}
 
 pub struct ClusterService {
     reader: Arc<dyn TreeClusterReader>,
     writer: Arc<dyn TreeClusterWriter>,
-    tree_reader: Arc<dyn TreeReader>,
-    tree_writer: Arc<dyn TreeWriter>,
+    trees: TreeAccess,
     event_bus: Arc<dyn EventBus>,
     targets: Arc<dyn TargetLifecycle>,
     plans: Arc<dyn PlanPort>,
 }
 
 impl ClusterService {
-    #[allow(clippy::too_many_arguments)]
     pub fn new(
         reader: Arc<dyn TreeClusterReader>,
         writer: Arc<dyn TreeClusterWriter>,
-        tree_reader: Arc<dyn TreeReader>,
-        tree_writer: Arc<dyn TreeWriter>,
+        trees: TreeAccess,
         event_bus: Arc<dyn EventBus>,
         targets: Arc<dyn TargetLifecycle>,
         plans: Arc<dyn PlanPort>,
@@ -54,8 +69,7 @@ impl ClusterService {
         Self {
             reader,
             writer,
-            tree_reader,
-            tree_writer,
+            trees,
             event_bus,
             targets,
             plans,
@@ -119,7 +133,7 @@ impl ClusterService {
         if tree_ids.is_empty() {
             return Ok(());
         }
-        let trees = self.tree_reader.by_ids(tree_ids).await?;
+        let trees = self.trees.directory.by_ids(tree_ids).await?;
         if trees.iter().any(|t| t.organization_id() != org) {
             return Err(IrrigationError::TreesVsCluster);
         }
@@ -170,7 +184,7 @@ impl ClusterService {
     }
 
     /// Assigning trees to a cluster implicitly pulls them out of the cluster
-    /// they currently belong to (the repo save rewrites `tree_cluster_id`).
+    /// they currently belong to (the repo save moves their state).
     /// Those source clusters need a `ClusterTreesChanged` too, or their
     /// centroid, region, and watering status stay stale.
     async fn source_cluster_events(
@@ -181,8 +195,8 @@ impl ClusterService {
         if tree_ids.is_empty() {
             return Ok(Vec::new());
         }
-        let trees = self.tree_reader.by_ids(tree_ids).await?;
-        let sources: std::collections::HashSet<Id<TreeCluster>> = trees
+        let states = self.trees.states.by_ids(tree_ids).await?;
+        let sources: std::collections::HashSet<Id<TreeCluster>> = states
             .iter()
             .filter_map(|t| t.cluster_id())
             .filter(|cid| Some(*cid) != target)
@@ -193,14 +207,18 @@ impl ClusterService {
             .collect())
     }
 
+    /// The members leave with the cluster's row (the foreign key clears their
+    /// cluster), so the delete is one write.
     #[tracing::instrument(level = "debug", skip_all, fields(cluster.id = %id))]
     pub async fn delete(&self, id: Id<TreeCluster>) -> Result<(), IrrigationError> {
-        let trees = self.tree_reader.by_cluster_id(id).await?;
-        let mut events = Vec::new();
-        for mut tree in trees {
-            events.extend(tree.move_to_cluster(None));
-            self.tree_writer.save(&tree).await?;
-        }
+        let events: Vec<DomainEvent> = self
+            .trees
+            .states
+            .by_cluster(id)
+            .await?
+            .into_iter()
+            .flat_map(|mut state| state.move_to_cluster(None))
+            .collect();
         self.plans
             .remove_stop(&crate::key(), StopRef::new(id.value()))
             .await?;
@@ -243,21 +261,21 @@ impl ClusterService {
     }
 
     async fn release_just_watered(&self, cluster: &mut TreeCluster) -> Result<(), IrrigationError> {
-        let mut trees = self.tree_reader.by_ids(&cluster.tree_ids).await?;
-        for tree in trees.iter_mut() {
-            if tree.expire_just_watered() {
-                self.tree_writer.save(tree).await?;
+        let mut states = states_of(self.trees.states.as_ref(), &cluster.tree_ids).await?;
+        for state in states.iter_mut() {
+            if state.expire_just_watered() {
+                self.trees.state_writer.save_status(state).await?;
             }
         }
 
-        let with_sensor = self.tree_reader.sensor_ids(&cluster.tree_ids).await?;
-        let statuses: Vec<_> = trees
+        let with_sensor = self.trees.sensors.sensor_ids(&cluster.tree_ids).await?;
+        let statuses: Vec<_> = states
             .iter()
-            .filter(|t| with_sensor.contains_key(&t.id))
+            .filter(|s| with_sensor.contains_key(&s.tree_id))
             .map(|t| t.watering_status())
             .collect();
         cluster.recalculate_watering_status(&statuses);
-        self.writer.save(cluster).await?;
+        self.writer.save_without_members(cluster).await?;
         Ok(())
     }
 
@@ -273,14 +291,16 @@ impl ClusterService {
     #[tracing::instrument(level = "debug", skip_all, fields(cluster.id = %id))]
     pub async fn sensor_ids(&self, id: Id<TreeCluster>) -> Result<Vec<SensorId>, IrrigationError> {
         let tree_ids: Vec<Id<Tree>> = self
-            .tree_reader
-            .by_cluster_id(id)
+            .trees
+            .states
+            .by_cluster(id)
             .await?
             .into_iter()
-            .map(|t| t.id)
+            .map(|s| s.tree_id)
             .collect();
         let mut ids: Vec<SensorId> = self
-            .tree_reader
+            .trees
+            .sensors
             .sensor_ids(&tree_ids)
             .await?
             .into_values()
@@ -335,12 +355,13 @@ impl ClusterService {
         })
     }
 
-    /// Transfers ownership of the cluster, its member trees, and their
-    /// attached sensors to `target` in one operation.
+    /// Transfers its member trees with their sensors through the trees
+    /// inventory, then the cluster itself, to `target`.
     ///
-    /// No distributed rollback: saves happen sequentially, so an error midway
-    /// through the tree loop leaves a partially transferred cluster. Accepted
-    /// for v1 — transfer is an admin operation and idempotent to retry.
+    /// The trees go first: the inventory asks every other task about every
+    /// tree before it moves one, so a refusal leaves trees and cluster where
+    /// they are. A storage error midway leaves the trees moved so far moved;
+    /// accepted, as a retry completes it.
     #[tracing::instrument(level = "debug", skip_all, fields(cluster.id = %id))]
     pub async fn transfer(
         &self,
@@ -348,21 +369,45 @@ impl ClusterService {
         target: Id<Organization>,
     ) -> Result<(), IrrigationError> {
         let mut cluster = self.reader.by_id(id).await?;
-        let mut events = cluster.transfer_to(target);
-        self.writer.save(&cluster).await?;
-        self.targets
-            .transferred(&cluster_target(id), target)
-            .await?;
-        for tree_id in cluster.tree_ids.clone() {
-            let mut tree = self.tree_reader.by_id(tree_id).await?;
-            events.extend(tree.transfer_to(target));
-            self.tree_writer.save(&tree).await?;
-            self.targets
-                .transferred(&tree_target(tree_id), target)
-                .await?;
+        self.trees
+            .commands
+            .transfer(&cluster.tree_ids, target)
+            .await
+            .map_err(command_error)?;
+        let events = cluster.transfer_to(target);
+        let moved_cluster = async {
+            self.writer.save_without_members(&cluster).await?;
+            self.targets.transferred(&cluster_target(id), target).await
+        };
+        if let Err(e) = moved_cluster.await {
+            tracing::error!(
+                error = %e,
+                cluster.id = %id,
+                target.organization = %target,
+                "cluster transfer incomplete: trees moved, cluster did not"
+            );
+            return Err(e.into());
         }
         self.event_bus.publish_all(events).await;
         Ok(())
+    }
+}
+
+fn command_error(e: TreeCommandError) -> IrrigationError {
+    match e {
+        TreeCommandError::Repository(e) => e.into(),
+        TreeCommandError::Refused {
+            kind,
+            code,
+            message,
+        } => IrrigationError::Core(ServiceError::Module {
+            kind: match kind {
+                RefusalKind::Conflict => ModuleErrorKind::Conflict,
+                RefusalKind::Unprocessable => ModuleErrorKind::Unprocessable,
+            },
+            code,
+            message,
+        }),
     }
 }
 
@@ -374,7 +419,17 @@ mod tests {
     };
 
     use super::*;
-    use crate::service::fakes::{Memory, cluster, tree};
+    use crate::service::fakes::{Memory, cluster, member};
+
+    #[derive(Default)]
+    struct Published(std::sync::Mutex<Vec<DomainEvent>>);
+
+    #[async_trait::async_trait]
+    impl EventBus for Published {
+        async fn publish(&self, event: DomainEvent) {
+            self.0.lock().unwrap().push(event);
+        }
+    }
 
     struct Fixture {
         service: ClusterService,
@@ -385,23 +440,26 @@ mod tests {
     }
 
     fn fixture() -> Fixture {
+        fixture_with(Arc::new(NoopEventBus))
+    }
+
+    fn fixture_with(bus: Arc<dyn EventBus>) -> Fixture {
         let org = Id::new_v7();
         let id = Id::new_v7();
-        let (a, b) = (tree(org, Some(id)), tree(org, Some(id)));
+        let (a, b) = (member(id), member(id));
         let targets = Arc::new(FakeTargets::default());
         let memory = Arc::new(Memory::new(targets.clone()));
         memory
             .clusters
             .lock()
             .unwrap()
-            .push(cluster(org, id, &[&a, &b]));
-        memory.trees.lock().unwrap().extend([a.clone(), b.clone()]);
+            .push(cluster(org, id, &[a.tree_id, b.tree_id]));
+        memory.states.lock().unwrap().extend([a.clone(), b.clone()]);
         let service = ClusterService::new(
             memory.clone(),
             memory.clone(),
-            memory.clone(),
-            memory.clone(),
-            Arc::new(NoopEventBus),
+            memory.tree_access(),
+            bus,
             targets.clone(),
             Arc::new(FakePlans::default()),
         );
@@ -410,7 +468,7 @@ mod tests {
             memory,
             targets,
             cluster: id,
-            trees: [a.id, b.id],
+            trees: [a.tree_id, b.tree_id],
         }
     }
 
@@ -420,7 +478,7 @@ mod tests {
 
         f.service.delete(f.cluster).await.unwrap();
 
-        assert_eq!(f.memory.calls_at_write(), vec![0, 0, 0]);
+        assert_eq!(f.memory.calls_at_write(), vec![0]);
         assert_eq!(
             f.targets.calls(),
             vec![TargetCall::Deleted(cluster_target(f.cluster))]
@@ -428,20 +486,87 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn transfer_hands_the_cluster_and_every_tree_to_the_core_after_saving_each() {
+    async fn transfer_hands_the_cluster_to_the_core_and_its_trees_to_the_inventory() {
         let f = fixture();
         let org = Id::new_v7();
 
         f.service.transfer(f.cluster, org).await.unwrap();
 
-        assert_eq!(f.memory.calls_at_write(), vec![0, 1, 2]);
+        assert_eq!(f.memory.calls_at_write(), vec![0, 0]);
         assert_eq!(
             f.targets.calls(),
-            vec![
-                TargetCall::Transferred(cluster_target(f.cluster), org),
-                TargetCall::Transferred(tree_target(f.trees[0]), org),
-                TargetCall::Transferred(tree_target(f.trees[1]), org),
-            ]
+            vec![TargetCall::Transferred(cluster_target(f.cluster), org)]
         );
+        assert_eq!(
+            *f.memory.transfers.lock().unwrap(),
+            vec![(f.trees.to_vec(), org)]
+        );
+    }
+
+    #[tokio::test]
+    async fn delete_leaves_the_members_to_the_store_and_reports_each_of_them() {
+        let bus = Arc::new(Published::default());
+        let f = fixture_with(bus.clone());
+
+        f.service.delete(f.cluster).await.unwrap();
+
+        assert_eq!(
+            f.memory.calls_at_write(),
+            vec![0],
+            "the cluster's delete is the only write"
+        );
+        let left: Vec<Id<Tree>> = bus
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(|e| match IrrigationEvent::from_domain(e) {
+                Some(IrrigationEvent::TreeMovedBetweenClusters {
+                    tree_id,
+                    from,
+                    to: None,
+                }) if *from == Some(f.cluster) => Some(*tree_id),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(left, f.trees);
+    }
+
+    #[tokio::test]
+    async fn a_refused_tree_transfer_leaves_the_cluster_where_it_is() {
+        let f = fixture();
+        let owner = f.memory.clusters.lock().unwrap()[0].organization_id();
+        *f.memory.refuse_transfers.lock().unwrap() = true;
+
+        let err = f
+            .service
+            .transfer(f.cluster, Id::new_v7())
+            .await
+            .unwrap_err();
+
+        assert_eq!(ServiceError::from(err).code(), "chore.tree.busy");
+        assert_eq!(
+            f.memory.clusters.lock().unwrap()[0].organization_id(),
+            owner
+        );
+        assert!(f.memory.calls_at_write().is_empty());
+        assert!(f.targets.calls().is_empty());
+    }
+
+    #[test]
+    fn a_refusal_of_the_inventory_keeps_its_kind_and_code() {
+        let err = ServiceError::from(command_error(TreeCommandError::Refused {
+            kind: RefusalKind::Unprocessable,
+            code: "trees.tree.not_yet_planted",
+            message: "nope".into(),
+        }));
+        assert_eq!(err.code(), "trees.tree.not_yet_planted");
+        assert!(matches!(
+            err,
+            ServiceError::Module {
+                kind: ModuleErrorKind::Unprocessable,
+                ..
+            }
+        ));
     }
 }

@@ -11,7 +11,7 @@ use domain::{
     operation_plan::OperationPlanSearchQuery, sensor::SensorSearchQuery,
     shared::pagination::Pagination,
 };
-use irrigation_domain::{cluster::TreeClusterSearchQuery, tree::TreeSearchQuery};
+use irrigation_domain::cluster::TreeClusterSearchQuery;
 use module_kit::{
     error::ServiceError,
     http::{auth::AuthUserExtractor, responses::ListResponses},
@@ -43,16 +43,7 @@ pub async fn get_evaluation(
     let plan_visible = state.plans_access.list(user.caller()).await?;
     let vehicle_visible = state.vehicles_access.list(user.caller()).await?;
 
-    let tree_page = state
-        .trees
-        .search_view(
-            TreeSearchQuery {
-                visible: tree_visible,
-                ..Default::default()
-            },
-            count_pagination,
-        )
-        .await?;
+    let tree_count = state.cluster_trees.count(tree_visible).await?;
     let cluster_page = state
         .clusters
         .search_view(
@@ -104,7 +95,7 @@ pub async fn get_evaluation(
     let user_count = state.evaluation.watering_plan_user(plan_visible).await?;
 
     let response = EvaluationResponse {
-        tree_count: tree_page.page.total as u32,
+        tree_count: tree_count as u32,
         treecluster_count: cluster_page.page.total as u32,
         sensor_count: sensor_page.page.total as u32,
         watering_plan_count: watering_plan_page.total as i32,

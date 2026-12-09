@@ -38,7 +38,8 @@ async fn the_irrigation_stock_survives_stage_3() {
     assert_eq!(settings["just_watered_ttl_secs"]["value"], 7200);
 
     let sensor = get_json(&app, &format!("/api/v1/sensors/{SENSOR}")).await;
-    assert_eq!(sensor["target"]["module"], "irrigation");
+    // The trees split later moves the attachment to the inventory.
+    assert_eq!(sensor["target"]["module"], "trees");
     assert_eq!(sensor["target"]["kind"], "tree");
     assert_eq!(sensor["target"]["id"], TREE.to_string());
 

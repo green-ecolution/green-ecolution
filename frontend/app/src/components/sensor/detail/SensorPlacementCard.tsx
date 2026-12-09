@@ -146,6 +146,7 @@ const SensorPlacementCard = ({ sensor }: SensorPlacementCardProps) => {
         ) : (
           <>
             {Placement ? (
+              // The module's placement draws the task lines inside its own target row.
               <Suspense
                 fallback={
                   <div className="h-48 rounded-xl bg-dark-50 animate-pulse sm:h-56 xl:h-52" />
@@ -154,9 +155,13 @@ const SensorPlacementCard = ({ sensor }: SensorPlacementCardProps) => {
                 <Placement sensor={sensor}>{coordinates}</Placement>
               </Suspense>
             ) : (
-              <UnknownTargetPlacement sensor={sensor}>{coordinates}</UnknownTargetPlacement>
+              <>
+                <UnknownTargetPlacement sensor={sensor}>{coordinates}</UnknownTargetPlacement>
+                {sensor.target && (
+                  <ContributedSensorLines target={sensor.target} states={taskStates} />
+                )}
+              </>
             )}
-            {sensor.target && <ContributedSensorLines target={sensor.target} states={taskStates} />}
           </>
         )}
       </CardContent>

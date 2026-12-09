@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import type { TownSite } from '@green-ecolution/module-kit/components/town/types'
-import { PIT_TOP, treePit } from './trees'
+import { PIT_TOP, treePit } from './pit'
 import {
   BARREL_PITCH,
   jetArcFor,

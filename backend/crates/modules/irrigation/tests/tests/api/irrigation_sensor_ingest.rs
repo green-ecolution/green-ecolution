@@ -1,4 +1,6 @@
-use crate::helpers::{IrrigationFixtures, NewTree, insert_tree, spawn_app, tree_target};
+use crate::helpers::{
+    IrrigationFixtures, NewTree, insert_tree, spawn_app, stored_state, stored_status, tree_target,
+};
 use domain::{
     Id,
     sensor::{SensorId, repository::NormalizedValue},
@@ -85,13 +87,7 @@ async fn ecodrizzler_ingest_updates_linked_tree_watering_status() {
     // 5 centibar across all depths → score=0 per depth (year 0/1 calibration) → Good.
     app.ingest_ecodrizzler("eui-mqtt-eco-2", 5).await.unwrap();
 
-    let status: String = sqlx::query_scalar!(
-        r#"SELECT watering_status::text AS "ws!" FROM trees WHERE number = 'T-MQ-ECO-2'"#
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
-    assert_eq!(status, "good");
+    assert_eq!(stored_status(&app, tree_id).await, "good");
 }
 
 /// Inserts a cluster with a given KA5 soil_condition; returns its id.
@@ -167,7 +163,7 @@ async fn set_soil(app: &TestApp, cluster_id: Uuid, soil: SoilCondition) {
 }
 
 async fn watering_status(app: &TestApp, number: &str) -> String {
-    sqlx::query_scalar::<_, String>("SELECT watering_status::text FROM trees WHERE number = $1")
+    sqlx::query_scalar::<_, String>("SELECT s.watering_status::text FROM trees t JOIN irrigation_tree_states s ON s.tree_id = t.id WHERE t.number = $1")
         .bind(number)
         .fetch_one(&app.db_pool)
         .await
@@ -208,6 +204,13 @@ async fn volumetric_status_depends_on_soil_and_age() {
     .await;
     ingest_moisture(&app, "eui-soil-young", model_id, 25.0, 15.0).await;
     assert_eq!(watering_status(&app, "T-SOIL-YOUNG").await, "good");
+    for tree in [old_tree, young_tree] {
+        assert_eq!(
+            stored_state(&app, tree).await.unwrap().cluster_id,
+            Some(cluster),
+            "a status write keeps the tree in its cluster"
+        );
+    }
 }
 
 /// The TTN shape goes through the irrigation module's own parser, the core
@@ -320,6 +323,10 @@ async fn soil_condition_change_retriggers_tree_and_cluster_status() {
         "bad",
         "cluster must be bad after soil changed to Uu"
     );
+    assert_eq!(
+        stored_state(&app, tree_id).await.unwrap().cluster_id,
+        Some(cluster_id)
+    );
 }
 
 #[tokio::test]
@@ -413,11 +420,14 @@ async fn watermark_ingest_beyond_monitoring_drops_stale_status() {
         &tree_target(tree_id),
     )
     .await;
-    sqlx::query("UPDATE trees SET watering_status = 'good' WHERE id = $1")
-        .bind(tree_id)
-        .execute(&app.db_pool)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO irrigation_tree_states (tree_id, watering_status) VALUES ($1, 'good') \
+         ON CONFLICT (tree_id) DO UPDATE SET watering_status = EXCLUDED.watering_status",
+    )
+    .bind(tree_id)
+    .execute(&app.db_pool)
+    .await
+    .unwrap();
 
     app.ingest_ecodrizzler("eui-soil-old-eco", 5).await.unwrap();
 
@@ -443,7 +453,7 @@ async fn ingest_flags_a_sentinel_and_leaves_the_tree_status_untouched() {
     assert_eq!(r.status().as_u16(), 200);
 
     let before = sqlx::query_scalar!(
-        r#"SELECT watering_status::text AS "status!" FROM trees WHERE id = $1"#,
+        r#"SELECT COALESCE(s.watering_status, 'unknown')::text AS "status!" FROM trees t LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id WHERE t.id = $1"#,
         tree_id
     )
     .fetch_one(&app.db_pool)
@@ -487,7 +497,7 @@ async fn ingest_flags_a_sentinel_and_leaves_the_tree_status_untouched() {
     assert_eq!(row.quality_reason.as_deref(), Some("out_of_range"));
 
     let after = sqlx::query_scalar!(
-        r#"SELECT watering_status::text AS "status!" FROM trees WHERE id = $1"#,
+        r#"SELECT COALESCE(s.watering_status, 'unknown')::text AS "status!" FROM trees t LEFT JOIN irrigation_tree_states s ON s.tree_id = t.id WHERE t.id = $1"#,
         tree_id
     )
     .fetch_one(&app.db_pool)
@@ -529,7 +539,7 @@ async fn activating_a_sensor_on_a_tree_planted_in_the_future_returns_422() {
 
     assert_eq!(r.status().as_u16(), 422);
     let body: serde_json::Value = r.json().await.unwrap();
-    assert_eq!(body["code"], "tree.not_yet_planted");
+    assert_eq!(body["code"], "trees.tree.not_yet_planted");
 }
 
 // The API now refuses this pairing, but rows predating the rule still carry it.
@@ -542,8 +552,11 @@ async fn ingest_leaves_a_tree_planted_in_the_future_on_unknown() {
 
     let tree_id = Uuid::now_v7();
     sqlx::query!(
-        r#"INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, watering_status, organization_id)
-        VALUES ($1, $2, 'Eiche', 'T-MQ-FUT-2', 54.79, 9.45, ST_SetSRID(ST_MakePoint(9.45, 54.79), 4326), 'Test', 'good'::watering_status, '01980000-0000-7000-8000-000000000001')"#,
+        r#"WITH t AS (
+            INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
+            VALUES ($1, $2, 'Eiche', 'T-MQ-FUT-2', 54.79, 9.45, ST_SetSRID(ST_MakePoint(9.45, 54.79), 4326), 'Test', '01980000-0000-7000-8000-000000000001')
+            RETURNING id)
+        INSERT INTO irrigation_tree_states (tree_id, watering_status) SELECT id, 'good' FROM t"#,
         tree_id,
         future_planting_year(),
     )
@@ -557,11 +570,5 @@ async fn ingest_leaves_a_tree_planted_in_the_future_on_unknown() {
         .await
         .unwrap();
 
-    let status: String = sqlx::query_scalar!(
-        r#"SELECT watering_status::text AS "ws!" FROM trees WHERE number = 'T-MQ-FUT-2'"#
-    )
-    .fetch_one(&app.db_pool)
-    .await
-    .unwrap();
-    assert_eq!(status, "unknown");
+    assert_eq!(stored_status(&app, tree_id).await, "unknown");
 }

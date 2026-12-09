@@ -34,7 +34,9 @@ use domain::{
     },
 };
 
-use crate::{events::IrrigationEvent, tree::Tree, watering_status::WateringStatus};
+use trees_domain::tree::Tree;
+
+use crate::{events::IrrigationEvent, watering_status::WateringStatus};
 
 pub use error::ClusterError;
 pub use marker::ClusterMarker;
@@ -431,8 +433,8 @@ mod tests {
     #[test]
     fn replace_trees_replaces_set_and_emits_event() {
         let mut c = fixed_cluster();
-        let t1: Id<crate::tree::Tree> = Id::new_v7();
-        let t2: Id<crate::tree::Tree> = Id::new_v7();
+        let t1: Id<Tree> = Id::new_v7();
+        let t2: Id<Tree> = Id::new_v7();
         let events = c.replace_trees(vec![t1, t2]);
         assert_eq!(c.tree_ids, vec![t1, t2]);
         assert_eq!(events.len(), 1);
@@ -445,8 +447,8 @@ mod tests {
     #[test]
     fn replace_trees_same_set_in_different_order_emits_no_event() {
         let mut c = fixed_cluster();
-        let t1: Id<crate::tree::Tree> = Id::new_v7();
-        let t2: Id<crate::tree::Tree> = Id::new_v7();
+        let t1: Id<Tree> = Id::new_v7();
+        let t2: Id<Tree> = Id::new_v7();
         let _ = c.replace_trees(vec![t1, t2]);
         let events = c.replace_trees(vec![t2, t1]);
         assert!(
@@ -458,8 +460,8 @@ mod tests {
     #[test]
     fn replace_trees_removal_emits_event() {
         let mut c = fixed_cluster();
-        let t1: Id<crate::tree::Tree> = Id::new_v7();
-        let t2: Id<crate::tree::Tree> = Id::new_v7();
+        let t1: Id<Tree> = Id::new_v7();
+        let t2: Id<Tree> = Id::new_v7();
         let _ = c.replace_trees(vec![t1, t2]);
         let events = c.replace_trees(vec![t1]);
         assert_eq!(events.len(), 1);

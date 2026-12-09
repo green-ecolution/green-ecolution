@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import type { ModuleMap } from '@green-ecolution/module-kit/modules/types'
-import { INTERACTIVE_LAYERS, wateringStatusColoring } from './lib/mapStyle'
+import { INTERACTIVE_LAYERS } from './lib/mapStyle'
 import { irrigationMapSearchSchema } from './lib/mapSearch'
 
 // Everything heavier than constants loads on demand: the manifest sits in the
@@ -26,11 +26,11 @@ const prefetch: NonNullable<ModuleMap['prefetch']> = (queryClient) => {
 }
 
 export const irrigationMap: ModuleMap = {
-  permissions: ['tree:read', 'tree_cluster:read'],
+  permissions: ['tree_cluster:read'],
   navSection: 'greenspaces',
   searchSchema: irrigationMapSearchSchema,
   interactiveLayerIds: INTERACTIVE_LAYERS,
-  legend: { headingKey: 'irrigation:map.statusLegend.heading', coloring: wateringStatusColoring },
+  // No legend of its own: the core lists the coloring irrigation contributes to the trees.
   prefetch,
   Overview: lazy(loadOverview),
   Toolbar: lazy(loadToolbar),

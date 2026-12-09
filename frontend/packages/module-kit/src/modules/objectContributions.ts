@@ -1,4 +1,9 @@
-import { useSuspenseQuery, type QueryClient } from '@tanstack/react-query'
+import {
+  useQueryClient,
+  useSuspenseQuery,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query'
 import { modulesQuery } from '../api/queries'
 import { activeManifestsFrom } from './activeModules'
 import { moduleManifests, sortManifests } from './registry'
@@ -45,4 +50,15 @@ export function cachedObjectContributions(
   if (!modules) return []
   const active = activeManifestsFrom(moduleManifests, modules)
   return contributionsFor(moduleManifests, new Set(active.map(({ key }) => key)), object)
+}
+
+/** What the active tasks name in `invalidates`; an inventory adds it to its own keys after a change. */
+export function contributedInvalidations(queryClient: QueryClient, object: ObjectRef): QueryKey[] {
+  return cachedObjectContributions(queryClient, object).flatMap(({ contribution }) => [
+    ...(contribution.invalidates ?? []),
+  ])
+}
+
+export function useContributedInvalidations(object: ObjectRef): QueryKey[] {
+  return contributedInvalidations(useQueryClient(), object)
 }

@@ -17,7 +17,43 @@ use irrigation_domain::cluster::{
 
 use module_kit::{error::ServiceError, http::region::RegionResponse};
 
-use super::{SoilCondition, WateringStatus, tree::TreeResponse};
+use super::{SoilCondition, WateringStatus};
+use crate::infra::pg_tree_state::ClusterTreeView;
+
+/// A member tree of a cluster with its irrigation state; the rest of the tree belongs to trees.
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct ClusterTreeResponse {
+    #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000")]
+    pub id: uuid::Uuid,
+    #[schema(example = "T-2024-0042")]
+    pub number: String,
+    #[schema(example = "Quercus robur")]
+    pub species: String,
+    #[schema(example = 2020, minimum = 1900, maximum = 2100)]
+    pub planting_year: i32,
+    #[schema(example = 54.7937, minimum = -90.0, maximum = 90.0)]
+    pub latitude: f64,
+    #[schema(example = 9.4469, minimum = -180.0, maximum = 180.0)]
+    pub longitude: f64,
+    pub watering_status: WateringStatus,
+    #[schema(example = "2024-07-10T08:00:00+00:00", nullable)]
+    pub last_watered: Option<String>,
+}
+
+impl From<&ClusterTreeView> for ClusterTreeResponse {
+    fn from(tree: &ClusterTreeView) -> Self {
+        Self {
+            id: tree.id,
+            number: tree.number.clone(),
+            species: tree.species.clone(),
+            planting_year: tree.planting_year,
+            latitude: tree.latitude,
+            longitude: tree.longitude,
+            watering_status: tree.watering_status.into(),
+            last_watered: tree.last_watered.map(|dt| dt.to_rfc3339()),
+        }
+    }
+}
 
 /// Full representation of a tree cluster including its resolved tree relations.
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -56,7 +92,7 @@ pub struct TreeClusterResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(example = "2024-07-10T08:00:00+00:00", nullable)]
     pub last_watered: Option<String>,
-    pub trees: Vec<TreeResponse>,
+    pub trees: Vec<ClusterTreeResponse>,
     #[schema(example = "0190a8e9-7c4f-7000-8000-000000000000")]
     pub organization_id: String,
 }
@@ -65,7 +101,7 @@ impl TreeClusterResponse {
     pub fn from_parts(
         view: &TreeClusterView,
         region: Option<&Region>,
-        trees: Vec<TreeResponse>,
+        trees: Vec<ClusterTreeResponse>,
     ) -> Self {
         Self {
             id: view.id,

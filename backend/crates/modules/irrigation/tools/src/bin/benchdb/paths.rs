@@ -21,16 +21,9 @@ use domain::{
 use irrigation_domain::{
     cluster::{TreeCluster, TreeClusterSearchQuery, repository::TreeClusterReader},
     evaluation::EvaluationRepository,
-    tree::{
-        Tree, TreeSearchQuery,
-        repository::TreeReader,
-        sort::{TreeSort, TreeSortField},
-    },
-    watering_status::WateringStatus,
 };
 use irrigation_server::infra::{
     pg_cluster::PgTreeClusterRepository, pg_evaluation::PgEvaluationRepository,
-    pg_tree::PgTreeRepository,
 };
 use irrigation_tools::{scale::Scale, seed::BENCH_USER_ID};
 use server::{
@@ -41,6 +34,8 @@ use server::{
     service::authorization::AuthorizationService,
 };
 use sqlx::PgPool;
+use trees_domain::tree::{Tree, TreeReader, TreeSearchQuery};
+use trees_server::infra::pg_tree::PgTreeRepository;
 
 use crate::measure::{ITERATIONS, Sample, WARMUP, summarize};
 
@@ -48,10 +43,7 @@ type Failure = Box<dyn std::error::Error>;
 
 pub const NAMES: &[&str] = &[
     "tree.view_search.default_sort",
-    "tree.view_search.status_sort",
-    "tree.view_search.status_filter",
     "tree.view_search.free_text",
-    "tree.view_search.cluster_filter",
     "tree.view_search.deep_offset",
     "tree.view_markers",
     "tree.view_nearest",
@@ -82,7 +74,7 @@ pub const NAMES: &[&str] = &[
 ];
 
 /// Plan probes: shapes copied from `view_search` in
-/// `crates/modules/irrigation/server/src/infra/pg_tree.rs` so `EXPLAIN` has something to plan.
+/// `crates/modules/trees/server/src/infra/pg_tree.rs` so `EXPLAIN` has something to plan.
 /// Measurements always go through the repository; these copies are never the
 /// source of truth and have to be refreshed when that query changes.
 ///
@@ -102,9 +94,8 @@ FROM trees
 /// numerically. `idx_trees_number_sort` serves that order; the plan shows
 /// whether it still does after the sort expressions change.
 pub const TREE_ROWS_SQL: &str = r#"
-SELECT t.id, t.number, c.name
+SELECT t.id, t.number
 FROM trees t
-LEFT JOIN tree_clusters c ON c.id = t.tree_cluster_id
 ORDER BY
   substring(t.number from '^\D*') ASC NULLS LAST,
   NULLIF(substring(t.number from '\d+'), '')::numeric ASC NULLS LAST,
@@ -164,15 +155,6 @@ async fn scoped_visibility(pool: &PgPool) -> Result<Visibility, Failure> {
     Ok(Visibility::Only(ids.into_iter().map(Id::new).collect()))
 }
 
-async fn some_cluster_ids(pool: &PgPool, limit: i64) -> Result<Vec<uuid::Uuid>, Failure> {
-    Ok(
-        sqlx::query_scalar("SELECT id FROM tree_clusters ORDER BY id LIMIT $1")
-            .bind(limit)
-            .fetch_all(pool)
-            .await?,
-    )
-}
-
 async fn some_sensor_id(pool: &PgPool) -> Result<Option<SensorId>, Failure> {
     let raw: Option<String> = sqlx::query_scalar("SELECT id FROM sensors ORDER BY id LIMIT 1")
         .fetch_optional(pool)
@@ -184,11 +166,11 @@ async fn some_sensor_id(pool: &PgPool) -> Result<Option<SensorId>, Failure> {
 /// series has something to aggregate instead of returning an empty result.
 async fn cluster_with_sensors(pool: &PgPool) -> Result<Option<Id<TreeCluster>>, Failure> {
     let id: Option<uuid::Uuid> = sqlx::query_scalar(
-        r#"SELECT t.tree_cluster_id
-           FROM trees t
+        r#"SELECT s.cluster_id
+           FROM irrigation_tree_states s
            JOIN sensor_attachments sa
-             ON sa.module_key = 'irrigation' AND sa.target_kind = 'tree' AND sa.target_id = t.id
-           WHERE t.tree_cluster_id IS NOT NULL
+             ON sa.module_key = 'trees' AND sa.target_kind = 'tree' AND sa.target_id = s.tree_id
+           WHERE s.cluster_id IS NOT NULL
            LIMIT 1"#,
     )
     .fetch_optional(pool)
@@ -228,13 +210,16 @@ pub async fn measure_all(
         Arc::new(PgOrganizationRepository::new(pool.clone())),
         Arc::new(PgRoleRepository::new(
             pool.clone(),
-            Arc::new(ResourceCatalog::new(irrigation_server::resources::ALL)?),
+            Arc::new(ResourceCatalog::new(
+                irrigation_server::resources::ALL
+                    .into_iter()
+                    .chain([trees_domain::TREE]),
+            )?),
         )),
         true,
     );
 
     let first_page = Pagination::new(1, 25);
-    let cluster_ids = some_cluster_ids(pool, 50).await?;
     let sensor_id = some_sensor_id(pool).await?;
     let centre = Coordinate::new(54.7937, 9.4469).expect("Flensburg is a valid coordinate");
     let radius = Distance::new(500.0).expect("500 m is a valid distance");
@@ -260,37 +245,6 @@ pub async fn measure_all(
             );
         }
 
-        if wanted("tree.view_search.status_sort") {
-            let query = TreeSearchQuery {
-                sort: TreeSort {
-                    field: TreeSortField::Status,
-                    ..TreeSort::default()
-                },
-                ..base(visibility.clone())
-            };
-            samples.push(
-                measure("tree.view_search.status_sort", scale, label, || async {
-                    let page = trees.view_search(query.clone(), first_page).await?;
-                    Ok(page.page.items.len() as u64)
-                })
-                .await?,
-            );
-        }
-
-        if wanted("tree.view_search.status_filter") {
-            let query = TreeSearchQuery {
-                watering_statuses: vec![WateringStatus::Bad],
-                ..base(visibility.clone())
-            };
-            samples.push(
-                measure("tree.view_search.status_filter", scale, label, || async {
-                    let page = trees.view_search(query.clone(), first_page).await?;
-                    Ok(page.page.items.len() as u64)
-                })
-                .await?,
-            );
-        }
-
         if wanted("tree.view_search.free_text") {
             let query = TreeSearchQuery {
                 q: Some("Tilia".to_string()),
@@ -298,20 +252,6 @@ pub async fn measure_all(
             };
             samples.push(
                 measure("tree.view_search.free_text", scale, label, || async {
-                    let page = trees.view_search(query.clone(), first_page).await?;
-                    Ok(page.page.items.len() as u64)
-                })
-                .await?,
-            );
-        }
-
-        if wanted("tree.view_search.cluster_filter") {
-            let query = TreeSearchQuery {
-                cluster_ids: cluster_ids.iter().copied().map(Id::new).collect(),
-                ..base(visibility.clone())
-            };
-            samples.push(
-                measure("tree.view_search.cluster_filter", scale, label, || async {
                     let page = trees.view_search(query.clone(), first_page).await?;
                     Ok(page.page.items.len() as u64)
                 })

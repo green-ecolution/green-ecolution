@@ -1,0 +1,98 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH distances AS (\n                SELECT *,\n                    ST_Distance(\n                        geometry::geography,\n                        ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography\n                    )::float8 AS dist\n                FROM trees\n                WHERE ST_DWithin(\n                    geometry::geography,\n                    ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography,\n                    $3\n                )\n                AND ($5::uuid[] IS NULL OR organization_id = ANY($5))\n            )\n            SELECT t.id, t.updated_at, sa.sensor_id AS \"sensor_id?\",\n                      t.planting_year, t.species, t.number, t.latitude, t.longitude,\n                      t.description, t.provider,\n                      t.additional_informations AS additional_info, t.organization_id,\n                      t.dist AS \"distance!: f64\"\n            FROM distances t\n            LEFT JOIN sensor_attachments sa\n                   ON sa.module_key = 'trees' AND sa.target_kind = 'tree' AND sa.target_id = t.id\n            ORDER BY t.dist ASC\n            LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "updated_at",
+        "type_info": "Timestamp"
+      },
+      {
+        "ordinal": 2,
+        "name": "sensor_id?",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 3,
+        "name": "planting_year",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 4,
+        "name": "species",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "latitude",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 7,
+        "name": "longitude",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 8,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "provider",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "additional_info",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 11,
+        "name": "organization_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 12,
+        "name": "distance!: f64",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Float8",
+        "Float8",
+        "Float8",
+        "Int8",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "4838b1bf988f0a629598dd4c7e48eff32918270723a9fafcd1a5b722227d5c56"
+}

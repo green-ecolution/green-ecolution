@@ -13,9 +13,24 @@ import {
 } from '@green-ecolution/module-kit/lib/auth/permissions'
 
 const getCluster = vi.fn()
+const listClusterSensorIds = vi.fn()
 vi.mock('../../../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../api/client')>()
-  return { ...actual, clusterApi: { getCluster: (...a: unknown[]) => getCluster(...a) as unknown } }
+  return {
+    ...actual,
+    clusterApi: {
+      getCluster: (...a: unknown[]) => getCluster(...a) as unknown,
+      listClusterSensorIds: (...a: unknown[]) => listClusterSensorIds(...a) as unknown,
+    },
+  }
+})
+const listSensors = vi.fn()
+vi.mock('@green-ecolution/module-kit/api/backendApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@green-ecolution/module-kit/api/backendApi')>()
+  return {
+    ...actual,
+    sensorApi: { listSensors: (...a: unknown[]) => listSensors(...a) as unknown },
+  }
 })
 vi.mock('@green-ecolution/module-kit/hooks/useMediaQuery', () => ({ useMediaQuery: () => true }))
 
@@ -42,6 +57,7 @@ const cluster = {
 beforeEach(() => {
   vi.clearAllMocks()
   permissions.mockReturnValue(UNRESTRICTED)
+  listClusterSensorIds.mockResolvedValue([])
 })
 afterEach(cleanup)
 
@@ -63,6 +79,33 @@ describe('ClusterPanel', () => {
     )
     await userEvent.click(screen.getByRole('button', { name: 'Gruppe bearbeiten' }))
     expect(onEdit).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks the tree whose sensor the sensor list names as a sensor tree', async () => {
+    getCluster.mockResolvedValue({
+      ...cluster,
+      trees: [
+        { id: 't-1', species: 'Spitzahorn', number: '10429' },
+        { id: 't-2', species: 'Stieleiche', number: '10428' },
+      ],
+    })
+    listClusterSensorIds.mockResolvedValue(['s-1'])
+    listSensors.mockResolvedValue({
+      data: [{ id: 's-1', target: { module: 'trees', kind: 'tree', id: 't-2' } }],
+    })
+    render(
+      <ClusterPanel
+        clusterId={VALID_ID}
+        onClose={vi.fn()}
+        onOpenDashboard={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    const [first] = await screen.findAllByTestId('cluster-panel-tree')
+    expect(first).toHaveTextContent('Stieleiche')
+    expect(first).toHaveTextContent('Sensor-Baum')
+    expect(listSensors).toHaveBeenCalledWith({ id: ['s-1'], perPage: 1 })
   })
 
   it('shows an error state for an invalid (non-uuid) id without hanging on the spinner', () => {

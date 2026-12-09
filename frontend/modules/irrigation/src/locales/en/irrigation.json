@@ -1,9 +1,8 @@
 {
   "label": "Irrigation",
-  "description": "Trees, watering groups and watering runs",
+  "description": "Watering status, groups and watering runs",
   "nav": {
     "clusters": "Watering groups",
-    "trees": "Trees",
     "evaluations": "Evaluation"
   },
   "dashboard": {
@@ -15,24 +14,9 @@
       "clusterDry": "{affected} of {total} trees",
       "stateCritical": "Very dry",
       "stateWarning": "Slightly dry"
-    },
-    "setup": {
-      "title": "Add or import trees",
-      "text": "Add your trees or import them so watering groups and trips can be planned.",
-      "action": "Add a tree",
-      "town": {
-        "place": "Street trees",
-        "placeText": "Your trees stand here. The watering truck drives to them and waters them.",
-        "announce": "Add trees, then they grow here in the town and the watering truck drives to them.",
-        "done": "The first trees are standing."
-      }
     }
   },
   "statistics": {
-    "tree": {
-      "label": "Trees total",
-      "chartLabel": "Trees"
-    },
     "cluster": {
       "label": "Watering groups",
       "chartLabel": "Groups",
@@ -48,11 +32,7 @@
       "searchPlaceholder": "Watering group…",
       "filterAndActionsAriaLabel": "Filters and actions",
       "filterDialogHeadline": "Filter watering groups",
-      "createGroup": "Add group",
-      "katasterSettingsAriaLabel": "Register settings",
-      "katasterSettingsTitle": "More register settings",
-      "katasterSettingsDescription": "This view offers further settings, for example adding trees to the register manually.",
-      "addTreeManually": "Add a new tree manually"
+      "createGroup": "Add group"
     },
     "statusLegend": {
       "heading": "Watering status"
@@ -77,20 +57,6 @@
       "treeIdLabel": "· ID {number}",
       "remainingTrees_one": "+ {count} more tree · show all",
       "remainingTrees_other": "+ {count} more trees · show all"
-    },
-    "tree": {
-      "newTitle": "Record a new tree",
-      "locationSelected": "Location selected",
-      "clickToSetLocationHint": "Click on the map to set the new tree's location. You can still move the marker afterwards.",
-      "editTitle": "Edit tree",
-      "dragMarkerHint": "Drag the marker on the map to adjust the tree's location.",
-      "deleteButton": "Delete tree",
-      "deleteConfirmTitle": "Delete tree?",
-      "deleteConfirmDescription": "Do you really want to delete this tree? This action cannot be undone.",
-      "deleteSuccess": "The tree was deleted.",
-      "deleteError": "The tree could not be deleted.",
-      "entityName": "Tree",
-      "backToList": "To the tree list"
     },
     "clusterForm": {
       "newTitle": "New watering group",
@@ -168,69 +134,9 @@
       "soil_moisture": "Soil moisture",
       "soil_tension": "Soil tension"
     },
-    "target": {
-      "tree": "Tree"
-    },
     "list": {
       "filterCluster": "Group",
       "clusterUnknown": "Unknown group"
-    },
-    "placement": {
-      "clusterLabel": "Watering group",
-      "treeLabel": "Mounted on tree",
-      "treeCount_one": "{count} tree",
-      "treeCount_other": "{count} trees",
-      "noClusterDescription": "The tree is not part of any watering group.",
-      "mapAriaLabel": "Map with the sensor position, nearby trees and watering groups"
-    },
-    "linkedTree": {
-      "loadFailedTitle": "Tree not loaded",
-      "loadFailedDescription": "The linked tree (#{id}) could not be retrieved.",
-      "treeNumberLabel": "Tree no. {number}",
-      "unknownSpecies": "Unknown species",
-      "plantedLabel": "Planted {year}"
-    },
-    "treeAssignDialog": {
-      "activate": {
-        "title": "Activate sensor and assign tree",
-        "description": "Search for the tree by number or species and activate the sensor on this tree.",
-        "confirm": "Activate"
-      },
-      "reassign": {
-        "description": "Choose the new tree this sensor should be assigned to.",
-        "confirm": "Assign tree"
-      },
-      "showAllTreesLabel": "Show all trees",
-      "mapAriaLabel": "Map for tree selection",
-      "savingButton": "Saving …"
-    },
-    "treeSearch": {
-      "inputPlaceholder": "Search tree number or species…",
-      "clearAriaLabel": "Clear",
-      "idleHint": "Type a tree number or species.",
-      "loadingLabel": "Searching trees…",
-      "failedTitle": "Search failed",
-      "failedDescription": "The tree search failed.",
-      "noResultsForQuery": "No trees found for \"{query}\".",
-      "noResultsHint": "Check the spelling or tree number.",
-      "noTreesAvailable": "There are no trees available.",
-      "resultCountMatches": "{shown} of {total} matches",
-      "resultCountTrees": "{shown} of {total} trees",
-      "selectResultAriaLabel": "Select tree from search results",
-      "loadingMoreLabel": "Loading more trees…",
-      "sensorAssignedBadge": "Sensor assigned"
-    },
-    "nearestTreeList": {
-      "title": "Nearby trees",
-      "selectAriaLabel": "Select tree",
-      "unassignedGroup": "Not assigned"
-    },
-    "treePickerSheet": {
-      "title": "Choose a different tree",
-      "description": "Search by tree number or species if the right tree is not in the suggestion list."
-    },
-    "nearestTreeMap": {
-      "ariaLabel": "Map with sensor position and nearby trees"
     },
     "soilMoistureChart": {
       "title": "Soil moisture history",
@@ -241,40 +147,6 @@
       "tooFewDataPoints": "Not enough data points in the selected period.",
       "wateredOnLabel": "Watered on {date}",
       "discardedLabel": "Reading discarded"
-    },
-    "wizard": {
-      "treeLabel": "tree {number}",
-      "tree": {
-        "header": {
-          "title": "Assign tree",
-          "description": "Choose the tree the sensor will be mounted on. The suggestion is based on your current location. Only the tree assignment is saved on the sensor, not your coordinates."
-        },
-        "relocateButton": "Update location",
-        "locatingNotice": "Determining location …",
-        "loadingNearby": "Searching for nearby trees…",
-        "searchFailed": {
-          "title": "Tree search failed",
-          "description": "The search for nearby trees failed."
-        },
-        "noNearbyTrees": "No nearby trees were found. Choose the tree manually.",
-        "selectedTreeLabel": "Selected tree"
-      }
-    },
-    "treeTexts": {
-      "activateAction": "Activate & assign tree",
-      "reassignAction": "Assign different tree",
-      "removeLinkAction": "Remove tree link",
-      "removeConfirmTitle": "Remove tree link and reset sensor?",
-      "removeConfirmDescription": "The tree link will be removed and the sensor reset to the \"{status}\" state. It can then be activated on another tree like a new sensor.",
-      "activateSuccess": "Sensor activated and tree assigned.",
-      "reassignSuccess": "Tree changed.",
-      "scanDescription": "Hold the QR code on the sensor unit steady inside the scan frame. This uniquely identifies the sensor before you assign it to a tree in the next step. In poor lighting, it helps to hold the code a little closer.",
-      "alreadyLinkedDescription": "This sensor is already activated and assigned to a tree.",
-      "listSearchPlaceholder": "Search by EUI, model or group",
-      "activateConflict": "Sensor is already assigned to a tree.",
-      "reassignNotFound": "Sensor or tree no longer exists.",
-      "reassignConflict": "The tree is already assigned to a different sensor.",
-      "reassignFailed": "Changing the tree failed. Please try again."
     }
   },
   "settings": {
@@ -290,18 +162,6 @@
     "hours_other": "{count} hours",
     "permission": {
       "resource": {
-        "tree": {
-          "label": "Trees",
-          "pluralNoun": "trees",
-          "singular": "tree",
-          "description": "Trees & locations",
-          "hint": {
-            "read": "View tree list and details",
-            "create": "Record new trees",
-            "update": "Change master data and location",
-            "delete": "Remove trees permanently"
-          }
-        },
         "tree_cluster": {
           "label": "Watering groups",
           "pluralNoun": "watering groups",
@@ -475,9 +335,7 @@
     }
   },
   "crumb": {
-    "trees": "Trees",
     "clusters": "Watering groups",
-    "treeLocationNew": "Record tree location",
     "routeSelect": "Set route",
     "evaluations": "Evaluations"
   },
@@ -491,9 +349,6 @@
       "conflict": {
         "tree_in_cluster": "The tree belongs to a watering group and must be removed from it first."
       },
-      "tree": {
-        "not_yet_planted": "A tree whose planting year lies in the future cannot carry a sensor. If the tree already has one, release it on the sensor's detail page first."
-      },
       "plan": {
         "outcome_missing": "Consumed water is still missing for at least one watering group.",
         "outcome_duplicate": "The water amount was entered more than once for a watering group.",
@@ -506,22 +361,6 @@
     }
   },
   "validation": {
-    "tree": {
-      "species": {
-        "empty": "Species is required.",
-        "tooShort": "Species must be at least {min} characters long.",
-        "tooLong": "Species must be at most {max} characters long."
-      },
-      "number": {
-        "empty": "Tree number is required.",
-        "tooShort": "Tree number must be at least {min} characters long.",
-        "tooLong": "Tree number must be at most {max} characters long."
-      },
-      "planting_year": {
-        "outOfRange": "Planting year must be between {min} and {max}.",
-        "invalidFormat": "Planting year must be a whole number."
-      }
-    },
     "cluster": {
       "name": {
         "empty": "Name is required.",
@@ -560,5 +399,47 @@
     "transporterUnused": "Stays empty, only the trailer carries water",
     "transporterUsedFormLabel": "Use the vehicle's water tank",
     "transporterUsedHint": "Clear this if only the trailer carries water. The route then plans with the trailer's capacity alone."
+  },
+  "foreignTreeDialog": {
+    "titleSwitch": "Switch organization?",
+    "titleBlocked": "Tree cannot be selected",
+    "ownedBy": "This tree belongs to the organization {organization}.",
+    "ownedByOther": "This tree belongs to a different organization.",
+    "blockedExplanation": "A watering group may only contain trees from its own organization.",
+    "confirmQuestion": "Should the group be created for this organization?",
+    "consequence": "The trees selected so far ({count}) will be discarded, because a group may only contain trees from one organization.",
+    "understood": "Understood",
+    "switchAction": "Switch"
+  },
+  "tree": {
+    "kpi": {
+      "wateringStatusLabel": "Watering status",
+      "lastWateredLabel": "Last watered",
+      "lastWateredInfo": "Updates once a watering plan involving this tree is marked »Finished«."
+    },
+    "clusterCard": {
+      "title": "Watering group",
+      "treeCount_one": "{count} tree",
+      "treeCount_other": "{count} trees",
+      "noRegion": "No region",
+      "deviatesNote": "The group status is a majority value. This tree is rated as »{status}«.",
+      "noClusterNote": "This tree is not assigned to a watering group. Without a group, the soil type is missing, so the watering status cannot be calculated from moisture readings."
+    },
+    "cluster": {
+      "srLabel": "Watering group: ",
+      "unassigned": "no group",
+      "unknown": "Unknown group"
+    },
+    "list": {
+      "filterStatus": "Status",
+      "filterCluster": "Group",
+      "filterNoOptions": "No options available.",
+      "clusterOptionAny": "With group",
+      "clusterOptionNone": "No group",
+      "clusterUnknown": "Unknown group",
+      "sortStatus": "Watering status",
+      "sortLastWatered": "Last watered",
+      "sortCluster": "Watering group"
+    }
   }
 }

@@ -36,13 +36,12 @@ describe('irrigation resources', () => {
     expect(CORE_RESOURCES).not.toContain('tree_cluster')
     expect(CORE_RESOURCES).not.toContain('watering_plan')
     expect([...resourcesFor([irrigationManifest])].sort()).toEqual(
-      [...CORE_RESOURCES, 'tree', 'tree_cluster', 'watering_plan'].sort(),
+      [...CORE_RESOURCES, 'tree_cluster', 'watering_plan'].sort(),
     )
   })
 
   it('sit in their old places of the permission areas', () => {
     expect(areaDefinitionsFor([irrigationManifest]).map(({ resource }) => resource)).toEqual([
-      'tree',
       'tree_cluster',
       'sensor',
       'region',
@@ -57,32 +56,10 @@ describe('irrigation resources', () => {
     ])
   })
 
-  it('cover twelve areas with four actions each', () => {
+  it('cover eleven areas with four actions each', () => {
     const areas = permissionAreasFor(t, [irrigationManifest])
-    expect(areas).toHaveLength(12)
+    expect(areas).toHaveLength(11)
     for (const area of areas) expect(area.actions).toHaveLength(4)
-  })
-
-  it('build the tree permission strings', () => {
-    const area = permissionAreasFor(t, [irrigationManifest]).find(
-      (candidate) => candidate.resource === 'tree',
-    )
-    expect(area!.actions.map((action) => action.permission)).toEqual([
-      'tree:read',
-      'tree:create',
-      'tree:update',
-      'tree:delete',
-    ])
-  })
-
-  it('word the tree area', () => {
-    const area = permissionAreasFor(t, [irrigationManifest]).find(
-      (candidate) => candidate.resource === 'tree',
-    )
-    expect(area!.label).toBe('Bäume')
-    expect(area!.description).toBe('Bäume & Standorte')
-    expect(labelOf(t, 'tree', 'read')).toBe('Bäume ansehen')
-    expect(labelOf(t, 'tree', 'delete')).toBe('Baum löschen')
   })
 
   // "Einsatzplan anlegen" already says what the old "Einsatz planen" override said.
@@ -95,12 +72,14 @@ describe('irrigation resources', () => {
   })
 
   it('are no unknown permissions while the module is registered', () => {
-    expect(unknownPermissions(new Set(['tree:read', 'watering_plan:update']), [])).toEqual([
-      'tree:read',
+    expect(unknownPermissions(new Set(['tree_cluster:read', 'watering_plan:update']), [])).toEqual([
+      'tree_cluster:read',
       'watering_plan:update',
     ])
     expect(
-      unknownPermissions(new Set(['tree:read', 'watering_plan:update']), [irrigationManifest]),
+      unknownPermissions(new Set(['tree_cluster:read', 'watering_plan:update']), [
+        irrigationManifest,
+      ]),
     ).toEqual([])
   })
 })
@@ -110,21 +89,23 @@ describe('irrigation route permissions', () => {
   const can = (path: string, ...granted: string[]) => canAccessRoute(path, new Set(granted), table)
 
   it('guard the irrigation pages', () => {
-    expect(table['/trees']).toEqual(['tree:read'])
+    expect(table['/trees']).toBeUndefined()
     expect(table['/treecluster']).toEqual(['tree_cluster:read'])
-    expect(table['/evaluations']).toEqual(readPermissionsOf(resourcesFor([irrigationManifest])))
+    expect(table['/evaluations']).toEqual(
+      readPermissionsOf([...CORE_RESOURCES, 'tree', 'tree_cluster', 'watering_plan']),
+    )
     expect(table['/plans']).toEqual(['watering_plan:read'])
   })
 
-  it('open the map with either tree or cluster read', () => {
-    expect(table['/map']).toEqual(['tree:read', 'tree_cluster:read'])
-    expect(can('/map', 'tree:read')).toBe(true)
+  it('open the map with cluster read', () => {
+    expect(table['/map']).toEqual(['tree_cluster:read'])
     expect(can('/map', 'tree_cluster:read')).toBe(true)
     expect(can('/map', 'vehicle:update')).toBe(false)
   })
 
   it('open the evaluations with any read grant', () => {
     expect(can('/evaluations', 'vehicle:read')).toBe(true)
+    expect(can('/evaluations', 'tree:read')).toBe(true)
     expect(can('/evaluations', 'vehicle:update')).toBe(false)
   })
 })

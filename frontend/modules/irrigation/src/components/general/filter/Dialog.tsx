@@ -12,7 +12,9 @@ import { MoveRight, X } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import useStore from '../../../store/useIrrigationFilterStore'
-import { filtersFromSearch, searchFromFilters } from '../../../lib/filterSearchSchema'
+import { WATERING_STATUS_PARAM, wateringStatusesOf } from '../../../lib/mapSearch'
+
+const statusSearch = (tags: string[]) => (tags.length > 0 ? tags : undefined)
 
 interface DialogProps {
   headline: string
@@ -37,7 +39,7 @@ const Dialog = ({
   const seedFilterDraft = useStore((s) => s.seedFilterDraft)
   const resetFilterDraft = useStore((s) => s.resetFilterDraft)
 
-  const appliedFilters = useMemo(() => filtersFromSearch(search), [search])
+  const appliedFilters = useMemo(() => ({ statusTags: wateringStatusesOf(search) }), [search])
 
   const handleSubmit = () => {
     setIsOpen(false)
@@ -45,7 +47,7 @@ const Dialog = ({
       to: fullUrlPath,
       search: (prev: Record<string, unknown>) => ({
         ...prev,
-        ...searchFromFilters(useStore.getState().filterDraft),
+        [WATERING_STATUS_PARAM]: statusSearch(useStore.getState().filterDraft.statusTags),
         page: undefined,
       }),
     }).catch((error) => console.error('Navigation failed:', error))
@@ -58,11 +60,7 @@ const Dialog = ({
       to: fullUrlPath,
       search: (prev: Record<string, unknown>) => ({
         ...prev,
-        wateringStatuses: undefined,
-        regions: undefined,
-        soil: undefined,
-        hasCluster: undefined,
-        plantingYears: undefined,
+        [WATERING_STATUS_PARAM]: undefined,
         page: undefined,
       }),
     }).catch((error) => console.error('Navigation failed:', error))
@@ -77,15 +75,7 @@ const Dialog = ({
     setIsOpen(true)
   }
 
-  const count = useMemo(
-    () =>
-      appliedFilters.statusTags.length +
-      appliedFilters.regionTags.length +
-      appliedFilters.soilTags.length +
-      (appliedFilters.hasCluster !== undefined ? 1 : 0) +
-      appliedFilters.plantingYears.length,
-    [appliedFilters],
-  )
+  const count = appliedFilters.statusTags.length
 
   useEffect(() => {
     if (!onToggleOpen) return

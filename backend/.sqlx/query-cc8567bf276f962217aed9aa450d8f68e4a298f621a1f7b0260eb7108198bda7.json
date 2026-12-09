@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO irrigation_tree_states (tree_id, cluster_id)\n        SELECT t.id, $1 FROM trees t WHERE t.id = ANY($2::uuid[])\n        ON CONFLICT (tree_id) DO UPDATE SET cluster_id = EXCLUDED.cluster_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cc8567bf276f962217aed9aa450d8f68e4a298f621a1f7b0260eb7108198bda7"
+}

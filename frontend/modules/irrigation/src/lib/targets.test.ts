@@ -1,19 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { clusterTarget, isTreeTarget, treeTarget } from './targets'
+import { TREE_KIND as TREES_TREE_KIND, TREES } from '@green-ecolution/module-trees/public'
+import { clusterTarget, TREE_KIND, TREES_MODULE } from './targets'
 
 describe('targets', () => {
-  it('builds an irrigation tree target', () => {
-    expect(treeTarget('t1')).toEqual({ module: 'irrigation', kind: 'tree', id: 't1' })
-  })
-
   it('builds an irrigation cluster target', () => {
     expect(clusterTarget('c1')).toEqual({ module: 'irrigation', kind: 'cluster', id: 'c1' })
   })
 
-  it('recognises only irrigation trees', () => {
-    expect(isTreeTarget(treeTarget('t1'))).toBe(true)
-    expect(isTreeTarget(clusterTarget('c1'))).toBe(false)
-    expect(isTreeTarget({ module: 'waste', kind: 'bin', id: 'b' })).toBe(false)
-    expect(isTreeTarget(null)).toBe(false)
+  it('spells the trees inventory the way trees publishes it', () => {
+    expect(TREES_MODULE).toBe(TREES)
+    expect(TREE_KIND).toBe(TREES_TREE_KIND)
   })
 })

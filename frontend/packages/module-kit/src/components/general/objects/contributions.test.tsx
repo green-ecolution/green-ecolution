@@ -31,6 +31,7 @@ vi.mock('../../../modules/registry', async () => {
         sorts: undefined,
         mapFilters: undefined,
         MapLayer: undefined,
+        invalidates: [['audit', 'findings']],
         Badge: ({ loading }: { loading?: boolean }) =>
           createElement('span', null, loading ? 'audit-loading' : 'audit-badge'),
         PickerLine: undefined,
@@ -53,6 +54,7 @@ const { useContributedFilters } = await import('./useContributedFilters')
 const { contributedSortValues, effectiveSort, useContributedSorts, useEffectiveSort } =
   await import('./useContributedSorts')
 const { modulesQuery } = await import('../../../api/queries')
+const { contributedInvalidations } = await import('../../../modules/objectContributions')
 const { useContributedMapFilters } = await import('./useContributedMapFilters')
 const { default: ContributedMapLayers } = await import('./ContributedMapLayers')
 const { default: ListSortMenu } = await import('../list/ListSortMenu')
@@ -479,6 +481,16 @@ describe('contributed sorts for a loader', () => {
   it('effective_sort_keeps_an_own_sort', () => {
     expect(effectiveSort(withModules(), item, own, 'number')).toBe('number')
     expect(effectiveSort(withModules(), item, own, undefined)).toBeUndefined()
+  })
+
+  it('an_inventory_change_invalidates_what_the_active_tasks_name', () => {
+    expect(contributedInvalidations(withModules('chore', 'audit'), item)).toEqual([
+      ['chore', 'crews'],
+      ['audit', 'findings'],
+    ])
+    expect(contributedInvalidations(withModules('audit'), item)).toEqual([['audit', 'findings']])
+    expect(contributedInvalidations(withModules(), item)).toEqual([])
+    expect(contributedInvalidations(new QueryClient(), item)).toEqual([])
   })
 })
 

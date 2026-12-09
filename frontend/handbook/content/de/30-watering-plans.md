@@ -167,7 +167,8 @@ seiner Gruppen ein solcher Wert vorliegt.
 ![Der Dialog zum Beenden eines Einsatzplans mit der verbrauchten Wassermenge je Bewässerungsgruppe](../images/watering-plan-finish.png)
 
 Sobald der Einsatzplan Beendet ist, zeigt seine Detailseite die insgesamt verbrauchte
-Wassermenge, und seine Bewässerungsgruppen wechseln auf **Soeben bewässert**, siehe
+Wassermenge, und seine Bewässerungsgruppen wechseln samt ihren Bäumen auf **Soeben
+bewässert**; bei diesen Bäumen aktualisiert sich zugleich die letzte Bewässerung, siehe
 [Bewässerungsstatus und wie er zustande kommt](./treecluster.md#bewasserungsstatus-und-wie-er-zustande-kommt).
 
 ## Kommentare

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE trees SET\n                planting_year = $2,\n                species = $3,\n                number = $4,\n                description = $5,\n                latitude = $6,\n                longitude = $7,\n                geometry = ST_SetSRID(ST_MakePoint($7, $6), 4326),\n                provider = $8,\n                additional_informations = $9,\n                organization_id = $10\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Text",
+        "Text",
+        "Text",
+        "Float8",
+        "Float8",
+        "Text",
+        "Jsonb",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "201a0ada8900f13ececd9dd9e00ede8b56d83344e8e70e2c64194156daca59cc"
+}

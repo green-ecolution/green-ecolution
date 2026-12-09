@@ -1,0 +1,274 @@
+{
+  "label": "Trees",
+  "description": "Register and manage trees",
+  "nav": {
+    "trees": "Trees"
+  },
+  "crumb": {
+    "trees": "Trees",
+    "new": "Record tree location"
+  },
+  "statistics": {
+    "tree": {
+      "label": "Trees total",
+      "chartLabel": "Trees"
+    }
+  },
+  "dashboard": {
+    "setup": {
+      "title": "Add or import trees",
+      "text": "Add your trees or import them so they appear here and on the map.",
+      "action": "Add a tree",
+      "town": {
+        "place": "Street trees",
+        "placeText": "Your trees stand here.",
+        "announce": "Add trees, then they grow here in the town.",
+        "done": "The first trees are standing."
+      }
+    }
+  },
+  "map": {
+    "newTitle": "Record a new tree",
+    "locationSelected": "Location selected",
+    "clickToSetLocationHint": "Click on the map to set the new tree's location. You can still move the marker afterwards.",
+    "editTitle": "Edit tree",
+    "dragMarkerHint": "Drag the marker on the map to adjust the tree's location.",
+    "deleteButton": "Delete tree",
+    "deleteConfirmTitle": "Delete tree?",
+    "deleteConfirmDescription": "Do you really want to delete this tree? This action cannot be undone.",
+    "deleteSuccess": "The tree was deleted.",
+    "deleteError": "The tree could not be deleted.",
+    "entityName": "Tree",
+    "backToList": "To the tree list",
+    "toolbar": {
+      "katasterSettingsAriaLabel": "Register settings",
+      "katasterSettingsTitle": "More register settings",
+      "katasterSettingsDescription": "This view offers further settings, for example adding trees to the register manually.",
+      "addTreeManually": "Add a new tree manually"
+    }
+  },
+  "sensor": {
+    "target": {
+      "tree": "Tree"
+    },
+    "placement": {
+      "treeLabel": "Mounted on tree",
+      "mapAriaLabel": "Map with the sensor position and nearby trees"
+    },
+    "linkedTree": {
+      "loadFailedTitle": "Tree not loaded",
+      "loadFailedDescription": "The linked tree (#{id}) could not be retrieved.",
+      "treeNumberLabel": "Tree no. {number}",
+      "unknownSpecies": "Unknown species",
+      "plantedLabel": "Planted {year}"
+    },
+    "treeAssignDialog": {
+      "activate": {
+        "title": "Activate sensor and assign tree",
+        "description": "Search for the tree by number or species and activate the sensor on this tree.",
+        "confirm": "Activate"
+      },
+      "reassign": {
+        "description": "Choose the new tree this sensor should be assigned to.",
+        "confirm": "Assign tree"
+      },
+      "showAllTreesLabel": "Show all trees",
+      "mapAriaLabel": "Map for tree selection",
+      "savingButton": "Saving …"
+    },
+    "treeSearch": {
+      "inputPlaceholder": "Search tree number or species…",
+      "clearAriaLabel": "Clear",
+      "idleHint": "Type a tree number or species.",
+      "loadingLabel": "Searching trees…",
+      "failedTitle": "Search failed",
+      "failedDescription": "The tree search failed.",
+      "noResultsForQuery": "No trees found for \"{query}\".",
+      "noResultsHint": "Check the spelling or tree number.",
+      "noTreesAvailable": "There are no trees available.",
+      "resultCountMatches": "{shown} of {total} matches",
+      "resultCountTrees": "{shown} of {total} trees",
+      "selectResultAriaLabel": "Select tree from search results",
+      "loadingMoreLabel": "Loading more trees…",
+      "sensorAssignedBadge": "Sensor assigned"
+    },
+    "nearestTreeList": {
+      "title": "Nearby trees",
+      "selectAriaLabel": "Select tree"
+    },
+    "treePickerSheet": {
+      "title": "Choose a different tree",
+      "description": "Search by tree number or species if the right tree is not in the suggestion list."
+    },
+    "nearestTreeMap": {
+      "ariaLabel": "Map with sensor position and nearby trees"
+    },
+    "wizard": {
+      "treeLabel": "tree {number}",
+      "tree": {
+        "header": {
+          "title": "Assign tree",
+          "description": "Choose the tree the sensor will be mounted on. The suggestion is based on your current location. Only the tree assignment is saved on the sensor, not your coordinates."
+        },
+        "relocateButton": "Update location",
+        "locatingNotice": "Determining location …",
+        "loadingNearby": "Searching for nearby trees…",
+        "searchFailed": {
+          "title": "Tree search failed",
+          "description": "The search for nearby trees failed."
+        },
+        "noNearbyTrees": "No nearby trees were found. Choose the tree manually.",
+        "selectedTreeLabel": "Selected tree"
+      }
+    },
+    "treeTexts": {
+      "activateAction": "Activate & assign tree",
+      "reassignAction": "Assign different tree",
+      "removeLinkAction": "Remove tree link",
+      "removeConfirmTitle": "Remove tree link and reset sensor?",
+      "removeConfirmDescription": "The tree link will be removed and the sensor reset to the \"{status}\" state. It can then be activated on another tree like a new sensor.",
+      "activateSuccess": "Sensor activated and tree assigned.",
+      "reassignSuccess": "Tree changed.",
+      "scanDescription": "Hold the QR code on the sensor unit steady inside the scan frame. This uniquely identifies the sensor before you assign it to a tree in the next step. In poor lighting, it helps to hold the code a little closer.",
+      "alreadyLinkedDescription": "This sensor is already activated and assigned to a tree.",
+      "activateConflict": "Sensor is already assigned to a tree.",
+      "reassignNotFound": "Sensor or tree no longer exists.",
+      "reassignConflict": "The tree is already assigned to a different sensor.",
+      "reassignFailed": "Changing the tree failed. Please try again."
+    }
+  },
+  "settings": {
+    "permission": {
+      "resource": {
+        "tree": {
+          "label": "Trees",
+          "pluralNoun": "trees",
+          "singular": "tree",
+          "description": "Trees & locations",
+          "hint": {
+            "read": "View tree list and details",
+            "create": "Record new trees",
+            "update": "Change master data and location",
+            "delete": "Remove trees permanently"
+          }
+        }
+      }
+    }
+  },
+  "errors": {
+    "code": {
+      "trees": {
+        "tree": {
+          "not_yet_planted": "A tree whose planting year lies in the future cannot carry a sensor. If the tree already has one, release it on the sensor's detail page first."
+        }
+      }
+    }
+  },
+  "validation": {
+    "trees": {
+      "tree": {
+        "species": {
+          "empty": "Species is required.",
+          "tooShort": "Species must be at least {min} characters long.",
+          "tooLong": "Species must be at most {max} characters long."
+        },
+        "number": {
+          "empty": "Tree number is required.",
+          "tooShort": "Tree number must be at least {min} characters long.",
+          "tooLong": "Tree number must be at most {max} characters long."
+        },
+        "planting_year": {
+          "outOfRange": "Planting year must be between {min} and {max}.",
+          "invalidFormat": "Planting year must be a whole number."
+        }
+      }
+    }
+  },
+  "entity": {
+    "name": "Tree",
+    "tree": "Tree"
+  },
+  "sensorCard": {
+    "title": "Sensor",
+    "noSensor": "This tree has no sensor attached.",
+    "signalLabel": "Signal",
+    "noSignalData": "No data",
+    "batteryLabel": "Battery",
+    "lastTransmissionLabel": "Last transmission"
+  },
+  "locationCard": {
+    "title": "Location",
+    "mapAriaLabel": "Map showing the tree's position",
+    "viewOnMapLabel": "Show on map"
+  },
+  "masterData": {
+    "title": "Master data",
+    "speciesLabel": "Species",
+    "numberLabel": "Tree number",
+    "plantingYearLabel": "Planting year",
+    "dataSourceLabel": "Data source",
+    "manuallyCreated": "Manually created",
+    "coordinatesLabel": "Coordinates",
+    "lastUpdateLabel": "Last update",
+    "notPlantedYetBadge": "Not planted yet",
+    "notPlantedYetNote": "The tree is scheduled for {year}. Until then it cannot carry a sensor."
+  },
+  "detail": {
+    "title": "Tree: {number}",
+    "backToList": "Back to all trees",
+    "editLink": "Edit tree",
+    "transferDialogTitle": "Move tree {number}",
+    "transferDialogDescription": "The tree moves to the chosen organization. An attached sensor moves along.",
+    "transferSuccessToast": "The tree was moved.",
+    "transferErrorToast": "The tree could not be moved.",
+    "loadingLabel": "Loading tree data …",
+    "notFoundBackLabel": "To the tree list"
+  },
+  "list": {
+    "title": "Trees",
+    "description": "All trees in your area of responsibility with their species, sensor and planting year.",
+    "createButton": "Create new tree",
+    "searchLabel": "Search trees",
+    "searchPlaceholder": "Search by number or species",
+    "filterSensor": "Sensor",
+    "filterPlantingYear": "Planting year",
+    "filterNoOptions": "No options available.",
+    "sensorOptionWith": "With sensor",
+    "sensorOptionWithout": "Without sensor",
+    "sortNumber": "Tree number",
+    "sortSpecies": "Species",
+    "sortPlantingYear": "Planting year",
+    "resultCount_one": "{count} tree",
+    "resultCount_other": "{count} trees",
+    "resultCountFiltered": "{filtered} of {total} trees",
+    "loadingLabel": "Loading data",
+    "emptyMessage": "No trees have been recorded yet.",
+    "emptyFilteredMessage": "No tree matches these filters.",
+    "emptyFilteredAction": "Reset filters"
+  },
+  "card": {
+    "numberSrLabel": "Tree number: ",
+    "numberUnknown": "Unknown",
+    "sensorSrLabel": "Sensor: ",
+    "sensorUnassigned": "no sensor",
+    "plantingYearSrLabel": "Planting year: "
+  },
+  "selectedCard": {
+    "label": "Tree:",
+    "removeAriaLabel": "Remove tree from selection"
+  },
+  "form": {
+    "numberLabel": "Tree number",
+    "speciesLabel": "Species",
+    "plantingYearLabel": "Planting year",
+    "locationHeading": "Tree location",
+    "latitudeLabel": "Latitude:",
+    "longitudeLabel": "Longitude:",
+    "adjustLocationButton": "Adjust the tree's location",
+    "createLeaveMessage": "Do you really want to leave this page? Your entries for creating the tree will be lost if you leave now.",
+    "updateLeaveMessage": "Do you really want to leave this page? Your changes to the tree will be lost if you leave now.",
+    "createSuccessMessage": "The tree was created successfully.",
+    "updateSuccessMessage": "The tree was updated successfully.",
+    "plantingYearFutureHint": "This year is in the future. The tree counts as planned rather than planted."
+  }
+}

@@ -4,56 +4,60 @@ import {
   CardHeader,
   CardTitle,
   ListCard,
+  ListCardDescription,
   ListCardStatus,
   ListCardTitle,
-  ListCardDescription,
 } from '@green-ecolution/ui'
 import { Link } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import type { Tree, TreeCluster } from '../../api/client'
+import type { TreeStateResponse } from '@green-ecolution/backend-client'
+import { clusterQueries } from '../../api/queries'
 import { useWateringStatusDetails } from '../../hooks/details/useDetailsForWateringStatus'
 
 interface TreeClusterCardProps {
-  tree: Tree
-  treeCluster?: TreeCluster
+  state: TreeStateResponse
 }
 
-const TreeClusterCard = ({ tree, treeCluster }: TreeClusterCardProps) => {
-  const { t } = useTranslation('tree')
+const TreeClusterCard = ({ state }: TreeClusterCardProps) => {
+  const { t } = useTranslation('irrigation', { keyPrefix: 'tree.clusterCard' })
   const getWateringStatusDetails = useWateringStatusDetails()
-  const clusterStatus = treeCluster ? getWateringStatusDetails(treeCluster.wateringStatus) : null
-  const treeStatus = getWateringStatusDetails(tree.wateringStatus)
-  const deviates = treeCluster ? treeCluster.wateringStatus !== tree.wateringStatus : false
-  const treeCount = treeCluster?.trees.length ?? 0
+  const clusterId = state.clusterId ?? ''
+  const { data: cluster } = useQuery({ ...clusterQueries.detail(clusterId), enabled: !!clusterId })
+  const clusterStatus = cluster ? getWateringStatusDetails(cluster.wateringStatus) : null
+  const treeStatus = getWateringStatusDetails(state.wateringStatus)
+  const deviates = cluster ? cluster.wateringStatus !== state.wateringStatus : false
 
   return (
     <Card variant="outlined">
       <CardHeader>
-        <CardTitle>{t('clusterCard.title')}</CardTitle>
+        <CardTitle>{t('title')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {treeCluster && clusterStatus ? (
+        {state.clusterId ? (
           <>
             <ListCard asChild size="compact">
-              <Link to="/treecluster/$treeclusterId" params={{ treeclusterId: treeCluster.id }}>
-                <ListCardStatus status={clusterStatus.color} />
+              <Link to="/treecluster/$treeclusterId" params={{ treeclusterId: state.clusterId }}>
+                {clusterStatus && <ListCardStatus status={clusterStatus.color} />}
                 <div className="min-w-0 flex-1">
-                  <ListCardTitle>{treeCluster.name}</ListCardTitle>
-                  <ListCardDescription>
-                    {clusterStatus.label} · {t('clusterCard.treeCount', { count: treeCount })} ·{' '}
-                    {treeCluster.region?.name ?? t('clusterCard.noRegion')}
-                  </ListCardDescription>
+                  <ListCardTitle>{cluster?.name ?? state.clusterName}</ListCardTitle>
+                  {cluster && clusterStatus && (
+                    <ListCardDescription>
+                      {clusterStatus.label} · {t('treeCount', { count: cluster.trees.length })} ·{' '}
+                      {cluster.region?.name ?? t('noRegion')}
+                    </ListCardDescription>
+                  )}
                 </div>
               </Link>
             </ListCard>
             {deviates && (
               <p className="text-sm text-muted-foreground">
-                {t('clusterCard.deviatesNote', { status: treeStatus.label })}
+                {t('deviatesNote', { status: treeStatus.label })}
               </p>
             )}
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">{t('clusterCard.noClusterNote')}</p>
+          <p className="text-sm text-muted-foreground">{t('noClusterNote')}</p>
         )}
       </CardContent>
     </Card>

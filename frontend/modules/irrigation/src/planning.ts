@@ -37,11 +37,13 @@ export const irrigationPlanning: ModulePlanning = {
   stopCountLabelKey: 'irrigation:planning.stopCountLabel',
   stopCountKey: 'irrigation:planning.stopCount',
   stopIcon: FolderClosed,
-  // Finishing a plan flags its clusters and their trees as just watered, and
-  // the evaluation aggregates finished plans.
+  // Finishing a plan flags its clusters and trees as just watered, and so changes the tree lists
+  // and markers filtered or sorted by it; the evaluation aggregates finished plans. The trees
+  // root is a literal because this file may not import the trees module statically.
   invalidateOnStatusChange: [
     ...irrigationRoots.cluster,
-    ...irrigationRoots.tree,
+    ...irrigationRoots.treeState,
+    ['trees'],
     ...irrigationRoots.evaluation,
   ],
   stopPickerPaths: ['/map/watering-plan/select/cluster'],

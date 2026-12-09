@@ -3,22 +3,16 @@ import { useNavigate } from '@tanstack/react-router'
 import MapBackgroundClick from '@green-ecolution/module-kit/components/map-gl/MapBackgroundClick'
 import useClusterBoundaryLayer from '../map-gl/layers/useClusterBoundaryLayer'
 import useClusterMarkerLayer from '../map-gl/layers/useClusterMarkerLayer'
-import useTreeLayers from '../map-gl/layers/useTreeLayers'
-import { useIrrigationMapSearch } from '../../lib/mapSearch'
+import { useIrrigationMapSearch, WATERING_STATUS_PARAM } from '../../lib/mapSearch'
+
+// The trees' point layer: the boundaries lie under the trees, as on every other tree map.
+const TREE_POINTS_LAYER = 'gec-tree-points'
 
 const IrrigationMapOverview = () => {
   const navigate = useNavigate({ from: '/map' })
   const search = useIrrigationMapSearch()
   const searchTerm = search.q ?? ''
-
-  const handleTreeClick = useCallback(
-    (treeId: string) => {
-      navigate({ to: '/trees/$treeId', params: { treeId } }).catch((error) =>
-        console.error('Navigation failed:', error),
-      )
-    },
-    [navigate],
-  )
+  const wateringStatuses = search[WATERING_STATUS_PARAM]
 
   const handleOpenCluster = useCallback(
     (clusterId: string) => {
@@ -38,15 +32,15 @@ const IrrigationMapOverview = () => {
   useClusterBoundaryLayer({
     onBoundaryClick: handleOpenCluster,
     selectedClusterId: search.cluster,
-    wateringStatuses: search.wateringStatuses,
+    wateringStatuses,
     nameFilter: searchTerm,
+    beforeLayerId: TREE_POINTS_LAYER,
   })
   useClusterMarkerLayer({
     onClusterClick: handleOpenCluster,
-    wateringStatuses: search.wateringStatuses,
+    wateringStatuses,
     nameFilter: searchTerm,
   })
-  useTreeLayers({ onTreeClick: handleTreeClick, wateringStatuses: search.wateringStatuses })
 
   return <MapBackgroundClick onBackground={handleClosePanel} />
 }

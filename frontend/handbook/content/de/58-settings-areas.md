@@ -16,27 +16,33 @@ welchen Werten die Anwendung für sie rechnet. Jeder Aufgabenbereich hat eine ei
 Karte, darunter folgt die Karte **Sensoren**. Der Knopf **Speichern** am Ende der Seite
 übernimmt alle Änderungen gemeinsam; bis dahin gilt, was vorher galt.
 
-![Die Seite Aufgabenbereiche mit den Karten Bewässerung, Abfallbehälter, Entleerung und Sensoren](../images/settings-organization-values.png)
+![Die Seite Aufgabenbereiche mit den Beständen Abfallbehälter und Bäume, den Aufgabenbereichen Bewässerung und Entleerung und der Karte Sensoren](../images/settings-organization-values.png)
 
 ## Aufgabenbereiche ein- und ausschalten
 
 Green Ecolution besteht aus einem gemeinsamen Kern und Aufgabenbereichen. Der Kern
 umfasst die Organisationen, Rollen, Sensoren, Fahrzeuge und Stationen. Ein
 Aufgabenbereich bringt mit, was zu einer bestimmten Aufgabe gehört: **Bewässerung**
-liefert Bäume, Bewässerungsgruppen, Einsatzpläne und die Auswertung, **Entleerung**
+liefert Gießstatus, Bewässerungsgruppen, Gießtouren und die Auswertung, **Entleerung**
 Füllstand und Leerungstouren.
 
 Die Karten sind in zwei Gruppen geordnet. Unter **Bestand** steht, was an Objekten
-geführt wird, etwa **Abfallbehälter**. Unter **Aufgabenbereiche** stehen die Module, die
-mit diesen Objekten arbeiten. Die Karte der Entleerung nennt dazu „Baut auf Abfallbehälter
-auf“. Beide Gruppen gibt es nur, wenn die Instanz beides kennt. Ein Bestand ergibt sich
-aus seinen Aufgabenbereichen: Schaltest du die Entleerung ein, ist der Bestand
-Abfallbehälter damit ebenfalls eingeschaltet. Sein Schalter ist dann fest gesetzt und
-trägt den Hinweis „Benötigt von Entleerung“. Schaltest du die Entleerung aus, kannst du
-den Bestand wieder frei umlegen. Schaltest du ihn allein ein, siehst du die Behälter
-in Liste, Karte und Detailseite, aber ohne Füllstufe, ohne Filter danach, ohne
-Leerungstouren und ohne die Müllabfuhr in der Stadt der Einrichtung auf dem
-[Dashboard](./dashboard.md). Die Füllstufe kommt erst mit der Entleerung dazu.
+geführt wird, also **Bäume** und **Abfallbehälter**. Unter **Aufgabenbereiche** stehen die
+Module, die mit diesen Objekten arbeiten. Die Karte der Bewässerung nennt dazu „Baut auf
+Bäume auf“, die der Entleerung „Baut auf Abfallbehälter auf“. Beide Gruppen gibt es nur,
+wenn die Instanz beides kennt. Ein Bestand ergibt sich aus seinen Aufgabenbereichen:
+Schaltest du die Entleerung ein, ist der Bestand Abfallbehälter damit ebenfalls
+eingeschaltet. Sein Schalter ist dann fest gesetzt und trägt den Hinweis „Benötigt von
+Entleerung“. Schaltest du die Entleerung aus, kannst du den Bestand wieder frei umlegen.
+Schaltest du ihn allein ein, siehst du die Behälter in Liste, Karte und Detailseite, aber
+ohne Füllstufe, ohne Filter danach, ohne Leerungstouren und ohne die Müllabfuhr in der
+Stadt der Einrichtung auf dem [Dashboard](./dashboard.md). Die Füllstufe kommt erst mit der
+Entleerung dazu.
+
+Für die Bäume gilt dasselbe mit der Bewässerung. Solange sie eingeschaltet ist, trägt der
+Bestand Bäume den Hinweis „Benötigt von Bewässerung“. Schaltest du ihn allein ein, siehst
+du die Bäume mit Stammdaten, Standort und Sensor, aber ohne Bewässerungszustand, ohne
+Bewässerungsgruppen und ohne Gießtouren, siehe [Bäume](./trees.md).
 
 Welche Karten erscheinen, bestimmt der Betreiber der Instanz: Er gibt jedem Mandanten
 Module frei oder sperrt sie, siehe [Mandantenübersicht](./admin-tenants.md#module-freigeben-und-sperren).

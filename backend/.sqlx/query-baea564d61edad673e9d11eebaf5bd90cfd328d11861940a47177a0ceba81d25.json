@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n                ST_X(ST_Centroid(ST_Collect(geometry)))::float8 AS \"center_x: f64\",\n                ST_Y(ST_Centroid(ST_Collect(geometry)))::float8 AS \"center_y: f64\"\n            FROM trees t JOIN irrigation_tree_states s ON s.tree_id = t.id\n            WHERE s.cluster_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "center_x: f64",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 1,
+        "name": "center_y: f64",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "baea564d61edad673e9d11eebaf5bd90cfd328d11861940a47177a0ceba81d25"
+}

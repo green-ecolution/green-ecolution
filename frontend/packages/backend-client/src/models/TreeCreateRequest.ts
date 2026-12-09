@@ -73,12 +73,6 @@ export interface TreeCreateRequest {
      * @memberof TreeCreateRequest
      */
     species: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof TreeCreateRequest
-     */
-    treeClusterId?: string | null;
 }
 
 /**
@@ -113,7 +107,6 @@ export function TreeCreateRequestFromJSONTyped(json: any, ignoreDiscriminator: b
         'plantingYear': json['planting_year'],
         'provider': json['provider'] == null ? undefined : json['provider'],
         'species': json['species'],
-        'treeClusterId': json['tree_cluster_id'] == null ? undefined : json['tree_cluster_id'],
     };
 }
 
@@ -137,7 +130,6 @@ export function TreeCreateRequestToJSONTyped(value?: TreeCreateRequest | null, i
         'planting_year': value['plantingYear'],
         'provider': value['provider'],
         'species': value['species'],
-        'tree_cluster_id': value['treeClusterId'],
     };
 }
 

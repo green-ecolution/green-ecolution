@@ -1,4 +1,5 @@
-import { irrigationRoots } from '../../api/queries'
+import { useState } from 'react'
+import { clusterChangeRoots } from '../../lib/clusterChange'
 import { clusterTarget } from '../../lib/targets'
 import { useTranslation } from 'react-i18next'
 import ClusterKpiRow from './ClusterKpiRow'
@@ -21,22 +22,23 @@ import {
   AlertDescription,
   Badge,
 } from '@green-ecolution/ui'
-import { clusterApi, type TreeCluster } from '../../api/client'
-import { queryRoots } from '@green-ecolution/module-kit/api/queries'
+import { clusterApi, type Tree, type TreeCluster } from '../../api/client'
 
 interface TreeClusterDashboardProps {
   treecluster: TreeCluster
+  /** The cluster's trees with their sensors. */
+  members: Tree[]
 }
 
-const TreeClusterDashboard = ({ treecluster }: TreeClusterDashboardProps) => {
+const TreeClusterDashboard = ({ treecluster, members }: TreeClusterDashboardProps) => {
   const { t } = useTranslation('treecluster')
   const getWateringStatusDetails = useWateringStatusDetails()
   const wateringStatus = getWateringStatusDetails(treecluster.wateringStatus)
   const trees = treecluster.trees ?? []
-  const hasSensors = trees.some((tree) => tree.sensor)
+  const hasSensors = members.some((tree) => tree.sensor)
   // Only the calibration window depends on it, so a stale year cannot mislead.
-  // eslint-disable-next-line react-x/purity
-  const statusReasons = unknownStatusReasons(treecluster, new Date().getFullYear(), t)
+  const [currentYear] = useState(() => new Date().getFullYear())
+  const statusReasons = unknownStatusReasons({ ...treecluster, trees: members }, currentYear, t)
 
   return (
     <>
@@ -63,11 +65,7 @@ const TreeClusterDashboard = ({ treecluster }: TreeClusterDashboardProps) => {
                   transferRequest: { organizationId },
                 }),
               // The trees and their sensors move along with the cluster.
-              invalidates: [
-                ...irrigationRoots.cluster,
-                ...irrigationRoots.tree,
-                ...queryRoots.sensor,
-              ],
+              invalidates: clusterChangeRoots,
               texts: {
                 dialogTitle: t('dashboard.transferDialogTitle', { name: treecluster.name }),
                 dialogDescription: t('dashboard.transferDialogDescription'),
@@ -80,7 +78,7 @@ const TreeClusterDashboard = ({ treecluster }: TreeClusterDashboardProps) => {
               run: () => clusterApi.deleteCluster({ clusterId: treecluster.id.toString() }),
               leaveTo: { to: '/treecluster', search: { page: 1 } },
               // Deleting a cluster walks its trees out of it.
-              invalidates: [...irrigationRoots.cluster, ...irrigationRoots.tree],
+              invalidates: clusterChangeRoots,
               texts: {
                 menuItem: t('dashboard.deleteMenuItem'),
                 dialogTitle: t('dashboard.deleteDialogTitle'),
@@ -136,7 +134,7 @@ const TreeClusterDashboard = ({ treecluster }: TreeClusterDashboardProps) => {
           otherwise Recharts locks the page wider than small viewports. */}
       <div className="mt-10 grid gap-6 xl:grid-cols-[2fr_1fr]">
         <div className="flex min-w-0 flex-col gap-6">
-          <ClusterKpiRow treecluster={treecluster} />
+          <ClusterKpiRow treecluster={treecluster} members={members} />
           <ClusterWaterSupplyChart clusterId={treecluster.id} hasSensors={hasSensors} />
           <ClusterWateringHistory clusterId={treecluster.id} />
           <CommentsSection
@@ -145,8 +143,8 @@ const TreeClusterDashboard = ({ treecluster }: TreeClusterDashboardProps) => {
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <ClusterLocationCard treecluster={treecluster} />
-          <ClusterSensorCard trees={trees} />
-          <ClusterTreeList trees={trees} />
+          <ClusterSensorCard trees={members} />
+          <ClusterTreeList trees={members} />
           <ClusterMasterDataCard treecluster={treecluster} />
         </div>
       </div>

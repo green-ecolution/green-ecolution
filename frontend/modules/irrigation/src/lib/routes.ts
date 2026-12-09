@@ -1,22 +1,5 @@
 import { entityRoutes } from '@green-ecolution/module-kit/lib/entityRoutes'
-import { clusterQueries, treeQueries } from '../api/queries'
-
-export const treeRoutes = entityRoutes({
-  module: 'irrigation',
-  resource: 'tree',
-  crumbs: { list: 'irrigation:crumb.trees' },
-  entity: {
-    key: 'tree',
-    query: treeQueries.detail,
-    idParam: 'treeId',
-    title: (tree) => ({ titleKey: 'tree:detail.title', params: { number: tree.number } }),
-    notFound: {
-      entityName: { key: 'tree:entity.name' },
-      backTo: '/trees',
-      backLabel: { key: 'tree:detail.notFoundBackLabel' },
-    },
-  },
-})
+import { clusterQueries } from '../api/queries'
 
 export const clusterRoutes = entityRoutes({
   module: 'irrigation',

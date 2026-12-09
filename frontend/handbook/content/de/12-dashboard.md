@@ -120,10 +120,9 @@ Pflichtschritte.
 
 ### Die Schritte
 
-Jeder eingeschaltete Aufgabenbereich und jeder eingeschaltete Bestand bringt einen eigenen
-Schritt mit, in dessen Wortlaut: bei der Bewässerung **Bäume anlegen oder importieren**, beim
-Bestand Abfallbehälter **Abfallbehälter anlegen**. Er gilt als erledigt, sobald es dazu Objekte
-gibt. Danach folgen
+Jeder eingeschaltete Bestand bringt einen eigenen Schritt mit, in dessen Wortlaut: der Bestand
+Bäume **Bäume anlegen oder importieren**, der Bestand Abfallbehälter **Abfallbehälter
+anlegen**. Er gilt als erledigt, sobald es dazu Objekte gibt. Danach folgen
 **Station anlegen**, wo die Touren beginnen und enden, und **Fahrzeug anlegen**. Dazu kommt der
 Schritt **Sensor anbinden**, als **Empfohlen** markiert. Er zählt nicht zum Fortschritt und hält
 die Einrichtung auch nicht offen. Erledigte Schritte tragen ein Häkchen. Stationen einer
@@ -150,8 +149,8 @@ weiter, auch wenn du die offenen Schritte nicht selbst erledigen darfst.
 
 Neben der Liste steht eine kleine Stadt in isometrischer Ansicht. Jeder Schritt hat dort seinen
 Ort: das Rathaus für die Aufgabenbereiche, der Betriebshof für die Station, der Stellplatz für
-die Fahrzeuge und die Messstelle für den Sensor. Jeder Aufgabenbereich hat seine eigenen Plätze,
-etwa die Straßenbäume der Bewässerung oder die Abfallbehälter des gleichnamigen Bestands. Zeigst du mit
+die Fahrzeuge und die Messstelle für den Sensor. Jeder Bestand hat seine eigenen Plätze, etwa
+die Straßenbäume des Bestands Bäume oder die Abfallbehälter des gleichnamigen Bestands. Zeigst du mit
 der Maus auf einen Schritt der Liste oder auf eine Markierung in der Stadt, oder fokussierst du
 sie mit der Tastatur, fährt die Ansicht an den Ort des Schritts heran und eine Karte erklärt,
 was dort passiert. Danach geht sie wieder auf die ganze Stadt zurück. Solange der Mauszeiger auf
@@ -162,8 +161,9 @@ Plätze bleiben leer und sind nur markiert.
 
 Sobald es Fahrzeuge gibt und ein Aufgabenbereich Objekte hat, fährt dessen Fahrzeug seine Runde
 und arbeitet an den Objekten, bei der Bewässerung als Gießwagen, bei der Entleerung als
-Müllwagen. Ist nur der Bestand Abfallbehälter eingeschaltet, stehen die Behälter in der
-Stadt, aber der Müllwagen fehlt. Bei bis zu zwei Fahrzeugen fahren sie nacheinander, bei mehr sind bis zu drei
+Müllwagen. Ist nur ein Bestand ohne seinen Aufgabenbereich eingeschaltet, stehen seine Objekte
+in der Stadt, aber das Fahrzeug fehlt: bei den Bäumen ohne Bewässerung der Gießwagen, bei den
+Behältern ohne Entleerung der Müllwagen. Bei bis zu zwei Fahrzeugen fahren sie nacheinander, bei mehr sind bis zu drei
 gleichzeitig unterwegs. Das Licht am Sensor zeigt den Zustand seines Objekts: Grün steht für ein
 frisch versorgtes Objekt, Gelb für eines, das sich verändert, Rot für eines, das an der Reihe
 ist. Fährt das Fahrzeug los, leuchtet es rot, und sobald das Fahrzeug an dem Objekt gearbeitet

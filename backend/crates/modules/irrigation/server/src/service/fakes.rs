@@ -17,7 +17,6 @@ use domain::{
     },
     shared::{
         coordinates::Coordinate,
-        distance::Distance,
         pagination::{Pagination, SearchPage},
     },
 };
@@ -27,18 +26,24 @@ use irrigation_domain::{
         TreeClusterDraft, TreeClusterReader, TreeClusterSearchQuery, TreeClusterView,
         TreeClusterWriter, snapshot::TreeClusterSnapshot,
     },
-    tree::{
-        PlantingYear, Tree, TreeDraft, TreeMarker, TreeReader, TreeSearchPage, TreeSearchQuery,
-        TreeSnapshot, TreeView, TreeViewWithDistance, TreeWriter,
-    },
+    tree_state::{TreeState, TreeStateReader, TreeStateWriter},
     watering_status::WateringStatus,
 };
 use module_kit::fakes::FakeTargets;
-use uuid::Uuid;
+use trees_domain::{
+    port::{RefusalKind, TreeCommandError, TreeCommands, TreeDirectory},
+    tree::Tree,
+};
+
+use crate::{infra::pg_tree_state::TreeSensors, service::cluster_service::TreeAccess};
+
+type Transfer = (Vec<Id<Tree>>, Id<Organization>);
 
 pub struct Memory {
-    pub trees: Mutex<Vec<Tree>>,
+    pub states: Mutex<Vec<TreeState>>,
     pub clusters: Mutex<Vec<TreeCluster>>,
+    pub transfers: Mutex<Vec<Transfer>>,
+    pub refuse_transfers: Mutex<bool>,
     targets: Arc<FakeTargets>,
     calls_at_write: Mutex<Vec<usize>>,
 }
@@ -46,8 +51,10 @@ pub struct Memory {
 impl Memory {
     pub fn new(targets: Arc<FakeTargets>) -> Self {
         Self {
-            trees: Mutex::new(Vec::new()),
+            states: Mutex::new(Vec::new()),
             clusters: Mutex::new(Vec::new()),
+            transfers: Mutex::new(Vec::new()),
+            refuse_transfers: Mutex::new(false),
             targets,
             calls_at_write: Mutex::new(Vec::new()),
         }
@@ -64,27 +71,26 @@ impl Memory {
             .unwrap()
             .push(self.targets.calls().len());
     }
+
+    pub fn tree_access(self: &Arc<Self>) -> TreeAccess {
+        TreeAccess {
+            directory: self.clone(),
+            commands: self.clone(),
+            states: self.clone(),
+            state_writer: self.clone(),
+            sensors: self.clone(),
+        }
+    }
 }
 
-pub fn tree(org: Id<Organization>, cluster: Option<Id<TreeCluster>>) -> Tree {
-    Tree::reconstitute(TreeSnapshot {
-        id: Uuid::now_v7(),
-        planting_year: 2020,
-        species: "Tilia".into(),
-        tree_number: "T-1".into(),
-        latitude: 54.78,
-        longitude: 9.43,
-        description: None,
-        last_watered: None,
-        cluster_id: cluster.map(|c| c.value()),
-        watering_status: WateringStatus::Unknown,
-        provider: None,
-        additional_info: None,
-        organization_id: org.value(),
-    })
+/// A member of `cluster`, as irrigation stores it.
+pub fn member(cluster: Id<TreeCluster>) -> TreeState {
+    let mut state = TreeState::empty(Id::new_v7());
+    state.move_to_cluster(Some(cluster));
+    state
 }
 
-pub fn cluster(org: Id<Organization>, id: Id<TreeCluster>, trees: &[&Tree]) -> TreeCluster {
+pub fn cluster(org: Id<Organization>, id: Id<TreeCluster>, trees: &[Id<Tree>]) -> TreeCluster {
     TreeCluster::reconstitute(TreeClusterSnapshot {
         id: id.value(),
         name: "Cluster".into(),
@@ -98,7 +104,7 @@ pub fn cluster(org: Id<Organization>, id: Id<TreeCluster>, trees: &[&Tree]) -> T
         latitude: None,
         longitude: None,
         soil_condition: None,
-        tree_ids: trees.iter().map(|t| t.id.value()).collect(),
+        tree_ids: trees.iter().map(|t| t.value()).collect(),
         provider: None,
         additional_info: None,
         organization_id: org.value(),
@@ -106,107 +112,91 @@ pub fn cluster(org: Id<Organization>, id: Id<TreeCluster>, trees: &[&Tree]) -> T
 }
 
 #[async_trait::async_trait]
-impl TreeReader for Memory {
-    async fn by_id(&self, id: Id<Tree>) -> Result<Tree, RepositoryError> {
-        self.trees
-            .lock()
-            .unwrap()
-            .iter()
-            .find(|t| t.id == id)
-            .cloned()
-            .ok_or(RepositoryError::NotFound)
-    }
+impl TreeDirectory for Memory {
     async fn by_ids(&self, _ids: &[Id<Tree>]) -> Result<Vec<Tree>, RepositoryError> {
-        unimplemented!()
-    }
-    async fn by_sensor_id(&self, _sensor_id: &SensorId) -> Result<Option<Tree>, RepositoryError> {
-        unimplemented!()
-    }
-    async fn by_cluster_id(
-        &self,
-        cluster_id: Id<TreeCluster>,
-    ) -> Result<Vec<Tree>, RepositoryError> {
-        Ok(self
-            .trees
-            .lock()
-            .unwrap()
-            .iter()
-            .filter(|t| t.cluster_id() == Some(cluster_id))
-            .cloned()
-            .collect())
-    }
-    async fn view_by_id(&self, _id: Id<Tree>) -> Result<TreeView, RepositoryError> {
-        unimplemented!()
-    }
-    async fn view_by_ids(&self, _ids: &[Id<Tree>]) -> Result<Vec<TreeView>, RepositoryError> {
-        unimplemented!()
-    }
-    async fn view_by_sensor_id(
-        &self,
-        _sensor_id: &SensorId,
-    ) -> Result<Option<TreeView>, RepositoryError> {
-        unimplemented!()
-    }
-    async fn sensor_ids(
-        &self,
-        _trees: &[Id<Tree>],
-    ) -> Result<HashMap<Id<Tree>, SensorId>, RepositoryError> {
-        unimplemented!()
-    }
-    async fn view_search(
-        &self,
-        _query: TreeSearchQuery,
-        _pagination: Pagination,
-    ) -> Result<TreeSearchPage, RepositoryError> {
-        unimplemented!()
-    }
-    async fn view_nearest(
-        &self,
-        _coord: Coordinate,
-        _radius: Distance,
-        _limit: u32,
-        _visible: Visibility,
-    ) -> Result<Vec<TreeViewWithDistance>, RepositoryError> {
-        unimplemented!()
-    }
-    async fn find_nearest(
-        &self,
-        _coord: Coordinate,
-        _radius: Distance,
-    ) -> Result<Option<Tree>, RepositoryError> {
-        unimplemented!()
-    }
-    async fn view_markers(
-        &self,
-        _query: TreeSearchQuery,
-    ) -> Result<Vec<TreeMarker>, RepositoryError> {
-        unimplemented!()
-    }
-    async fn distinct_planting_years(
-        &self,
-        _visible: Visibility,
-    ) -> Result<Vec<PlantingYear>, RepositoryError> {
-        unimplemented!()
+        Ok(Vec::new())
     }
 }
 
 #[async_trait::async_trait]
-impl TreeWriter for Memory {
-    async fn save_new(&self, _draft: TreeDraft) -> Result<Tree, RepositoryError> {
-        unimplemented!()
-    }
-    async fn save(&self, tree: &Tree) -> Result<(), RepositoryError> {
+impl TreeCommands for Memory {
+    async fn transfer(
+        &self,
+        ids: &[Id<Tree>],
+        to: Id<Organization>,
+    ) -> Result<(), TreeCommandError> {
+        if *self.refuse_transfers.lock().unwrap() {
+            return Err(TreeCommandError::Refused {
+                kind: RefusalKind::Conflict,
+                code: "chore.tree.busy",
+                message: "busy".into(),
+            });
+        }
         self.record_write();
-        let mut trees = self.trees.lock().unwrap();
-        if let Some(slot) = trees.iter_mut().find(|t| t.id == tree.id) {
-            *slot = tree.clone();
+        self.transfers.lock().unwrap().push((ids.to_vec(), to));
+        Ok(())
+    }
+}
+
+#[async_trait::async_trait]
+impl TreeSensors for Memory {
+    async fn sensor_ids(
+        &self,
+        _ids: &[Id<Tree>],
+    ) -> Result<HashMap<Id<Tree>, SensorId>, RepositoryError> {
+        Ok(HashMap::new())
+    }
+    async fn cluster_of_sensor(
+        &self,
+        _sensor: &SensorId,
+    ) -> Result<Option<Id<TreeCluster>>, RepositoryError> {
+        Ok(None)
+    }
+}
+
+#[async_trait::async_trait]
+impl TreeStateReader for Memory {
+    async fn by_ids(&self, ids: &[Id<Tree>]) -> Result<Vec<TreeState>, RepositoryError> {
+        Ok(self
+            .states
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|s| ids.contains(&s.tree_id))
+            .cloned()
+            .collect())
+    }
+    async fn by_cluster(
+        &self,
+        cluster: Id<TreeCluster>,
+    ) -> Result<Vec<TreeState>, RepositoryError> {
+        Ok(self
+            .states
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|s| s.cluster_id() == Some(cluster))
+            .cloned()
+            .collect())
+    }
+}
+
+#[async_trait::async_trait]
+impl TreeStateWriter for Memory {
+    async fn save_status(&self, state: &TreeState) -> Result<(), RepositoryError> {
+        self.record_write();
+        let mut states = self.states.lock().unwrap();
+        if let Some(slot) = states.iter_mut().find(|s| s.tree_id == state.tree_id) {
+            *slot = state.clone();
         }
         Ok(())
     }
-    async fn delete(&self, id: Id<Tree>) -> Result<(), RepositoryError> {
-        self.record_write();
-        self.trees.lock().unwrap().retain(|t| t.id != id);
-        Ok(())
+    async fn leave_cluster(
+        &self,
+        _tree: Id<Tree>,
+        _cluster: Id<TreeCluster>,
+    ) -> Result<bool, RepositoryError> {
+        unimplemented!()
     }
 }
 
@@ -290,7 +280,10 @@ impl TreeClusterWriter for Memory {
     async fn save_new(&self, _draft: TreeClusterDraft) -> Result<TreeCluster, RepositoryError> {
         unimplemented!()
     }
-    async fn save(&self, cluster: &TreeCluster) -> Result<(), RepositoryError> {
+    async fn save(&self, _cluster: &TreeCluster) -> Result<(), RepositoryError> {
+        unimplemented!()
+    }
+    async fn save_without_members(&self, cluster: &TreeCluster) -> Result<(), RepositoryError> {
         self.record_write();
         let mut clusters = self.clusters.lock().unwrap();
         if let Some(slot) = clusters.iter_mut().find(|c| c.id == cluster.id) {
@@ -301,6 +294,12 @@ impl TreeClusterWriter for Memory {
     async fn delete(&self, id: Id<TreeCluster>) -> Result<(), RepositoryError> {
         self.record_write();
         self.clusters.lock().unwrap().retain(|c| c.id != id);
+        // As the foreign key does.
+        for state in self.states.lock().unwrap().iter_mut() {
+            if state.cluster_id() == Some(id) {
+                state.move_to_cluster(None);
+            }
+        }
         Ok(())
     }
     async fn archive(&self, _id: Id<TreeCluster>) -> Result<(), RepositoryError> {

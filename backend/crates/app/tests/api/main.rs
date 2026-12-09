@@ -12,4 +12,5 @@ pub mod role_templates_migration;
 pub mod scoping_migration;
 pub mod stage3_migration;
 pub mod start_point_resource_migration;
+pub mod trees_split_migration;
 pub mod waste_sensor_retarget;

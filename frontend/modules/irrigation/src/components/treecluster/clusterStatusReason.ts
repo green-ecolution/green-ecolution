@@ -77,7 +77,7 @@ const describe = (
  * known, and for a cluster without trees, which has its own notice.
  */
 export const unknownStatusReasons = (
-  cluster: TreeCluster,
+  cluster: Pick<TreeCluster, 'wateringStatus' | 'soilCondition'> & { trees: Tree[] },
   currentYear: number,
   t: TFunction<'treecluster'>,
 ): UnknownStatusReason[] => {

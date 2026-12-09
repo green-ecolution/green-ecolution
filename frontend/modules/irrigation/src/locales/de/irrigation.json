@@ -1,9 +1,8 @@
 {
   "label": "Bewässerung",
-  "description": "Bäume, Bewässerungsgruppen und Gießeinsätze",
+  "description": "Gießstatus, Gruppen und Gießtouren",
   "nav": {
     "clusters": "Bewässerungsgruppen",
-    "trees": "Bäume",
     "evaluations": "Auswertung"
   },
   "dashboard": {
@@ -15,24 +14,9 @@
       "clusterDry": "{affected} von {total} Bäumen",
       "stateCritical": "Sehr trocken",
       "stateWarning": "Leicht trocken"
-    },
-    "setup": {
-      "title": "Bäume anlegen oder importieren",
-      "text": "Lege deine Bäume an oder importiere sie, damit Bewässerungsgruppen und Einsätze geplant werden können.",
-      "action": "Baum anlegen",
-      "town": {
-        "place": "Straßenbäume",
-        "placeText": "Hier stehen deine Bäume. Der Gießwagen fährt sie an und wässert sie.",
-        "announce": "Lege Bäume an, dann wachsen sie hier in der Stadt und der Gießwagen fährt sie an.",
-        "done": "Die ersten Bäume stehen."
-      }
     }
   },
   "statistics": {
-    "tree": {
-      "label": "Bäume gesamt",
-      "chartLabel": "Bäume"
-    },
     "cluster": {
       "label": "Bewässerungsgruppen",
       "chartLabel": "Gruppen",
@@ -48,11 +32,7 @@
       "searchPlaceholder": "Bewässerungsgruppe…",
       "filterAndActionsAriaLabel": "Filter und Aktionen",
       "filterDialogHeadline": "Bewässerungsgruppen filtern",
-      "createGroup": "Gruppe anlegen",
-      "katasterSettingsAriaLabel": "Kataster-Einstellungen",
-      "katasterSettingsTitle": "Weitere Kataster-Einstellungen",
-      "katasterSettingsDescription": "In dieser Ansicht können weitere Einstellungen vorgenommen werden. Es können zum Beispiel manuell Bäume zum Kataster hinzugefügt werden.",
-      "addTreeManually": "Neuen Baum manuell hinzufügen"
+      "createGroup": "Gruppe anlegen"
     },
     "statusLegend": {
       "heading": "Bewässerungsstatus"
@@ -77,20 +57,6 @@
       "treeIdLabel": "· ID {number}",
       "remainingTrees_one": "+ {count} weiterer Baum · alle anzeigen",
       "remainingTrees_other": "+ {count} weitere Bäume · alle anzeigen"
-    },
-    "tree": {
-      "newTitle": "Neuen Baum erfassen",
-      "locationSelected": "Standort gewählt",
-      "clickToSetLocationHint": "Klicke auf die Karte, um den Standort des neuen Baums zu setzen. Den Marker kannst du danach noch verschieben.",
-      "editTitle": "Baum bearbeiten",
-      "dragMarkerHint": "Ziehe den Marker auf der Karte, um den Standort des Baums anzupassen.",
-      "deleteButton": "Baum löschen",
-      "deleteConfirmTitle": "Baum löschen?",
-      "deleteConfirmDescription": "Möchtest du diesen Baum wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
-      "deleteSuccess": "Der Baum wurde gelöscht.",
-      "deleteError": "Der Baum konnte nicht gelöscht werden.",
-      "entityName": "Baum",
-      "backToList": "Zur Baumliste"
     },
     "clusterForm": {
       "newTitle": "Neue Bewässerungsgruppe",
@@ -168,69 +134,9 @@
       "soil_moisture": "Bodenfeuchtigkeit",
       "soil_tension": "Bodenspannung"
     },
-    "target": {
-      "tree": "Baum"
-    },
     "list": {
       "filterCluster": "Gruppe",
       "clusterUnknown": "Unbekannte Gruppe"
-    },
-    "placement": {
-      "clusterLabel": "Bewässerungsgruppe",
-      "treeLabel": "Sitzt am Baum",
-      "treeCount_one": "{count} Baum",
-      "treeCount_other": "{count} Bäume",
-      "noClusterDescription": "Der Baum gehört zu keiner Bewässerungsgruppe.",
-      "mapAriaLabel": "Karte mit der Sensor-Position, nahegelegenen Bäumen und Bewässerungsgruppen"
-    },
-    "linkedTree": {
-      "loadFailedTitle": "Baum nicht geladen",
-      "loadFailedDescription": "Der verknüpfte Baum (#{id}) konnte nicht abgerufen werden.",
-      "treeNumberLabel": "Baum-Nr. {number}",
-      "unknownSpecies": "Unbekannte Art",
-      "plantedLabel": "Gepflanzt {year}"
-    },
-    "treeAssignDialog": {
-      "activate": {
-        "title": "Sensor aktivieren und Baum zuweisen",
-        "description": "Suche den Baum nach Nummer oder Art und aktiviere den Sensor an diesem Baum.",
-        "confirm": "Aktivieren"
-      },
-      "reassign": {
-        "description": "Wähle den neuen Baum, dem dieser Sensor zugeordnet werden soll.",
-        "confirm": "Baum zuweisen"
-      },
-      "showAllTreesLabel": "Alle Bäume anzeigen",
-      "mapAriaLabel": "Karte zur Baumauswahl",
-      "savingButton": "Wird gespeichert …"
-    },
-    "treeSearch": {
-      "inputPlaceholder": "Baumnummer oder Baumart suchen…",
-      "clearAriaLabel": "Leeren",
-      "idleHint": "Tippe Baumnummer oder Baumart ein.",
-      "loadingLabel": "Bäume werden gesucht…",
-      "failedTitle": "Suche fehlgeschlagen",
-      "failedDescription": "Die Baumsuche ist fehlgeschlagen.",
-      "noResultsForQuery": "Keine Bäume gefunden für „{query}“.",
-      "noResultsHint": "Prüfe Schreibweise oder Baumnummer.",
-      "noTreesAvailable": "Es sind keine Bäume vorhanden.",
-      "resultCountMatches": "{shown} von {total} Treffern",
-      "resultCountTrees": "{shown} von {total} Bäumen",
-      "selectResultAriaLabel": "Baum aus Suchergebnis wählen",
-      "loadingMoreLabel": "Weitere Bäume werden geladen…",
-      "sensorAssignedBadge": "Sensor zugeordnet"
-    },
-    "nearestTreeList": {
-      "title": "Bäume in der Nähe",
-      "selectAriaLabel": "Baum auswählen",
-      "unassignedGroup": "Nicht zugeordnet"
-    },
-    "treePickerSheet": {
-      "title": "Anderen Baum auswählen",
-      "description": "Suche nach Baumnummer oder Baumart, wenn der richtige Baum nicht in der Vorschlagsliste ist."
-    },
-    "nearestTreeMap": {
-      "ariaLabel": "Karte mit Sensor-Position und nahegelegenen Bäumen"
     },
     "soilMoistureChart": {
       "title": "Bodenfeuchte-Verlauf",
@@ -241,40 +147,6 @@
       "tooFewDataPoints": "Zu wenige Datenpunkte im gewählten Zeitraum.",
       "wateredOnLabel": "Bewässert am {date}",
       "discardedLabel": "Messwert verworfen"
-    },
-    "wizard": {
-      "treeLabel": "Baum {number}",
-      "tree": {
-        "header": {
-          "title": "Baum zuordnen",
-          "description": "Wähle den Baum aus, an dem der Sensor angebracht wird. Der Vorschlag basiert auf deinem aktuellen Standort. Gespeichert wird am Sensor nur die Baum-Zuordnung, nicht deine Koordinaten."
-        },
-        "relocateButton": "Standort aktualisieren",
-        "locatingNotice": "Standort wird ermittelt …",
-        "loadingNearby": "Bäume in der Nähe werden gesucht…",
-        "searchFailed": {
-          "title": "Baumsuche fehlgeschlagen",
-          "description": "Die Suche nach Bäumen in der Nähe ist fehlgeschlagen."
-        },
-        "noNearbyTrees": "Es wurden keine Bäume in der Nähe gefunden. Wähle den Baum manuell aus.",
-        "selectedTreeLabel": "Ausgewählter Baum"
-      }
-    },
-    "treeTexts": {
-      "activateAction": "Aktivieren & Baum zuweisen",
-      "reassignAction": "Anderen Baum zuweisen",
-      "removeLinkAction": "Baumverknüpfung aufheben",
-      "removeConfirmTitle": "Baumverknüpfung aufheben und Sensor zurücksetzen?",
-      "removeConfirmDescription": "Die Verknüpfung zum Baum wird aufgehoben und der Sensor auf den Zustand „{status}“ zurückgesetzt. Anschließend kann er wie ein neuer Sensor an einem anderen Baum aktiviert werden.",
-      "activateSuccess": "Sensor aktiviert und Baum zugewiesen.",
-      "reassignSuccess": "Baum gewechselt.",
-      "scanDescription": "Halte den QR-Code auf der Sensoreinheit ruhig in den Scan-Rahmen. Wir identifizieren damit den Sensor eindeutig, bevor du ihn im nächsten Schritt einem Baum zuordnest. Bei schlechter Beleuchtung hilft es, den Code etwas näher heranzuhalten.",
-      "alreadyLinkedDescription": "Dieser Sensor ist bereits aktiviert und einem Baum zugeordnet.",
-      "listSearchPlaceholder": "EUI, Modell oder Gruppe suchen",
-      "activateConflict": "Sensor ist bereits einem Baum zugeordnet.",
-      "reassignNotFound": "Sensor oder Baum existiert nicht (mehr).",
-      "reassignConflict": "Der Baum ist bereits einem anderen Sensor zugeordnet.",
-      "reassignFailed": "Baumwechsel fehlgeschlagen. Bitte erneut versuchen."
     }
   },
   "settings": {
@@ -290,18 +162,6 @@
     "hours_other": "{count} Stunden",
     "permission": {
       "resource": {
-        "tree": {
-          "label": "Bäume",
-          "pluralNoun": "Bäume",
-          "singular": "Baum",
-          "description": "Bäume & Standorte",
-          "hint": {
-            "read": "Baumliste und Details einsehen",
-            "create": "Neue Bäume erfassen",
-            "update": "Stammdaten und Standort ändern",
-            "delete": "Bäume dauerhaft entfernen"
-          }
-        },
         "tree_cluster": {
           "label": "Bewässerungsgruppen",
           "pluralNoun": "Bewässerungsgruppen",
@@ -475,9 +335,7 @@
     }
   },
   "crumb": {
-    "trees": "Bäume",
     "clusters": "Bewässerungsgruppen",
-    "treeLocationNew": "Baum Standort erfassen",
     "routeSelect": "Route festlegen",
     "evaluations": "Auswertungen"
   },
@@ -491,9 +349,6 @@
       "conflict": {
         "tree_in_cluster": "Der Baum gehört zu einer Bewässerungsgruppe und muss erst daraus entfernt werden."
       },
-      "tree": {
-        "not_yet_planted": "Ein Baum, dessen Pflanzjahr in der Zukunft liegt, kann keinen Sensor tragen. Hat der Baum bereits einen Sensor, löse ihn zuerst auf der Detailseite des Sensors."
-      },
       "plan": {
         "outcome_missing": "Für mindestens eine Bewässerungsgruppe fehlt noch die verbrauchte Wassermenge.",
         "outcome_duplicate": "Für eine Bewässerungsgruppe wurde die Wassermenge mehrfach angegeben.",
@@ -506,22 +361,6 @@
     }
   },
   "validation": {
-    "tree": {
-      "species": {
-        "empty": "Art ist erforderlich.",
-        "tooShort": "Art muss mindestens {min} Zeichen lang sein.",
-        "tooLong": "Art darf maximal {max} Zeichen lang sein."
-      },
-      "number": {
-        "empty": "Baumnummer ist erforderlich.",
-        "tooShort": "Baumnummer muss mindestens {min} Zeichen lang sein.",
-        "tooLong": "Baumnummer darf maximal {max} Zeichen lang sein."
-      },
-      "planting_year": {
-        "outOfRange": "Pflanzjahr muss zwischen {min} und {max} liegen.",
-        "invalidFormat": "Pflanzjahr muss eine ganze Zahl sein."
-      }
-    },
     "cluster": {
       "name": {
         "empty": "Name ist erforderlich.",
@@ -560,5 +399,47 @@
     "transporterUnused": "Bleibt leer, nur der Anhänger führt Wasser",
     "transporterUsedFormLabel": "Wassertank des Fahrzeugs mitnutzen",
     "transporterUsedHint": "Abwählen, wenn nur der Anhänger Wasser mitführt. Die Route rechnet dann allein mit dessen Fassungsvermögen."
+  },
+  "foreignTreeDialog": {
+    "titleSwitch": "Organisation wechseln?",
+    "titleBlocked": "Baum nicht auswählbar",
+    "ownedBy": "Dieser Baum gehört der Organisation {organization}.",
+    "ownedByOther": "Dieser Baum gehört einer anderen Organisation.",
+    "blockedExplanation": "Eine Bewässerungsgruppe darf nur Bäume ihrer eigenen Organisation enthalten.",
+    "confirmQuestion": "Soll die Gruppe für diese Organisation angelegt werden?",
+    "consequence": "Die bisher ausgewählten Bäume ({count}) werden dabei verworfen, weil eine Gruppe nur Bäume einer Organisation enthalten darf.",
+    "understood": "Verstanden",
+    "switchAction": "Wechseln"
+  },
+  "tree": {
+    "kpi": {
+      "wateringStatusLabel": "Bewässerungszustand",
+      "lastWateredLabel": "Letzte Bewässerung",
+      "lastWateredInfo": "Wird aktualisiert, sobald ein Einsatzplan mit diesem Baum als »Beendet« markiert wird."
+    },
+    "clusterCard": {
+      "title": "Bewässerungsgruppe",
+      "treeCount_one": "{count} Baum",
+      "treeCount_other": "{count} Bäume",
+      "noRegion": "Keine Region",
+      "deviatesNote": "Der Gruppenzustand ist ein Mehrheitswert. Dieser Baum ist als »{status}« bewertet.",
+      "noClusterNote": "Dieser Baum ist keiner Bewässerungsgruppe zugeordnet. Ohne Gruppe fehlt die Bodenart, weshalb sich der Bewässerungszustand aus Feuchtemesswerten nicht berechnen lässt."
+    },
+    "cluster": {
+      "srLabel": "Bewässerungsgruppe: ",
+      "unassigned": "keine Gruppe",
+      "unknown": "Unbekannte Gruppe"
+    },
+    "list": {
+      "filterStatus": "Status",
+      "filterCluster": "Gruppe",
+      "filterNoOptions": "Keine Auswahl vorhanden.",
+      "clusterOptionAny": "Mit Gruppe",
+      "clusterOptionNone": "Ohne Gruppe",
+      "clusterUnknown": "Unbekannte Gruppe",
+      "sortStatus": "Bewässerungszustand",
+      "sortLastWatered": "Letzte Bewässerung",
+      "sortCluster": "Bewässerungsgruppe"
+    }
   }
 }

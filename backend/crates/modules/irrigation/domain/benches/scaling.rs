@@ -3,6 +3,7 @@ mod fixtures;
 use std::hint::black_box;
 
 use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use irrigation_domain::tree_state::TreeState;
 
 const SIZES: [usize; 5] = [10, 100, 1_000, 10_000, 100_000];
 
@@ -56,13 +57,14 @@ fn cluster_recalculation(c: &mut Criterion) {
 /// the growing groups are read against. If this one moves between runs, the
 /// machine moved, not the code.
 fn watering_status_reference(c: &mut Criterion) {
-    let tree = fixtures::tree_planted_in(2015);
+    let planting_year = fixtures::planted_in(2015);
     let watermarks = fixtures::watermarks();
     let today = fixtures::fixed_today();
 
     c.bench_function("tree/calculate_watering_status_from_watermarks", |b| {
         b.iter(|| {
-            black_box(tree.calculate_watering_status_from_watermarks(
+            black_box(TreeState::status_from_watermarks(
+                black_box(planting_year),
                 black_box(&watermarks),
                 black_box(today),
             ))

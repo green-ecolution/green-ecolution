@@ -1,0 +1,274 @@
+{
+  "label": "Bäume",
+  "description": "Bäume erfassen und verwalten",
+  "nav": {
+    "trees": "Bäume"
+  },
+  "crumb": {
+    "trees": "Bäume",
+    "new": "Baum Standort erfassen"
+  },
+  "statistics": {
+    "tree": {
+      "label": "Bäume gesamt",
+      "chartLabel": "Bäume"
+    }
+  },
+  "dashboard": {
+    "setup": {
+      "title": "Bäume anlegen oder importieren",
+      "text": "Lege deine Bäume an oder importiere sie, damit sie hier und auf der Karte erscheinen.",
+      "action": "Baum anlegen",
+      "town": {
+        "place": "Straßenbäume",
+        "placeText": "Hier stehen deine Bäume.",
+        "announce": "Lege Bäume an, dann wachsen sie hier in der Stadt.",
+        "done": "Die ersten Bäume stehen."
+      }
+    }
+  },
+  "map": {
+    "newTitle": "Neuen Baum erfassen",
+    "locationSelected": "Standort gewählt",
+    "clickToSetLocationHint": "Klicke auf die Karte, um den Standort des neuen Baums zu setzen. Den Marker kannst du danach noch verschieben.",
+    "editTitle": "Baum bearbeiten",
+    "dragMarkerHint": "Ziehe den Marker auf der Karte, um den Standort des Baums anzupassen.",
+    "deleteButton": "Baum löschen",
+    "deleteConfirmTitle": "Baum löschen?",
+    "deleteConfirmDescription": "Möchtest du diesen Baum wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "deleteSuccess": "Der Baum wurde gelöscht.",
+    "deleteError": "Der Baum konnte nicht gelöscht werden.",
+    "entityName": "Baum",
+    "backToList": "Zur Baumliste",
+    "toolbar": {
+      "katasterSettingsAriaLabel": "Kataster-Einstellungen",
+      "katasterSettingsTitle": "Weitere Kataster-Einstellungen",
+      "katasterSettingsDescription": "Hier kannst du weitere Einstellungen vornehmen und zum Beispiel Bäume manuell zum Kataster hinzufügen.",
+      "addTreeManually": "Neuen Baum manuell hinzufügen"
+    }
+  },
+  "sensor": {
+    "target": {
+      "tree": "Baum"
+    },
+    "placement": {
+      "treeLabel": "Sitzt am Baum",
+      "mapAriaLabel": "Karte mit der Sensor-Position und nahegelegenen Bäumen"
+    },
+    "linkedTree": {
+      "loadFailedTitle": "Baum nicht geladen",
+      "loadFailedDescription": "Der verknüpfte Baum (#{id}) konnte nicht abgerufen werden.",
+      "treeNumberLabel": "Baum-Nr. {number}",
+      "unknownSpecies": "Unbekannte Art",
+      "plantedLabel": "Gepflanzt {year}"
+    },
+    "treeAssignDialog": {
+      "activate": {
+        "title": "Sensor aktivieren und Baum zuweisen",
+        "description": "Suche den Baum nach Nummer oder Art und aktiviere den Sensor an diesem Baum.",
+        "confirm": "Aktivieren"
+      },
+      "reassign": {
+        "description": "Wähle den neuen Baum, dem dieser Sensor zugeordnet werden soll.",
+        "confirm": "Baum zuweisen"
+      },
+      "showAllTreesLabel": "Alle Bäume anzeigen",
+      "mapAriaLabel": "Karte zur Baumauswahl",
+      "savingButton": "Wird gespeichert …"
+    },
+    "treeSearch": {
+      "inputPlaceholder": "Baumnummer oder Baumart suchen…",
+      "clearAriaLabel": "Leeren",
+      "idleHint": "Tippe Baumnummer oder Baumart ein.",
+      "loadingLabel": "Bäume werden gesucht…",
+      "failedTitle": "Suche fehlgeschlagen",
+      "failedDescription": "Die Baumsuche ist fehlgeschlagen.",
+      "noResultsForQuery": "Keine Bäume gefunden für „{query}“.",
+      "noResultsHint": "Prüfe Schreibweise oder Baumnummer.",
+      "noTreesAvailable": "Es sind keine Bäume vorhanden.",
+      "resultCountMatches": "{shown} von {total} Treffern",
+      "resultCountTrees": "{shown} von {total} Bäumen",
+      "selectResultAriaLabel": "Baum aus Suchergebnis wählen",
+      "loadingMoreLabel": "Weitere Bäume werden geladen…",
+      "sensorAssignedBadge": "Sensor zugeordnet"
+    },
+    "nearestTreeList": {
+      "title": "Bäume in der Nähe",
+      "selectAriaLabel": "Baum auswählen"
+    },
+    "treePickerSheet": {
+      "title": "Anderen Baum auswählen",
+      "description": "Suche nach Baumnummer oder Baumart, wenn der richtige Baum nicht in der Vorschlagsliste ist."
+    },
+    "nearestTreeMap": {
+      "ariaLabel": "Karte mit Sensor-Position und nahegelegenen Bäumen"
+    },
+    "wizard": {
+      "treeLabel": "Baum {number}",
+      "tree": {
+        "header": {
+          "title": "Baum zuordnen",
+          "description": "Wähle den Baum aus, an dem der Sensor angebracht wird. Der Vorschlag basiert auf deinem aktuellen Standort. Gespeichert wird am Sensor nur die Baum-Zuordnung, nicht deine Koordinaten."
+        },
+        "relocateButton": "Standort aktualisieren",
+        "locatingNotice": "Standort wird ermittelt …",
+        "loadingNearby": "Bäume in der Nähe werden gesucht…",
+        "searchFailed": {
+          "title": "Baumsuche fehlgeschlagen",
+          "description": "Die Suche nach Bäumen in der Nähe ist fehlgeschlagen."
+        },
+        "noNearbyTrees": "Es wurden keine Bäume in der Nähe gefunden. Wähle den Baum manuell aus.",
+        "selectedTreeLabel": "Ausgewählter Baum"
+      }
+    },
+    "treeTexts": {
+      "activateAction": "Aktivieren & Baum zuweisen",
+      "reassignAction": "Anderen Baum zuweisen",
+      "removeLinkAction": "Baumverknüpfung aufheben",
+      "removeConfirmTitle": "Baumverknüpfung aufheben und Sensor zurücksetzen?",
+      "removeConfirmDescription": "Die Verknüpfung zum Baum wird aufgehoben und der Sensor auf den Zustand „{status}“ zurückgesetzt. Anschließend kann er wie ein neuer Sensor an einem anderen Baum aktiviert werden.",
+      "activateSuccess": "Sensor aktiviert und Baum zugewiesen.",
+      "reassignSuccess": "Baum gewechselt.",
+      "scanDescription": "Halte den QR-Code auf der Sensoreinheit ruhig in den Scan-Rahmen. Wir identifizieren damit den Sensor eindeutig, bevor du ihn im nächsten Schritt einem Baum zuordnest. Bei schlechter Beleuchtung hilft es, den Code etwas näher heranzuhalten.",
+      "alreadyLinkedDescription": "Dieser Sensor ist bereits aktiviert und einem Baum zugeordnet.",
+      "activateConflict": "Sensor ist bereits einem Baum zugeordnet.",
+      "reassignNotFound": "Sensor oder Baum existiert nicht (mehr).",
+      "reassignConflict": "Der Baum ist bereits einem anderen Sensor zugeordnet.",
+      "reassignFailed": "Baumwechsel fehlgeschlagen. Bitte erneut versuchen."
+    }
+  },
+  "settings": {
+    "permission": {
+      "resource": {
+        "tree": {
+          "label": "Bäume",
+          "pluralNoun": "Bäume",
+          "singular": "Baum",
+          "description": "Bäume & Standorte",
+          "hint": {
+            "read": "Baumliste und Details einsehen",
+            "create": "Neue Bäume erfassen",
+            "update": "Stammdaten und Standort ändern",
+            "delete": "Bäume dauerhaft entfernen"
+          }
+        }
+      }
+    }
+  },
+  "errors": {
+    "code": {
+      "trees": {
+        "tree": {
+          "not_yet_planted": "Ein Baum, dessen Pflanzjahr in der Zukunft liegt, kann keinen Sensor tragen. Hat der Baum bereits einen Sensor, löse ihn zuerst auf der Detailseite des Sensors."
+        }
+      }
+    }
+  },
+  "validation": {
+    "trees": {
+      "tree": {
+        "species": {
+          "empty": "Art ist erforderlich.",
+          "tooShort": "Art muss mindestens {min} Zeichen lang sein.",
+          "tooLong": "Art darf maximal {max} Zeichen lang sein."
+        },
+        "number": {
+          "empty": "Baumnummer ist erforderlich.",
+          "tooShort": "Baumnummer muss mindestens {min} Zeichen lang sein.",
+          "tooLong": "Baumnummer darf maximal {max} Zeichen lang sein."
+        },
+        "planting_year": {
+          "outOfRange": "Pflanzjahr muss zwischen {min} und {max} liegen.",
+          "invalidFormat": "Pflanzjahr muss eine ganze Zahl sein."
+        }
+      }
+    }
+  },
+  "entity": {
+    "name": "Baum",
+    "tree": "Baum"
+  },
+  "sensorCard": {
+    "title": "Sensor",
+    "noSensor": "Dieser Baum ist mit keinem Sensor ausgestattet.",
+    "signalLabel": "Signal",
+    "noSignalData": "Keine Daten",
+    "batteryLabel": "Batterie",
+    "lastTransmissionLabel": "Letzte Übertragung"
+  },
+  "locationCard": {
+    "title": "Standort",
+    "mapAriaLabel": "Karte mit der Position des Baumes",
+    "viewOnMapLabel": "Auf der Karte anzeigen"
+  },
+  "masterData": {
+    "title": "Stammdaten",
+    "speciesLabel": "Baumart",
+    "numberLabel": "Baumnummer",
+    "plantingYearLabel": "Pflanzjahr",
+    "dataSourceLabel": "Ursprung der Daten",
+    "manuallyCreated": "Manuell erstellt",
+    "coordinatesLabel": "Koordinaten",
+    "lastUpdateLabel": "Letztes Update",
+    "notPlantedYetBadge": "Noch nicht gepflanzt",
+    "notPlantedYetNote": "Der Baum ist für {year} geplant. Bis dahin kann er keinen Sensor tragen."
+  },
+  "detail": {
+    "title": "Baum: {number}",
+    "backToList": "Zu allen Bäumen",
+    "editLink": "Baum bearbeiten",
+    "transferDialogTitle": "Baum {number} verschieben",
+    "transferDialogDescription": "Der Baum wechselt in die gewählte Organisation. Ein verknüpfter Sensor zieht mit.",
+    "transferSuccessToast": "Der Baum wurde verschoben.",
+    "transferErrorToast": "Der Baum konnte nicht verschoben werden.",
+    "loadingLabel": "Baumdaten werden geladen …",
+    "notFoundBackLabel": "Zur Baumliste"
+  },
+  "list": {
+    "title": "Bäume",
+    "description": "Alle Bäume im Zuständigkeitsbereich mit Art, Sensor und Pflanzjahr.",
+    "createButton": "Neuen Baum erstellen",
+    "searchLabel": "Bäume durchsuchen",
+    "searchPlaceholder": "Nummer oder Baumart suchen",
+    "filterSensor": "Sensor",
+    "filterPlantingYear": "Pflanzjahr",
+    "filterNoOptions": "Keine Auswahl vorhanden.",
+    "sensorOptionWith": "Mit Sensor",
+    "sensorOptionWithout": "Ohne Sensor",
+    "sortNumber": "Baumnummer",
+    "sortSpecies": "Baumart",
+    "sortPlantingYear": "Pflanzjahr",
+    "resultCount_one": "{count} Baum",
+    "resultCount_other": "{count} Bäume",
+    "resultCountFiltered": "{filtered} von {total} Bäumen",
+    "loadingLabel": "Daten werden geladen",
+    "emptyMessage": "Es ist noch kein Baum erfasst.",
+    "emptyFilteredMessage": "Kein Baum passt zu diesen Filtern.",
+    "emptyFilteredAction": "Filter zurücksetzen"
+  },
+  "card": {
+    "numberSrLabel": "Baumnummer: ",
+    "numberUnknown": "Unbekannt",
+    "sensorSrLabel": "Sensor: ",
+    "sensorUnassigned": "kein Sensor",
+    "plantingYearSrLabel": "Pflanzjahr: "
+  },
+  "selectedCard": {
+    "label": "Baum:",
+    "removeAriaLabel": "Baum aus Auswahl löschen"
+  },
+  "form": {
+    "numberLabel": "Baumnummer",
+    "speciesLabel": "Baumart",
+    "plantingYearLabel": "Pflanzjahr",
+    "locationHeading": "Standort des Baumes",
+    "latitudeLabel": "Breitengrad:",
+    "longitudeLabel": "Längengrad:",
+    "adjustLocationButton": "Standort des Baumes anpassen",
+    "createLeaveMessage": "Möchtest du die Seite wirklich verlassen? Deine Eingaben zum Erstellen des Baums gehen verloren, wenn du jetzt gehst.",
+    "updateLeaveMessage": "Möchtest du die Seite wirklich verlassen? Deine Änderungen am Baum gehen verloren, wenn du jetzt gehst.",
+    "createSuccessMessage": "Der Baum wurde erfolgreich erstellt.",
+    "updateSuccessMessage": "Der Baum wurde erfolgreich bearbeitet.",
+    "plantingYearFutureHint": "Dieses Jahr liegt in der Zukunft. Der Baum gilt damit als geplant und noch nicht gepflanzt."
+  }
+}

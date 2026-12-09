@@ -3,7 +3,7 @@ use std::sync::Arc;
 use chrono::{DateTime, NaiveDateTime, Utc};
 use domain::{IdSliceExt, RawId};
 use serde_json::Value;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 
 use domain::{
     Id, RepositoryError,
@@ -29,7 +29,9 @@ use irrigation_domain::{
 };
 use module_kit::list::{ListSpec, Predicate, SortColumns};
 
-use crate::targets::tree_target;
+use trees_domain::tree_target;
+
+use crate::infra::pg_tree_state::set_members;
 
 /// Boundary buffer applied to a cluster's convex hull, in meters. Keeps the
 /// outermost trees inside the drawn area and rounds off the corners. A buffer
@@ -116,11 +118,12 @@ const CLUSTER_COLUMNS: &str = "tc.id, tc.updated_at, tc.name, tc.address, \
     tc.last_watered AT TIME ZONE 'UTC' AS last_watered, tc.provider, \
     tc.additional_informations AS additional_info, tc.organization_id, \
     (SELECT COALESCE(ARRAY_AGG(t.id ORDER BY t.number), ARRAY[]::uuid[]) \
-        FROM trees t WHERE t.tree_cluster_id = tc.id) AS tree_ids, \
-    (SELECT COUNT(sa.sensor_id) FROM trees t \
+        FROM irrigation_tree_states s JOIN trees t ON t.id = s.tree_id \
+        WHERE s.cluster_id = tc.id) AS tree_ids, \
+    (SELECT COUNT(sa.sensor_id) FROM irrigation_tree_states s \
         JOIN sensor_attachments sa \
-          ON sa.module_key = 'irrigation' AND sa.target_kind = 'tree' AND sa.target_id = t.id \
-        WHERE t.tree_cluster_id = tc.id) \
+          ON sa.module_key = 'trees' AND sa.target_kind = 'tree' AND sa.target_id = s.tree_id \
+        WHERE s.cluster_id = tc.id) \
         AS sensor_count";
 
 // Children are aggregated by correlated subqueries rather than a join plus
@@ -132,7 +135,7 @@ const CLUSTER_SORT_COLUMNS: SortColumns = &[
     ("moisture", &["tc.moisture_level"]),
     (
         "trees",
-        &["(SELECT COUNT(*) FROM trees t WHERE t.tree_cluster_id = tc.id)"],
+        &["(SELECT COUNT(*) FROM irrigation_tree_states s WHERE s.cluster_id = tc.id)"],
     ),
     ("last_watered", &["tc.last_watered"]),
     (
@@ -160,7 +163,8 @@ impl TreeClusterReader for PgTreeClusterRepository {
                       tc.organization_id,
                       COALESCE(ARRAY_AGG(t.id ORDER BY t.number) FILTER (WHERE t.id IS NOT NULL), ARRAY[]::uuid[]) AS "tree_ids!: Vec<RawId>"
             FROM tree_clusters tc
-            LEFT JOIN trees t ON t.tree_cluster_id = tc.id
+            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id
+            LEFT JOIN trees t ON t.id = s.tree_id
             WHERE tc.id = $1
             GROUP BY tc.id"#,
             id.value()
@@ -188,7 +192,8 @@ impl TreeClusterReader for PgTreeClusterRepository {
                       tc.organization_id,
                       COALESCE(ARRAY_AGG(t.id ORDER BY t.number) FILTER (WHERE t.id IS NOT NULL), ARRAY[]::uuid[]) AS "tree_ids!: Vec<RawId>"
             FROM tree_clusters tc
-            LEFT JOIN trees t ON t.tree_cluster_id = tc.id
+            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id
+            LEFT JOIN trees t ON t.id = s.tree_id
             WHERE tc.id = ANY($1::uuid[])
             GROUP BY tc.id"#,
             &id_values
@@ -215,9 +220,10 @@ impl TreeClusterReader for PgTreeClusterRepository {
                       COALESCE(ARRAY_AGG(t.id ORDER BY t.number) FILTER (WHERE t.id IS NOT NULL), ARRAY[]::uuid[]) AS "tree_ids!: Vec<RawId>",
                       COUNT(sa.sensor_id) AS "sensor_count!: i64"
             FROM tree_clusters tc
-            LEFT JOIN trees t ON t.tree_cluster_id = tc.id
+            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id
+            LEFT JOIN trees t ON t.id = s.tree_id
             LEFT JOIN sensor_attachments sa
-                   ON sa.module_key = 'irrigation' AND sa.target_kind = 'tree' AND sa.target_id = t.id
+                   ON sa.module_key = 'trees' AND sa.target_kind = 'tree' AND sa.target_id = t.id
             WHERE tc.id = $1
             GROUP BY tc.id"#,
             id.value()
@@ -249,9 +255,10 @@ impl TreeClusterReader for PgTreeClusterRepository {
                       COALESCE(ARRAY_AGG(t.id ORDER BY t.number) FILTER (WHERE t.id IS NOT NULL), ARRAY[]::uuid[]) AS "tree_ids!: Vec<RawId>",
                       COUNT(sa.sensor_id) AS "sensor_count!: i64"
             FROM tree_clusters tc
-            LEFT JOIN trees t ON t.tree_cluster_id = tc.id
+            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id
+            LEFT JOIN trees t ON t.id = s.tree_id
             LEFT JOIN sensor_attachments sa
-                   ON sa.module_key = 'irrigation' AND sa.target_kind = 'tree' AND sa.target_id = t.id
+                   ON sa.module_key = 'trees' AND sa.target_kind = 'tree' AND sa.target_id = t.id
             WHERE tc.id = ANY($1::uuid[])
             GROUP BY tc.id"#,
             &id_values
@@ -320,7 +327,8 @@ impl TreeClusterReader for PgTreeClusterRepository {
                       tc.watering_status AS "watering_status: WateringStatus",
                       COUNT(t.id) AS "tree_count!: i64"
             FROM tree_clusters tc
-            LEFT JOIN trees t ON t.tree_cluster_id = tc.id
+            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id
+            LEFT JOIN trees t ON t.id = s.tree_id
             WHERE tc.archived = false
               AND tc.latitude IS NOT NULL
               AND tc.longitude IS NOT NULL
@@ -354,7 +362,8 @@ impl TreeClusterReader for PgTreeClusterRepository {
             r#"SELECT
                 ST_X(ST_Centroid(ST_Collect(geometry)))::float8 AS "center_x: f64",
                 ST_Y(ST_Centroid(ST_Collect(geometry)))::float8 AS "center_y: f64"
-            FROM trees WHERE tree_cluster_id = $1"#,
+            FROM trees t JOIN irrigation_tree_states s ON s.tree_id = t.id
+            WHERE s.cluster_id = $1"#,
             id.value()
         )
         .fetch_one(&self.pool)
@@ -412,8 +421,8 @@ impl TreeClusterReader for PgTreeClusterRepository {
                 COUNT(*) FILTER (WHERE watering_status = 'just_watered')  AS "just_watered!: i64",
                 COUNT(*) FILTER (WHERE watering_status = 'unknown')       AS "unknown!: i64",
                 COALESCE((
-                    SELECT COUNT(*) FROM trees t
-                    JOIN tree_clusters c ON t.tree_cluster_id = c.id
+                    SELECT COUNT(*) FROM irrigation_tree_states s
+                    JOIN tree_clusters c ON s.cluster_id = c.id
                     WHERE c.archived = false
                       AND ($1::uuid[] IS NULL OR c.organization_id = ANY($1))
                 ), 0)                                                     AS "trees!: i64"
@@ -447,7 +456,7 @@ impl TreeClusterReader for PgTreeClusterRepository {
         // Membership is read before the readings, not with them: a tree moved
         // in between is counted by the old cluster for this one chart.
         let trees = sqlx::query_scalar!(
-            r#"SELECT id FROM trees WHERE tree_cluster_id = $1"#,
+            r#"SELECT tree_id FROM irrigation_tree_states WHERE cluster_id = $1"#,
             id.value(),
         )
         .fetch_all(&self.pool)
@@ -488,7 +497,8 @@ impl TreeClusterReader for PgTreeClusterRepository {
                       tc.organization_id,
                       COALESCE(ARRAY_AGG(t.id ORDER BY t.number) FILTER (WHERE t.id IS NOT NULL), ARRAY[]::uuid[]) AS "tree_ids!: Vec<RawId>"
             FROM tree_clusters tc
-            LEFT JOIN trees t ON t.tree_cluster_id = tc.id
+            LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id
+            LEFT JOIN trees t ON t.id = s.tree_id
             WHERE tc.watering_status = 'just_watered'
               AND (tc.last_watered IS NULL OR tc.last_watered < $1)
               AND tc.organization_id = $2
@@ -561,17 +571,7 @@ impl TreeClusterWriter for PgTreeClusterRepository {
         )
         .execute(&mut *tx)
         .await?;
-
-        let tree_id_values: Vec<RawId> = draft.tree_ids.to_values();
-        if !tree_id_values.is_empty() {
-            sqlx::query!(
-                "UPDATE trees SET tree_cluster_id = $1 WHERE id = ANY($2::uuid[])",
-                id.value(),
-                &tree_id_values
-            )
-            .execute(&mut *tx)
-            .await?;
-        }
+        set_members(&mut tx, id, &draft.tree_ids).await?;
 
         tx.commit().await?;
 
@@ -581,88 +581,28 @@ impl TreeClusterWriter for PgTreeClusterRepository {
     #[tracing::instrument(level = "trace", skip_all)]
     async fn save(&self, cluster: &TreeCluster) -> Result<(), RepositoryError> {
         let mut tx = self.pool.begin().await?;
-
-        let soil = cluster.soil_condition.unwrap_or(SoilCondition::Unknown);
-        let provider = cluster
-            .provenance()
-            .provider()
-            .map(|p| p.as_str().to_string());
-        let additional_info = cluster.provenance().additional_info().cloned();
-        let latitude = cluster.coordinates().map(|c| c.latitude());
-        let longitude = cluster.coordinates().map(|c| c.longitude());
-        let region_id = cluster.region_id().map(|id| id.value());
-        let last_watered = cluster.last_watered.map(|dt| dt.naive_utc());
-
-        let result = sqlx::query!(
-            r#"UPDATE tree_clusters SET
-                name = $2, address = $3, description = $4, soil_condition = $5,
-                provider = $6, additional_informations = $7,
-                latitude = $8, longitude = $9,
-                geometry = ST_SetSRID(ST_MakePoint($9, $8), 4326),
-                region_id = $10,
-                watering_status = $11, last_watered = $12, archived = $13,
-                moisture_level = $14, organization_id = $15
-            WHERE id = $1"#,
-            cluster.id.value(),
-            cluster.name.as_str(),
-            cluster.address.as_str(),
-            cluster.description,
-            soil as SoilCondition,
-            provider,
-            additional_info,
-            latitude,
-            longitude,
-            region_id,
-            cluster.watering_status() as WateringStatus,
-            last_watered,
-            cluster.archived(),
-            cluster.moisture_level,
-            cluster.organization_id().value(),
-        )
-        .execute(&mut *tx)
-        .await?;
-
-        if result.rows_affected() == 0 {
-            return Err(RepositoryError::NotFound);
-        }
-
-        let tree_id_values: Vec<RawId> = cluster.tree_ids.to_values();
-        sqlx::query!(
-            r#"UPDATE trees SET tree_cluster_id = CASE
-                WHEN id = ANY($2::uuid[]) THEN $1
-                ELSE NULL
-            END
-            WHERE tree_cluster_id = $1 OR id = ANY($2::uuid[])"#,
-            cluster.id.value(),
-            &tree_id_values,
-        )
-        .execute(&mut *tx)
-        .await?;
-
+        update_cluster(&mut tx, cluster).await?;
+        set_members(&mut tx, cluster.id, &cluster.tree_ids).await?;
         tx.commit().await?;
         Ok(())
     }
 
     #[tracing::instrument(level = "trace", skip_all)]
+    async fn save_without_members(&self, cluster: &TreeCluster) -> Result<(), RepositoryError> {
+        let mut conn = self.pool.acquire().await?;
+        update_cluster(&mut conn, cluster).await
+    }
+
+    #[tracing::instrument(level = "trace", skip_all)]
     async fn delete(&self, id: Id<TreeCluster>) -> Result<(), RepositoryError> {
-        let mut tx = self.pool.begin().await?;
-
-        sqlx::query!(
-            "UPDATE trees SET tree_cluster_id = NULL WHERE tree_cluster_id = $1",
-            id.value()
-        )
-        .execute(&mut *tx)
-        .await?;
-
+        // The states keep their rows; the foreign key clears their cluster.
         let result = sqlx::query!("DELETE FROM tree_clusters WHERE id = $1", id.value())
-            .execute(&mut *tx)
+            .execute(&self.pool)
             .await?;
 
         if result.rows_affected() == 0 {
             return Err(RepositoryError::NotFound);
         }
-
-        tx.commit().await?;
         Ok(())
     }
 
@@ -694,7 +634,8 @@ impl TreeClusterWriter for PgTreeClusterRepository {
                            $2::float8
                        )::geometry
                 FROM trees t
-                WHERE t.tree_cluster_id = $1
+                JOIN irrigation_tree_states s ON s.tree_id = t.id
+                WHERE s.cluster_id = $1
                   AND t.geometry IS NOT NULL
             )
             WHERE id = $1"#,
@@ -729,7 +670,7 @@ impl TreeClusterWriter for PgTreeClusterRepository {
         .await?;
 
         sqlx::query!(
-            "UPDATE trees SET last_watered = $2 WHERE tree_cluster_id = ANY($1::uuid[])",
+            "UPDATE irrigation_tree_states SET last_watered = $2 WHERE cluster_id = ANY($1::uuid[])",
             &ids,
             at.naive_utc(),
         )
@@ -739,4 +680,54 @@ impl TreeClusterWriter for PgTreeClusterRepository {
         tx.commit().await?;
         Ok(())
     }
+}
+
+async fn update_cluster(
+    conn: &mut PgConnection,
+    cluster: &TreeCluster,
+) -> Result<(), RepositoryError> {
+    let soil = cluster.soil_condition.unwrap_or(SoilCondition::Unknown);
+    let provider = cluster
+        .provenance()
+        .provider()
+        .map(|p| p.as_str().to_string());
+    let additional_info = cluster.provenance().additional_info().cloned();
+    let latitude = cluster.coordinates().map(|c| c.latitude());
+    let longitude = cluster.coordinates().map(|c| c.longitude());
+    let region_id = cluster.region_id().map(|id| id.value());
+    let last_watered = cluster.last_watered.map(|dt| dt.naive_utc());
+
+    let result = sqlx::query!(
+        r#"UPDATE tree_clusters SET
+            name = $2, address = $3, description = $4, soil_condition = $5,
+            provider = $6, additional_informations = $7,
+            latitude = $8, longitude = $9,
+            geometry = ST_SetSRID(ST_MakePoint($9, $8), 4326),
+            region_id = $10,
+            watering_status = $11, last_watered = $12, archived = $13,
+            moisture_level = $14, organization_id = $15
+        WHERE id = $1"#,
+        cluster.id.value(),
+        cluster.name.as_str(),
+        cluster.address.as_str(),
+        cluster.description,
+        soil as SoilCondition,
+        provider,
+        additional_info,
+        latitude,
+        longitude,
+        region_id,
+        cluster.watering_status() as WateringStatus,
+        last_watered,
+        cluster.archived(),
+        cluster.moisture_level,
+        cluster.organization_id().value(),
+    )
+    .execute(&mut *conn)
+    .await?;
+
+    if result.rows_affected() == 0 {
+        return Err(RepositoryError::NotFound);
+    }
+    Ok(())
 }

@@ -5,8 +5,10 @@ use chrono::{DateTime, Utc};
 use domain::{Id, events::DomainEvent};
 use irrigation_domain::{
     cluster::{TreeCluster, TreeClusterReader, TreeClusterWriter},
-    tree::{TreeReader, TreeWriter},
+    tree_state::{TreeStateReader, TreeStateWriter},
 };
+
+use crate::states::states_of;
 use module_kit::events::{EventHandler, EventHandlerError};
 
 /// Flags the clusters a finished irrigation plan completed, and their trees, as
@@ -18,22 +20,22 @@ use module_kit::events::{EventHandler, EventHandlerError};
 pub struct ClusterJustWateredHandler {
     cluster_reader: Arc<dyn TreeClusterReader>,
     cluster_writer: Arc<dyn TreeClusterWriter>,
-    tree_reader: Arc<dyn TreeReader>,
-    tree_writer: Arc<dyn TreeWriter>,
+    states: Arc<dyn TreeStateReader>,
+    state_writer: Arc<dyn TreeStateWriter>,
 }
 
 impl ClusterJustWateredHandler {
     pub fn new(
         cluster_reader: Arc<dyn TreeClusterReader>,
         cluster_writer: Arc<dyn TreeClusterWriter>,
-        tree_reader: Arc<dyn TreeReader>,
-        tree_writer: Arc<dyn TreeWriter>,
+        states: Arc<dyn TreeStateReader>,
+        state_writer: Arc<dyn TreeStateWriter>,
     ) -> Self {
         Self {
             cluster_reader,
             cluster_writer,
-            tree_reader,
-            tree_writer,
+            states,
+            state_writer,
         }
     }
 
@@ -43,15 +45,13 @@ impl ClusterJustWateredHandler {
         finished_at: DateTime<Utc>,
     ) -> Result<(), EventHandlerError> {
         let mut cluster = self.cluster_reader.by_id(cluster_id).await?;
-        let mut trees = self.tree_reader.by_ids(&cluster.tree_ids).await?;
-
-        for tree in trees.iter_mut() {
-            tree.mark_just_watered(finished_at);
-            self.tree_writer.save(tree).await?;
+        for mut state in states_of(self.states.as_ref(), &cluster.tree_ids).await? {
+            state.mark_just_watered(finished_at);
+            self.state_writer.save_status(&state).await?;
         }
 
         cluster.mark_just_watered(finished_at);
-        self.cluster_writer.save(&cluster).await?;
+        self.cluster_writer.save_without_members(&cluster).await?;
         Ok(())
     }
 }

@@ -223,7 +223,11 @@ export interface ModuleTarget {
   invalidate: readonly QueryKey[]
   AssignDialog: ComponentType<TargetAssignDialogProps>
   WizardStep: ComponentType<TargetWizardStepProps>
-  /** `children` is the core's coordinates panel; it belongs between the map and the rows. */
+  /**
+   * `children` is the core's coordinates panel; it belongs between the map and the rows.
+   * The core renders no contributed sensor lines (`ContributedSensorLines`) when a
+   * placement exists, so the placement must render them itself.
+   */
   Placement: ComponentType<{ sensor: SensorResponse; children?: ReactNode }>
   listFilter?: ModuleSensorListFilter
 }
@@ -462,6 +466,11 @@ export interface ObjectContribution<S = unknown> {
    */
   MapLayer?: ComponentType<ContributedMapLayerProps>
   coloring?: ObjectColoring<S>
+  /**
+   * Key prefixes of the task's data that follow the objects, e.g. groups placed by their members;
+   * the inventory invalidates them after it created, changed, moved or deleted one.
+   */
+  invalidates?: readonly QueryKey[]
   sensorListFilter?: ModuleSensorListFilter
   /** Vehicle and work the task draws in the setup town for the inventory's objects; the inventory's own win. */
   town?: () => Promise<Pick<TownModuleParts, 'Truck' | 'Work'>>

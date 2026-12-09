@@ -73,6 +73,32 @@ describe('MapToolbars', () => {
     expect(await screen.findByText('beta toolbar')).toBeInTheDocument()
     expect(screen.queryByText('alpha toolbar')).not.toBeInTheDocument()
   })
+
+  // Below lg the bar floats over the map; a toolbar placing itself would cover the other one.
+  it('stacks the toolbars of all active modules in one floating bar', async () => {
+    renderWithActive(['alpha', 'beta'], <MapToolbars />)
+
+    const alpha = await screen.findByText('alpha toolbar')
+    const beta = screen.getByText('beta toolbar')
+    const bar = alpha.parentElement
+    expect(beta.parentElement).toBe(bar)
+    expect(bar).toHaveClass('absolute', 'flex-col', 'lg:static')
+    expect(alpha.compareDocumentPosition(beta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('MapToolbars touch handling', () => {
+  // The bar ignores pointer events below lg so the map stays pannable; its controls opt back in.
+  it.each(['a', 'button', 'input', 'select', 'label', 'textarea', '[role=button]'])(
+    'lets %s take touches',
+    async (control) => {
+      renderWithActive(['alpha'], <MapToolbars />)
+
+      const bar = (await screen.findByText('alpha toolbar')).parentElement
+      const reEnabled = /\[((?:&_[^\s]+?,?)+)\]:pointer-events-auto/.exec(bar?.className ?? '')?.[1]
+      expect(reEnabled?.split(',')).toContain(`&_${control}`)
+    },
+  )
 })
 
 describe('MapOverlays', () => {

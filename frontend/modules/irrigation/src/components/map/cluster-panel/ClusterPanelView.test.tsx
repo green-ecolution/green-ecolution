@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, userEvent } from '@green-ecolution/module-kit/testing/utils'
 import type { TreeClusterResponse } from '@green-ecolution/module-kit/api/backendApi'
+import type { ClusterMember } from '../../../api/clusterMembers'
 import ClusterPanelView from './ClusterPanelView'
 
 const cluster = {
@@ -30,30 +31,56 @@ const cluster = {
   ],
 } as unknown as TreeClusterResponse
 
+const members = (of: TreeClusterResponse) => of.trees as unknown as ClusterMember[]
+
 afterEach(cleanup)
 
 describe('ClusterPanelView', () => {
   it('renders address and tree count', () => {
-    render(<ClusterPanelView treecluster={cluster} onOpenDashboard={vi.fn()} />)
+    render(
+      <ClusterPanelView
+        treecluster={cluster}
+        members={members(cluster)}
+        onOpenDashboard={vi.fn()}
+      />,
+    )
     expect(screen.getByText(/Schiffbrücke 12/)).toBeInTheDocument()
     expect(screen.getByText(/2 Bäume/)).toBeInTheDocument()
   })
 
   it('lists sensor trees first', () => {
-    render(<ClusterPanelView treecluster={cluster} onOpenDashboard={vi.fn()} />)
+    render(
+      <ClusterPanelView
+        treecluster={cluster}
+        members={members(cluster)}
+        onOpenDashboard={vi.fn()}
+      />,
+    )
     const items = screen.getAllByTestId('cluster-panel-tree')
     expect(items[0]).toHaveTextContent('Stieleiche')
     expect(items[0]).toHaveTextContent('Sensor-Baum')
   })
 
   it('shows the watering status with label and description', () => {
-    render(<ClusterPanelView treecluster={cluster} onOpenDashboard={vi.fn()} />)
+    render(
+      <ClusterPanelView
+        treecluster={cluster}
+        members={members(cluster)}
+        onOpenDashboard={vi.fn()}
+      />,
+    )
     expect(screen.getByText('Bewässerungszustand')).toBeInTheDocument()
     expect(screen.getByText('Sehr trocken')).toBeInTheDocument()
   })
 
   it('shows the soil temperature from the latest sensor reading', () => {
-    render(<ClusterPanelView treecluster={cluster} onOpenDashboard={vi.fn()} />)
+    render(
+      <ClusterPanelView
+        treecluster={cluster}
+        members={members(cluster)}
+        onOpenDashboard={vi.fn()}
+      />,
+    )
     expect(screen.getByText('21.4 °C')).toBeInTheDocument()
   })
 
@@ -76,13 +103,25 @@ describe('ClusterPanelView', () => {
         },
       ],
     } as unknown as TreeClusterResponse
-    render(<ClusterPanelView treecluster={genericCluster} onOpenDashboard={vi.fn()} />)
+    render(
+      <ClusterPanelView
+        treecluster={genericCluster}
+        members={members(genericCluster)}
+        onOpenDashboard={vi.fn()}
+      />,
+    )
     expect(screen.getByText('16.7 °C')).toBeInTheDocument()
   })
 
   it('fires onOpenDashboard', async () => {
     const onOpenDashboard = vi.fn()
-    render(<ClusterPanelView treecluster={cluster} onOpenDashboard={onOpenDashboard} />)
+    render(
+      <ClusterPanelView
+        treecluster={cluster}
+        members={members(cluster)}
+        onOpenDashboard={onOpenDashboard}
+      />,
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Zum Dashboard' }))
     expect(onOpenDashboard).toHaveBeenCalledTimes(1)
   })

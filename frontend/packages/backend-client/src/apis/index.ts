@@ -5,6 +5,7 @@ export * from './CommentsApi';
 export * from './DashboardApi';
 export * from './EvaluationApi';
 export * from './InfoApi';
+export * from './IrrigationTreeStatesApi';
 export * from './ModulesApi';
 export * from './OrganizationsApi';
 export * from './PlansApi';

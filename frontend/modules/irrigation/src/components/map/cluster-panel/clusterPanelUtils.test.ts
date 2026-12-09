@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import type { TreeResponse } from '@green-ecolution/module-kit/api/backendApi'
 import type { ClusterMarkerResponse } from '@green-ecolution/module-kit/api/backendApi'
+import type { ClusterMember } from '../../../api/clusterMembers'
 import {
   sortTreesSensorFirst,
   summarizeTopSpecies,
@@ -8,27 +8,22 @@ import {
   filterMarkersByStatus,
 } from './clusterPanelUtils'
 
-const tree = (over: Partial<TreeResponse>): TreeResponse => ({
+const tree = (over: Partial<ClusterMember>): ClusterMember => ({
   id: over.id ?? '1',
-  createdAt: '',
-  updatedAt: '',
-  description: '',
   latitude: 0,
   longitude: 0,
   number: over.number ?? '0001',
-  organizationId: '',
   plantingYear: 2000,
   species: over.species ?? 'Stieleiche',
   wateringStatus: 'unknown',
-  sensor: over.sensor ?? null,
   ...over,
 })
 
 describe('sortTreesSensorFirst', () => {
   it('puts trees with a sensor before trees without, keeping relative order', () => {
-    const a = tree({ id: 'a', sensor: null })
+    const a = tree({ id: 'a', sensor: undefined })
     const b = tree({ id: 'b', sensor: { id: 's1' } as never })
-    const c = tree({ id: 'c', sensor: null })
+    const c = tree({ id: 'c', sensor: undefined })
     const d = tree({ id: 'd', sensor: { id: 's2' } as never })
 
     const result = sortTreesSensorFirst([a, b, c, d]).map((t) => t.id)
@@ -37,7 +32,7 @@ describe('sortTreesSensorFirst', () => {
   })
 
   it('does not mutate the input array', () => {
-    const input = [tree({ id: 'a', sensor: null }), tree({ id: 'b', sensor: {} as never })]
+    const input = [tree({ id: 'a', sensor: undefined }), tree({ id: 'b', sensor: {} as never })]
     const copy = [...input]
     sortTreesSensorFirst(input)
     expect(input).toEqual(copy)

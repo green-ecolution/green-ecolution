@@ -6,6 +6,7 @@ pub fn registered() -> Vec<Box<dyn Module>> {
         // Inventories first: startup builds and mounts them before the tasks,
         // and the dumped OpenAPI spec follows this order.
         Box::new(bins_server::BinsModule),
+        Box::new(trees_server::TreesModule),
         Box::new(irrigation_server::IrrigationModule),
         Box::new(waste_server::WasteModule),
     ]

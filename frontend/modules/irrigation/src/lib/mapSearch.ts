@@ -1,15 +1,19 @@
 import { useSearch } from '@tanstack/react-router'
 import { z } from 'zod'
-import { filterSearchSchema } from './filterSearchSchema'
+import { WateringStatus } from '@green-ecolution/backend-client'
 
-export const irrigationMapSearchSchema = filterSearchSchema
-  .pick({ wateringStatuses: true })
-  .extend({
-    tree: z.string().optional(),
-    cluster: z.string().optional(),
-    clusterId: z.string().optional(),
-    q: z.string().optional().catch(undefined),
-  })
+/**
+ * The map filter irrigation contributes to the trees (`<task>.<mapFilter>`); the trees forward
+ * it to their markers request, the cluster layers filter by it on the client.
+ */
+export const WATERING_STATUS_PARAM = 'irrigation.watering_status'
+
+export const irrigationMapSearchSchema = z.object({
+  [WATERING_STATUS_PARAM]: z.array(z.enum(WateringStatus)).optional().catch(undefined),
+  cluster: z.string().optional(),
+  clusterId: z.string().optional(),
+  q: z.string().optional().catch(undefined),
+})
 
 export type IrrigationMapSearch = z.output<typeof irrigationMapSearchSchema>
 
@@ -24,3 +28,7 @@ export const useIrrigationMapSearch = (): IrrigationMapSearch =>
     select: (search) => irrigationMapSearchSchema.parse(search),
     structuralSharing: true,
   })
+
+/** Parses instead of trusting the caller: a non-strict search arrives widened. */
+export const wateringStatusesOf = (search: unknown): WateringStatus[] =>
+  irrigationMapSearchSchema.parse(search)[WATERING_STATUS_PARAM] ?? []

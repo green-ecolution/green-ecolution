@@ -8,8 +8,9 @@ use crate::helpers::spawn_with_auth;
 
 const SCOPE_HEADER: &str = "X-Organization-Scope";
 
-const ALL_READ: [&str; 5] = [
+const ALL_READ: [&str; 6] = [
     "sensor:read",
+    "tree:read",
     "vehicle:read",
     "start_point:read",
     "tree_cluster:read",
@@ -23,7 +24,7 @@ struct Tenant {
 
 async fn tenant(harness: &AuthHarness, app: &TestApp, name: &str, permissions: &[&str]) -> Tenant {
     let id = insert_org(app, ROOT_ORG_ID, name).await;
-    for key in ["irrigation", "bins", "waste"] {
+    for key in ["trees", "irrigation", "bins", "waste"] {
         set_module(app, id, key, true, true).await;
     }
     let (_, token) = seed_user_in_org(harness, app, id, "Dashboard-Rolle", permissions).await;
@@ -62,15 +63,24 @@ async fn insert_cluster(
     .await
     .unwrap();
     for (n, tree_status) in tree_statuses.iter().enumerate() {
+        let tree = Uuid::now_v7();
         sqlx::query(
-            "INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, watering_status, tree_cluster_id, organization_id)
-             VALUES ($1, 2020, 'Eiche', $2, 54.79, 9.45, ST_SetSRID(ST_MakePoint(9.45, 54.79), 4326), $3::watering_status, $4, $5)",
+            "INSERT INTO trees (id, planting_year, species, number, latitude, longitude, geometry, organization_id)
+             VALUES ($1, 2020, 'Eiche', $2, 54.79, 9.45, ST_SetSRID(ST_MakePoint(9.45, 54.79), 4326), $3)",
         )
-        .bind(Uuid::now_v7())
+        .bind(tree)
         .bind(format!("{name}-{n}"))
-        .bind(tree_status)
-        .bind(id)
         .bind(org)
+        .execute(&app.db_pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO irrigation_tree_states (tree_id, cluster_id, watering_status)
+             VALUES ($1, $2, $3::watering_status)",
+        )
+        .bind(tree)
+        .bind(id)
+        .bind(tree_status)
         .execute(&app.db_pool)
         .await
         .unwrap();
@@ -242,7 +252,7 @@ async fn dashboard_ranks_across_modules() {
     assert_eq!(figure(&body, Some("irrigation"), "cluster_bad"), Some(1));
     assert_eq!(figure(&body, Some("irrigation"), "cluster_moderate"), None);
     assert_eq!(figure(&body, Some("waste"), "bin_full"), Some(1));
-    assert_eq!(total(&body, Some("irrigation"), "tree"), Some(9));
+    assert_eq!(total(&body, Some("trees"), "tree"), Some(9));
     assert_eq!(total(&body, Some("irrigation"), "cluster"), Some(1));
     assert_eq!(total(&body, Some("bins"), "bin"), Some(1));
     assert_eq!(total(&body, None, "sensor"), Some(3));

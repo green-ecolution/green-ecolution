@@ -20,13 +20,13 @@ import {
     RegionResponseToJSON,
     RegionResponseToJSONTyped,
 } from './RegionResponse';
-import type { TreeResponse } from './TreeResponse';
+import type { ClusterTreeResponse } from './ClusterTreeResponse';
 import {
-    TreeResponseFromJSON,
-    TreeResponseFromJSONTyped,
-    TreeResponseToJSON,
-    TreeResponseToJSONTyped,
-} from './TreeResponse';
+    ClusterTreeResponseFromJSON,
+    ClusterTreeResponseFromJSONTyped,
+    ClusterTreeResponseToJSON,
+    ClusterTreeResponseToJSONTyped,
+} from './ClusterTreeResponse';
 import type { WateringStatus } from './WateringStatus';
 import {
     WateringStatusFromJSON,
@@ -140,10 +140,10 @@ export interface TreeClusterResponse {
     soilCondition: SoilCondition;
     /**
      * 
-     * @type {Array<TreeResponse>}
+     * @type {Array<ClusterTreeResponse>}
      * @memberof TreeClusterResponse
      */
-    trees: Array<TreeResponse>;
+    trees: Array<ClusterTreeResponse>;
     /**
      * 
      * @type {string}
@@ -206,7 +206,7 @@ export function TreeClusterResponseFromJSONTyped(json: any, ignoreDiscriminator:
         'provider': json['provider'] == null ? undefined : json['provider'],
         'region': json['region'] == null ? undefined : RegionResponseFromJSON(json['region']),
         'soilCondition': SoilConditionFromJSON(json['soil_condition']),
-        'trees': ((json['trees'] as Array<any>).map(TreeResponseFromJSON)),
+        'trees': ((json['trees'] as Array<any>).map(ClusterTreeResponseFromJSON)),
         'updatedAt': json['updated_at'],
         'wateringStatus': WateringStatusFromJSON(json['watering_status']),
     };
@@ -238,7 +238,7 @@ export function TreeClusterResponseToJSONTyped(value?: TreeClusterResponse | nul
         'provider': value['provider'],
         'region': RegionResponseToJSON(value['region']),
         'soil_condition': SoilConditionToJSON(value['soilCondition']),
-        'trees': ((value['trees'] as Array<any>).map(TreeResponseToJSON)),
+        'trees': ((value['trees'] as Array<any>).map(ClusterTreeResponseToJSON)),
         'updated_at': value['updatedAt'],
         'watering_status': WateringStatusToJSON(value['wateringStatus']),
     };

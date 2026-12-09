@@ -1,10 +1,9 @@
 pub mod cluster;
 pub mod dto;
 pub mod evaluation;
-pub mod plugin_ingest;
 pub mod sensor;
 pub mod state;
-pub mod tree;
+pub mod tree_states;
 
 use std::sync::Arc;
 
@@ -12,9 +11,8 @@ use utoipa_axum::router::OpenApiRouter;
 
 use state::IrrigationHttpState;
 
-/// Authenticated by a plugin key rather than a user session.
 pub fn public_routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
-    plugin_ingest::routes()
+    OpenApiRouter::new()
 }
 
 pub fn protected_routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
@@ -22,7 +20,7 @@ pub fn protected_routes() -> OpenApiRouter<Arc<IrrigationHttpState>> {
         .merge(cluster::routes())
         .merge(evaluation::routes())
         .merge(sensor::routes())
-        .merge(tree::routes())
+        .merge(tree_states::routes())
 }
 
 pub const TAGS: &[(&str, &str)] = &[
@@ -31,12 +29,12 @@ pub const TAGS: &[(&str, &str)] = &[
         "Manage tree clusters — logical groupings of trees that share soil conditions and watering schedules. Clusters are the primary unit for watering plan assignments.",
     ),
     (
-        "Trees",
-        "Manage individual trees including their species, location, planting year, and associated sensors. Trees can be assigned to clusters for grouped watering management.",
-    ),
-    (
         "Evaluation",
         "Aggregated statistics and evaluation data across all managed resources. Provides insights on watering plan coverage by region and vehicle usage.",
+    ),
+    (
+        "IrrigationTreeStates",
+        "Watering status, last watering and cluster of trees, for the tree views of the inventory.",
     ),
     (
         "Irrigation",

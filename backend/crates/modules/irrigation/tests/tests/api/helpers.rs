@@ -8,7 +8,10 @@ use testkit::{TestApp, TestAppBuilder, auth::AuthHarness, disabled_auth_settings
 use uuid::Uuid;
 
 pub fn modules() -> Vec<Box<dyn Module>> {
-    vec![Box::new(IrrigationModule)]
+    vec![
+        Box::new(trees_server::TreesModule),
+        Box::new(IrrigationModule),
+    ]
 }
 
 pub async fn spawn_app() -> TestApp {
@@ -113,18 +116,22 @@ impl IrrigationFixtures for TestApp {
 
     // Raw sqlx::query so this fixture doesn't need an offline-cache entry.
     async fn set_watering_status(&self, tree_id: &str, status: &str) {
-        sqlx::query("UPDATE trees SET watering_status = $2::watering_status WHERE id = $1::uuid")
-            .bind(tree_id)
-            .bind(status)
-            .execute(&self.db_pool)
-            .await
-            .expect("test fixture updates watering status");
+        sqlx::query(
+            "INSERT INTO irrigation_tree_states (tree_id, watering_status)
+             VALUES ($1::uuid, $2::watering_status)
+             ON CONFLICT (tree_id) DO UPDATE SET watering_status = EXCLUDED.watering_status",
+        )
+        .bind(tree_id)
+        .bind(status)
+        .execute(&self.db_pool)
+        .await
+        .expect("test fixture updates watering status");
     }
 
     async fn attach_sensor_to_tree(&self, sensor_id: &str, tree_id: Uuid) {
         sqlx::query(
             "INSERT INTO sensor_attachments (sensor_id, module_key, target_kind, target_id)
-             VALUES ($1, 'irrigation', 'tree', $2)",
+             VALUES ($1, 'trees', 'tree', $2)",
         )
         .bind(sensor_id)
         .bind(tree_id)
@@ -134,18 +141,22 @@ impl IrrigationFixtures for TestApp {
     }
 
     async fn set_last_watered(&self, tree_id: &str, watered_at: &str) {
-        sqlx::query("UPDATE trees SET last_watered = $2::timestamptz WHERE id = $1::uuid")
-            .bind(tree_id)
-            .bind(watered_at)
-            .execute(&self.db_pool)
-            .await
-            .expect("test fixture updates last_watered");
+        sqlx::query(
+            "INSERT INTO irrigation_tree_states (tree_id, last_watered)
+             VALUES ($1::uuid, $2::timestamptz)
+             ON CONFLICT (tree_id) DO UPDATE SET last_watered = EXCLUDED.last_watered",
+        )
+        .bind(tree_id)
+        .bind(watered_at)
+        .execute(&self.db_pool)
+        .await
+        .expect("test fixture updates last_watered");
     }
 
     async fn sensor_of_tree(&self, tree_id: Uuid) -> Option<String> {
         sqlx::query_scalar(
             "SELECT sensor_id FROM sensor_attachments
-             WHERE module_key = 'irrigation' AND target_kind = 'tree' AND target_id = $1",
+             WHERE module_key = 'trees' AND target_kind = 'tree' AND target_id = $1",
         )
         .bind(tree_id)
         .fetch_optional(&self.db_pool)
@@ -156,8 +167,70 @@ impl IrrigationFixtures for TestApp {
 
 pub fn tree_target(tree_id: impl std::fmt::Display) -> Value {
     json!({
-        "target": { "module": "irrigation", "kind": "tree", "id": tree_id.to_string() }
+        "target": { "module": "trees", "kind": "tree", "id": tree_id.to_string() }
     })
+}
+
+/// A row of `irrigation_tree_states`; the tree routes no longer show it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StoredState {
+    pub cluster_id: Option<Uuid>,
+    pub watering_status: String,
+    pub last_watered: Option<chrono::NaiveDateTime>,
+}
+
+/// `None` when irrigation stores nothing for the tree.
+pub async fn stored_state(app: &TestApp, tree_id: impl std::fmt::Display) -> Option<StoredState> {
+    let row: Option<(Option<Uuid>, String, Option<chrono::NaiveDateTime>)> = sqlx::query_as(
+        "SELECT cluster_id, watering_status::text, last_watered
+         FROM irrigation_tree_states WHERE tree_id = $1::uuid",
+    )
+    .bind(tree_id.to_string())
+    .fetch_optional(&app.db_pool)
+    .await
+    .expect("test fixture reads a tree state");
+    row.map(|(cluster_id, watering_status, last_watered)| StoredState {
+        cluster_id,
+        watering_status,
+        last_watered,
+    })
+}
+
+pub async fn stored_status(app: &TestApp, tree_id: impl std::fmt::Display) -> String {
+    stored_state(app, tree_id)
+        .await
+        .expect("irrigation stores a state for the tree")
+        .watering_status
+}
+
+/// Trees carry no cluster any more; a tree joins one through the cluster update.
+pub async fn join_cluster(app: &TestApp, cluster_id: &str, tree_id: &str) {
+    let cluster: Value = app
+        .get(&format!("/api/v1/clusters/{cluster_id}"))
+        .await
+        .json()
+        .await
+        .unwrap();
+    let mut tree_ids: Vec<Value> = cluster["trees"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["id"].clone())
+        .collect();
+    tree_ids.push(json!(tree_id));
+    let res = app
+        .put_json(
+            &format!("/api/v1/clusters/{cluster_id}"),
+            &json!({
+                "name": cluster["name"],
+                "address": cluster["address"],
+                "description": cluster["description"],
+                "soil_condition": cluster["soil_condition"],
+                "tree_ids": tree_ids,
+            }),
+        )
+        .await;
+    assert_eq!(res.status(), 200, "{}", res.text().await.unwrap());
 }
 
 /// Registers a prepared EcoDrizzler sensor through the API and returns its id.
@@ -253,16 +326,26 @@ pub fn cluster_repository(
 pub fn irrigation_cluster_service(
     app: &TestApp,
 ) -> Arc<irrigation_server::service::cluster_service::ClusterService> {
-    use irrigation_server::infra::pg_tree::PgTreeRepository;
+    use irrigation_server::{
+        infra::pg_tree_state::PgTreeStateRepository, service::cluster_service::TreeAccess,
+    };
+    use trees_server::{infra::pg_tree::PgTreeRepository, port::TreeDirectoryAdapter};
 
     let clusters = Arc::new(cluster_repository(app));
-    let trees = Arc::new(PgTreeRepository::new(app.db_pool.clone()));
+    let states = Arc::new(PgTreeStateRepository::new(app.db_pool.clone()));
     Arc::new(
         irrigation_server::service::cluster_service::ClusterService::new(
             clusters.clone(),
             clusters,
-            trees.clone(),
-            trees,
+            TreeAccess {
+                directory: Arc::new(TreeDirectoryAdapter::new(Arc::new(PgTreeRepository::new(
+                    app.db_pool.clone(),
+                )))),
+                commands: Arc::new(NoTreeCommands),
+                states: states.clone(),
+                state_writer: states.clone(),
+                sensors: states,
+            },
             app.event_bus.clone(),
             Arc::new(
                 server::service::target_lifecycle::TargetLifecycleService::new(
@@ -275,10 +358,18 @@ pub fn irrigation_cluster_service(
     )
 }
 
-pub fn irrigation_catalog() -> Arc<domain::authorization::ResourceCatalog> {
-    Arc::new(
-        domain::authorization::ResourceCatalog::new(irrigation_server::resources::ALL).unwrap(),
-    )
+/// The sweeps under test never move trees.
+struct NoTreeCommands;
+
+#[async_trait::async_trait]
+impl trees_domain::port::TreeCommands for NoTreeCommands {
+    async fn transfer(
+        &self,
+        _ids: &[domain::Id<trees_domain::tree::Tree>],
+        _to: domain::Id<domain::organization::Organization>,
+    ) -> Result<(), trees_domain::port::TreeCommandError> {
+        unreachable!("no test here transfers a cluster")
+    }
 }
 
 /// A tree written as a row: in the root organization, without a cluster, planted this
@@ -336,11 +427,10 @@ pub async fn insert_tree(app: &TestApp, tree: NewTree<'_>) -> Uuid {
     let id = Uuid::now_v7();
     sqlx::query(
         r#"INSERT INTO trees
-             (id, tree_cluster_id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
-           VALUES ($1, $2, $3, 'Eiche', $4, $5, $6, ST_SetSRID(ST_MakePoint($6, $5), 4326), 'Test', $7)"#,
+             (id, planting_year, species, number, latitude, longitude, geometry, description, organization_id)
+           VALUES ($1, $2, 'Eiche', $3, $4, $5, ST_SetSRID(ST_MakePoint($5, $4), 4326), 'Test', $6)"#,
     )
     .bind(id)
-    .bind(tree.cluster)
     .bind(planting_year)
     .bind(tree.number)
     .bind(tree.latitude)
@@ -349,5 +439,13 @@ pub async fn insert_tree(app: &TestApp, tree: NewTree<'_>) -> Uuid {
     .execute(&app.db_pool)
     .await
     .expect("test fixture inserts a tree");
+    if let Some(cluster) = tree.cluster {
+        sqlx::query("INSERT INTO irrigation_tree_states (tree_id, cluster_id) VALUES ($1, $2)")
+            .bind(id)
+            .bind(cluster)
+            .execute(&app.db_pool)
+            .await
+            .expect("test fixture puts the tree into its cluster");
+    }
     id
 }

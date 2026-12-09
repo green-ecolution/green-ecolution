@@ -1,10 +1,10 @@
 use domain::{sensor::repository::SensorReadingReader, shared::pagination::Pagination};
-use irrigation_domain::tree::{TreeSearchQuery, repository::TreeReader};
-use irrigation_server::infra::pg_tree::PgTreeRepository;
 use irrigation_tools::{
     scale::Scale,
     seed::{SeedPlan, seed_core},
 };
+use trees_domain::tree::{TreeReader, TreeSearchQuery};
+use trees_server::infra::pg_tree::PgTreeRepository;
 
 use irrigation_server::IrrigationModule;
 use testkit::TestAppBuilder;
@@ -312,7 +312,10 @@ async fn seeded_reference_data_makes_the_dashboard_paths_non_empty() {
 }
 
 async fn spawn_app() -> testkit::TestApp {
-    TestAppBuilder::new(vec![Box::new(IrrigationModule)])
-        .spawn()
-        .await
+    TestAppBuilder::new(vec![
+        Box::new(trees_server::TreesModule),
+        Box::new(IrrigationModule),
+    ])
+    .spawn()
+    .await
 }

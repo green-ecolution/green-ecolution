@@ -4,6 +4,8 @@ import { fireEvent, render, screen } from '@green-ecolution/module-kit/testing/u
 import { server } from '@green-ecolution/module-kit/testing/mocks/server'
 import { API_BASE } from '@green-ecolution/module-kit/testing/api'
 import type { ReactNode } from 'react'
+import ContributedSensorLines from '@green-ecolution/module-kit/components/general/objects/ContributedSensorLines'
+import { useContributedTargetStates } from '@green-ecolution/module-kit/components/general/objects/useContributedTargetStates'
 import SensorPlacementCard from './SensorPlacementCard'
 import type { Sensor } from '@green-ecolution/module-kit/api/backendApi'
 import type { ModuleManifest } from '@green-ecolution/module-kit/modules/types'
@@ -43,6 +45,13 @@ vi.mock('./SensorActionsContext', () => ({
   useSensorActions: () => ({ requestActivate: requestActivateMock, canAssign: true }),
 }))
 
+// Like a real module's placement: the target row carries the task lines.
+const PlacementWithLines = ({ sensor }: { sensor: Sensor }) => {
+  const target = sensor.target ?? { module: 'stock', kind: 'item', id: '' }
+  const states = useContributedTargetStates([target])
+  return <ContributedSensorLines target={target} states={states} />
+}
+
 const sensorWith = (overrides: Partial<Sensor>) =>
   ({
     id: 'eui-test',
@@ -80,6 +89,29 @@ describe('SensorPlacementCard', () => {
 
     expect(await screen.findByText('chore:late')).toBeInTheDocument()
     expect(screen.getByText('Messpunkt Nord')).toBeInTheDocument()
+  })
+
+  it('leaves the task line to a placement that draws its own', async () => {
+    activeManifests.current = [
+      {
+        ...probeInventoryModule(),
+        targets: [probeTarget('stock', 'item', { Placement: PlacementWithLines })],
+      },
+      probeTaskModule(),
+    ]
+    server.use(
+      http.post(`${API_BASE}/v1/chore/items/states`, () =>
+        HttpResponse.json({ 'i-1': { status: 'late' } }),
+      ),
+    )
+
+    render(
+      <SensorPlacementCard
+        sensor={sensorWith({ target: { module: 'stock', kind: 'item', id: 'i-1' } })}
+      />,
+    )
+
+    expect(await screen.findAllByText('chore:late')).toHaveLength(1)
   })
 
   it('hands the coordinates panel to the placement, so it sits between map and rows', async () => {

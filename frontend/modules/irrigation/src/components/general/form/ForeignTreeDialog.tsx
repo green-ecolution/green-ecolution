@@ -27,7 +27,7 @@ interface ForeignTreeDialogProps {
 }
 
 const describe = (
-  t: TFunction<['tree', 'common']>,
+  t: TFunction<['irrigation', 'common']>,
   {
     organizationName,
     canSwitch,
@@ -39,39 +39,43 @@ const describe = (
   >,
 ) => {
   const owner = organizationName
-    ? t('foreignDialog.ownedBy', { organization: organizationName })
-    : t('foreignDialog.ownedByOther')
+    ? t('foreignTreeDialog.ownedBy', { organization: organizationName })
+    : t('foreignTreeDialog.ownedByOther')
 
   if (!canSwitch) {
-    return `${owner} ${t('foreignDialog.blockedExplanation')} ${blockedReason}`
+    return `${owner} ${t('foreignTreeDialog.blockedExplanation')} ${blockedReason}`
   }
 
   const consequence =
-    selectedTreeCount > 0 ? ` ${t('foreignDialog.consequence', { count: selectedTreeCount })}` : ''
+    selectedTreeCount > 0
+      ? ` ${t('foreignTreeDialog.consequence', { count: selectedTreeCount })}`
+      : ''
 
-  return `${owner} ${t('foreignDialog.confirmQuestion')}${consequence}`
+  return `${owner} ${t('foreignTreeDialog.confirmQuestion')}${consequence}`
 }
 
 const ForeignTreeDialog = (props: ForeignTreeDialogProps) => {
-  const { t } = useTranslation(['tree', 'common'])
+  const { t } = useTranslation(['irrigation', 'common'])
 
   return (
     <AlertDialog open={props.open} onOpenChange={props.onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {props.canSwitch ? t('foreignDialog.titleSwitch') : t('foreignDialog.titleBlocked')}
+            {props.canSwitch
+              ? t('foreignTreeDialog.titleSwitch')
+              : t('foreignTreeDialog.titleBlocked')}
           </AlertDialogTitle>
           <AlertDialogDescription>{describe(t, props)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>
-            {props.canSwitch ? t('common:actions.cancel') : t('foreignDialog.understood')}
+            {props.canSwitch ? t('common:actions.cancel') : t('foreignTreeDialog.understood')}
             <X />
           </AlertDialogCancel>
           {props.canSwitch && (
             <AlertDialogAction onClick={props.onConfirm}>
-              {t('foreignDialog.switchAction')}
+              {t('foreignTreeDialog.switchAction')}
               <MoveRight className="icon-arrow-animate" />
             </AlertDialogAction>
           )}

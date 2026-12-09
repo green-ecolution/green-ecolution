@@ -17,19 +17,21 @@ import * as runtime from '../runtime';
 import type {
   ErrorBody,
   ListResponseTreeResponse,
+  ListTreesSortParameter,
   NearestTreeListResponse,
   TransferRequest,
   TreeCreateRequest,
   TreeMarkerListResponse,
   TreeResponse,
   TreeUpdateRequest,
-  WateringStatus,
 } from '../models/index';
 import {
     ErrorBodyFromJSON,
     ErrorBodyToJSON,
     ListResponseTreeResponseFromJSON,
     ListResponseTreeResponseToJSON,
+    ListTreesSortParameterFromJSON,
+    ListTreesSortParameterToJSON,
     NearestTreeListResponseFromJSON,
     NearestTreeListResponseToJSON,
     TransferRequestFromJSON,
@@ -42,8 +44,6 @@ import {
     TreeResponseToJSON,
     TreeUpdateRequestFromJSON,
     TreeUpdateRequestToJSON,
-    WateringStatusFromJSON,
-    WateringStatusToJSON,
 } from '../models/index';
 
 export interface CreateTreeRequest {
@@ -64,15 +64,9 @@ export interface GetTreeRequest {
     treeId: string;
 }
 
-export interface GetTreeBySensorRequest {
-    sensorId: string;
-}
-
 export interface ListTreeMarkersRequest {
     bbox: string;
-    hasCluster?: boolean | null;
     plantingYear?: Array<number>;
-    wateringStatus?: Array<WateringStatus>;
     organizationId?: string | null;
 }
 
@@ -80,11 +74,8 @@ export interface ListTreesRequest {
     page?: number;
     perPage?: number;
     q?: string | null;
-    wateringStatus?: Array<WateringStatus>;
-    hasCluster?: boolean | null;
-    clusterId?: Array<string>;
     hasSensor?: boolean | null;
-    sort?: ListTreesSortEnum;
+    sort?: ListTreesSortParameter;
     order?: ListTreesOrderEnum;
     plantingYear?: Array<number>;
 }
@@ -105,7 +96,7 @@ export interface UpdateTreeRequest {
 export class TreesApi extends runtime.BaseAPI {
 
     /**
-     * Creates a new tree with location and optional cluster association. A sensor is attached through the sensor endpoints once the tree exists.
+     * Creates a tree in `organization_id`, or in the caller\'s own organization when none is given. A sensor is attached through the sensor endpoints once the tree exists.
      * Create a new tree
      */
     async createTreeRaw(requestParameters: CreateTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TreeResponse>> {
@@ -137,7 +128,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Creates a new tree with location and optional cluster association. A sensor is attached through the sensor endpoints once the tree exists.
+     * Creates a tree in `organization_id`, or in the caller\'s own organization when none is given. A sensor is attached through the sensor endpoints once the tree exists.
      * Create a new tree
      */
     async createTree(requestParameters: CreateTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TreeResponse> {
@@ -146,7 +137,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Permanently deletes a tree by its ID.
+     * Permanently deletes a tree by its ID; an attached sensor is released.
      * Delete a tree
      */
     async deleteTreeRaw(requestParameters: DeleteTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
@@ -176,7 +167,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Permanently deletes a tree by its ID.
+     * Permanently deletes a tree by its ID; an attached sensor is released.
      * Delete a tree
      */
     async deleteTree(requestParameters: DeleteTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
@@ -241,7 +232,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns a single tree by its ID, including associated sensor data.
+     * Returns a single tree by its ID, including its sensor.
      * Get a tree by ID
      */
     async getTreeRaw(requestParameters: GetTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TreeResponse>> {
@@ -271,7 +262,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns a single tree by its ID, including associated sensor data.
+     * Returns a single tree by its ID, including its sensor.
      * Get a tree by ID
      */
     async getTree(requestParameters: GetTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TreeResponse> {
@@ -280,46 +271,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Retrieves the tree linked to the given sensor. Returns 404 if the sensor or its associated tree does not exist.
-     * Get the tree associated with a sensor
-     */
-    async getTreeBySensorRaw(requestParameters: GetTreeBySensorRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TreeResponse>> {
-        if (requestParameters['sensorId'] == null) {
-            throw new runtime.RequiredError(
-                'sensorId',
-                'Required parameter "sensorId" was null or undefined when calling getTreeBySensor().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-
-        let urlPath = `/v1/sensors/{sensor_id}/tree`;
-        urlPath = urlPath.replace(`{${"sensor_id"}}`, encodeURIComponent(String(requestParameters['sensorId'])));
-
-        const response = await this.request({
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => TreeResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * Retrieves the tree linked to the given sensor. Returns 404 if the sensor or its associated tree does not exist.
-     * Get the tree associated with a sensor
-     */
-    async getTreeBySensor(requestParameters: GetTreeBySensorRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TreeResponse> {
-        const response = await this.getTreeBySensorRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Returns a list of distinct planting years across all trees.
+     * Returns the distinct planting years of the trees visible to the caller.
      * List distinct planting years
      */
     async listPlantingYearsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<number>>> {
@@ -341,7 +293,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns a list of distinct planting years across all trees.
+     * Returns the distinct planting years of the trees visible to the caller.
      * List distinct planting years
      */
     async listPlantingYears(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<number>> {
@@ -350,7 +302,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns minimal tree markers (id, lat, lng, watering_status, number, has_sensor) intersecting the given bounding box. Optional filter parameters narrow the result. Not paginated — the bounding box bounds the result.
+     * Returns minimal tree markers (id, lat, lng, number, has_sensor, organization) intersecting the given bounding box. Optional filter parameters narrow the result; task modules built on trees add filters as `<module>.<name>` parameters. Not paginated — the bounding box bounds the result.
      * List tree markers in a bounding box
      */
     async listTreeMarkersRaw(requestParameters: ListTreeMarkersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TreeMarkerListResponse>> {
@@ -367,16 +319,8 @@ export class TreesApi extends runtime.BaseAPI {
             queryParameters['bbox'] = requestParameters['bbox'];
         }
 
-        if (requestParameters['hasCluster'] != null) {
-            queryParameters['has_cluster'] = requestParameters['hasCluster'];
-        }
-
         if (requestParameters['plantingYear'] != null) {
             queryParameters['planting_year'] = requestParameters['plantingYear'];
-        }
-
-        if (requestParameters['wateringStatus'] != null) {
-            queryParameters['watering_status'] = requestParameters['wateringStatus'];
         }
 
         if (requestParameters['organizationId'] != null) {
@@ -399,7 +343,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns minimal tree markers (id, lat, lng, watering_status, number, has_sensor) intersecting the given bounding box. Optional filter parameters narrow the result. Not paginated — the bounding box bounds the result.
+     * Returns minimal tree markers (id, lat, lng, number, has_sensor, organization) intersecting the given bounding box. Optional filter parameters narrow the result; task modules built on trees add filters as `<module>.<name>` parameters. Not paginated — the bounding box bounds the result.
      * List tree markers in a bounding box
      */
     async listTreeMarkers(requestParameters: ListTreeMarkersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TreeMarkerListResponse> {
@@ -408,7 +352,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns a paginated list of all trees with their associated sensor data. Optional `q` parameter case-insensitively filters by tree number or species. Optional filter parameters (watering_status, has_cluster, has_sensor, cluster_id, planting_year) narrow the result; array parameters are repeatable. Optional `sort` (number, species, status, planting_year, last_watered, cluster) and `order` (asc, desc) control the result order; the default is number ascending.
+     * Returns a paginated list of the trees visible to the caller in organizations where the trees module is active, with their sensor. Optional `q` case-insensitively filters by tree number or species; `has_sensor` and the repeatable `planting_year` narrow the result. `sort` takes `number`, `species`, `planting_year` or a sort a task module contributes (`<module>.<name>`); `order` is `asc` or `desc`; the default is number ascending. Task modules built on trees add filters as `<module>.<name>` parameters.
      * List all trees
      */
     async listTreesRaw(requestParameters: ListTreesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListResponseTreeResponse>> {
@@ -424,18 +368,6 @@ export class TreesApi extends runtime.BaseAPI {
 
         if (requestParameters['q'] != null) {
             queryParameters['q'] = requestParameters['q'];
-        }
-
-        if (requestParameters['wateringStatus'] != null) {
-            queryParameters['watering_status'] = requestParameters['wateringStatus'];
-        }
-
-        if (requestParameters['hasCluster'] != null) {
-            queryParameters['has_cluster'] = requestParameters['hasCluster'];
-        }
-
-        if (requestParameters['clusterId'] != null) {
-            queryParameters['cluster_id'] = requestParameters['clusterId'];
         }
 
         if (requestParameters['hasSensor'] != null) {
@@ -470,7 +402,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns a paginated list of all trees with their associated sensor data. Optional `q` parameter case-insensitively filters by tree number or species. Optional filter parameters (watering_status, has_cluster, has_sensor, cluster_id, planting_year) narrow the result; array parameters are repeatable. Optional `sort` (number, species, status, planting_year, last_watered, cluster) and `order` (asc, desc) control the result order; the default is number ascending.
+     * Returns a paginated list of the trees visible to the caller in organizations where the trees module is active, with their sensor. Optional `q` case-insensitively filters by tree number or species; `has_sensor` and the repeatable `planting_year` narrow the result. `sort` takes `number`, `species`, `planting_year` or a sort a task module contributes (`<module>.<name>`); `order` is `asc` or `desc`; the default is number ascending. Task modules built on trees add filters as `<module>.<name>` parameters.
      * List all trees
      */
     async listTrees(requestParameters: ListTreesRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ListResponseTreeResponse> {
@@ -479,7 +411,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Moves a clusterless tree (and any attached sensor) to a different owning organization. Requires `tree:update` in both the source and target organization.
+     * Moves a tree (and any attached sensor) to a different owning organization. Requires `tree:update` in both the source and target organization. A task module built on trees may refuse it.
      * Transfer a tree\'s ownership to another organization
      */
     async transferTreeRaw(requestParameters: TransferTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
@@ -519,7 +451,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Moves a clusterless tree (and any attached sensor) to a different owning organization. Requires `tree:update` in both the source and target organization.
+     * Moves a tree (and any attached sensor) to a different owning organization. Requires `tree:update` in both the source and target organization. A task module built on trees may refuse it.
      * Transfer a tree\'s ownership to another organization
      */
     async transferTree(requestParameters: TransferTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
@@ -527,7 +459,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Performs a full replacement update of a tree by its ID.
+     * Performs a full replacement update of a tree\'s master data by its ID.
      * Update a tree
      */
     async updateTreeRaw(requestParameters: UpdateTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TreeResponse>> {
@@ -567,7 +499,7 @@ export class TreesApi extends runtime.BaseAPI {
     }
 
     /**
-     * Performs a full replacement update of a tree by its ID.
+     * Performs a full replacement update of a tree\'s master data by its ID.
      * Update a tree
      */
     async updateTree(requestParameters: UpdateTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TreeResponse> {
@@ -577,18 +509,6 @@ export class TreesApi extends runtime.BaseAPI {
 
 }
 
-/**
- * @export
- */
-export const ListTreesSortEnum = {
-    Number: 'number',
-    Species: 'species',
-    Status: 'status',
-    PlantingYear: 'planting_year',
-    LastWatered: 'last_watered',
-    Cluster: 'cluster'
-} as const;
-export type ListTreesSortEnum = typeof ListTreesSortEnum[keyof typeof ListTreesSortEnum];
 /**
  * @export
  */

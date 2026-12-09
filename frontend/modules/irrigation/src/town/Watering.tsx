@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { Group, Mesh, MeshBasicMaterial } from 'three'
 import type { TownPartProps } from '@green-ecolution/module-kit/components/town/types'
-import { PIT_TOP, treePit } from './trees'
+import { PIT_TOP, treePit } from './pit'
 import {
   jetArcFor,
   jetGeometry,

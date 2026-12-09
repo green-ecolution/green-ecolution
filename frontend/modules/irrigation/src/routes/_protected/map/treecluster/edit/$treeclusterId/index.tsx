@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { FormProvider, useWatch, type DefaultValues, type SubmitHandler } from 'react-hook-form'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import type { TreeResponse } from '@green-ecolution/backend-client'
 import { organizationQueries } from '@green-ecolution/module-kit/api/queries'
 import { clusterQueries } from '../../../../../../api/queries'
 import { TreeclusterForm } from '../../../../../../schema/treeclusterSchema'
@@ -22,9 +21,7 @@ import MapPanel from '@green-ecolution/module-kit/components/map-gl/MapPanel'
 import { useMaplibreMap } from '@green-ecolution/module-kit/components/map-gl/MapContext'
 import { isMapAlive } from '@green-ecolution/module-kit/components/map-gl/mapReady'
 import useClusterBoundaryLayer from '../../../../../../components/map-gl/layers/useClusterBoundaryLayer'
-import useSelectableTreeLayer, {
-  type ForeignTree,
-} from '../../../../../../components/map-gl/layers/useSelectableTreeLayer'
+import { useSelectableTreeLayer, type ForeignTree } from '@green-ecolution/module-trees/public'
 
 export const Route = createFileRoute('/_protected/map/treecluster/edit/$treeclusterId/')({
   ...moduleRoute('irrigation', {
@@ -75,7 +72,7 @@ function EditClusterOnMap() {
     address: cluster.address,
     description: cluster.description,
     soilCondition: cluster.soilCondition,
-    treeIds: cluster.trees?.map((tree: TreeResponse) => tree.id) ?? [],
+    treeIds: cluster.trees.map((tree) => tree.id),
   }
 
   const { mutate, isError, error, form, navigationBlocker, saveDraft } = useTreeClusterForm(

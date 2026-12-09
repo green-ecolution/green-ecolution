@@ -4,6 +4,7 @@ apis/CommentsApi.ts
 apis/DashboardApi.ts
 apis/EvaluationApi.ts
 apis/InfoApi.ts
+apis/IrrigationTreeStatesApi.ts
 apis/ModulesApi.ts
 apis/OrganizationsApi.ts
 apis/PlansApi.ts
@@ -34,6 +35,7 @@ models/ClusterBoundaryResponse.ts
 models/ClusterMarkerListResponse.ts
 models/ClusterMarkerResponse.ts
 models/ClusterStatisticsResponse.ts
+models/ClusterTreeResponse.ts
 models/ClusterWateringEventResponse.ts
 models/CommentResponse.ts
 models/ContactPersonDto.ts
@@ -80,6 +82,7 @@ models/ListResponseUserResponse.ts
 models/ListResponseUserResponseDataInner.ts
 models/ListResponseVehicleResponse.ts
 models/ListResponseVehicleResponseDataInner.ts
+models/ListTreesSortParameter.ts
 models/LorawanCredentialsRequest.ts
 models/LorawanInfoResponse.ts
 models/MapInfoResponse.ts
@@ -181,6 +184,7 @@ models/TreeMarkerResponse.ts
 models/TreeRefPageResponse.ts
 models/TreeRefResponse.ts
 models/TreeResponse.ts
+models/TreeStateResponse.ts
 models/TreeUpdateRequest.ts
 models/TreeWithDistanceResponse.ts
 models/UpdateCommentRequest.ts

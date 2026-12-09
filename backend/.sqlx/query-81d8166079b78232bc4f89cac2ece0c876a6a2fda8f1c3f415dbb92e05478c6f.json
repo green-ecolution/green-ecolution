@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO trees (id, planting_year, species, number, description,\n                                  latitude, longitude, geometry, provider,\n                                  additional_informations, organization_id)\n            VALUES ($1, $2, $3, $4, $5, $6, $7,\n                    ST_SetSRID(ST_MakePoint($7, $6), 4326), $8, $9, $10)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Text",
+        "Text",
+        "Text",
+        "Float8",
+        "Float8",
+        "Text",
+        "Jsonb",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "81d8166079b78232bc4f89cac2ece0c876a6a2fda8f1c3f415dbb92e05478c6f"
+}

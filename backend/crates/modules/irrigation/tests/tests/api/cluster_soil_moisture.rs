@@ -42,10 +42,13 @@ async fn insert_sensor_tree(app: &TestApp, cluster_id: Uuid, sensor_id: &str) {
     .unwrap();
     let tree_id = Uuid::now_v7();
     sqlx::query!(
-        r#"INSERT INTO trees (id, tree_cluster_id, planting_year, species, number,
-                              latitude, longitude, geometry, organization_id)
-           VALUES ($1, $2, 2020, 'Stieleiche', $3, 54.79, 9.43,
-                   ST_SetSRID(ST_MakePoint(9.43, 54.79), 4326), '01980000-0000-7000-8000-000000000001')"#,
+        r#"WITH t AS (
+                              INSERT INTO trees (id, planting_year, species, number,
+                                                 latitude, longitude, geometry, organization_id)
+           VALUES ($1, 2020, 'Stieleiche', $3, 54.79, 9.43,
+                   ST_SetSRID(ST_MakePoint(9.43, 54.79), 4326), '01980000-0000-7000-8000-000000000001')
+           RETURNING id)
+           INSERT INTO irrigation_tree_states (tree_id, cluster_id) SELECT id, $2 FROM t"#,
         tree_id,
         cluster_id,
         format!("T-{sensor_id}"),

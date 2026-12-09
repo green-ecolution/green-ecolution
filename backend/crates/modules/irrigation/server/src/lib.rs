@@ -1,37 +1,46 @@
-//! Irrigation as a module. Its domain types live in `irrigation-domain`; the
-//! services, adapters and routes below reach the core only through its public
-//! types and the `ModuleContext`.
+//! Irrigation as a task module on the trees inventory: clusters, the watering
+//! state of trees and the watering tours. Its domain types live in
+//! `irrigation-domain`; the services, adapters and routes below reach the core
+//! only through its public types and the `ModuleContext`, and the trees only
+//! through `trees-domain`.
 
 pub mod error;
+pub mod filter;
 pub mod handlers;
 pub mod http;
 pub mod infra;
+pub mod participant;
 pub mod planning;
 pub mod roles;
 pub mod sensor_parsers;
 pub mod service;
 pub mod settings;
+pub mod sort;
+mod states;
 pub mod targets;
 
 use std::{sync::Arc, time::Duration};
 
 use domain::{
     authorization::ResourceKey, capacity::CapacityKindSpec, module::ModuleKey,
-    sensor_model::AbilitySpec,
+    sensor_model::AbilitySpec, target::TargetKind,
 };
 use include_dir::{Dir, include_dir};
+use module_kit::lifecycle::ObjectKindRef;
 use module_kit::module::{Module, ModuleBuildError, ModuleContext, ModuleRoutes, ModuleRuntime};
 use module_kit::seeds::{Seed, SeedSetupError, seeds_from_dir};
+use trees_domain::port::{TreeCommands, TreeDirectory};
 
-use http::state::{IrrigationHttpState, NearestTreeLimits};
+use http::state::IrrigationHttpState;
 use infra::{
     pg_cluster::PgTreeClusterRepository, pg_evaluation::PgEvaluationRepository,
-    pg_plugin_tree_refs::PgPluginTreeRefs, pg_tree::PgTreeRepository,
+    pg_tree_state::PgTreeStateRepository,
 };
+use participant::TreeMembership;
 use service::{
-    cluster_service::ClusterService, evaluation_service::EvaluationService,
-    plugin_ingest_service::PluginIngestService, sensor_overview::IrrigationSensorService,
-    tree_service::TreeService,
+    cluster_service::{ClusterService, TreeAccess},
+    evaluation_service::EvaluationService,
+    sensor_overview::IrrigationSensorService,
 };
 
 pub use irrigation_domain::{KEY, key};
@@ -46,12 +55,6 @@ pub struct IrrigationConfig {
     pub just_watered_ttl_secs: u64,
     #[serde(default = "default_just_watered_sweep_interval_secs")]
     pub just_watered_sweep_interval_secs: u64,
-    #[serde(default = "default_nearest_tree_max_radius")]
-    pub nearest_tree_max_radius: f64,
-    #[serde(default = "default_nearest_tree_default_limit")]
-    pub nearest_tree_default_limit: u32,
-    #[serde(default = "default_nearest_tree_max_limit")]
-    pub nearest_tree_max_limit: u32,
 }
 
 fn default_tree_demand_liters() -> f64 {
@@ -63,37 +66,25 @@ fn default_just_watered_ttl_secs() -> u64 {
 fn default_just_watered_sweep_interval_secs() -> u64 {
     3_600
 }
-fn default_nearest_tree_max_radius() -> f64 {
-    500.0
-}
-fn default_nearest_tree_default_limit() -> u32 {
-    10
-}
-fn default_nearest_tree_max_limit() -> u32 {
-    50
-}
 
 pub mod resources {
     use domain::authorization::ResourceKey;
 
-    pub const TREE: ResourceKey = ResourceKey::declare("tree");
     pub const TREE_CLUSTER: ResourceKey = ResourceKey::declare("tree_cluster");
     pub const WATERING_PLAN: ResourceKey = ResourceKey::declare("watering_plan");
-    pub const ALL: [ResourceKey; 3] = [TREE, TREE_CLUSTER, WATERING_PLAN];
-}
-
-#[cfg(test)]
-pub(crate) fn test_catalog() -> domain::authorization::ResourceCatalog {
-    domain::authorization::ResourceCatalog::new(resources::ALL).unwrap()
+    pub const ALL: [ResourceKey; 2] = [TREE_CLUSTER, WATERING_PLAN];
 }
 
 static SEEDS: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../seeds");
+static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../migrations");
 
 pub struct IrrigationModule;
 
 impl Module for IrrigationModule {
     fn kind(&self) -> domain::module::ModuleKind {
-        domain::module::ModuleKind::Task { builds_on: None }
+        domain::module::ModuleKind::Task {
+            builds_on: Some(trees_domain::key()),
+        }
     }
     fn key(&self) -> ModuleKey {
         key()
@@ -118,9 +109,13 @@ impl Module for IrrigationModule {
         roles::declaration()
     }
 
-    // The core migrations still create these; only this module queries them.
+    fn migrations(&self) -> Vec<sqlx::migrate::Migration> {
+        MIGRATOR.iter().cloned().collect()
+    }
+
+    // The core migrations still create `tree_clusters`; only this module queries it.
     fn owned_tables(&self) -> &'static [&'static str] {
-        &["trees", "tree_clusters", "plugin_tree_refs"]
+        &["tree_clusters", "irrigation_tree_states"]
     }
 
     fn capacity_kinds(&self) -> Vec<CapacityKindSpec> {
@@ -149,80 +144,95 @@ impl Module for IrrigationModule {
     fn build(&self, ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
         let config: IrrigationConfig = ctx.module_config()?;
         let settings = ctx.own_settings.clone();
-        let trees = Arc::new(PgTreeRepository::new(ctx.pool.clone()));
+        let directory = ctx.port::<dyn TreeDirectory>()?;
+        let commands = ctx.port::<dyn TreeCommands>()?;
+        let states = Arc::new(PgTreeStateRepository::new(ctx.pool.clone()));
         let clusters = Arc::new(PgTreeClusterRepository::new(
             ctx.pool.clone(),
             ctx.sensor_readings.clone(),
         ));
 
-        let tree_service = Arc::new(TreeService::new(
-            trees.clone(),
-            trees.clone(),
-            clusters.clone(),
-            ctx.targets.clone(),
-            ctx.event_bus.clone(),
-        ));
         let cluster_service = Arc::new(ClusterService::new(
             clusters.clone(),
             clusters.clone(),
-            trees.clone(),
-            trees.clone(),
+            TreeAccess {
+                directory: directory.clone(),
+                commands,
+                states: states.clone(),
+                state_writer: states.clone(),
+                sensors: states.clone(),
+            },
             ctx.event_bus.clone(),
             ctx.targets.clone(),
             ctx.plans.clone(),
         ));
-        // Reuses `TreeService::delete` for its own delete flow so `TreeDeleted`
-        // fires and cluster centroid/status stay in sync, instead of a second
-        // copy of that logic.
-        let plugin_ingest = Arc::new(PluginIngestService::new(
-            trees.clone(),
-            trees.clone(),
-            Arc::new(PgPluginTreeRefs::new(ctx.pool.clone())),
-            tree_service.clone(),
-            ctx.event_bus.clone(),
-            ctx.authorization.clone(),
-            ctx.access.clone(),
-        ));
 
         let state = Arc::new(IrrigationHttpState {
-            trees: tree_service,
+            cluster_trees: states.clone(),
+            tree_states: states.clone(),
             clusters: cluster_service.clone(),
             evaluation: Arc::new(EvaluationService::new(Arc::new(
                 PgEvaluationRepository::new(ctx.pool.clone()),
             ))),
-            plugin_ingest,
             sensor_overview: Arc::new(IrrigationSensorService::new(
                 ctx.sensors.clone(),
-                trees.clone(),
+                states.clone(),
                 clusters.clone(),
             )),
             sensors: ctx.sensors.clone(),
             plans: ctx.plans.clone(),
             regions: ctx.regions.clone(),
-            trees_access: ctx.object_access(resources::TREE),
+            trees_access: ctx.object_access(trees_domain::TREE),
             clusters_access: ctx.object_access(resources::TREE_CLUSTER),
             sensors_access: ctx.object_access(ResourceKey::SENSOR),
             plans_access: ctx.object_access(resources::WATERING_PLAN),
             vehicles_access: ctx.object_access(ResourceKey::VEHICLE),
-            plugin_auth: ctx.plugin_auth.clone(),
-            nearest_tree_limits: NearestTreeLimits {
-                max_radius_meters: config.nearest_tree_max_radius,
-                default_limit: config.nearest_tree_default_limit,
-                max_limit: config.nearest_tree_max_limit,
-            },
         });
         let mut runtime = ModuleRuntime::new(ModuleRoutes {
             public: http::public_routes().with_state(state.clone()),
             protected: http::protected_routes().with_state(state),
         });
-        runtime.event_handlers = handlers::all(
-            trees.clone(),
-            trees.clone(),
-            clusters.clone(),
-            clusters.clone(),
-            ctx.regions.clone(),
-            ctx.sensor_readings.clone(),
-        );
+        runtime.event_handlers = handlers::all(handlers::Deps {
+            trees: directory,
+            states: states.clone(),
+            state_writer: states.clone(),
+            sensors: states.clone(),
+            clusters: clusters.clone(),
+            cluster_writer: clusters.clone(),
+            regions: ctx.regions.clone(),
+            readings: ctx.sensor_readings.clone(),
+        });
+        let tree_kind = TargetKind::new(trees_domain::TREE_KIND).map_err(|e| ModuleBuildError {
+            module: key(),
+            reason: e.to_string(),
+        })?;
+        let trees = ObjectKindRef {
+            module: trees_domain::key(),
+            kind: tree_kind,
+        };
+        runtime
+            .filters
+            .push((trees.clone(), Arc::new(filter::WateringStatusFilter)));
+        runtime
+            .filters
+            .push((trees.clone(), Arc::new(filter::ClusterFilter)));
+        runtime
+            .sorts
+            .push((trees.clone(), Arc::new(sort::WateringStatusSort)));
+        runtime
+            .sorts
+            .push((trees.clone(), Arc::new(sort::LastWateredSort)));
+        runtime
+            .sorts
+            .push((trees.clone(), Arc::new(sort::ClusterSort)));
+        runtime.participants.push((
+            trees,
+            Arc::new(TreeMembership::new(
+                states.clone(),
+                states,
+                ctx.event_bus.clone(),
+            )),
+        ));
         runtime.sensor_parsers = sensor_parsers::all();
         runtime
             .background_tasks
@@ -232,10 +242,7 @@ impl Module for IrrigationModule {
                 settings.clone(),
                 Duration::from_secs(config.just_watered_sweep_interval_secs),
             )));
-        runtime.targets = Some(Arc::new(targets::IrrigationTargets::new(
-            trees,
-            clusters.clone(),
-        )));
+        runtime.targets = Some(Arc::new(targets::IrrigationTargets::new(clusters.clone())));
         runtime.planning = Some(Arc::new(planning::IrrigationPlanning::new(
             clusters,
             ctx.organizations.clone(),
@@ -268,13 +275,46 @@ mod tests {
         let config = config_with(&[
             ("modules.irrigation.tree_demand_liters", "90"),
             ("modules.irrigation.just_watered_ttl_secs", "7200"),
-            ("modules.irrigation.nearest_tree_default_limit", "7"),
         ]);
         let config: IrrigationConfig = config.deserialize().unwrap();
         assert_eq!(config.tree_demand_liters, 90.0);
         assert_eq!(config.just_watered_ttl_secs, 7200);
-        assert_eq!(config.nearest_tree_default_limit, 7);
-        assert_eq!(config.nearest_tree_max_limit, 50);
+    }
+
+    #[test]
+    fn the_nearest_tree_keys_belong_to_the_trees_module() {
+        let config = config_with(&[("modules.irrigation.nearest_tree_max_limit", "7")]);
+        assert!(config.deserialize::<IrrigationConfig>().is_err());
+    }
+
+    #[test]
+    fn irrigation_is_a_task_on_trees() {
+        assert_eq!(
+            IrrigationModule.kind(),
+            domain::module::ModuleKind::Task {
+                builds_on: Some(trees_domain::key())
+            }
+        );
+        assert_eq!(
+            IrrigationModule.owned_tables(),
+            ["tree_clusters", "irrigation_tree_states"]
+        );
+    }
+
+    #[test]
+    fn migrations_ship_all_files() {
+        let names: Vec<_> = IrrigationModule
+            .migrations()
+            .iter()
+            .map(|m| m.description.to_string())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "split irrigation tree states",
+                "index irrigation tree states watering status"
+            ]
+        );
     }
 
     #[test]

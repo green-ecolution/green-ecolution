@@ -7,28 +7,30 @@ import { useDateLocale } from '@green-ecolution/module-kit/lib/i18n/useFormatter
 import { roundTo } from '@green-ecolution/module-kit/lib/utils'
 import Tree from '@green-ecolution/module-kit/components/icons/Tree'
 import type { TreeClusterResponse } from '@green-ecolution/module-kit/api/backendApi'
+import type { ClusterMember } from '../../../api/clusterMembers'
 import { latestClusterReading } from '../../treecluster/clusterLatestReading'
 import { sortTreesSensorFirst, summarizeTopSpecies } from './clusterPanelUtils'
 
 interface ClusterPanelViewProps {
   treecluster: TreeClusterResponse
+  members: ClusterMember[]
   onOpenDashboard: () => void
 }
 
 const PREVIEW_COUNT = 3
 
-const ClusterPanelView = ({ treecluster, onOpenDashboard }: ClusterPanelViewProps) => {
+const ClusterPanelView = ({ treecluster, members, onOpenDashboard }: ClusterPanelViewProps) => {
   const { t } = useTranslation('irrigation', { keyPrefix: 'map' })
   const { t: tCommon } = useTranslation('common')
   const dateLocale = useDateLocale()
   const getWateringStatusDetails = useWateringStatusDetails()
   const status = getWateringStatusDetails(treecluster.wateringStatus)
-  const species = summarizeTopSpecies(treecluster.trees)
-  const sortedTrees = sortTreesSensorFirst(treecluster.trees)
+  const species = summarizeTopSpecies(members)
+  const sortedTrees = sortTreesSensorFirst(members)
   const previewTrees = sortedTrees.slice(0, PREVIEW_COUNT)
   const remaining = sortedTrees.length - previewTrees.length
-  const treeCount = treecluster.trees.length
-  const reading = latestClusterReading(treecluster.trees)
+  const treeCount = members.length
+  const reading = latestClusterReading(members)
   const temperature =
     reading.temperature != null ? `${roundTo(reading.temperature, 1)} °C` : t('cluster.noData')
   const lastMeasurement = reading.measuredAt

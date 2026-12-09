@@ -1,5 +1,5 @@
 import { CLUSTER_FORM } from './formTypes'
-import { irrigationRoots } from '../../api/queries'
+import { clusterChangeRoots } from '../../lib/clusterChange'
 import type { TreeCluster, TreeClusterCreate, TreeClusterUpdate } from '../../api/client'
 import { clusterApi } from '../../api/client'
 import { useIssueTranslator } from '@green-ecolution/module-kit/lib/i18n/validation'
@@ -37,8 +37,7 @@ export const useTreeClusterForm = (
     updateFn: (id, body) =>
       clusterApi.updateCluster({ clusterId: id, treeClusterUpdateRequest: body }),
 
-    // Tree too: replacing the cluster's trees changes their cluster membership.
-    invalidates: [...irrigationRoots.cluster, ...irrigationRoots.tree],
+    invalidates: clusterChangeRoots,
 
     successRoute: (id) => ({
       to: '/treecluster/$treeclusterId',

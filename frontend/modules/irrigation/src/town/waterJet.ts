@@ -1,7 +1,7 @@
 import { BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, Vector3 } from 'three'
 import { ROAD_SURFACE } from '@green-ecolution/module-kit/components/town/measures'
 import type { TownSite } from '@green-ecolution/module-kit/components/town/types'
-import { PIT_TOP } from './trees'
+import { PIT_TOP } from './pit'
 
 export const WATER = '#2B7FBF'
 export const WATER_GLINT = '#BFE2F5'
