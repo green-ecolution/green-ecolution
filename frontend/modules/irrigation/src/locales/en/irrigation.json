@@ -341,13 +341,16 @@
   },
   "errors": {
     "code": {
-      "organization_mismatch": {
-        "trees_vs_cluster": "The selected trees belong to a different organization than the watering group.",
-        "cluster_vs_tree": "The selected watering group belongs to a different organization than the tree.",
-        "stops_vs_plan": "The selected watering groups lie outside the watering plan's organization."
+      "irrigation": {
+        "tree": {
+          "in_cluster": "The tree belongs to a watering group and must be removed from it first."
+        },
+        "cluster": {
+          "trees_in_other_organization": "The selected trees belong to a different organization than the watering group."
+        }
       },
-      "conflict": {
-        "tree_in_cluster": "The tree belongs to a watering group and must be removed from it first."
+      "organization_mismatch": {
+        "stops_vs_plan": "The selected watering groups lie outside the watering plan's organization."
       },
       "plan": {
         "outcome_missing": "Consumed water is still missing for at least one watering group.",
@@ -361,27 +364,29 @@
     }
   },
   "validation": {
-    "cluster": {
-      "name": {
-        "empty": "Name is required.",
-        "tooShort": "Name must be at least {min} characters long.",
-        "tooLong": "Name must be at most {max} characters long."
+    "irrigation": {
+      "cluster": {
+        "name": {
+          "empty": "Name is required.",
+          "tooShort": "Name must be at least {min} characters long.",
+          "tooLong": "Name must be at most {max} characters long."
+        },
+        "address": {
+          "empty": "Address is required.",
+          "tooShort": "Address must be at least {min} characters long.",
+          "tooLong": "Address must be at most {max} characters long."
+        },
+        "soil_condition": {
+          "invalidFormat": "Not a valid soil condition."
+        }
       },
-      "address": {
-        "empty": "Address is required.",
-        "tooShort": "Address must be at least {min} characters long.",
-        "tooLong": "Address must be at most {max} characters long."
-      },
-      "soil_condition": {
-        "invalidFormat": "Not a valid soil condition."
-      }
-    },
-    "settings": {
-      "water_demand": {
-        "outOfRange": "Water demand must be between {min} and {max} liters."
-      },
-      "just_watered_ttl": {
-        "outOfRange": "Just-watered duration must be between {min} and {max}."
+      "settings": {
+        "water_demand": {
+          "outOfRange": "Water demand must be between {min} and {max} liters."
+        },
+        "just_watered_ttl_secs": {
+          "outOfRange": "Just-watered duration must be between {min} and {max}."
+        }
       }
     }
   },
