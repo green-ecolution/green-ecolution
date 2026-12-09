@@ -21,7 +21,7 @@ async fn create_tree_with(app: &TestApp, number: &str, planting_year: i32) -> St
 async fn create_cluster(app: &TestApp, name: &str) -> String {
     let cluster: serde_json::Value = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": name,
                 "address": "Parkweg 1",

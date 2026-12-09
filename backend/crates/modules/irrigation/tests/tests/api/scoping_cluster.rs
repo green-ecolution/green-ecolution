@@ -47,7 +47,10 @@ async fn create_cluster_with_tree_from_foreign_org_is_unprocessable() {
     let tree_id = tree["id"].as_str().unwrap();
 
     let resp = app
-        .post_json("/api/v1/clusters", &cluster_payload(&[tree_id], None))
+        .post_json(
+            "/api/v1/irrigation/clusters",
+            &cluster_payload(&[tree_id], None),
+        )
         .await;
     assert_eq!(resp.status(), 422);
     let body: serde_json::Value = resp.json().await.unwrap();
@@ -71,7 +74,7 @@ async fn create_cluster_with_matching_trees_returns_201_with_organization() {
 
     let resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &cluster_payload(&[tree_id], Some(TBZ_ORG_ID)),
         )
         .await;

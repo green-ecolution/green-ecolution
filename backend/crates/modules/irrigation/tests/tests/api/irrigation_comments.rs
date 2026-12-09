@@ -17,7 +17,7 @@ fn comment_url(app: &TestApp, cluster_id: &str, comment_id: &str) -> String {
 
 async fn create_cluster(app: &TestApp, token: &str, org: Uuid) -> String {
     let created: serde_json::Value = reqwest::Client::new()
-        .post(format!("{}/api/v1/clusters", app.address))
+        .post(format!("{}/api/v1/irrigation/clusters", app.address))
         .bearer_auth(token)
         .json(&json!({
             "name": "Kommentar-Gruppe",
@@ -431,7 +431,7 @@ async fn the_former_cluster_comment_route_is_gone() {
 
     let response = reqwest::Client::new()
         .get(format!(
-            "{}/api/v1/clusters/{cluster_id}/comments",
+            "{}/api/v1/irrigation/clusters/{cluster_id}/comments",
             app.address
         ))
         .bearer_auth(&token)
@@ -460,7 +460,10 @@ async fn deleting_a_cluster_removes_its_comments() {
     post_comment(&app, &token, &cluster_id, "verschwindet mit").await;
 
     let deleted = reqwest::Client::new()
-        .delete(format!("{}/api/v1/clusters/{cluster_id}", app.address))
+        .delete(format!(
+            "{}/api/v1/irrigation/clusters/{cluster_id}",
+            app.address
+        ))
         .bearer_auth(&token)
         .send()
         .await
@@ -499,7 +502,10 @@ async fn deleting_a_cluster_keeps_comments_of_other_clusters() {
     post_comment(&app, &token, &kept, "bleibt").await;
 
     let deleted = reqwest::Client::new()
-        .delete(format!("{}/api/v1/clusters/{doomed}", app.address))
+        .delete(format!(
+            "{}/api/v1/irrigation/clusters/{doomed}",
+            app.address
+        ))
         .bearer_auth(&token)
         .send()
         .await

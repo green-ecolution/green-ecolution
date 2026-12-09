@@ -139,7 +139,7 @@ async fn ingest_moisture_at(app: &TestApp, sensor: &str, model_id: Uuid, reading
 
 /// Replaces the cluster's soil condition, leaving every other field as-is.
 async fn set_soil(app: &TestApp, cluster_id: Uuid, soil: SoilCondition) {
-    let path = format!("/api/v1/clusters/{cluster_id}");
+    let path = format!("/api/v1/irrigation/clusters/{cluster_id}");
     let cluster: serde_json::Value = app.get(&path).await.json().await.unwrap();
     let tree_ids: Vec<&serde_json::Value> = cluster["trees"]
         .as_array()

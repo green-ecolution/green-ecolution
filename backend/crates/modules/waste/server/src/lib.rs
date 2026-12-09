@@ -214,7 +214,7 @@ mod tests {
     #[test]
     fn the_spec_carries_the_state_routes() {
         let api = WasteModule.openapi();
-        let item = api.paths.paths.get("/waste/bins/states").expect("path");
+        let item = api.paths.paths.get("/bins/states").expect("path");
         assert_eq!(
             item.post.as_ref().unwrap().operation_id.as_deref(),
             Some("binStatesByIds")

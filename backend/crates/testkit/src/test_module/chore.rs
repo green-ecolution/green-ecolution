@@ -437,7 +437,7 @@ async fn crew_owner(pool: &PgPool, crew: Uuid) -> Result<Id<Organization>, Servi
         .ok_or(ServiceError::Repository(RepositoryError::NotFound))
 }
 
-#[utoipa::path(post, path = "/chore/crews", request_body = CreateCrew, responses((status = 201, body = Crew)))]
+#[utoipa::path(post, path = "/crews", request_body = CreateCrew, responses((status = 201, body = Crew)))]
 async fn create_crew(
     State(state): State<Arc<ChoreState>>,
     user: AuthUserExtractor,
@@ -465,7 +465,7 @@ async fn create_crew(
 }
 
 /// Replaces the crew's items; the item numbers come through the inventory's port.
-#[utoipa::path(put, path = "/chore/crews/{id}/items", params(("id" = Uuid, Path)), request_body = AssignItems, responses((status = 200, body = CrewWithItems)))]
+#[utoipa::path(put, path = "/crews/{id}/items", params(("id" = Uuid, Path)), request_body = AssignItems, responses((status = 200, body = CrewWithItems)))]
 async fn assign_items(
     State(state): State<Arc<ChoreState>>,
     user: AuthUserExtractor,
@@ -529,7 +529,7 @@ async fn assign_items(
 
 /// Moves the crew and its items; chore started the item moves, so it is not
 /// asked about them.
-#[utoipa::path(patch, path = "/chore/crews/{id}/organization", params(("id" = Uuid, Path)), request_body = TransferCrew, responses((status = 204)))]
+#[utoipa::path(patch, path = "/crews/{id}/organization", params(("id" = Uuid, Path)), request_body = TransferCrew, responses((status = 204)))]
 async fn transfer_crew(
     State(state): State<Arc<ChoreState>>,
     user: AuthUserExtractor,
@@ -557,7 +557,7 @@ async fn transfer_crew(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[utoipa::path(put, path = "/chore/items/{id}/state", params(("id" = Uuid, Path)), request_body = SetState, responses((status = 204)))]
+#[utoipa::path(put, path = "/items/{id}/state", params(("id" = Uuid, Path)), request_body = SetState, responses((status = 204)))]
 async fn set_state(
     State(state): State<Arc<ChoreState>>,
     user: AuthUserExtractor,
@@ -638,7 +638,7 @@ async fn visible_orgs(
         .unwrap_or_default())
 }
 
-#[utoipa::path(post, path = "/chore/items/states", request_body = ObjectIdsBody, responses((status = 200, body = HashMap<String, ItemState>)))]
+#[utoipa::path(post, path = "/items/states", request_body = ObjectIdsBody, responses((status = 200, body = HashMap<String, ItemState>)))]
 async fn states_by_ids(
     State(state): State<Arc<ChoreState>>,
     user: AuthUserExtractor,
@@ -650,7 +650,7 @@ async fn states_by_ids(
     Ok(Json(fetch_states(&state.pool, qb).await?))
 }
 
-#[utoipa::path(get, path = "/chore/items/states", params(BboxQuery), responses((status = 200, body = HashMap<String, ItemState>)))]
+#[utoipa::path(get, path = "/items/states", params(BboxQuery), responses((status = 200, body = HashMap<String, ItemState>)))]
 async fn states_in_bbox(
     State(state): State<Arc<ChoreState>>,
     user: AuthUserExtractor,

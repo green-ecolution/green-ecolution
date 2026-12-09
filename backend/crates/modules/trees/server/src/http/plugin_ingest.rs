@@ -39,7 +39,7 @@ fn guard(state: &TreesHttpState) -> Result<(), ServiceError> {
     Ok(())
 }
 
-#[utoipa::path(get, path = "/trees/plugins/ingest", tag = "Plugins",
+#[utoipa::path(get, path = "/plugins/ingest", tag = "Plugins",
     operation_id = "listPluginTreeRefs",
     summary = "List a plugin's own tree references",
     description = "Keyset page over the calling plugin's external_id-to-tree mappings, ordered by external_id. A plugin never sees another plugin's references.",
@@ -69,7 +69,7 @@ pub async fn list_tree_refs(
     Ok(Json(page.into()))
 }
 
-#[utoipa::path(post, path = "/trees/plugins/ingest", tag = "Plugins",
+#[utoipa::path(post, path = "/plugins/ingest", tag = "Plugins",
     operation_id = "upsertPluginTrees",
     summary = "Upsert trees from a plugin",
     description = "Creates or updates up to 500 trees per request, matched by the plugin's own external_id. Every entry is processed independently: one bad entry fails only itself, never the batch. Requires tree:create and tree:update in the plugin's organization.",
@@ -99,7 +99,7 @@ pub async fn upsert_trees(
     Ok(Json(results.into()))
 }
 
-#[utoipa::path(delete, path = "/trees/plugins/ingest/{external_id}", tag = "Plugins",
+#[utoipa::path(delete, path = "/plugins/ingest/{external_id}", tag = "Plugins",
     operation_id = "deletePluginTree",
     summary = "Delete a tree linked by a plugin",
     description = "Deletes the tree the plugin's external_id resolves to, through the same path as the regular tree deletion, so the modules built on trees take part. Requires tree:delete in the plugin's organization.",

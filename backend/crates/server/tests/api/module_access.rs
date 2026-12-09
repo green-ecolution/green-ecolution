@@ -110,7 +110,7 @@ async fn a_reader_may_look_but_not_switch() {
 #[tokio::test]
 async fn a_module_route_without_a_token_is_unauthorized() {
     let (_harness, app) = app_with_auth().await;
-    let resp = reqwest::get(format!("{}/api/v1/test-module/things", app.address))
+    let resp = reqwest::get(format!("{}/api/v1/test_module/things", app.address))
         .await
         .unwrap();
     assert_eq!(resp.status(), 401);
@@ -128,7 +128,7 @@ async fn module_reads_intersect_grants_with_activation() {
     }
 
     let resp = app
-        .get_with_bearer("/api/v1/test-module/things", &token)
+        .get_with_bearer("/api/v1/test_module/things", &token)
         .await;
     assert_eq!(resp.status(), 200);
     let things: Vec<Value> = resp.json().await.unwrap();
@@ -138,7 +138,7 @@ async fn module_reads_intersect_grants_with_activation() {
 
 async fn things_status(app: &TestApp, token: &str) -> (u16, Value) {
     let resp = app
-        .get_with_bearer("/api/v1/test-module/things", token)
+        .get_with_bearer("/api/v1/test_module/things", token)
         .await;
     (resp.status().as_u16(), resp.json().await.unwrap())
 }

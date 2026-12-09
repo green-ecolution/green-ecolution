@@ -5,7 +5,7 @@ use crate::helpers::spawn_app;
 async fn get_evaluation_returns_200() {
     let app = spawn_app().await;
 
-    let response = app.get("/api/v1/evaluation").await;
+    let response = app.get("/api/v1/irrigation/evaluation").await;
 
     assert_eq!(response.status().as_u16(), 200);
 }
@@ -14,7 +14,7 @@ async fn get_evaluation_returns_200() {
 async fn get_evaluation_returns_zero_counts_on_empty_db() {
     let app = spawn_app().await;
 
-    let response = app.get("/api/v1/evaluation").await;
+    let response = app.get("/api/v1/irrigation/evaluation").await;
     let body: serde_json::Value = response.json().await.unwrap();
 
     assert_eq!(body["tree_count"], 0);
@@ -52,10 +52,10 @@ async fn get_evaluation_counts_trees_and_clusters() {
             "soil_condition": "Su3",
             "tree_ids": []
         });
-        app.post_json("/api/v1/clusters", &body).await;
+        app.post_json("/api/v1/irrigation/clusters", &body).await;
     }
 
-    let response = app.get("/api/v1/evaluation").await;
+    let response = app.get("/api/v1/irrigation/evaluation").await;
     let body: serde_json::Value = response.json().await.unwrap();
 
     assert_eq!(body["tree_count"], 3);
@@ -104,7 +104,7 @@ async fn get_evaluation_counts_vehicles_and_sensors() {
         .unwrap();
     }
 
-    let response = app.get("/api/v1/evaluation").await;
+    let response = app.get("/api/v1/irrigation/evaluation").await;
     let body: serde_json::Value = response.json().await.unwrap();
 
     assert_eq!(body["sensor_count"], 4);
@@ -150,7 +150,7 @@ async fn get_evaluation_includes_vehicle_watering_plan_stats() {
         .await;
     }
 
-    let response = app.get("/api/v1/evaluation").await;
+    let response = app.get("/api/v1/irrigation/evaluation").await;
     let body: serde_json::Value = response.json().await.unwrap();
 
     assert_eq!(body["watering_plan_count"], 3);
@@ -198,7 +198,7 @@ async fn get_evaluation_includes_region_watering_plan_stats() {
     // Create cluster with tree (triggers region assignment)
     let cluster_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Eval Cluster",
                 "address": "Test",
@@ -243,7 +243,7 @@ async fn get_evaluation_includes_region_watering_plan_stats() {
     )
     .await;
 
-    let response = app.get("/api/v1/evaluation").await;
+    let response = app.get("/api/v1/irrigation/evaluation").await;
     let body: serde_json::Value = response.json().await.unwrap();
 
     let region_eval = body["region_evaluation"].as_array().unwrap();

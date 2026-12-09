@@ -84,7 +84,9 @@ impl Module for StockModule {
     }
 
     fn openapi(&self) -> utoipa::openapi::OpenApi {
-        routes().into_openapi()
+        let mut api = routes().into_openapi();
+        api.merge(public_routes().into_openapi());
+        api
     }
 
     fn migrations(&self) -> Vec<sqlx::migrate::Migration> {
@@ -104,7 +106,7 @@ impl Module for StockModule {
             lifecycle: ctx.lifecycle.clone(),
         });
         let mut runtime = ModuleRuntime::new(ModuleRoutes {
-            public: OpenApiRouter::new(),
+            public: public_routes(),
             protected: routes().with_state(state),
         });
         runtime.targets = Some(Arc::new(ItemCatalog {
@@ -253,7 +255,7 @@ struct TransferItem {
     organization_id: Uuid,
 }
 
-#[utoipa::path(post, path = "/stock/items", request_body = CreateItem, responses((status = 201, body = Item)))]
+#[utoipa::path(post, path = "", request_body = CreateItem, responses((status = 201, body = Item)))]
 async fn create_item(
     State(state): State<Arc<StockState>>,
     user: AuthUserExtractor,
@@ -286,7 +288,7 @@ async fn create_item(
     ))
 }
 
-#[utoipa::path(get, path = "/stock/items", params(PaginationParams, ItemSortParams), responses((status = 200, body = ItemPage)))]
+#[utoipa::path(get, path = "", params(PaginationParams, ItemSortParams), responses((status = 200, body = ItemPage)))]
 async fn list_items(
     State(state): State<Arc<StockState>>,
     user: AuthUserExtractor,
@@ -335,7 +337,7 @@ async fn list_items(
     }))
 }
 
-#[utoipa::path(get, path = "/stock/items/markers", params(BboxQuery), responses((status = 200, body = Vec<Marker>)))]
+#[utoipa::path(get, path = "/markers", params(BboxQuery), responses((status = 200, body = Vec<Marker>)))]
 async fn item_markers(
     State(state): State<Arc<StockState>>,
     user: AuthUserExtractor,
@@ -377,7 +379,31 @@ async fn item_markers(
     Ok(Json(markers))
 }
 
-#[utoipa::path(delete, path = "/stock/items/{id}", params(("id" = Uuid, Path)), responses((status = 204)))]
+#[utoipa::path(get, path = "/{id}", params(("id" = Uuid, Path)), responses((status = 200, body = Item)))]
+async fn get_item(
+    State(state): State<Arc<StockState>>,
+    user: AuthUserExtractor,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Item>, ServiceError> {
+    let owner = owner_of(&state.pool, id).await?;
+    state.items.read(user.caller(), owner).await?;
+    let item = sqlx::query_as::<_, Item>(
+        "SELECT id, organization_id, number FROM stock_items WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_one(&state.pool)
+    .await
+    .map_err(db)?;
+    Ok(Json(item))
+}
+
+/// Public, so a test can prove module routes outside the auth layer stay reachable.
+#[utoipa::path(get, path = "/kinds", responses((status = 200, body = Vec<String>)))]
+async fn item_kinds() -> Json<Vec<&'static str>> {
+    Json(vec![ITEM_KIND])
+}
+
+#[utoipa::path(delete, path = "/{id}", params(("id" = Uuid, Path)), responses((status = 204)))]
 async fn delete_item(
     State(state): State<Arc<StockState>>,
     user: AuthUserExtractor,
@@ -400,7 +426,7 @@ async fn delete_item(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[utoipa::path(patch, path = "/stock/items/{id}/organization", params(("id" = Uuid, Path)), request_body = TransferItem, responses((status = 204)))]
+#[utoipa::path(patch, path = "/{id}/organization", params(("id" = Uuid, Path)), request_body = TransferItem, responses((status = 204)))]
 async fn transfer_item(
     State(state): State<Arc<StockState>>,
     user: AuthUserExtractor,
@@ -425,8 +451,12 @@ fn routes() -> OpenApiRouter<Arc<StockState>> {
     OpenApiRouter::new()
         .routes(routes!(create_item, list_items))
         .routes(routes!(item_markers))
-        .routes(routes!(delete_item))
+        .routes(routes!(get_item, delete_item))
         .routes(routes!(transfer_item))
+}
+
+fn public_routes() -> OpenApiRouter {
+    OpenApiRouter::new().routes(routes!(item_kinds))
 }
 
 const ITEM_KINDS: [TargetKindSpec; 1] = [TargetKindSpec {

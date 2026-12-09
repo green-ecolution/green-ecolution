@@ -31,6 +31,8 @@ pub fn build_order(modules: &[Box<dyn Module>]) -> Vec<usize> {
 /// What the HTTP layer mounts for one module. The routers carry the module's
 /// paths but not its tag descriptions, which only `Module::openapi` has.
 pub struct ModuleMount {
+    /// The routes and paths are relative to `/api/v1/<key>`.
+    pub key: ModuleKey,
     /// Guards the module's protected routes.
     pub access: ModuleAccess,
     pub routes: ModuleRoutes,
@@ -41,13 +43,8 @@ pub struct ModuleMount {
 pub enum ModuleSetupError {
     #[error("module {0} is registered twice")]
     DuplicateKey(ModuleKey),
-    #[error("route {path} of module {module} collides with {existing}, served by {owner}")]
-    RouteCollision {
-        path: String,
-        module: ModuleKey,
-        existing: String,
-        owner: String,
-    },
+    #[error("module {module} would mount its routes under /{segment}, which the core serves")]
+    KeyShadowsCore { module: ModuleKey, segment: String },
     #[error("module {module} builds on {builds_on}, which is not registered")]
     UnknownInventory {
         module: ModuleKey,
@@ -237,17 +234,17 @@ pub fn check_planning_kind(
     }
 }
 
-/// Fails before anything is mounted. axum would only panic on a few exact
-/// overlaps; this names the module that caused the clash.
+/// Fails before anything is mounted. Every module is served below `/<key>`,
+/// so modules cannot clash with each other, only a key with a core segment.
 pub fn check_modules(
     core: &utoipa::openapi::OpenApi,
     modules: &[Box<dyn Module>],
 ) -> Result<(), ModuleSetupError> {
-    let mut owners: BTreeMap<String, (String, String)> = core
+    let core_segments: BTreeSet<&str> = core
         .paths
         .paths
         .keys()
-        .map(|path| (route_shape(path), (path.clone(), "the core".to_string())))
+        .filter_map(|path| path.trim_start_matches('/').split('/').next())
         .collect();
     let mut keys = BTreeSet::new();
     for module in modules {
@@ -255,17 +252,11 @@ pub fn check_modules(
         if !keys.insert(key.clone()) {
             return Err(ModuleSetupError::DuplicateKey(key));
         }
-        for path in module.openapi().paths.paths.keys() {
-            let shape = route_shape(path);
-            if let Some((existing, owner)) = owners.get(&shape) {
-                return Err(ModuleSetupError::RouteCollision {
-                    path: path.clone(),
-                    module: key,
-                    existing: existing.clone(),
-                    owner: owner.clone(),
-                });
-            }
-            owners.insert(shape, (path.clone(), format!("module {key}")));
+        if core_segments.contains(key.as_str()) {
+            return Err(ModuleSetupError::KeyShadowsCore {
+                segment: key.as_str().to_owned(),
+                module: key,
+            });
         }
     }
     let kinds: BTreeMap<ModuleKey, ModuleKind> =
@@ -291,22 +282,6 @@ pub fn check_modules(
         }
     }
     Ok(())
-}
-
-/// The router treats `/x/{id}` and `/x/{other}` as the same route and panics
-/// when both are mounted, so parameter names must not decide a collision.
-fn route_shape(path: &str) -> String {
-    let mut shape = String::with_capacity(path.len());
-    let mut chars = path.chars();
-    while let Some(c) = chars.next() {
-        if c != '{' {
-            shape.push(c);
-            continue;
-        }
-        let name: String = chars.by_ref().take_while(|&c| c != '}').collect();
-        shape.push_str(if name.starts_with('*') { "{*}" } else { "{}" });
-    }
-    shape
 }
 
 #[cfg(test)]
@@ -360,9 +335,6 @@ mod tests {
 
     #[utoipa::path(get, path = "/organizations")]
     async fn shadows_core() {}
-
-    #[utoipa::path(get, path = "/organizations/{id}/modules")]
-    async fn shadows_core_under_another_name() {}
 
     #[utoipa::path(get, path = "/fake-things")]
     async fn fake_things() {}
@@ -488,12 +460,6 @@ mod tests {
             .into_openapi()
     }
 
-    fn renamed_shadow() -> utoipa::openapi::OpenApi {
-        OpenApiRouter::<()>::new()
-            .routes(routes!(shadows_core_under_another_name))
-            .into_openapi()
-    }
-
     fn thing() -> utoipa::openapi::OpenApi {
         OpenApiRouter::<()>::new()
             .routes(routes!(fake_thing))
@@ -510,21 +476,68 @@ mod tests {
         crate::http::v1::core_openapi()
     }
 
+    #[utoipa::path(get, path = "/plans/{id}")]
+    async fn core_plan() {}
+
+    fn core_with_plans() -> utoipa::openapi::OpenApi {
+        OpenApiRouter::<()>::new()
+            .routes(routes!(core_plan))
+            .into_openapi()
+    }
+
     #[test]
-    fn a_core_route_under_another_parameter_name_is_rejected() {
+    fn a_key_equal_to_a_core_segment_is_refused() {
+        let modules = vec![module("plans", task())];
+        let err = check_modules(&core_with_plans(), &modules).unwrap_err();
+        assert!(
+            matches!(err, ModuleSetupError::KeyShadowsCore { ref module, ref segment }
+                if module.as_str() == "plans" && segment == "plans"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn a_key_equal_to_a_segment_of_the_real_core_is_refused() {
+        let modules = vec![module("organizations", task())];
+        let err = check_modules(&core(), &modules).unwrap_err();
+        assert!(
+            matches!(err, ModuleSetupError::KeyShadowsCore { ref segment, .. }
+                if segment == "organizations"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn a_key_matching_only_a_deeper_core_segment_passes() {
+        let modules = vec![module("settings", task())];
+        assert!(check_modules(&core(), &modules).is_ok());
+    }
+
+    #[test]
+    fn modules_with_the_same_relative_path_do_not_collide() {
+        let modules: Vec<Box<dyn Module>> = vec![
+            Box::new(Fake {
+                key: "alpha",
+                api: things,
+                kind: task(),
+            }),
+            Box::new(Fake {
+                key: "beta",
+                api: things,
+                kind: task(),
+            }),
+        ];
+        assert!(check_modules(&core(), &modules).is_ok());
+    }
+
+    #[test]
+    fn a_relative_path_spelled_like_a_core_route_passes() {
         let modules: Vec<Box<dyn Module>> = vec![Box::new(Fake {
             key: "alpha",
-            api: renamed_shadow,
+            api: shadow,
             kind: task(),
         })];
-        let err = check_modules(&core(), &modules).unwrap_err();
-        assert!(matches!(
-            err,
-            ModuleSetupError::RouteCollision { ref path, ref existing, ref owner, .. }
-                if path == "/organizations/{id}/modules"
-                    && existing == "/organizations/{org_id}/modules"
-                    && owner == "the core"
-        ));
+        assert!(check_modules(&core(), &modules).is_ok());
     }
 
     #[test]
@@ -691,12 +704,6 @@ mod tests {
     }
 
     #[test]
-    fn route_shape_ignores_parameter_names() {
-        assert_eq!(route_shape("/a/{id}/b/{*rest}"), "/a/{}/b/{*}");
-        assert_eq!(route_shape("/a/b"), "/a/b");
-    }
-
-    #[test]
     fn distinct_modules_pass() {
         let modules: Vec<Box<dyn Module>> = vec![Box::new(Fake {
             key: "alpha",
@@ -704,43 +711,6 @@ mod tests {
             kind: task(),
         })];
         assert!(check_modules(&core(), &modules).is_ok());
-    }
-
-    #[test]
-    fn a_route_the_core_serves_is_rejected() {
-        let modules: Vec<Box<dyn Module>> = vec![Box::new(Fake {
-            key: "alpha",
-            api: shadow,
-            kind: task(),
-        })];
-        let err = check_modules(&core(), &modules).unwrap_err();
-        assert!(matches!(
-            err,
-            ModuleSetupError::RouteCollision { ref path, ref owner, .. }
-                if path == "/organizations" && owner == "the core"
-        ));
-    }
-
-    #[test]
-    fn two_modules_on_the_same_route_are_rejected() {
-        let modules: Vec<Box<dyn Module>> = vec![
-            Box::new(Fake {
-                key: "alpha",
-                api: things,
-                kind: task(),
-            }),
-            Box::new(Fake {
-                key: "beta",
-                api: things,
-                kind: task(),
-            }),
-        ];
-        let err = check_modules(&core(), &modules).unwrap_err();
-        assert!(matches!(
-            err,
-            ModuleSetupError::RouteCollision { ref module, ref owner, .. }
-                if module.as_str() == "beta" && owner == "module alpha"
-        ));
     }
 
     #[test]

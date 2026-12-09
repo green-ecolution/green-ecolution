@@ -41,7 +41,7 @@ async fn tree_only_reader_sees_own_tree_but_no_other_resource_counts() {
         .unwrap();
 
     let body: serde_json::Value = client
-        .get(format!("{}/api/v1/evaluation", app.address))
+        .get(format!("{}/api/v1/irrigation/evaluation", app.address))
         .bearer_auth(&token_a)
         .send()
         .await
@@ -79,7 +79,7 @@ async fn foreign_org_with_no_resources_sees_all_zero_counts() {
         .unwrap();
 
     let body: serde_json::Value = client
-        .get(format!("{}/api/v1/evaluation", app.address))
+        .get(format!("{}/api/v1/irrigation/evaluation", app.address))
         .bearer_auth(&token_b)
         .send()
         .await
@@ -113,7 +113,7 @@ async fn create_cluster(
     org: Uuid,
 ) -> serde_json::Value {
     client
-        .post(format!("{}/api/v1/clusters", app.address))
+        .post(format!("{}/api/v1/irrigation/clusters", app.address))
         .bearer_auth(token)
         .json(&json!({
             "name": "Eval Cluster",
@@ -202,7 +202,7 @@ async fn foreign_org_sees_no_water_consumption_or_user_plan_count() {
     .unwrap();
 
     let body_b: serde_json::Value = client
-        .get(format!("{}/api/v1/evaluation", app.address))
+        .get(format!("{}/api/v1/irrigation/evaluation", app.address))
         .bearer_auth(&token_b)
         .send()
         .await
@@ -220,7 +220,7 @@ async fn foreign_org_sees_no_water_consumption_or_user_plan_count() {
     );
 
     let body_a: serde_json::Value = client
-        .get(format!("{}/api/v1/evaluation", app.address))
+        .get(format!("{}/api/v1/irrigation/evaluation", app.address))
         .bearer_auth(&token_a)
         .send()
         .await

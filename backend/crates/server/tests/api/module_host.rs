@@ -52,7 +52,7 @@ async fn writes_into_an_organization_without_the_module_are_refused() {
 
     let resp = app
         .post_json(
-            "/api/v1/test-module/things",
+            "/api/v1/test_module/things",
             &json!({ "organization_id": org }),
         )
         .await;
@@ -63,7 +63,7 @@ async fn writes_into_an_organization_without_the_module_are_refused() {
     switch_module(&app, KEY, org, Some(true)).await;
     let resp = app
         .post_json(
-            "/api/v1/test-module/things",
+            "/api/v1/test_module/things",
             &json!({ "organization_id": org }),
         )
         .await;
@@ -109,7 +109,7 @@ async fn reads_only_show_organizations_with_the_module_active() {
     for org in [on, off] {
         let created = app
             .post_json(
-                "/api/v1/test-module/things",
+                "/api/v1/test_module/things",
                 &json!({ "organization_id": org }),
             )
             .await;
@@ -118,7 +118,7 @@ async fn reads_only_show_organizations_with_the_module_active() {
     switch_module(&app, KEY, off, Some(false)).await;
 
     let things: Vec<serde_json::Value> = app
-        .get("/api/v1/test-module/things")
+        .get("/api/v1/test_module/things")
         .await
         .json()
         .await
@@ -143,7 +143,7 @@ async fn module_handlers_receive_core_events_and_tasks_run() {
 }
 
 #[tokio::test]
-async fn a_module_shadowing_a_core_route_stops_the_start() {
+async fn a_module_key_shadowing_a_core_segment_stops_the_start() {
     let err = match TestAppBuilder::new(vec![Box::new(CollidingModule)])
         .try_spawn()
         .await
@@ -151,7 +151,11 @@ async fn a_module_shadowing_a_core_route_stops_the_start() {
         Ok(_) => panic!("startup must refuse a colliding module"),
         Err(err) => err,
     };
-    assert!(err.to_string().contains("/organizations"), "{err}");
+    assert!(
+        err.to_string()
+            .contains("module organizations would mount its routes under /organizations"),
+        "{err}"
+    );
 }
 
 #[tokio::test]
