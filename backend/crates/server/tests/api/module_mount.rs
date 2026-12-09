@@ -6,6 +6,8 @@ use testkit::{
     test_module::{ChoreModule, StockModule},
 };
 
+const BBOX: &str = "54.0,9.0,55.0,10.0";
+
 fn modules() -> Vec<Box<dyn module_kit::module::Module>> {
     vec![Box::new(StockModule), Box::new(ChoreModule)]
 }
@@ -55,11 +57,15 @@ async fn a_module_root_with_a_trailing_slash_is_no_route() {
 async fn module_paths_are_relative_to_the_key() {
     let app = app().await;
 
-    assert_eq!(app.get("/api/v1/items/states").await.status(), 404);
-    let crews = app
-        .post_json("/api/v1/chore/crews", &json!({ "organization_id": null }))
+    let bare = app.get(&format!("/api/v1/items/states?bbox={BBOX}")).await;
+    assert_eq!(bare.status(), 404);
+    let body: Value = bare.json().await.unwrap();
+    assert_eq!(body["code"], "request.unknown_endpoint");
+
+    let keyed = app
+        .get(&format!("/api/v1/chore/items/states?bbox={BBOX}"))
         .await;
-    assert_ne!(crews.status(), 404, "{}", crews.text().await.unwrap());
+    assert_eq!(keyed.status(), 200, "{}", keyed.text().await.unwrap());
 }
 
 #[tokio::test]
