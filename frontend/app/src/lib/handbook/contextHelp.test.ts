@@ -78,20 +78,6 @@ describe('chapterForRoute', () => {
     expect(chapterForRoute('/debug')).toBeNull()
   })
 
-  it('maps the namespaced irrigation routes to their chapters', () => {
-    expect(chapterForRoute('/irrigation/clusters')).toBe('treecluster')
-    expect(chapterForRoute('/irrigation/clusters/$clusterId/')).toBe('treecluster')
-    expect(chapterForRoute('/map/irrigation/clusters/new/')).toBe('treecluster')
-    expect(chapterForRoute('/irrigation/evaluation/')).toBe('evaluations')
-  })
-
-  it('no longer maps the pre-namespace irrigation routes', () => {
-    expect(chapterForRoute('/treecluster')).toBeNull()
-    expect(chapterForRoute('/treecluster/$treeclusterId')).toBeNull()
-    expect(chapterForRoute('/evaluations')).toBeNull()
-    expect(chapterForRoute('/map/treecluster/new')).toBeNull()
-  })
-
   it('returns null without a route', () => {
     expect(chapterForRoute(undefined)).toBeNull()
   })
@@ -107,6 +93,15 @@ describe('chapter route declarations', () => {
       .filter(({ route }) => !known.has(route) && !leftOut.has(route))
 
     expect(unknown).toEqual([])
+  })
+
+  it('resolves every route a module chapter declares to that chapter', () => {
+    const misses = declaredRoutes()
+      .filter(({ module }) => module !== undefined)
+      .filter(({ chapter, route }) => chapterForRoute(route) !== chapter)
+      .map(({ chapter, route }) => `${route} did not resolve to ${chapter}`)
+
+    expect(misses).toEqual([])
   })
 
   it('lets only module chapters claim routes a module provides', () => {
