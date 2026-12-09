@@ -94,7 +94,7 @@ async fn transfer_of_a_clustered_tree_is_409_while_irrigation_is_on() {
         .await;
     assert_eq!(resp.status(), 409);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["code"], "conflict.tree_in_cluster");
+    assert_eq!(body["code"], "irrigation.tree.in_cluster");
 
     let tree: serde_json::Value = app
         .get(&format!("/api/v1/trees/{tree_id}"))

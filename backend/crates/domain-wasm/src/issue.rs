@@ -61,24 +61,24 @@ mod tests {
     #[test]
     fn too_short_includes_min_and_got() {
         let err = ValidationError::TooShort {
-            field: "cluster.name",
+            field: "irrigation.cluster.name",
             min: 2,
             got: 1,
         };
         let issue = ValidationIssue::from_error(&err, "name");
-        assert_eq!(issue.key, "cluster.name.tooShort");
+        assert_eq!(issue.key, "irrigation.cluster.name.tooShort");
         assert_eq!(issue.params, json!({ "min": 2, "got": 1 }));
     }
 
     #[test]
     fn too_long_includes_max_and_got() {
         let err = ValidationError::TooLong {
-            field: "cluster.name",
+            field: "irrigation.cluster.name",
             max: 10,
             got: 12,
         };
         let issue = ValidationIssue::from_error(&err, "name");
-        assert_eq!(issue.key, "cluster.name.tooLong");
+        assert_eq!(issue.key, "irrigation.cluster.name.tooLong");
         assert_eq!(issue.params, json!({ "max": 10, "got": 12 }));
     }
 

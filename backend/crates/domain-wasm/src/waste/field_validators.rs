@@ -7,7 +7,7 @@ use crate::issue::ValidationIssue;
 fn full_threshold_issue(percent: f64) -> Option<ValidationIssue> {
     whole_number_issue(
         percent,
-        "settings.full_threshold",
+        "waste.settings.full_threshold",
         "fullThresholdPercent",
         FullThreshold::new,
     )
@@ -36,14 +36,14 @@ mod tests {
     fn a_fractional_threshold_is_invalid_format() {
         let issue = full_threshold_issue(80.5).expect("80.5 must be rejected");
         assert_eq!(issue.path, "fullThresholdPercent");
-        assert_eq!(issue.key, "settings.full_threshold.invalidFormat");
+        assert_eq!(issue.key, "waste.settings.full_threshold.invalidFormat");
     }
 
     #[test]
     fn a_threshold_outside_the_range_is_out_of_range() {
         assert_eq!(
             full_threshold_issue(0.0).unwrap().key,
-            "settings.full_threshold.outOfRange"
+            "waste.settings.full_threshold.outOfRange"
         );
         assert!(full_threshold_issue(80.0).is_none());
     }

@@ -63,12 +63,12 @@ pub struct ClusterStatistics {
 
 domain::newtype_nonempty! {
     /// Human-readable cluster name, 1–255 characters after trimming.
-    ClusterName, "cluster.name", 1, 255
+    ClusterName, "irrigation.cluster.name", 1, 255
 }
 
 domain::newtype_nonempty! {
     /// Street address or location description for a cluster, 1–512 characters.
-    ClusterAddress, "cluster.address", 1, 512
+    ClusterAddress, "irrigation.cluster.address", 1, 512
 }
 
 #[derive(Debug, Clone, PartialEq)]

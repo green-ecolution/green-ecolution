@@ -191,7 +191,7 @@ pub async fn get_cluster(
     responses(
         (status = 201, description = "Cluster created", body = TreeClusterResponse),
         CreateResponses,
-        (status = 422, description = "Malformed body, or a selected tree belongs to a different organization (code `organization_mismatch.trees_vs_cluster`)", body = ErrorBody),
+        (status = 422, description = "Malformed body, or a selected tree belongs to a different organization (code `irrigation.cluster.trees_in_other_organization`)", body = ErrorBody),
     )
 )]
 #[tracing::instrument(level = "info", skip_all)]
@@ -223,7 +223,7 @@ pub async fn create_cluster(
     responses(
         (status = 200, description = "Cluster updated", body = TreeClusterResponse),
         UpdateResponses,
-        (status = 422, description = "Malformed body, or a selected tree belongs to a different organization (code `organization_mismatch.trees_vs_cluster`)", body = ErrorBody),
+        (status = 422, description = "Malformed body, or a selected tree belongs to a different organization (code `irrigation.cluster.trees_in_other_organization`)", body = ErrorBody),
     )
 )]
 #[tracing::instrument(level = "info", skip_all, fields(cluster.id = %id))]

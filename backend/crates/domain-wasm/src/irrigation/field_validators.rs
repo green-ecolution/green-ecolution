@@ -68,7 +68,10 @@ mod tests {
         let issue = hours_issue(&err, "justWateredTtlHours");
 
         assert_eq!(issue.path, "justWateredTtlHours");
-        assert_eq!(issue.key, "settings.just_watered_ttl.outOfRange");
+        assert_eq!(
+            issue.key,
+            "irrigation.settings.just_watered_ttl_secs.outOfRange"
+        );
         assert_eq!(issue.params["min"].as_f64(), Some(1.0));
         assert_eq!(issue.params["max"].as_f64(), Some(336.0));
         assert_eq!(issue.params["got"].as_f64(), Some(0.5));

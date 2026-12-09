@@ -92,7 +92,7 @@ async fn an_out_of_range_value_answers_400_with_a_field_label() {
 
         assert_eq!(res.status(), 400);
         let body: serde_json::Value = res.json().await.unwrap();
-        assert_eq!(body["validation"]["field"], "settings.full_threshold");
+        assert_eq!(body["validation"]["field"], "waste.settings.full_threshold");
     }
 }
 
