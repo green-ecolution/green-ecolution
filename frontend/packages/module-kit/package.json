@@ -39,6 +39,7 @@
     "./components/general/objects/ContributedBadges": "./src/components/general/objects/ContributedBadges.tsx",
     "./components/general/objects/ContributedDetailSections": "./src/components/general/objects/ContributedDetailSections.tsx",
     "./components/general/objects/ContributedMapLayers": "./src/components/general/objects/ContributedMapLayers.tsx",
+    "./components/general/objects/ContributedListLines": "./src/components/general/objects/ContributedListLines.tsx",
     "./components/general/objects/ContributedPickerLines": "./src/components/general/objects/ContributedPickerLines.tsx",
     "./components/general/objects/ContributedSensorLines": "./src/components/general/objects/ContributedSensorLines.tsx",
     "./components/general/objects/useContributedFilters": "./src/components/general/objects/useContributedFilters.tsx",

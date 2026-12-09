@@ -35,6 +35,7 @@ vi.mock('../../../modules/registry', async () => {
         Badge: ({ loading }: { loading?: boolean }) =>
           createElement('span', null, loading ? 'audit-loading' : 'audit-badge'),
         PickerLine: undefined,
+        ListLine: undefined,
         DetailSection: undefined,
       },
     ],
@@ -64,6 +65,7 @@ const { moduleManifests } = await import('../../../modules/registry')
 const { default: ContributedBadges } = await import('./ContributedBadges')
 const { default: ContributedDetailSections } = await import('./ContributedDetailSections')
 const { default: ContributedPickerLines } = await import('./ContributedPickerLines')
+const { default: ContributedListLines } = await import('./ContributedListLines')
 
 const item = { module: 'stock', kind: 'item' }
 
@@ -245,6 +247,7 @@ describe('contributed filters', () => {
           <ContributedBadges object={item} states={new Map()} id="a" />
           <ContributedDetailSections object={item} id="a" />
           <ContributedPickerLines object={item} states={new Map()} id="a" />
+          <ContributedListLines object={item} states={new Map()} id="a" />
         </>,
       ),
     )
@@ -311,6 +314,20 @@ describe('contributed slots', () => {
     )
     expect(await screen.findByText('chore:ok')).toBeInTheDocument()
     expect(await screen.findByText('chore:late')).toBeInTheDocument()
+  })
+
+  it('list_line_reads_the_object_state', async () => {
+    activate('chore')
+    render(
+      inSuspense(
+        <ContributedListLines
+          object={item}
+          states={new Map([['chore', { a: { status: 'ok' } }]])}
+          id="a"
+        />,
+      ),
+    )
+    expect(await screen.findByText('chore-line:ok')).toBeInTheDocument()
   })
 })
 

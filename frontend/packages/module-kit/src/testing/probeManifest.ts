@@ -194,6 +194,9 @@ export const probeSensorListFilter: ModuleSensorListFilter = {
 const choreText = ({ state }: { state?: ChoreState }) =>
   createElement('span', null, `chore:${state?.status ?? 'unknown'}`)
 
+const choreLine = ({ state }: { state?: ChoreState }) =>
+  state ? createElement('span', null, `chore-line:${state.status}`) : null
+
 const choreStates = (init: RequestInit, query: string, key: unknown[]) => ({
   queryKey: key,
   queryFn: async (): Promise<Record<string, ChoreState>> => {
@@ -221,6 +224,7 @@ export const probeItemContribution = defineObjectContribution<ChoreState>({
   Badge: choreText,
   DetailSection: ({ state }) => choreText({ state }),
   PickerLine: choreText,
+  ListLine: choreLine,
   SensorLine: choreText,
   sensorListFilter: probeSensorListFilter,
   filters: [

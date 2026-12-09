@@ -43,12 +43,13 @@ describe('TreeCard', () => {
     expect(screen.queryByText(/^chore:/)).not.toBeInTheDocument()
   })
 
-  it('shows the badge of an active task', async () => {
+  it('shows the badge and the list line of an active task', async () => {
     activateModules('chore')
     const states: ContributedStates = new Map([['chore', { [TREE_FIRST_ID]: { status: 'late' } }]])
 
     renderInRouter(<TreeCard tree={treeFixtures[0]} states={states} />)
 
     expect(await screen.findByText('chore:late')).toBeInTheDocument()
+    expect(screen.getByText('chore-line:late')).toBeInTheDocument()
   })
 })

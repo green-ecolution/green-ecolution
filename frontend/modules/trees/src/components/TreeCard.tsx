@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ListCard } from '@green-ecolution/ui'
 import SensorIcon from '@green-ecolution/module-kit/components/icons/Sensor'
 import ContributedBadges from '@green-ecolution/module-kit/components/general/objects/ContributedBadges'
+import ContributedListLines from '@green-ecolution/module-kit/components/general/objects/ContributedListLines'
 import type { ContributedStates } from '@green-ecolution/module-kit/components/general/objects/useContributedStates'
 import { highlightMatch } from '@green-ecolution/module-kit/lib/highlightMatch'
 import type { Tree } from '../api/client'
@@ -43,6 +44,7 @@ const TreeCard = ({ tree, states, query = '' }: TreeCardProps) => {
             <span className="sr-only">{t('card.plantingYearSrLabel')}</span>
             <span className="tabular-nums">{tree.plantingYear}</span>
           </span>
+          <ContributedListLines object={treeObject} states={states} id={tree.id} />
         </div>
       </Link>
     </ListCard>
