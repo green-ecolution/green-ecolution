@@ -105,7 +105,7 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "app"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "bins-server",
  "chrono",
@@ -355,7 +355,7 @@ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
 name = "bins-domain"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "chrono",
@@ -368,7 +368,7 @@ dependencies = [
 
 [[package]]
 name = "bins-server"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -391,7 +391,7 @@ dependencies = [
 
 [[package]]
 name = "bins-tests"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "bins-server",
  "chrono",
@@ -1189,7 +1189,7 @@ dependencies = [
 
 [[package]]
 name = "devcli"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "anstream",
  "anstyle",
@@ -1280,7 +1280,7 @@ dependencies = [
 
 [[package]]
 name = "domain"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "chrono",
@@ -1300,7 +1300,7 @@ dependencies = [
 
 [[package]]
 name = "domain-wasm"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "bins-domain",
  "chrono",
@@ -2233,7 +2233,7 @@ checksum = "d98f6fed1fde3f8c21bc40a1abb88dd75e67924f9cffc3ef95607bad8017f8e2"
 
 [[package]]
 name = "irrigation-domain"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2250,7 +2250,7 @@ dependencies = [
 
 [[package]]
 name = "irrigation-server"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -2274,7 +2274,7 @@ dependencies = [
 
 [[package]]
 name = "irrigation-tests"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2297,7 +2297,7 @@ dependencies = [
 
 [[package]]
 name = "irrigation-tools"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2633,7 +2633,7 @@ dependencies = [
 
 [[package]]
 name = "module-kit"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -4189,7 +4189,7 @@ dependencies = [
 
 [[package]]
 name = "server"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -4877,7 +4877,7 @@ dependencies = [
 
 [[package]]
 name = "testkit"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -5330,7 +5330,7 @@ dependencies = [
 
 [[package]]
 name = "trees-domain"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "chrono",
@@ -5344,7 +5344,7 @@ dependencies = [
 
 [[package]]
 name = "trees-import"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -5356,7 +5356,7 @@ dependencies = [
 
 [[package]]
 name = "trees-server"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -5379,7 +5379,7 @@ dependencies = [
 
 [[package]]
 name = "trees-tests"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "chrono",
  "domain",
@@ -5820,7 +5820,7 @@ dependencies = [
 
 [[package]]
 name = "waste-domain"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "bins-domain",
@@ -5834,7 +5834,7 @@ dependencies = [
 
 [[package]]
 name = "waste-server"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -5859,7 +5859,7 @@ dependencies = [
 
 [[package]]
 name = "waste-tests"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "async-trait",
  "bins-domain",
