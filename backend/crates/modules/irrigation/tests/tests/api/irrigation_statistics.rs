@@ -33,7 +33,7 @@ async fn statistics_report_the_cluster_count() {
         "soil_condition": "Su3",
         "tree_ids": []
     });
-    app.post_json("/api/v1/clusters", &cluster).await;
+    app.post_json("/api/v1/irrigation/clusters", &cluster).await;
 
     let body: serde_json::Value = app
         .get("/api/v1/info/statistics")

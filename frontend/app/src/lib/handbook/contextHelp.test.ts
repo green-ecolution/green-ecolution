@@ -95,6 +95,15 @@ describe('chapter route declarations', () => {
     expect(unknown).toEqual([])
   })
 
+  it('resolves every route a module chapter declares to that chapter', () => {
+    const misses = declaredRoutes()
+      .filter(({ module }) => module !== undefined)
+      .filter(({ chapter, route }) => chapterForRoute(route) !== chapter)
+      .map(({ chapter, route }) => `${route} did not resolve to ${chapter}`)
+
+    expect(misses).toEqual([])
+  })
+
   it('lets only module chapters claim routes a module provides', () => {
     const moduleRoutes = moduleOnlyRoutes()
     expect(moduleRoutes.size).toBeGreaterThan(0)

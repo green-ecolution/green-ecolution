@@ -19,7 +19,7 @@ const ClusterViewToggle: React.FC = () => {
 
   const handleSelect = (v: ViewOption) => {
     navigate({
-      to: '/treecluster',
+      to: '/irrigation/clusters',
       search: (prev: Record<string, unknown>) => ({ ...prev, page, view: v }),
     }).catch((error) => console.error('Navigation failed:', error))
   }

@@ -133,7 +133,7 @@ struct Thing {
 pub const THING: ResourceKey = ResourceKey::declare("test_module_thing");
 pub const PLAN: ResourceKey = ResourceKey::declare("test_module_plan");
 
-#[utoipa::path(post, path = "/test-module/things", request_body = CreateThing, responses((status = 201, body = Thing)))]
+#[utoipa::path(post, path = "/things", request_body = CreateThing, responses((status = 201, body = Thing)))]
 async fn create_thing(
     State(state): State<Arc<TestState>>,
     user: AuthUserExtractor,
@@ -165,7 +165,7 @@ async fn create_thing(
     ))
 }
 
-#[utoipa::path(get, path = "/test-module/things", responses((status = 200, body = Vec<Thing>)))]
+#[utoipa::path(get, path = "/things", responses((status = 200, body = Vec<Thing>)))]
 async fn list_things(
     State(state): State<Arc<TestState>>,
     user: AuthUserExtractor,
@@ -189,7 +189,7 @@ async fn list_things(
     ))
 }
 
-#[utoipa::path(delete, path = "/test-module/things/{id}", params(("id" = Uuid, Path)), responses((status = 204)))]
+#[utoipa::path(delete, path = "/things/{id}", params(("id" = Uuid, Path)), responses((status = 204)))]
 async fn delete_thing(
     State(state): State<Arc<TestState>>,
     user: AuthUserExtractor,
@@ -520,26 +520,22 @@ impl Module for TestModule {
     }
 }
 
-/// Claims a path the core already serves; only used to prove startup refuses it.
+/// Its key is a segment the core already serves below; only used to prove
+/// startup refuses it.
 pub struct CollidingModule;
-
-#[utoipa::path(get, path = "/organizations")]
-async fn shadow() {}
 
 impl Module for CollidingModule {
     fn kind(&self) -> domain::module::ModuleKind {
         domain::module::ModuleKind::Task { builds_on: None }
     }
     fn key(&self) -> ModuleKey {
-        ModuleKey::new("colliding").expect("valid key")
+        ModuleKey::new("organizations").expect("valid key")
     }
     fn default_enabled(&self) -> bool {
         false
     }
     fn openapi(&self) -> utoipa::openapi::OpenApi {
-        OpenApiRouter::<()>::new()
-            .routes(routes!(shadow))
-            .into_openapi()
+        OpenApiRouter::<()>::new().into_openapi()
     }
     fn build(&self, _ctx: ModuleContext) -> Result<ModuleRuntime, ModuleBuildError> {
         Ok(ModuleRuntime::new(ModuleRoutes::empty()))

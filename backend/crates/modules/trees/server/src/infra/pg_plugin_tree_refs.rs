@@ -23,7 +23,7 @@ impl PluginTreeRefs for PgPluginTreeRefs {
         external_id: &str,
     ) -> Result<Option<TreeRef>, RepositoryError> {
         let row = sqlx::query!(
-            r#"SELECT external_id, tree_id FROM plugin_tree_refs
+            r#"SELECT external_id, tree_id FROM trees_plugin_refs
                WHERE plugin_id = $1 AND external_id = $2"#,
             plugin.value(),
             external_id
@@ -49,7 +49,7 @@ impl PluginTreeRefs for PgPluginTreeRefs {
         limit: u32,
     ) -> Result<TreeRefPage, RepositoryError> {
         let rows = sqlx::query!(
-            r#"SELECT external_id, tree_id FROM plugin_tree_refs
+            r#"SELECT external_id, tree_id FROM trees_plugin_refs
                WHERE plugin_id = $1 AND ($2::text IS NULL OR external_id > $2)
                ORDER BY external_id ASC
                LIMIT $3"#,
@@ -83,7 +83,7 @@ impl PluginTreeRefs for PgPluginTreeRefs {
         tree: Id<Tree>,
     ) -> Result<(), RepositoryError> {
         sqlx::query!(
-            r#"INSERT INTO plugin_tree_refs (plugin_id, external_id, tree_id)
+            r#"INSERT INTO trees_plugin_refs (plugin_id, external_id, tree_id)
                VALUES ($1, $2, $3)
                ON CONFLICT (plugin_id, external_id) DO UPDATE SET tree_id = EXCLUDED.tree_id"#,
             plugin.value(),
@@ -103,7 +103,7 @@ impl PluginTreeRefs for PgPluginTreeRefs {
         external_id: &str,
     ) -> Result<(), RepositoryError> {
         let result = sqlx::query!(
-            r#"DELETE FROM plugin_tree_refs WHERE plugin_id = $1 AND external_id = $2"#,
+            r#"DELETE FROM trees_plugin_refs WHERE plugin_id = $1 AND external_id = $2"#,
             plugin.value(),
             external_id
         )

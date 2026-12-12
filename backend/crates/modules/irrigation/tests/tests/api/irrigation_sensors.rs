@@ -46,7 +46,7 @@ async fn link_sensor_to_new_tree_in_cluster(
 ) -> uuid::Uuid {
     let cluster_id = uuid::Uuid::now_v7();
     sqlx::query(
-        r#"INSERT INTO tree_clusters (id, name, address, description, moisture_level,
+        r#"INSERT INTO irrigation_clusters (id, name, address, description, moisture_level,
                                       organization_id)
         VALUES ($1, $2, 'Teststraße 1', 'Test', 0.5,
                 '01980000-0000-7000-8000-000000000001')"#,
@@ -167,7 +167,9 @@ async fn ingest_for_known_sensor_updates_tree_watering_status() {
 
 async fn cluster_sensor_ids(app: &TestApp, cluster_id: uuid::Uuid) -> Vec<String> {
     let res = app
-        .get(&format!("/api/v1/clusters/{cluster_id}/sensor-ids"))
+        .get(&format!(
+            "/api/v1/irrigation/clusters/{cluster_id}/sensor-ids"
+        ))
         .await;
     assert_eq!(res.status().as_u16(), 200);
     res.json().await.unwrap()

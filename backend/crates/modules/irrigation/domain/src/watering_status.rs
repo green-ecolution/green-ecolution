@@ -8,7 +8,7 @@
 #[cfg_attr(feature = "sqlx", derive(sqlx::Type))]
 #[cfg_attr(
     feature = "sqlx",
-    sqlx(type_name = "watering_status", rename_all = "snake_case")
+    sqlx(type_name = "irrigation_watering_status", rename_all = "snake_case")
 )]
 pub enum WateringStatus {
     Good,

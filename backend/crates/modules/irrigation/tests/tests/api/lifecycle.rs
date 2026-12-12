@@ -22,7 +22,7 @@ use crate::helpers::{
 async fn create_cluster(app: &TestApp, trees: &[Uuid], org: Uuid) -> String {
     let resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &json!({
                 "name": "Lebenszyklus",
                 "address": "Am Testfeld 1",
@@ -41,7 +41,7 @@ async fn create_cluster(app: &TestApp, trees: &[Uuid], org: Uuid) -> String {
 }
 
 async fn cluster(app: &TestApp, id: &str) -> Value {
-    let resp = app.get(&format!("/api/v1/clusters/{id}")).await;
+    let resp = app.get(&format!("/api/v1/irrigation/clusters/{id}")).await;
     assert_eq!(resp.status(), 200);
     resp.json().await.unwrap()
 }
@@ -58,7 +58,7 @@ fn member_ids(cluster: &Value) -> Vec<String> {
 /// Southern and northern edge of the stored outline.
 async fn boundary_latitudes(app: &TestApp, id: &str) -> Option<(f64, f64)> {
     let (south, north) = sqlx::query_as::<_, (Option<f64>, Option<f64>)>(
-        "SELECT ST_YMin(boundary), ST_YMax(boundary) FROM tree_clusters WHERE id = $1::uuid",
+        "SELECT ST_YMin(boundary), ST_YMax(boundary) FROM irrigation_clusters WHERE id = $1::uuid",
     )
     .bind(id)
     .fetch_one(&app.db_pool)

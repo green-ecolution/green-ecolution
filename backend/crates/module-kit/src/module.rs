@@ -46,7 +46,7 @@ pub trait Module: Send + Sync {
     /// do not inherit it.
     fn default_enabled(&self) -> bool;
     /// Built from the same routes as the runtime router but without state, so
-    /// `dump-openapi` and the startup checks need no database.
+    /// `dump-openapi` needs no database. Paths are relative to the key.
     fn openapi(&self) -> utoipa::openapi::OpenApi;
     /// Resources this module adds to the permission catalog.
     fn resources(&self) -> &'static [ResourceKey] {
@@ -54,11 +54,6 @@ pub trait Module: Send + Sync {
     }
     fn migrations(&self) -> Vec<sqlx::migrate::Migration> {
         Vec::new()
-    }
-    /// The tables this module owns and alone may write, wherever their
-    /// migration lives; the core and other modules do not query them.
-    fn owned_tables(&self) -> &'static [&'static str] {
-        &[]
     }
     /// Static like `resources`: vehicle and station services check against
     /// the catalog before any module is built.
@@ -214,7 +209,8 @@ pub fn openapi_of<S: Clone + Send + Sync + 'static>(
     api
 }
 
-/// Routes relative to `/api/v1`. `protected` runs behind the same
+/// Routes relative to `/api/v1/<key>`; a root route declares `path = ""` and
+/// is served as `/api/v1/<key>`. `protected` runs behind the same
 /// authentication layer as the core's protected routes. Both carry their
 /// state already (`.with_state(..)`), so module handlers cannot extract the
 /// core's `AppState`.

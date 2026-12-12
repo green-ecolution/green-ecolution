@@ -46,7 +46,7 @@ export const irrigationPlanning: ModulePlanning = {
     ['trees'],
     ...irrigationRoots.evaluation,
   ],
-  stopPickerPaths: ['/map/watering-plan/select/cluster'],
+  stopPickerPaths: ['/map/irrigation/plans/select'],
   prefetch,
   SuggestionsColumn: lazy(loadSuggestionsColumn),
   StopList: lazy(() => import('./components/planning/ClusterStopList')),

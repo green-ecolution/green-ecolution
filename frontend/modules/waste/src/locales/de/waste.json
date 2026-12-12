@@ -135,10 +135,12 @@
     }
   },
   "validation": {
-    "settings": {
-      "full_threshold": {
-        "outOfRange": "Voll-Schwelle muss zwischen {min} und {max} Prozent liegen.",
-        "invalidFormat": "Die Voll-Schwelle muss eine ganze Zahl sein."
+    "waste": {
+      "settings": {
+        "full_threshold": {
+          "outOfRange": "Voll-Schwelle muss zwischen {min} und {max} Prozent liegen.",
+          "invalidFormat": "Die Voll-Schwelle muss eine ganze Zahl sein."
+        }
       }
     }
   },

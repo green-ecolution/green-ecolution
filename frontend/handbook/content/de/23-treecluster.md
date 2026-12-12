@@ -5,10 +5,11 @@ part: greenspaces
 summary: Die Übersicht und ihre Gruppenkarten lesen, eine Gruppe anlegen, ihr Bäume zuordnen, das Gruppendashboard lesen und verstehen, wie der Bewässerungsstatus zustande kommt.
 routes:
   [
-    '/treecluster',
-    '/treecluster/$treeclusterId',
-    '/map/treecluster/new',
-    '/map/watering-plan/select/cluster',
+    '/irrigation/clusters',
+    '/irrigation/clusters/$clusterId',
+    '/map/irrigation/clusters/new',
+    '/map/irrigation/clusters/$clusterId/edit',
+    '/map/irrigation/plans/select',
   ]
 module: irrigation
 ---

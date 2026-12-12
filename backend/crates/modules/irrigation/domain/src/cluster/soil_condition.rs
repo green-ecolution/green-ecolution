@@ -2,7 +2,7 @@
 /// volumetric watering-status calibration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "sqlx", derive(sqlx::Type))]
-#[cfg_attr(feature = "sqlx", sqlx(type_name = "tree_soil_condition"))]
+#[cfg_attr(feature = "sqlx", sqlx(type_name = "irrigation_soil_condition"))]
 #[allow(non_camel_case_types)]
 pub enum SoilCondition {
     Ss,

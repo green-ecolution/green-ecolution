@@ -71,10 +71,6 @@ impl Module for BinsModule {
         MIGRATOR.iter().cloned().collect()
     }
 
-    fn owned_tables(&self) -> &'static [&'static str] {
-        &["bins"]
-    }
-
     fn seeds(&self) -> Result<Vec<Seed>, SeedSetupError> {
         seeds_from_dir(&SEEDS)
     }
@@ -162,10 +158,5 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["waste_bin"]
         );
-    }
-
-    #[test]
-    fn bins_owns_its_table() {
-        assert_eq!(BinsModule.owned_tables(), ["bins"]);
     }
 }

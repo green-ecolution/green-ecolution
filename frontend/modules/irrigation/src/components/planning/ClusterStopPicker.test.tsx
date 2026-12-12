@@ -76,7 +76,7 @@ describe('ClusterStopPicker', () => {
 
     expect(pickerProps.form.saveDraft).toHaveBeenCalled()
     expect(navigate).toHaveBeenCalledWith({
-      to: '/map/watering-plan/select/cluster',
+      to: '/map/irrigation/plans/select',
       search: {
         lat: 54.78,
         lng: 9.43,

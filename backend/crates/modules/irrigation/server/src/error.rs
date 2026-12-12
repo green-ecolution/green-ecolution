@@ -12,7 +12,7 @@ pub enum IrrigationError {
     TreesVsCluster,
 }
 
-pub const TREE_IN_CLUSTER: &str = "conflict.tree_in_cluster";
+pub const TREE_IN_CLUSTER: &str = "irrigation.tree.in_cluster";
 
 impl ModuleError for IrrigationError {
     fn core(err: ServiceError) -> Self {
@@ -26,7 +26,10 @@ impl ModuleError for IrrigationError {
             Self::TreeInCluster => (Conflict, TREE_IN_CLUSTER),
             // Not a conflict with stored state: the request links two
             // entities that may not be linked, which is an input problem.
-            Self::TreesVsCluster => (Unprocessable, "organization_mismatch.trees_vs_cluster"),
+            Self::TreesVsCluster => (
+                Unprocessable,
+                "irrigation.cluster.trees_in_other_organization",
+            ),
         };
         ErrorClass::Own { kind, code }
     }
@@ -57,12 +60,12 @@ mod tests {
     }
 
     #[test]
-    fn irrigation_errors_keep_their_public_codes() {
+    fn irrigation_errors_carry_their_namespaced_codes() {
         let cases = [
-            (IrrigationError::TreeInCluster, "conflict.tree_in_cluster"),
+            (IrrigationError::TreeInCluster, "irrigation.tree.in_cluster"),
             (
                 IrrigationError::TreesVsCluster,
-                "organization_mismatch.trees_vs_cluster",
+                "irrigation.cluster.trees_in_other_organization",
             ),
         ];
         for (err, code) in cases {
@@ -83,7 +86,7 @@ mod tests {
     fn a_cluster_error_reaches_the_core_validation_code() {
         let err = ServiceError::from(IrrigationError::from(ClusterError::Validation(
             ValidationError::TooLong {
-                field: "cluster.name",
+                field: "irrigation.cluster.name",
                 max: 255,
                 got: 300,
             },
@@ -98,7 +101,7 @@ mod tests {
         assert_eq!(response.status(), StatusCode::CONFLICT);
         let body = body_of(response).await;
         assert_eq!(
-            body["code"], "conflict.tree_in_cluster",
+            body["code"], "irrigation.tree.in_cluster",
             "a bare 409 cannot tell twelve causes apart"
         );
         assert!(body.get("validation").is_none());
@@ -109,7 +112,10 @@ mod tests {
         let response = ServiceError::from(IrrigationError::TreesVsCluster).into_response();
         assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
         let body = body_of(response).await;
-        assert_eq!(body["code"], "organization_mismatch.trees_vs_cluster");
+        assert_eq!(
+            body["code"],
+            "irrigation.cluster.trees_in_other_organization"
+        );
         assert!(
             body["error"].as_str().unwrap().contains("cluster"),
             "message must name the violated relation, got: {body}"

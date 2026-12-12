@@ -41,8 +41,8 @@ const ClusterSuggestionCard = ({
       )}
       <div className="min-w-0">
         <Link
-          to="/treecluster/$treeclusterId"
-          params={{ treeclusterId: cluster.id.toString() }}
+          to="/irrigation/clusters/$clusterId"
+          params={{ clusterId: cluster.id.toString() }}
           className="font-lato font-semibold text-dark hover:underline"
         >
           {cluster.name}

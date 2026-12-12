@@ -12,7 +12,7 @@ impl FullThreshold {
     pub fn new(percent: i64) -> Result<Self, ValidationError> {
         if !(Self::MIN..=Self::MAX).contains(&percent) {
             return Err(ValidationError::OutOfRange {
-                field: "settings.full_threshold",
+                field: "waste.settings.full_threshold",
                 min: Self::MIN as f64,
                 max: Self::MAX as f64,
                 got: percent as f64,

@@ -19,9 +19,9 @@ const TreeclusterCard: React.FC<TreeclusterCardProps> = ({ treecluster }) => {
   return (
     <ListCard asChild columns="1fr 2fr 1.5fr 1fr">
       <Link
-        to={`/treecluster/$treeclusterId`}
+        to="/irrigation/clusters/$clusterId"
         params={{
-          treeclusterId: treecluster.id.toString(),
+          clusterId: treecluster.id.toString(),
         }}
       >
         <ListCardStatus status={statusDetails.color}>{statusDetails.label}</ListCardStatus>

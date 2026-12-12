@@ -113,11 +113,6 @@ impl Module for IrrigationModule {
         MIGRATOR.iter().cloned().collect()
     }
 
-    // The core migrations still create `tree_clusters`; only this module queries it.
-    fn owned_tables(&self) -> &'static [&'static str] {
-        &["tree_clusters", "irrigation_tree_states"]
-    }
-
     fn capacity_kinds(&self) -> Vec<CapacityKindSpec> {
         vec![irrigation_domain::capacity_kind_spec()]
     }
@@ -295,10 +290,6 @@ mod tests {
                 builds_on: Some(trees_domain::key())
             }
         );
-        assert_eq!(
-            IrrigationModule.owned_tables(),
-            ["tree_clusters", "irrigation_tree_states"]
-        );
     }
 
     #[test]
@@ -312,7 +303,8 @@ mod tests {
             names,
             [
                 "split irrigation tree states",
-                "index irrigation tree states watering status"
+                "index irrigation tree states watering status",
+                "prefix irrigation tables"
             ]
         );
     }

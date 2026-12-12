@@ -90,8 +90,8 @@ describe('irrigation route permissions', () => {
 
   it('guard the irrigation pages', () => {
     expect(table['/trees']).toBeUndefined()
-    expect(table['/treecluster']).toEqual(['tree_cluster:read'])
-    expect(table['/evaluations']).toEqual(
+    expect(table['/irrigation/clusters']).toEqual(['tree_cluster:read'])
+    expect(table['/irrigation/evaluation']).toEqual(
       readPermissionsOf([...CORE_RESOURCES, 'tree', 'tree_cluster', 'watering_plan']),
     )
     expect(table['/plans']).toEqual(['watering_plan:read'])
@@ -104,8 +104,8 @@ describe('irrigation route permissions', () => {
   })
 
   it('open the evaluations with any read grant', () => {
-    expect(can('/evaluations', 'vehicle:read')).toBe(true)
-    expect(can('/evaluations', 'tree:read')).toBe(true)
-    expect(can('/evaluations', 'vehicle:update')).toBe(false)
+    expect(can('/irrigation/evaluation', 'vehicle:read')).toBe(true)
+    expect(can('/irrigation/evaluation', 'tree:read')).toBe(true)
+    expect(can('/irrigation/evaluation', 'vehicle:update')).toBe(false)
   })
 })

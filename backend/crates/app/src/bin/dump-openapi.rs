@@ -12,7 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let module_docs = app::modules::registered()
         .iter()
-        .map(|module| module.openapi())
+        .map(|module| (module.key(), module.openapi()))
         .collect();
     let openapi = openapi_doc(&base_url, module_docs);
     println!("{}", openapi.to_pretty_json()?);

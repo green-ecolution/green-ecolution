@@ -33,8 +33,11 @@ pub(crate) fn collect_cluster_issues(input: &ClusterDraftInput) -> Vec<Validatio
         issues.push(ValidationIssue::from_error(&err, "address"));
     }
     if let Some(soil) = input.soil_condition.as_deref()
-        && let Some(issue) =
-            validate_enum::<SoilCondition>(soil, "cluster.soil_condition", "soilCondition")
+        && let Some(issue) = validate_enum::<SoilCondition>(
+            soil,
+            "irrigation.cluster.soil_condition",
+            "soilCondition",
+        )
     {
         issues.push(issue);
     }
@@ -78,9 +81,9 @@ mod tests {
         let issues = collect_cluster_issues(&input);
         assert_eq!(issues.len(), 2);
         assert_eq!(issues[0].path, "name");
-        assert_eq!(issues[0].key, "cluster.name.empty");
+        assert_eq!(issues[0].key, "irrigation.cluster.name.empty");
         assert_eq!(issues[1].path, "address");
-        assert_eq!(issues[1].key, "cluster.address.empty");
+        assert_eq!(issues[1].key, "irrigation.cluster.address.empty");
     }
 
     #[test]
@@ -92,7 +95,7 @@ mod tests {
             .iter()
             .find(|i| i.path == "soilCondition")
             .expect("soilCondition issue");
-        assert_eq!(issue.key, "cluster.soil_condition.invalidFormat");
+        assert_eq!(issue.key, "irrigation.cluster.soil_condition.invalidFormat");
     }
 
     #[test]
