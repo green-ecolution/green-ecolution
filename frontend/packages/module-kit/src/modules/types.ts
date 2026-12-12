@@ -449,6 +449,8 @@ export interface ObjectContribution<S = unknown> {
   Badge?: ComponentType<{ state?: S; loading?: boolean }>
   DetailSection?: ComponentType<{ id: string; state?: S; loading?: boolean }>
   PickerLine?: ComponentType<{ state?: S; loading?: boolean }>
+  /** Renders inside the list card's link, so it must hold no interactive content. */
+  ListLine?: ComponentType<{ state?: S; loading?: boolean }>
   /** Renders inside the sensor card's link, so it must hold no interactive content. */
   SensorLine?: ComponentType<{ state?: S; loading?: boolean }>
   filters?: ContributedFilter[]

@@ -5,6 +5,7 @@ import { defineObjectContribution } from '@green-ecolution/module-kit/modules/de
 import { irrigationRoots } from './api/roots'
 import { treeStatesByIds, treeStatesInBbox } from './api/states'
 import ClusterSensorLine, { ClusterPickerLine } from './components/tree/ClusterSensorLine'
+import TreeListLine from './components/tree/TreeListLine'
 import TreeWateringSection from './components/tree/TreeWateringSection'
 import WateringStatusBadge from './components/tree/WateringStatusBadge'
 import { wateringStatusColoring } from './lib/mapStyle'
@@ -39,6 +40,7 @@ export const treeWateringContribution = defineObjectContribution<TreeStateRespon
   Badge: WateringStatusBadge,
   DetailSection: TreeWateringSection,
   PickerLine: ClusterPickerLine,
+  ListLine: TreeListLine,
   SensorLine: ClusterSensorLine,
   filters: [
     {

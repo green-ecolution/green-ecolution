@@ -430,6 +430,10 @@
       "unassigned": "keine Gruppe",
       "unknown": "Unbekannte Gruppe"
     },
+    "listLine": {
+      "lastWateredSrLabel": "Letzte Bewässerung: ",
+      "lastWateredNever": "noch nie gegossen"
+    },
     "list": {
       "filterStatus": "Status",
       "filterCluster": "Gruppe",
