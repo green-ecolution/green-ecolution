@@ -819,8 +819,9 @@ the core already knows and `classify` returns an `ErrorClass`, either `Core(..)`
 `ServiceError` keeps the `Display` message, and `core_error_conversions!` adds the `From`
 impls for `RepositoryError` and `ValidationError`. A module's own error and validation
 codes are namespaced as `<key>.<object>.<reason>`, for example
-`irrigation.tree.in_cluster` or `waste.settings.full_threshold`; core codes that a module
-merely rewords (`plan.*`, `routing.*`) stay core codes.
+`irrigation.tree.in_cluster`, and its validation keys as `<key>.<object>.<field>.<reason>`,
+for example `waste.settings.full_threshold.outOfRange`; core codes that a module merely
+rewords (`plan.*`, `routing.*`) stay core codes.
 
 A module declares its HTTP routes relative to its own root; the core mounts the public
 and the protected router under `/api/v1/<key>` and nests the module's OpenAPI document the
@@ -1043,13 +1044,14 @@ A module package consists of:
 - `src/locales/catalog.ts`: adds the module's German catalog to the `Catalogs` interface of
   `@green-ecolution/module-kit/lib/i18n/catalogs`, which makes its translation keys
   type-checked.
-- `src/routes/`: the module's route files, mirroring the app's paths, for example
+- `src/routes/`: the module's route files, laid out like the app's, for example
   `src/routes/_protected/trees/...` with `createFileRoute('/_protected/trees')`. The
-  TanStack Router plugin picks them up through a `virtualRouteConfig`, so the URLs stay
-  what they are. The module key is the namespace of its pages: they live under
-  `_protected/<key>` and, for map pages, under `_protected/map/<key>`. Each of the two
-  branches has a `route.tsx` that is only `createFileRoute(…)(moduleRoute(<KEY>, {}))`
-  (`moduleRoute` from `@green-ecolution/module-kit/modules/moduleRoute`), so an inactive
+  TanStack Router plugin picks them up through a `virtualRouteConfig`. The module key is
+  the namespace of its pages: they live under `_protected/<key>` and, for map pages, under
+  `_protected/map/<key>`. Each of the two branches has a `route.tsx` that calls
+  `moduleRoute('<key>', …)` once (`moduleRoute` from
+  `@green-ecolution/module-kit/modules/moduleRoute`), either with `{}` or, when the branch
+  is also the list layout as in `trees` and `bins`, around that layout's options, so an inactive
   module renders a "module not active" page without sending any module request. No route
   below calls `moduleRoute` again, and `entityRoutes` takes no `module` option.
   `packages/module-kit/src/modules/branchLayouts.test.ts` enforces both rules. A
