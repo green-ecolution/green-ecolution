@@ -200,7 +200,7 @@ CREATE TABLE roles (
     UNIQUE NULLS NOT DISTINCT (organization_id, name)
 );
 
-COMMENT ON COLUMN roles.template_key IS 'Delivered template this role still matches verbatim; NULL once edited or hand-made.';
+COMMENT ON COLUMN roles.template_key IS 'Delivered template this role comes from, kept when its permissions change; NULL once renamed or described anew, or if hand-made.';
 
 CREATE TRIGGER update_roles_updated_at
 BEFORE UPDATE ON roles
