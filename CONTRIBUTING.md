@@ -971,7 +971,8 @@ migrations that are still pending from that directory. It then builds the bases 
 scratch schema and compares the schema of the database, including the master data the
 migrations deliver, with the result. If both match, the rows of `_sqlx_migrations` are
 replaced by those of the five bases and no data table changes. If the schema deviates,
-`up` lists the differences and switches nothing. `just migrate-status` makes the same
+`up` lists the differences and switches nothing (old migrations applied before
+that stay applied). `just migrate-status` makes the same
 comparison beforehand, but only when no old migration is pending. Rehearse the switch on
 a restored backup before running it on a live database.
 
@@ -1016,8 +1017,8 @@ A module package consists of:
   the measurement profile; a stored ability keeps its label even where the module is
   switched off, and the core labels only the device abilities (battery, temperature,
   humidity). `roleTemplates` gives the roles the module declares (the server
-  creates them at startup) their translated name and icon (without an entry a role shows its stored name), and
-  `map.navSection` says under which sidebar headline the map link appears while the module
+  creates them at startup) their translated name and icon (without an entry a role shows
+  its stored name), and `map.navSection` says under which sidebar headline the map link appears while the module
   is the first one drawing on the map (`assets` by default).
   `dashboard.setupStep.town` gives the module a place in the living town of the start page's
   setup: `placeKey` and `placeTextKey` (name and explanation of the place), `announceKey` (the
