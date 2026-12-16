@@ -33,7 +33,7 @@ async fn of_public(conn: &mut PgConnection) -> Snapshot {
 #[tokio::test]
 async fn a_changed_object_is_named() {
     use Side::{OnlyExpected, OnlyInstance};
-    let cases: [(&str, &[(Side, &str)]); 7] = [
+    let mut cases: Vec<(&str, &[(Side, &str)])> = vec![
         (
             "ALTER TABLE vehicles ADD COLUMN colour text",
             &[(
@@ -90,11 +90,11 @@ async fn a_changed_object_is_named() {
             &[
                 (
                     OnlyExpected,
-                    "function update_updated_at_column() trigger v 06bcf30ac3d0a7f279a54cbf228a7bec",
+                    "function update_updated_at_column() trigger v language=plpgsql definer=false strict=false config=- 06bcf30ac3d0a7f279a54cbf228a7bec",
                 ),
                 (
                     OnlyInstance,
-                    "function update_updated_at_column() trigger v fcf4acddd23cbe6473d05ee87175eeaf",
+                    "function update_updated_at_column() trigger v language=plpgsql definer=false strict=false config=- fcf4acddd23cbe6473d05ee87175eeaf",
                 ),
             ],
         ),
@@ -108,17 +108,153 @@ async fn a_changed_object_is_named() {
                 (OnlyInstance, "model EcoDrizzler by hand"),
             ],
         ),
+        (
+            "DELETE FROM sensor_model_abilities x USING sensor_models m
+             WHERE m.id = x.sensor_model_id AND m.name = 'GES-1000' AND x.depth_cm = 0",
+            &[(OnlyExpected, "model-ability GES-1000 battery 0")],
+        ),
+        (
+            "INSERT INTO sensor_abilities (id, ability, unit)
+             VALUES (gen_random_uuid(), 'salinity', 'percent')",
+            &[(OnlyInstance, "ability salinity percent")],
+        ),
+        (
+            "ALTER TABLE vehicle_capacities
+                 DROP CONSTRAINT vehicle_capacities_amount_check,
+                 ADD CONSTRAINT vehicle_capacities_amount_check CHECK (amount > 0)",
+            &[
+                (
+                    OnlyInstance,
+                    "constraint vehicle_capacities.vehicle_capacities_amount_check CHECK (amount > 0::double precision) valid=true",
+                ),
+                (
+                    OnlyExpected,
+                    "constraint vehicle_capacities.vehicle_capacities_amount_check CHECK (amount >= 0::double precision) valid=true",
+                ),
+            ],
+        ),
+        (
+            "ALTER TABLE role_assignments DISABLE TRIGGER ALL",
+            &[
+                (
+                    OnlyInstance,
+                    "internal trigger role_assignments.role_assignments_role_id_fkey D",
+                ),
+                (
+                    OnlyInstance,
+                    "internal trigger role_assignments.role_assignments_user_id_fkey D",
+                ),
+            ],
+        ),
+        (
+            "DROP EXTENSION pgcrypto",
+            &[(OnlyExpected, "extension pgcrypto")],
+        ),
+        (
+            r#"ALTER TABLE vehicles ALTER COLUMN number_plate TYPE text COLLATE "C""#,
+            &[
+                (
+                    OnlyExpected,
+                    "column vehicles.number_plate text notnull=true default=- generated= identity=",
+                ),
+                (
+                    OnlyInstance,
+                    "column vehicles.number_plate text notnull=true default=- generated= identity= collate=C",
+                ),
+            ],
+        ),
+        (
+            "ALTER FUNCTION uuidv7_timestamp(uuid)
+                 SECURITY DEFINER STRICT SET search_path = public",
+            &[
+                (
+                    OnlyExpected,
+                    "function uuidv7_timestamp(u uuid) timestamp without time zone i language=plpgsql definer=false strict=false config=- 636671a8f87c76cd9dcba96726eabcbc",
+                ),
+                (
+                    OnlyInstance,
+                    "function uuidv7_timestamp(u uuid) timestamp without time zone i language=plpgsql definer=true strict=true config=search_path=public 636671a8f87c76cd9dcba96726eabcbc",
+                ),
+            ],
+        ),
+        (
+            "CREATE RULE keep AS ON DELETE TO vehicles DO INSTEAD NOTHING",
+            &[(
+                OnlyInstance,
+                "rule vehicles CREATE RULE keep AS ON DELETE TO vehicles DO INSTEAD NOTHING; O",
+            )],
+        ),
+        (
+            "ALTER TABLE comments SET UNLOGGED",
+            &[
+                (
+                    OnlyExpected,
+                    "table comments kind=r persistence=p rls=false forced=false",
+                ),
+                (
+                    OnlyInstance,
+                    "table comments kind=r persistence=u rls=false forced=false",
+                ),
+            ],
+        ),
+        (
+            "ALTER TABLE comments FORCE ROW LEVEL SECURITY",
+            &[
+                (
+                    OnlyExpected,
+                    "table comments kind=r persistence=p rls=false forced=false",
+                ),
+                (
+                    OnlyInstance,
+                    "table comments kind=r persistence=p rls=false forced=true",
+                ),
+            ],
+        ),
+        (
+            "CREATE POLICY own ON comments FOR UPDATE USING (body <> '') WITH CHECK (FALSE)",
+            &[(
+                OnlyInstance,
+                "policy comments.own command=w permissive=true roles=public using=body <> ''::text check=false",
+            )],
+        ),
+        (
+            "CREATE DOMAIN share AS double precision DEFAULT 1 CHECK (VALUE <= 1)",
+            &[(
+                OnlyInstance,
+                "domain share double precision notnull=false default=1 share_check CHECK (VALUE <= 1::double precision) valid=true",
+            )],
+        ),
+        (
+            "CREATE TYPE span AS (first_day date, days integer)",
+            &[(OnlyInstance, "composite span first_day date, days integer")],
+        ),
     ];
 
-    let pool = database_after(&bases().await).await;
+    let bases = bases().await;
+    let pool = database_after(&bases).await;
     let mut conn = pool.acquire().await.unwrap();
-    let untouched = of_public(&mut conn).await;
-    assert_eq!(untouched.differences(&untouched), []);
+
+    // Only PostgreSQL 18 knows a NOT NULL that existing rows may break.
+    let version: i32 = sqlx::query_scalar("SELECT current_setting('server_version_num')::int")
+        .fetch_one(&mut *conn)
+        .await
+        .unwrap();
+    if version >= 180_000 {
+        cases.push((
+            "ALTER TABLE vehicles ALTER COLUMN model DROP NOT NULL;
+             ALTER TABLE vehicles ADD CONSTRAINT by_hand NOT NULL model NOT VALID",
+            &[(
+                OnlyInstance,
+                "constraint vehicles NOT NULL model NOT VALID valid=false",
+            )],
+        ));
+    }
 
     for (change, expected) in cases {
         let mut tx = conn.begin().await.unwrap();
         tx.execute(change).await.unwrap();
-        let differences = of_public(&mut tx).await.differences(&untouched);
+        let expected_by_bases = snapshot::of_bases(&mut tx, &bases).await.unwrap();
+        let differences = of_public(&mut tx).await.differences(&expected_by_bases);
         tx.rollback().await.unwrap();
 
         let differences: Vec<(Side, &str)> = differences
