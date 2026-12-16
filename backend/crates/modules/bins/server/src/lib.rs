@@ -145,7 +145,7 @@ mod tests {
             .iter()
             .map(|m| m.description.to_string())
             .collect();
-        assert_eq!(names, ["take over waste bins"]);
+        assert_eq!(names, ["bins base"]);
     }
 
     #[test]

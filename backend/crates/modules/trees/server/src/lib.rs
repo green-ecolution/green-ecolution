@@ -194,14 +194,7 @@ mod tests {
             .iter()
             .map(|m| m.description.to_string())
             .collect();
-        assert_eq!(
-            names,
-            [
-                "take over trees",
-                "prefix trees tables",
-                "rename plugin ref constraints"
-            ]
-        );
+        assert_eq!(names, ["trees base"]);
     }
 
     #[test]

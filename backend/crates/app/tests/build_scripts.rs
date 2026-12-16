@@ -8,6 +8,7 @@ fn every_embedded_directory_reruns_the_build_script_of_its_crate() {
     let mut expected = vec![
         ("server/build.rs".to_owned(), "seeds".to_owned()),
         ("server/build.rs".to_owned(), "../../migrations".to_owned()),
+        ("app/build.rs".to_owned(), "legacy_migrations".to_owned()),
         (
             "testkit/build.rs".to_owned(),
             "test_module/migrations".to_owned(),

@@ -109,6 +109,21 @@ pub(crate) async fn seed_routing_depots(pool: &sqlx::PgPool, station_kinds: &[St
     .expect("failed to seed depots");
 }
 
+/// A sensor model without abilities, for a module list that ships none.
+/// Called again with the same name it returns the same model.
+pub async fn insert_sensor_model(app: &TestApp, name: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO sensor_models (id, name) VALUES ($1, $2)
+         ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+         RETURNING id",
+    )
+    .bind(Uuid::now_v7())
+    .bind(name)
+    .fetch_one(&app.db_pool)
+    .await
+    .expect("test fixture inserts a sensor model")
+}
+
 /// Creates an organization through the API (needs an unrestricted caller).
 pub async fn child_org(app: &TestApp, name: &str, parent: Uuid) -> Uuid {
     let created: serde_json::Value = app

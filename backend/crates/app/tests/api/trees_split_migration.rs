@@ -1,6 +1,6 @@
 use chrono::{NaiveDate, NaiveDateTime};
 use sqlx::PgPool;
-use testkit::{TestApp, spawn_on_history_until};
+use testkit::{TestApp, spawn_on_history};
 use uuid::{Uuid, uuid};
 
 use crate::helpers::BEFORE_TREES_SPLIT;
@@ -174,7 +174,13 @@ async fn seed(pool: &PgPool) {
 }
 
 async fn split_app() -> TestApp {
-    spawn_on_history_until(app::modules::registered(), BEFORE_TREES_SPLIT, seed).await
+    spawn_on_history(
+        app::modules::registered(),
+        &app::history::ARCHIVE,
+        BEFORE_TREES_SPLIT,
+        seed,
+    )
+    .await
 }
 
 type StateRow = (Uuid, Option<Uuid>, String, Option<NaiveDateTime>);

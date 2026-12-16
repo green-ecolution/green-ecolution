@@ -129,7 +129,7 @@ mod tests {
     use domain::sensor_model::SensorAbilityUnit::{Celsius, Percent, Volt};
     use serde_json::json;
 
-    /// Mirrors the production schema set by migration 20260527124126.
+    /// Mirrors the model the module's base migration ships.
     fn ges_1000() -> SensorModel {
         model(
             MODEL,

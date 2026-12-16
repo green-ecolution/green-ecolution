@@ -2304,6 +2304,7 @@ dependencies = [
  "domain",
  "irrigation-domain",
  "irrigation-server",
+ "module-kit",
  "serde_json",
  "server",
  "sqlx",

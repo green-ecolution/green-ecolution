@@ -299,15 +299,7 @@ mod tests {
             .iter()
             .map(|m| m.description.to_string())
             .collect();
-        assert_eq!(
-            names,
-            [
-                "split irrigation tree states",
-                "index irrigation tree states watering status",
-                "prefix irrigation tables",
-                "rename cluster constraints"
-            ]
-        );
+        assert_eq!(names, ["irrigation base"]);
     }
 
     #[test]

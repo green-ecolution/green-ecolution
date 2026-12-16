@@ -103,7 +103,7 @@ async fn seed_user_with_role_in_org(
 #[tokio::test]
 async fn updating_a_tree_needs_no_sensor_permission_and_keeps_its_sensor() {
     let (harness, app) = spawn_with_auth().await;
-    let model_id = app.ecodrizzler_model_id().await;
+    let model_id = app.sensor_model_id().await;
     let (org, token_admin) = seed_user_with_permissions(
         &harness,
         &app,
