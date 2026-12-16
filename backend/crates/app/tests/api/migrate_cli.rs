@@ -13,7 +13,7 @@ use crate::history_support::{
     V0_9_0, all_migrations, bases, bookkeeping, database_after, legacy_database,
 };
 
-const CLOSING: &str = "Nothing was switched. Old migrations listed above stay applied.";
+const CLOSING: &str = "Nothing was switched. Old migrations that were applied stay applied; a server older than the last of them no longer fits this database.";
 
 struct Output {
     code: i32,
@@ -418,4 +418,46 @@ async fn up_works_in_a_schema_other_than_public() {
     let expected: Vec<i64> = bases().await.iter().map(|m| m.version).collect();
     assert_eq!(versions, expected);
     assert_eq!(bookkeeping(&pool).await, public);
+}
+
+#[tokio::test]
+async fn a_rerun_after_a_deviation_lists_no_old_migration_again() {
+    let pool = legacy_database(V0_9_0).await;
+    with_extra_index(&pool).await;
+
+    let first = migrate(&pool, &["up"]).await;
+    let after_first = bookkeeping(&pool).await;
+    let second = migrate(&pool, &["up"]).await;
+
+    let applied = |output: &Output| {
+        output
+            .stdout_lines()
+            .iter()
+            .filter(|line| line.starts_with("applied old migration "))
+            .count()
+    };
+    for output in [&first, &second] {
+        assert_eq!(output.code, 1);
+        assert!(
+            output
+                .stderr
+                .contains("only here: index vehicles CREATE INDEX by_hand "),
+            "{}",
+            output.stderr
+        );
+        assert_eq!(output.stderr_lines().last(), Some(&CLOSING));
+    }
+    assert_eq!(applied(&first), 18);
+    assert_eq!(applied(&second), 0);
+    assert_eq!(bookkeeping(&pool).await, after_first);
+    assert_eq!(
+        applied_old_migrations(&pool).await as usize,
+        ARCHIVE.iter().count()
+    );
+    let scratch: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM pg_namespace WHERE nspname = '_history_check'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(scratch, 0);
 }

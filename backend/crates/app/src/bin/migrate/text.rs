@@ -9,7 +9,7 @@ use app::history::{
 };
 use sqlx::migrate::{MigrateError, Migrator};
 
-pub const SWITCH_NOT_DONE: &str = "Nothing was switched. Old migrations listed above stay applied.";
+pub const SWITCH_NOT_DONE: &str = "Nothing was switched. Old migrations that were applied stay applied; a server older than the last of them no longer fits this database.";
 
 /// Progress goes to stdout, what went wrong to stderr.
 #[derive(Debug, Default, PartialEq, Eq)]
