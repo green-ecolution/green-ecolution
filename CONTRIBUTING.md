@@ -952,8 +952,9 @@ with the core's into one history and one `_sqlx_migrations` table. Each owner st
 one base file (`core_base`, `bins_base`, `trees_base`, `irrigation_base`, `waste_base`),
 and the bases run in the order core, inventories (bins, trees), tasks (irrigation, waste).
 A new migration is created with `just migrate-new <name> [module]`. Its version has to be
-above the last base (`20261218100400`), and a migration that has been applied is never
-edited: sqlx checks its checksum.
+above the last base (`20261218100400`; `just migrate-new` stamps the current time, so a
+file with a lower version has to be renamed), and a migration that has been applied is
+never edited: sqlx checks its checksum.
 
 To take a module out of use, lock it for the tenants or switch it off. Removing a deployed
 module from the code is possible, but its migration files have to stay in the history that
@@ -966,11 +967,13 @@ are then removed by a new migration.
 `backend/crates/app/legacy_migrations` holds the former history. It only serves to
 switch databases that still carry it, is never edited, and goes away once every
 installation has switched. `migrate up` on such a database first applies the old
-migrations that are still pending, compares the applied ones with that directory and, if
-they match, replaces the rows of `_sqlx_migrations` by those of the five bases; no data
-table changes. If the history deviates from the archive, `up` stops and lists the
-differences. `just migrate-status` shows beforehand whether a database can be switched. Rehearse
-the switch on a restored backup before running it on a live database.
+migrations that are still pending from that directory. It then builds the bases in a
+scratch schema and compares the schema of the database, including the master data the
+migrations deliver, with the result. If both match, the rows of `_sqlx_migrations` are
+replaced by those of the five bases and no data table changes. If the schema deviates,
+`up` lists the differences and switches nothing. `just migrate-status` makes the same
+comparison beforehand, but only when no old migration is pending. Rehearse the switch on
+a restored backup before running it on a live database.
 
 The module's server crate embeds its `migrations/` and `seeds/` at compile time, and
 `include_dir!` and `migrate!` do not tell cargo about the embedded files. Its `build.rs`
@@ -1012,8 +1015,8 @@ A module package consists of:
   the module declares in the backend its label, icon and, optionally, a colour per depth for
   the measurement profile; a stored ability keeps its label even where the module is
   switched off, and the core labels only the device abilities (battery, temperature,
-  humidity). `roleTemplates` gives the roles the module declares (the server creates them at startup) their
-  translated name and icon (without an entry a role shows its stored name), and
+  humidity). `roleTemplates` gives the roles the module declares (the server
+  creates them at startup) their translated name and icon (without an entry a role shows its stored name), and
   `map.navSection` says under which sidebar headline the map link appears while the module
   is the first one drawing on the map (`assets` by default).
   `dashboard.setupStep.town` gives the module a place in the living town of the start page's
