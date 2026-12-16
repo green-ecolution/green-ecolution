@@ -12,18 +12,6 @@ const TBZ: Uuid = uuid!("01980000-0000-7000-8000-000000000002");
 const EXTERN_A: Uuid = uuid!("01980000-0000-7000-8000-000000000003");
 const EXTERN_B: Uuid = uuid!("01980000-0000-7000-8000-000000000004");
 const ADMIN_USER: Uuid = uuid!("01980000-0000-7000-8001-000000000001");
-const TBZ_TREE_CARE_USER: Uuid = uuid!("01980000-0000-7000-8001-000000000012");
-
-async fn role_of(pool: &sqlx::PgPool, user: Uuid) -> (Uuid, String) {
-    sqlx::query_as(
-        "SELECT r.organization_id, r.name FROM role_assignments a
-         JOIN roles r ON r.id = a.role_id WHERE a.user_id = $1",
-    )
-    .bind(user)
-    .fetch_one(pool)
-    .await
-    .expect("user holds exactly one role")
-}
 
 #[tokio::test]
 async fn seeded_organizations_hold_every_template() {
@@ -71,16 +59,56 @@ async fn seeded_organizations_hold_every_template() {
         assert_eq!(keys.len(), declared.len(), "one copy per template in {org}");
     }
 
-    assert_eq!(
-        role_of(pool, ADMIN_USER).await,
-        (ROOT, "Administrator".to_string())
-    );
-    assert_eq!(
-        role_of(pool, TBZ_TREE_CARE_USER).await,
-        (TBZ, "Baumpflege".to_string())
-    );
-    assert_eq!(
-        role_of(pool, Uuid::nil()).await,
-        (TBZ, "Administrator".to_string())
-    );
+    let root_keys: BTreeSet<String> = sqlx::query_scalar(
+        "SELECT template_key FROM roles WHERE organization_id = $1 AND template_key IS NOT NULL",
+    )
+    .bind(ROOT)
+    .fetch_all(pool)
+    .await
+    .expect("roles of root")
+    .into_iter()
+    .collect();
+    assert_eq!(root_keys, declared, "root organization");
+
+    let foreign_versions: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM roles
+         WHERE organization_id = ANY($1) AND uuid_extract_version(id) IS DISTINCT FROM 7",
+    )
+    .bind([TBZ, EXTERN_A, EXTERN_B].as_slice())
+    .fetch_one(pool)
+    .await
+    .expect("count non-v7 ids");
+    assert_eq!(foreign_versions, 0, "seeded copies carry v7 ids");
+
+    let assigned: BTreeSet<(Uuid, Uuid, String)> = sqlx::query_as(
+        "SELECT a.user_id, r.organization_id, r.name FROM role_assignments a
+         JOIN roles r ON r.id = a.role_id",
+    )
+    .fetch_all(pool)
+    .await
+    .expect("assignments")
+    .into_iter()
+    .collect();
+    assert_eq!(assigned, expected_assignments());
+}
+
+fn expected_assignments() -> BTreeSet<(Uuid, Uuid, String)> {
+    let names = [
+        "Administrator",
+        "Baumpflege",
+        "Sensorik",
+        "Routenplanung",
+        "Beobachter",
+    ];
+    let mut expected = BTreeSet::from([
+        (ADMIN_USER, ROOT, "Administrator".to_string()),
+        (Uuid::nil(), TBZ, "Administrator".to_string()),
+    ]);
+    for (org, prefix) in [(TBZ, 0x10_u128), (EXTERN_A, 0x20), (EXTERN_B, 0x30)] {
+        for (i, name) in names.iter().enumerate() {
+            let user = ADMIN_USER.as_u128() + prefix + i as u128;
+            expected.insert((Uuid::from_u128(user), org, name.to_string()));
+        }
+    }
+    expected
 }
