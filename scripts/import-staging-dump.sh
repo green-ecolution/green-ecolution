@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Restore a staging pg_dump into the local dev database and adapt it to the dev
-# setup (see scripts/staging-to-dev.sql). Destructive: schema public is dropped.
+# Restore a staging pg_dump into the local dev database, bring it to today's
+# schema with `migrate up` and adapt it to the dev setup (see
+# scripts/staging-to-dev.sql). Destructive: schema public is dropped.
 #
 # Usage: scripts/import-staging-dump.sh [dump.sql] [--yes]
 set -euo pipefail
@@ -25,6 +26,7 @@ pg_port="${POSTGRES_PORT:-5432}"
 seed_orgs="${repo_root}/backend/crates/server/seeds/01_organizations.sql"
 seed_irrigation_activation="${repo_root}/backend/crates/modules/irrigation/seeds/02_irrigation_activation.sql"
 overlay="${repo_root}/scripts/staging-to-dev.sql"
+backend_dir="${repo_root}/backend"
 
 for f in "$dump" "$seed_orgs" "$seed_irrigation_activation" "$overlay"; do
   [[ -f "$f" ]] || { echo "error: missing $f" >&2; exit 1; }
@@ -55,17 +57,18 @@ if [[ "$assume_yes" != "1" ]]; then
   [[ "$reply" =~ ^[Yy]$ ]] || { echo "Aborted."; exit 1; }
 fi
 
-dump_migration="$(grep -oE '^[0-9]{14}\b' "$dump" | sort | tail -n1 || true)"
-local_migration="$(ls "${repo_root}/backend/migrations" | grep -oE '^[0-9]{14}' | sort | tail -n1)"
-if [[ -n "$dump_migration" && "$dump_migration" != "$local_migration" ]]; then
-  echo "warning: dump is at migration ${dump_migration}, repo at ${local_migration} — run 'just migrate-up' afterwards" >&2
-fi
+# Before anything is dropped, so that a compile error cannot leave an empty database.
+echo "Building migrate..."
+(cd "$backend_dir" && SQLX_OFFLINE=true cargo build --bin migrate)
 
 echo "Dropping schema public..."
 echo 'DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;' | run_psql -f -
 
 echo "Restoring dump..."
 filter_dump < "$dump" | run_psql -f -
+
+echo "Migrating to the current schema..."
+(cd "$backend_dir" && DATABASE_URL="postgres://${pg_user}:${pg_password}@${pg_host}:${pg_port}/${pg_db}" ./target/debug/migrate up)
 
 echo "Applying dev overlay..."
 { echo 'BEGIN;'; cat "$seed_orgs"; cat "$seed_irrigation_activation"; cat "$overlay"; echo 'COMMIT;'; } | run_psql -f -
@@ -74,13 +77,13 @@ echo
 echo "Resources per organization:"
 run_psql -c "
   SELECT o.name,
-         (SELECT count(*) FROM tree_clusters  x WHERE x.organization_id = o.id) AS clusters,
-         (SELECT count(*) FROM trees          x WHERE x.organization_id = o.id) AS trees,
-         (SELECT count(*) FROM sensors        x WHERE x.organization_id = o.id) AS sensors,
-         (SELECT count(*) FROM vehicles       x WHERE x.organization_id = o.id) AS vehicles,
-         (SELECT count(*) FROM depots         x WHERE x.organization_id = o.id) AS depots,
-         (SELECT count(*) FROM watering_plans x WHERE x.organization_id = o.id) AS plans,
-         (SELECT count(*) FROM user_profiles  x WHERE x.organization_id = o.id) AS users
+         (SELECT count(*) FROM irrigation_clusters x WHERE x.organization_id = o.id) AS clusters,
+         (SELECT count(*) FROM trees               x WHERE x.organization_id = o.id) AS trees,
+         (SELECT count(*) FROM sensors             x WHERE x.organization_id = o.id) AS sensors,
+         (SELECT count(*) FROM vehicles            x WHERE x.organization_id = o.id) AS vehicles,
+         (SELECT count(*) FROM depots              x WHERE x.organization_id = o.id) AS depots,
+         (SELECT count(*) FROM operation_plans     x WHERE x.organization_id = o.id) AS plans,
+         (SELECT count(*) FROM user_profiles       x WHERE x.organization_id = o.id) AS users
     FROM organizations o
    ORDER BY o.name;" | column -t -s '|'
 
