@@ -4,6 +4,9 @@ use std::{
     time::Duration,
 };
 
+use crate::history_support::{
+    V0_9_0, all_migrations, bases, bookkeeping, database_after, insert_readings, legacy_database,
+};
 use app::history::{
     self, ARCHIVE, HistoryError, LAST_BASE, Measurement, Report, State,
     snapshot::{self, Difference, Side, Snapshot},
@@ -17,22 +20,6 @@ use sqlx::{
     Connection, Executor, PgConnection, PgPool,
     migrate::{Migrate, MigrateError, Migration, MigrationType, Migrator},
 };
-
-async fn all_migrations() -> Migrator {
-    server::migrations::migrator(&app::modules::registered())
-        .await
-        .unwrap()
-}
-
-async fn bases() -> Migrator {
-    history_until(&all_migrations().await, LAST_BASE)
-}
-
-async fn database_after(history: &Migrator) -> PgPool {
-    let pool = testkit::empty_database().await;
-    history.run(&pool).await.unwrap();
-    pool
-}
 
 async fn of_public(conn: &mut PgConnection) -> Snapshot {
     snapshot::of_schema(conn, "public").await.unwrap()
@@ -515,37 +502,6 @@ async fn role_templates_equal_the_old_history() {
     assert_eq!(new, reconciled_roles(&ARCHIVE).await);
 }
 
-/// The last migration of release v0.9.0; 18 old ones came after it.
-const V0_9_0: i64 = 20261029100000;
-
-async fn legacy_database(cutoff: i64) -> PgPool {
-    let pool = database_after(&history_until(&ARCHIVE, cutoff)).await;
-    insert_readings(&pool).await;
-    pool.execute(
-        "INSERT INTO sensor_quality_acknowledgements (sensor_id, acknowledged_at, acknowledged_by)
-           VALUES ('probe', now(), gen_random_uuid())",
-    )
-    .await
-    .unwrap();
-    pool
-}
-
-async fn insert_readings(pool: &PgPool) {
-    pool.execute(
-        "INSERT INTO sensors (id, model_id, type, organization_id)
-           SELECT 'probe', m.id, 'lorawan', o.id
-             FROM sensor_models m, organizations o
-            WHERE m.name = 'EcoDrizzler' AND o.parent_id IS NULL;
-         INSERT INTO sensor_data (id, sensor_id, data)
-           SELECT gen_random_uuid(), 'probe', jsonb_build_object('n', n) FROM generate_series(1, 3) n;
-         INSERT INTO sensor_data_ability_values (sensor_data_id, sensor_model_ability_id, value)
-           SELECT d.id, a.id, 1
-             FROM sensor_data d, (SELECT id FROM sensor_model_abilities LIMIT 2) a;",
-    )
-    .await
-    .unwrap();
-}
-
 fn unchanged_measurements(acknowledgements: i64) -> Vec<Measurement> {
     [
         ("sensor_data", 3),
@@ -576,14 +532,6 @@ fn with_later_migration(history: Migrator, sql: &'static str) -> Migrator {
 
 async fn migrate(conn: &mut PgConnection) -> Result<Option<Report>, HistoryError> {
     history::migrate(conn, "public", &all_migrations().await).await
-}
-
-/// Every row of the bookkeeping, timestamps included.
-async fn bookkeeping(pool: &PgPool) -> Vec<String> {
-    sqlx::query_scalar("SELECT m::text FROM _sqlx_migrations m ORDER BY version")
-        .fetch_all(pool)
-        .await
-        .unwrap()
 }
 
 type BookkeepingRow = (i64, String, bool, Vec<u8>);

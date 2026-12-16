@@ -126,7 +126,25 @@ pub enum HistoryError {
     },
 }
 
-fn kept(applied_first: Option<usize>) -> String {
+impl HistoryError {
+    /// How many old migrations this run applied before it stopped, `None` if
+    /// the connection was lost before they could be counted.
+    pub fn applied_first(&self) -> Option<usize> {
+        match self {
+            Self::Deviates { applied_first, .. } | Self::Unconfirmed { applied_first, .. } => {
+                Some(*applied_first)
+            }
+            Self::Mixed { .. } | Self::WrongSchema { .. } => Some(0),
+            Self::Migrate { applied_first, .. } | Self::Database { applied_first, .. } => {
+                *applied_first
+            }
+            Self::AfterSwitch { report, .. } => Some(report.applied_first),
+        }
+    }
+}
+
+/// The tail of an error sentence that says how many old migrations stay applied.
+pub fn kept(applied_first: Option<usize>) -> String {
     match applied_first {
         Some(0) => String::new(),
         Some(count) => format!("; old migrations applied before that, which stay: {count}"),
@@ -243,9 +261,7 @@ async fn switch(
         .map_err(failed)?;
 
     let bases = history_until(migrations, LAST_BASE);
-    let instance = snapshot::of_schema(&mut tx, schema).await.map_err(failed)?;
-    let expected = snapshot::of_bases(&mut tx, &bases).await.map_err(failed)?;
-    let differences = instance.differences(&expected);
+    let differences = compare(&mut tx, schema, &bases).await.map_err(failed)?;
     if !differences.is_empty() {
         return Err(HistoryError::Deviates {
             applied_first,
@@ -269,6 +285,33 @@ async fn switch(
         new_rows,
         measurements,
     })
+}
+
+/// What `switch` checks before it replaces the bookkeeping, for a caller that
+/// must change nothing: the transaction is rolled back. `migrations` is the
+/// whole new history.
+pub async fn rehearse(
+    conn: &mut PgConnection,
+    schema: &str,
+    migrations: &Migrator,
+) -> Result<Vec<Difference>, HistoryError> {
+    ensure_working_in(conn, schema).await?;
+    let failed = database(Some(0));
+    let mut tx = conn.begin().await.map_err(failed)?;
+    let differences = compare(&mut tx, schema, &history_until(migrations, LAST_BASE)).await;
+    tx.rollback().await.map_err(failed)?;
+    differences.map_err(failed)
+}
+
+/// Must run inside a transaction opened through sqlx.
+async fn compare(
+    conn: &mut PgConnection,
+    schema: &str,
+    bases: &Migrator,
+) -> Result<Vec<Difference>, sqlx::Error> {
+    let instance = snapshot::of_schema(conn, schema).await?;
+    let expected = snapshot::of_bases(conn, bases).await?;
+    Ok(instance.differences(&expected))
 }
 
 /// sqlx finds its table through the search path, the comparison goes by name.
@@ -313,7 +356,7 @@ fn without_locking(history: &Migrator) -> Migrator {
 
 /// Looks only where sqlx would create its table: with a search path of two
 /// schemas the plain name could reach the table of the other one.
-async fn applied_versions(conn: &mut PgConnection) -> Result<Vec<i64>, sqlx::Error> {
+pub async fn applied_versions(conn: &mut PgConnection) -> Result<Vec<i64>, sqlx::Error> {
     let exists: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM pg_tables
                          WHERE schemaname = current_schema() AND tablename = '_sqlx_migrations')",

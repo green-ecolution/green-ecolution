@@ -1,13 +1,19 @@
+#[path = "migrate/text.rs"]
+mod text;
+
+use app::history::{self, ARCHIVE, HistoryError, State};
 use module_kit::module::Module;
 use module_kit::seeds::Seed;
 use server::configuration::get_configuration;
 use server::infra::pg_role_templates::PgRoleTemplates;
 use server::seeds::{merged_seeds, run_seed_downs, run_seeds};
 use server::service::role_templates::build_catalog;
-use sqlx::migrate::{MigrateError, Migrator};
+use sqlx::migrate::Migrator;
 use sqlx::postgres::PgConnectOptions;
-use sqlx::{Executor, PgPool};
+use sqlx::{Connection, Executor, PgConnection, PgPool};
+use std::collections::HashSet;
 use std::env;
+use std::process::ExitCode;
 
 // Reset wipes app-owned objects in-place instead of DROP/CREATE DATABASE:
 // managed Postgres (e.g. OVH) rejects connecting to template1 and forbids
@@ -66,30 +72,27 @@ fn validate_schema(schema: &str) -> Result<(), Box<dyn std::error::Error>> {
     }
 }
 
-/// A version applied earlier but shipped by no registered module is what
-/// removing a module from `app::modules::registered()` leaves behind; sqlx
-/// alone only reports the bare version.
-async fn run(migrator: &Migrator, pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
-    migrator.run(pool).await.map_err(|err| match err {
-        MigrateError::VersionMissing(version) => format!(
-            "migration {version} is applied but neither the core nor a registered module \
-             ships it. Was a module removed from app::modules::registered()? Its code may \
-             go, its migrations may not: keep them in the history server::migrations \
-             assembles and drop its tables with a new migration."
-        )
-        .into(),
-        other => other.into(),
-    })
-}
-
-async fn ensure_schema(pool: &PgPool, schema: &str) -> Result<(), Box<dyn std::error::Error>> {
-    pool.execute(format!(r#"CREATE SCHEMA IF NOT EXISTS "{schema}""#).as_str())
+async fn ensure_schema(
+    conn: &mut PgConnection,
+    schema: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    conn.execute(format!(r#"CREATE SCHEMA IF NOT EXISTS "{schema}""#).as_str())
         .await?;
     Ok(())
 }
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+async fn main() -> ExitCode {
+    match run().await {
+        Ok(code) => code,
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1);
     let cmd = args.next().unwrap_or_else(|| "up".into());
     let flags: Vec<String> = args.collect();
@@ -100,6 +103,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .and_then(|i| flags.get(i + 1))
         .cloned();
 
+    if matches!(cmd.as_str(), "-h" | "--help" | "help") {
+        print_usage();
+        return Ok(ExitCode::SUCCESS);
+    }
+    if !matches!(
+        cmd.as_str(),
+        "up" | "run" | "info" | "status" | "reset" | "seed" | "seed-down"
+    ) {
+        eprintln!("error: unknown command '{cmd}'\n");
+        print_usage();
+        return Ok(ExitCode::from(2));
+    }
+
     let (app_options, schema) = resolve_options(schema_override)?;
     let modules = app::modules::registered();
     let migrator = server::migrations::migrator(&modules).await?;
@@ -107,39 +123,33 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     match cmd.as_str() {
         "up" | "run" => {
-            let pool = PgPool::connect_with(app_options).await?;
-            ensure_schema(&pool, &schema).await?;
-            run(&migrator, &pool).await?;
+            let mut conn = PgConnection::connect_with(&app_options).await?;
+            ensure_schema(&mut conn, &schema).await?;
+            if !migrate_and_print(&mut conn, &schema, &migrator).await {
+                return Ok(ExitCode::FAILURE);
+            }
             println!("Migrations applied");
+            conn.close().await?;
             if with_seed {
+                let pool = PgPool::connect_with(app_options).await?;
                 apply_seeds(&pool, &modules, &seeds()?).await?;
             }
         }
         "info" | "status" => {
-            let pool = PgPool::connect_with(app_options).await?;
-            let applied: Vec<(i64,)> =
-                sqlx::query_as("SELECT version FROM _sqlx_migrations ORDER BY version")
-                    .fetch_all(&pool)
-                    .await
-                    .unwrap_or_default();
-            let applied: std::collections::HashSet<i64> =
-                applied.into_iter().map(|(v,)| v).collect();
-            for m in migrator.iter() {
-                let mark = if applied.contains(&m.version) {
-                    "[x]"
-                } else {
-                    "[ ]"
-                };
-                println!("{mark} {} {}", m.version, m.description);
-            }
+            let mut conn = PgConnection::connect_with(&app_options).await?;
+            return status(&mut conn, &schema, &migrator).await;
         }
         "reset" => {
-            let pool = PgPool::connect_with(app_options).await?;
-            ensure_schema(&pool, &schema).await?;
-            pool.execute(reset_sql(&schema).as_str()).await?;
-            run(&migrator, &pool).await?;
+            let mut conn = PgConnection::connect_with(&app_options).await?;
+            ensure_schema(&mut conn, &schema).await?;
+            conn.execute(reset_sql(&schema).as_str()).await?;
+            if !migrate_and_print(&mut conn, &schema, &migrator).await {
+                return Ok(ExitCode::FAILURE);
+            }
             println!("Schema '{schema}' wiped and migrated");
+            conn.close().await?;
             if with_seed {
+                let pool = PgPool::connect_with(app_options).await?;
                 apply_seeds(&pool, &modules, &seeds()?).await?;
             }
         }
@@ -151,16 +161,116 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let pool = PgPool::connect_with(app_options).await?;
             revert_seeds(&pool, &seeds()?).await?;
         }
-        "-h" | "--help" | "help" => {
-            print_usage();
+        other => unreachable!("the command '{other}' was checked above"),
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Prints what happened and tells whether the database is migrated.
+async fn migrate_and_print(conn: &mut PgConnection, schema: &str, migrator: &Migrator) -> bool {
+    let (pending, was_legacy) = match history::state(conn, migrator).await {
+        Ok(State::Legacy { pending }) => (describe_old(&pending), true),
+        _ => (Vec::new(), false),
+    };
+    let result = history::migrate(conn, schema, migrator).await;
+    text::up(&pending, was_legacy, &result).print();
+    result.is_ok()
+}
+
+async fn status(
+    conn: &mut PgConnection,
+    schema: &str,
+    migrator: &Migrator,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    // With a search path of two schemas a missing one would read the other's
+    // bookkeeping, and nothing here may create it.
+    let exists: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = $1)")
+            .bind(schema)
+            .fetch_one(&mut *conn)
+            .await?;
+    let state = if exists {
+        match history::state(conn, migrator).await {
+            Ok(state) => state,
+            Err(error) => return Ok(fail(text::error(&error))),
         }
-        other => {
-            eprintln!("error: unknown command '{other}'\n");
-            print_usage();
-            std::process::exit(2);
+    } else {
+        State::Empty
+    };
+    match state {
+        State::Mixed { old, new } => Ok(fail(text::error(&HistoryError::Mixed { old, new }))),
+        State::Empty | State::Current => {
+            let applied = if exists {
+                history::applied_versions(conn).await?
+            } else {
+                Vec::new()
+            };
+            let applied: HashSet<i64> = applied.into_iter().collect();
+            for line in text::marked_list(migrator, &applied) {
+                println!("{line}");
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        State::Legacy { pending } => {
+            let total = ARCHIVE.iter().count();
+            let rehearsal = if pending.is_empty() {
+                match history::rehearse(conn, schema, migrator).await {
+                    Ok(differences) => Some(differences),
+                    Err(error) => return Ok(fail(text::error(&error))),
+                }
+            } else {
+                None
+            };
+            let pending = describe_old(&pending);
+            let later: Vec<_> = migrator
+                .iter()
+                .filter(|m| m.version > history::LAST_BASE && !m.migration_type.is_down_migration())
+                .map(|m| (m.version, m.description.to_string()))
+                .collect();
+            let status = text::LegacyStatus {
+                applied: total - pending.len(),
+                total,
+                pending: &pending,
+                later: &later,
+                bases: migrator
+                    .iter()
+                    .filter(|m| {
+                        m.version <= history::LAST_BASE && !m.migration_type.is_down_migration()
+                    })
+                    .count(),
+            };
+            let (lines, ready) = text::legacy_status(&status, rehearsal.as_deref());
+            lines.print();
+            Ok(if ready {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            })
         }
     }
-    Ok(())
+}
+
+fn fail(stderr: Vec<String>) -> ExitCode {
+    text::Lines {
+        stdout: Vec::new(),
+        stderr,
+    }
+    .print();
+    ExitCode::FAILURE
+}
+
+fn describe_old(versions: &[i64]) -> Vec<text::Pending> {
+    versions
+        .iter()
+        .map(|version| {
+            let description = ARCHIVE
+                .iter()
+                .find(|migration| migration.version == *version)
+                .map(|migration| migration.description.to_string())
+                .unwrap_or_default();
+            (*version, description)
+        })
+        .collect()
 }
 
 /// The seeds copy the role templates into their organizations, and only the
@@ -219,8 +329,9 @@ fn print_usage() {
         "Usage: migrate [up|info|reset|seed|seed-down|help] [--with-seed] [--schema NAME]\n\
          \n\
          Commands:\n\
-           up         Apply all pending migrations (default)\n\
-           info       Show applied/pending migrations\n\
+           up         Apply all pending migrations (default); switches a database of the\n\
+                      old migration history to the new one\n\
+           info       Show applied/pending migrations; on the old history, whether it can be switched\n\
            reset      Wipe all app tables/types in the target schema, then migrate (DESTRUCTIVE)\n\
            seed       Apply the seed files of the core and the registered modules (dev/demo data)\n\
            seed-down  Apply all *.down.sql files in reverse order to remove seed data\n\

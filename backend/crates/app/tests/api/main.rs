@@ -2,6 +2,8 @@ pub mod bins_split_migration;
 pub mod dashboard;
 pub mod helpers;
 pub mod history;
+pub mod history_support;
+pub mod migrate_cli;
 pub mod module_namespace_migration;
 pub mod module_release;
 pub mod module_release_migration;
