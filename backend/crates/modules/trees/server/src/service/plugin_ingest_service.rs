@@ -605,7 +605,7 @@ mod tests {
             {
                 return Err(match kind {
                     LinkDenial::AlreadyExists => RepositoryError::AlreadyExists(
-                        "plugin_tree_refs_plugin_id_tree_id_key".into(),
+                        "trees_plugin_refs_plugin_id_tree_id_key".into(),
                     ),
                     LinkDenial::Internal => RepositoryError::Internal(
                         "index row size 6432 exceeds btree version 4 maximum 2704".into(),

@@ -1,0 +1,10 @@
+ALTER TABLE irrigation_clusters RENAME CONSTRAINT tree_clusters_pkey TO irrigation_clusters_pkey;
+ALTER TABLE irrigation_clusters RENAME CONSTRAINT tree_clusters_organization_id_fkey TO irrigation_clusters_organization_id_fkey;
+ALTER TABLE irrigation_clusters RENAME CONSTRAINT tree_clusters_region_id_fkey TO irrigation_clusters_region_id_fkey;
+
+ALTER INDEX tree_clusters_organization_id_idx RENAME TO irrigation_clusters_organization_id_idx;
+ALTER INDEX idx_tree_clusters_provider RENAME TO idx_irrigation_clusters_provider;
+ALTER INDEX idx_tree_clusters_region_id RENAME TO idx_irrigation_clusters_region_id;
+ALTER INDEX idx_tree_clusters_watering_status RENAME TO idx_irrigation_clusters_watering_status;
+
+ALTER TRIGGER update_tree_clusters_updated_at ON irrigation_clusters RENAME TO update_irrigation_clusters_updated_at;

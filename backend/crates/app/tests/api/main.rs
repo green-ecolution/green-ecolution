@@ -10,6 +10,7 @@ pub mod openapi;
 pub mod openapi_neutral;
 pub mod permission_catalog;
 pub mod role_templates_migration;
+pub mod schema_names;
 pub mod scoping_migration;
 pub mod stage3_migration;
 pub mod start_point_resource_migration;

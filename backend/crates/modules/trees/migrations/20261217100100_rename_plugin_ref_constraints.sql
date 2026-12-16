@@ -1,0 +1,4 @@
+ALTER TABLE trees_plugin_refs RENAME CONSTRAINT plugin_tree_refs_pkey TO trees_plugin_refs_pkey;
+ALTER TABLE trees_plugin_refs RENAME CONSTRAINT plugin_tree_refs_plugin_id_fkey TO trees_plugin_refs_plugin_id_fkey;
+ALTER TABLE trees_plugin_refs RENAME CONSTRAINT plugin_tree_refs_tree_id_fkey TO trees_plugin_refs_tree_id_fkey;
+ALTER TABLE trees_plugin_refs RENAME CONSTRAINT plugin_tree_refs_plugin_id_tree_id_key TO trees_plugin_refs_plugin_id_tree_id_key;

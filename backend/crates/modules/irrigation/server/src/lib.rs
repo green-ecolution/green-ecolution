@@ -304,7 +304,8 @@ mod tests {
             [
                 "split irrigation tree states",
                 "index irrigation tree states watering status",
-                "prefix irrigation tables"
+                "prefix irrigation tables",
+                "rename cluster constraints"
             ]
         );
     }
