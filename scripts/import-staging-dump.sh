@@ -68,7 +68,7 @@ echo "Restoring dump..."
 filter_dump < "$dump" | run_psql -f -
 
 echo "Migrating to the current schema..."
-(cd "$backend_dir" && DATABASE_URL="postgres://${pg_user}:${pg_password}@${pg_host}:${pg_port}/${pg_db}" ./target/debug/migrate up)
+(cd "$backend_dir" && DATABASE_URL="postgres://${pg_user}:${pg_password}@${pg_host}:${pg_port}/${pg_db}" ./target/debug/migrate up --schema public)
 
 echo "Applying dev overlay..."
 { echo 'BEGIN;'; cat "$seed_orgs"; cat "$seed_irrigation_activation"; cat "$overlay"; echo 'COMMIT;'; } | run_psql -f -
