@@ -186,6 +186,15 @@ jobs:
         working-directory: ./backend
         run: cargo sqlx prepare --workspace --check -- --all-targets
 
+      # Staging and production run PostgreSQL 18; the tests start their own
+      # container through testcontainers, independent of the service above.
+      - name: Test the migration history on PostgreSQL 18
+        working-directory: ./backend
+        env:
+          SQLX_OFFLINE: "true"
+          TESTKIT_POSTGIS_TAG: 18-3.6-alpine
+        run: cargo test --locked -p app --test api -- history migrate_cli
+
   # Full workspace compilation is already covered by build_and_test; this
   # only needs to run when the image definition itself changes. It reads the
   # release build's registry cache and writes nothing: a verification build

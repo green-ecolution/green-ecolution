@@ -14,6 +14,7 @@ const SCANNED: &[&str] = &[
     "crates/testkit/src",
     "crates/testkit/test_module",
     "crates/server/seeds",
+    "migrations",
 ];
 
 /// (file suffix, term, reason); an empty suffix allows the term in every file.
