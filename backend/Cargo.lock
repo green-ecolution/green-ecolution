@@ -117,6 +117,7 @@ dependencies = [
  "server",
  "sqlx",
  "testkit",
+ "thiserror 2.0.21",
  "tokio",
  "tracing",
  "trees-server",

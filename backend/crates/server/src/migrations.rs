@@ -68,6 +68,18 @@ pub async fn migrator(modules: &[Box<dyn Module>]) -> Result<Migrator, Migration
     Ok(Migrator::new(Merged(merged)).await?)
 }
 
+/// `history` up to and including version `cutoff`.
+pub fn history_until(history: &Migrator, cutoff: i64) -> Migrator {
+    Migrator {
+        migrations: history
+            .iter()
+            .filter(|migration| migration.version <= cutoff)
+            .cloned()
+            .collect(),
+        ..Migrator::DEFAULT
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

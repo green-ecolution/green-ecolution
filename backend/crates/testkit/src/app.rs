@@ -4,6 +4,7 @@ use module_kit::module::Module;
 use server::{
     configuration::{AuthSettings, PluginProxySettings, Settings},
     http::AppState,
+    migrations::history_until,
     service::event_bus::EventBus,
     startup::Application,
 };
@@ -199,18 +200,6 @@ impl TestAppBuilder {
             seed_routing_depots(&app.db_pool, &self.station_kinds).await;
         }
         Ok(app)
-    }
-}
-
-/// `history` up to and including version `cutoff`.
-pub fn history_until(history: &Migrator, cutoff: i64) -> Migrator {
-    Migrator {
-        migrations: history
-            .iter()
-            .filter(|migration| migration.version <= cutoff)
-            .cloned()
-            .collect(),
-        ..Migrator::DEFAULT
     }
 }
 

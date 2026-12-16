@@ -9,7 +9,7 @@ mod fixtures;
 mod routing;
 pub mod test_module;
 
-pub use app::{TestApp, TestAppBuilder, history_until, spawn_on_history};
+pub use app::{TestApp, TestAppBuilder, spawn_on_history};
 pub use database::empty_database;
 pub use fixtures::{
     ROOT_ORG_ID, ScopeOrgs, TBZ_ORG_ID, TBZ_SUB_ORG_ID, child_org, create_vehicle_with,

@@ -1,23 +1,31 @@
 use std::{
     borrow::Cow,
     collections::{BTreeMap, BTreeSet},
+    time::Duration,
 };
 
 use app::history::{
-    ARCHIVE,
-    snapshot::{self, Side, Snapshot},
+    self, ARCHIVE, HistoryError, LAST_BASE, Measurement, Report, State,
+    snapshot::{self, Difference, Side, Snapshot},
 };
 use domain::module::ModuleKind;
-use server::{infra::pg_role_templates::PgRoleTemplates, service::role_templates::build_catalog};
+use server::{
+    infra::pg_role_templates::PgRoleTemplates, migrations::history_until,
+    service::role_templates::build_catalog,
+};
 use sqlx::{
     Connection, Executor, PgConnection, PgPool,
-    migrate::{Migration, MigrationType, Migrator},
+    migrate::{Migrate, MigrateError, Migration, MigrationType, Migrator},
 };
 
-async fn bases() -> Migrator {
+async fn all_migrations() -> Migrator {
     server::migrations::migrator(&app::modules::registered())
         .await
         .unwrap()
+}
+
+async fn bases() -> Migrator {
+    history_until(&all_migrations().await, LAST_BASE)
 }
 
 async fn database_after(history: &Migrator) -> PgPool {
@@ -402,8 +410,8 @@ fn versions<'a>(migrations: impl IntoIterator<Item = &'a Migration>) -> Vec<i64>
 }
 
 /// The first migration of an owner is its base; later ones may interleave.
-#[tokio::test]
-async fn bases_run_core_then_inventories_then_tasks() {
+/// Core, inventories and tasks, in this order.
+async fn base_versions_by_layer() -> [Vec<i64>; 3] {
     let core = server::migrations::migrator(&[]).await.unwrap();
     let mut layers = [versions(core.iter()), Vec::new(), Vec::new()];
     layers[0].truncate(1);
@@ -414,7 +422,24 @@ async fn bases_run_core_then_inventories_then_tasks() {
         };
         layers[layer].extend(versions(&module.migrations()).first());
     }
+    layers
+}
 
+#[tokio::test]
+async fn the_last_base_closes_the_bases() {
+    let one_per_owner: BTreeSet<i64> = base_versions_by_layer()
+        .await
+        .into_iter()
+        .flatten()
+        .collect();
+
+    assert_eq!(one_per_owner.last(), Some(&LAST_BASE));
+    assert!(versions(bases().await.iter()).into_iter().eq(one_per_owner));
+}
+
+#[tokio::test]
+async fn bases_run_core_then_inventories_then_tasks() {
+    let layers = base_versions_by_layer().await;
     let mut last = versions(ARCHIVE.iter()).into_iter().max();
     for layer in &layers {
         assert!(last < layer.iter().copied().min(), "{layers:?}");
@@ -488,4 +513,643 @@ async fn role_templates_equal_the_old_history() {
     let new = reconciled_roles(&bases().await).await;
     assert!(!new.is_empty());
     assert_eq!(new, reconciled_roles(&ARCHIVE).await);
+}
+
+/// The last migration of release v0.9.0; 18 old ones came after it.
+const V0_9_0: i64 = 20261029100000;
+
+async fn legacy_database(cutoff: i64) -> PgPool {
+    let pool = database_after(&history_until(&ARCHIVE, cutoff)).await;
+    pool.execute(
+        "INSERT INTO sensors (id, model_id, type, organization_id)
+           SELECT 'probe', m.id, 'lorawan', o.id
+             FROM sensor_models m, organizations o
+            WHERE m.name = 'EcoDrizzler' AND o.parent_id IS NULL;
+         INSERT INTO sensor_data (id, sensor_id, data)
+           SELECT gen_random_uuid(), 'probe', jsonb_build_object('n', n) FROM generate_series(1, 3) n;
+         INSERT INTO sensor_data_ability_values (sensor_data_id, sensor_model_ability_id, value)
+           SELECT d.id, a.id, 1
+             FROM sensor_data d, (SELECT id FROM sensor_model_abilities LIMIT 2) a;
+         INSERT INTO sensor_quality_acknowledgements (sensor_id, acknowledged_at, acknowledged_by)
+           VALUES ('probe', now(), gen_random_uuid());",
+    )
+    .await
+    .unwrap();
+    pool
+}
+
+fn unchanged_measurements() -> Vec<Measurement> {
+    [
+        ("sensor_data", 3),
+        ("sensor_data_ability_values", 6),
+        ("sensor_quality_acknowledgements", 1),
+    ]
+    .map(|(table, rows)| Measurement {
+        table,
+        before: rows,
+        after: rows,
+    })
+    .to_vec()
+}
+
+fn with_later_migration(history: Migrator, sql: &'static str) -> Migrator {
+    let later = Migration::new(
+        20991231000000,
+        Cow::Borrowed("later"),
+        MigrationType::Simple,
+        Cow::Borrowed(sql),
+        false,
+    );
+    Migrator {
+        migrations: history.iter().cloned().chain([later]).collect(),
+        ..Migrator::DEFAULT
+    }
+}
+
+async fn migrate(conn: &mut PgConnection) -> Result<Option<Report>, HistoryError> {
+    history::migrate(conn, "public", &all_migrations().await).await
+}
+
+/// Every row of the bookkeeping, timestamps included.
+async fn bookkeeping(pool: &PgPool) -> Vec<String> {
+    sqlx::query_scalar("SELECT m::text FROM _sqlx_migrations m ORDER BY version")
+        .fetch_all(pool)
+        .await
+        .unwrap()
+}
+
+type BookkeepingRow = (i64, String, bool, Vec<u8>);
+
+async fn assert_bookkeeping_equals(pool: &PgPool, history: &Migrator) {
+    let rows: Vec<BookkeepingRow> = sqlx::query_as(
+        "SELECT version, description, success, checksum FROM _sqlx_migrations ORDER BY version",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap();
+    let expected: Vec<BookkeepingRow> = history
+        .iter()
+        .map(|m| {
+            (
+                m.version,
+                m.description.to_string(),
+                true,
+                m.checksum.to_vec(),
+            )
+        })
+        .collect();
+    assert_eq!(rows, expected);
+}
+
+async fn data_tables(pool: &PgPool) -> Vec<String> {
+    sqlx::query_scalar(
+        "SELECT quote_ident(relname) FROM pg_class
+          WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'
+            AND relname <> '_sqlx_migrations'
+          ORDER BY relname",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+async fn content(pool: &PgPool) -> BTreeMap<String, Option<String>> {
+    let mut digests = BTreeMap::new();
+    for table in data_tables(pool).await {
+        let digest = sqlx::query_scalar(&format!(
+            "SELECT md5(string_agg(t::text, '' ORDER BY t::text)) FROM {table} t"
+        ))
+        .fetch_one(pool)
+        .await
+        .unwrap();
+        digests.insert(table, digest);
+    }
+    digests
+}
+
+/// To be called while the connection that migrated is still open, since a
+/// closed one has no locks left.
+async fn assert_nothing_is_held(pool: &PgPool) {
+    let mut other = pool.acquire().await.unwrap();
+    tokio::time::timeout(Duration::from_secs(5), other.lock())
+        .await
+        .expect("the advisory lock is still held")
+        .unwrap();
+    other.unlock().await.unwrap();
+    assert!(!traces(&mut other).await.1);
+    other
+        .execute("SET lock_timeout TO '5s'; LOCK TABLE _sqlx_migrations")
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn the_state_follows_from_the_applied_versions() {
+    let migrations = with_later_migration(all_migrations().await, "SELECT 1");
+    let pool = testkit::empty_database().await;
+    let mut conn = pool.acquire().await.unwrap();
+    let insert = async |version: i64| {
+        sqlx::query("INSERT INTO _sqlx_migrations VALUES ($1, '', now(), true, '', 0)")
+            .bind(version)
+            .execute(&pool)
+            .await
+            .unwrap();
+    };
+    let archived = versions(ARCHIVE.iter());
+
+    assert_eq!(
+        history::state(&mut conn, &migrations).await.unwrap(),
+        State::Empty
+    );
+    conn.ensure_migrations_table().await.unwrap();
+    assert_eq!(
+        history::state(&mut conn, &migrations).await.unwrap(),
+        State::Empty
+    );
+    insert(LAST_BASE).await;
+    assert_eq!(
+        history::state(&mut conn, &migrations).await.unwrap(),
+        State::Current
+    );
+    insert(archived[0]).await;
+    assert_eq!(
+        history::state(&mut conn, &migrations).await.unwrap(),
+        State::Mixed {
+            old: vec![archived[0]],
+            new: vec![LAST_BASE]
+        }
+    );
+    conn.execute("DELETE FROM _sqlx_migrations WHERE version > 20261218000000")
+        .await
+        .unwrap();
+    assert_eq!(
+        history::state(&mut conn, &migrations).await.unwrap(),
+        State::Legacy {
+            pending: archived[1..].to_vec()
+        }
+    );
+    insert(20991231000000).await;
+    assert!(matches!(
+        history::state(&mut conn, &migrations).await.unwrap(),
+        State::Mixed { new, .. } if new == [20991231000000]
+    ));
+}
+
+#[tokio::test]
+async fn an_old_instance_is_switched() {
+    let pool = legacy_database(i64::MAX).await;
+    let mut conn = pool.acquire().await.unwrap();
+    let schema = of_public(&mut conn).await;
+    let data = content(&pool).await;
+
+    let report = migrate(&mut conn).await.unwrap();
+
+    assert_eq!(
+        report,
+        Some(Report {
+            applied_first: 0,
+            old_rows: 107,
+            new_rows: 5,
+            measurements: unchanged_measurements(),
+        })
+    );
+    assert_bookkeeping_equals(&pool, &bases().await).await;
+    assert_eq!(content(&pool).await, data);
+    assert_eq!(of_public(&mut conn).await, schema);
+    assert_nothing_is_held(&pool).await;
+
+    let switched = bookkeeping(&pool).await;
+    assert_eq!(migrate(&mut conn).await.unwrap(), None);
+    assert_eq!(bookkeeping(&pool).await, switched);
+    assert_nothing_is_held(&pool).await;
+}
+
+#[tokio::test]
+async fn missing_old_migrations_are_applied_first() {
+    let pool = legacy_database(V0_9_0).await;
+    let mut conn = pool.acquire().await.unwrap();
+
+    let report = migrate(&mut conn).await.unwrap().unwrap();
+
+    assert_eq!(report.applied_first, 18);
+    assert_eq!(report.old_rows, 107);
+    assert_eq!(report.measurements, unchanged_measurements());
+    assert_bookkeeping_equals(&pool, &bases().await).await;
+}
+
+#[tokio::test]
+async fn migrations_after_the_bases_run_after_the_switch() {
+    let migrations = with_later_migration(all_migrations().await, "CREATE TABLE later (id INT)");
+    let pool = legacy_database(i64::MAX).await;
+    let mut conn = pool.acquire().await.unwrap();
+
+    let report = history::migrate(&mut conn, "public", &migrations)
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(report.new_rows, 5);
+    assert_bookkeeping_equals(&pool, &migrations).await;
+    assert!(data_tables(&pool).await.contains(&"later".to_owned()));
+}
+
+#[tokio::test]
+async fn the_switch_alone_runs_no_later_migration_and_never_twice() {
+    let migrations = with_later_migration(all_migrations().await, "CREATE TABLE later (id INT)");
+    let pool = legacy_database(i64::MAX).await;
+    let mut conn = pool.acquire().await.unwrap();
+
+    let report = history::switch(&mut conn, "public", &migrations)
+        .await
+        .unwrap();
+
+    assert_eq!((report.old_rows, report.new_rows), (107, 5));
+    assert_bookkeeping_equals(&pool, &bases().await).await;
+    assert_nothing_is_held(&pool).await;
+
+    let again = history::switch(&mut conn, "public", &migrations).await;
+    assert!(
+        matches!(
+            again,
+            Err(HistoryError::Migrate {
+                source: MigrateError::VersionMissing(_),
+                ..
+            })
+        ),
+        "{again:?}"
+    );
+    assert_bookkeeping_equals(&pool, &bases().await).await;
+    assert_nothing_is_held(&pool).await;
+}
+
+#[tokio::test]
+async fn a_failing_later_migration_leaves_the_switched_history() {
+    let broken = with_later_migration(all_migrations().await, "SELECT no_such_function()");
+    let pool = legacy_database(i64::MAX).await;
+    let mut conn = pool.acquire().await.unwrap();
+
+    let error = history::migrate(&mut conn, "public", &broken)
+        .await
+        .unwrap_err();
+
+    let HistoryError::AfterSwitch { report, source } = &error else {
+        panic!("{error:?}");
+    };
+    assert_eq!(report.old_rows, 107);
+    assert!(matches!(
+        source,
+        MigrateError::ExecuteMigration(_, 20991231000000)
+    ));
+    assert!(error.to_string().contains("no_such_function"), "{error}");
+    assert_bookkeeping_equals(&pool, &bases().await).await;
+    assert_nothing_is_held(&pool).await;
+
+    let repaired = with_later_migration(all_migrations().await, "SELECT 1");
+    let second = history::migrate(&mut conn, "public", &repaired).await;
+    assert_eq!(second.unwrap(), None);
+    assert_bookkeeping_equals(&pool, &repaired).await;
+}
+
+#[tokio::test]
+async fn a_deviating_instance_is_left_alone() {
+    let pool = legacy_database(i64::MAX).await;
+    pool.execute("CREATE INDEX handmade_idx ON vehicles (height)")
+        .await
+        .unwrap();
+    let before = bookkeeping(&pool).await;
+    let mut conn = pool.acquire().await.unwrap();
+
+    let error = migrate(&mut conn).await.unwrap_err();
+
+    let HistoryError::Deviates {
+        applied_first: 0,
+        differences,
+    } = error
+    else {
+        panic!("{error:?}");
+    };
+    assert_eq!(
+        differences,
+        [Difference {
+            side: Side::OnlyInstance,
+            object: "index vehicles CREATE INDEX handmade_idx ON vehicles USING btree (height) \
+                     valid=true"
+                .to_owned(),
+        }]
+    );
+    assert_eq!(bookkeeping(&pool).await, before);
+    assert_nothing_is_held(&pool).await;
+}
+
+#[tokio::test]
+async fn old_migrations_applied_before_a_deviation_stay_and_are_counted() {
+    let pool = legacy_database(V0_9_0).await;
+    pool.execute("CREATE INDEX handmade_idx ON vehicles (height)")
+        .await
+        .unwrap();
+    let mut conn = pool.acquire().await.unwrap();
+
+    let error = migrate(&mut conn).await.unwrap_err();
+
+    assert!(
+        matches!(&error, HistoryError::Deviates { applied_first: 18, differences } if differences.len() == 1),
+        "{error:?}"
+    );
+    assert!(error.to_string().contains("18"), "{error}");
+    assert_bookkeeping_equals(&pool, &ARCHIVE).await;
+
+    pool.execute("DROP INDEX handmade_idx").await.unwrap();
+    let report = migrate(&mut conn).await.unwrap().unwrap();
+    assert_eq!(report.applied_first, 0);
+    assert_bookkeeping_equals(&pool, &bases().await).await;
+}
+
+/// Lives beside `public`, so the comparison of the schemas does not see it.
+async fn on_new_bookkeeping_rows(pool: &PgPool, statement: &str) {
+    pool.execute(
+        format!(
+            "CREATE SCHEMA handmade;
+             CREATE FUNCTION handmade.interfere() RETURNS trigger LANGUAGE plpgsql AS $$
+               BEGIN {statement}; RETURN NEW; END $$;
+             CREATE TRIGGER interfere BEFORE INSERT ON _sqlx_migrations
+               FOR EACH ROW EXECUTE FUNCTION handmade.interfere();"
+        )
+        .as_str(),
+    )
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn a_failure_before_commit_keeps_the_old_history() {
+    let pool = legacy_database(i64::MAX).await;
+    on_new_bookkeeping_rows(&pool, "RAISE EXCEPTION 'interfered'").await;
+    let before = bookkeeping(&pool).await;
+    let mut conn = pool.acquire().await.unwrap();
+
+    let error = migrate(&mut conn).await.unwrap_err();
+
+    assert!(
+        matches!(
+            error,
+            HistoryError::Database {
+                applied_first: Some(0),
+                ..
+            }
+        ),
+        "{error:?}"
+    );
+    assert!(error.to_string().contains("interfered"), "{error}");
+    assert_eq!(bookkeeping(&pool).await, before);
+    assert_nothing_is_held(&pool).await;
+
+    pool.execute("DROP TRIGGER interfere ON _sqlx_migrations")
+        .await
+        .unwrap();
+    assert!(migrate(&mut conn).await.unwrap().is_some());
+    assert_bookkeeping_equals(&pool, &bases().await).await;
+}
+
+#[tokio::test]
+async fn a_failing_old_migration_frees_the_lock() {
+    let pool = legacy_database(V0_9_0).await;
+    pool.execute("CREATE TABLE module_settings (id INT)")
+        .await
+        .unwrap();
+    let mut conn = pool.acquire().await.unwrap();
+
+    let error = migrate(&mut conn).await.unwrap_err();
+
+    assert!(
+        matches!(
+            error,
+            HistoryError::Migrate {
+                applied_first: Some(5),
+                source: MigrateError::ExecuteMigration(_, 20261204100000),
+            }
+        ),
+        "{error:?}"
+    );
+    assert!(error.to_string().contains("already exists"), "{error}");
+    assert_bookkeeping_equals(&pool, &history_until(&ARCHIVE, 20261130100000)).await;
+    assert_nothing_is_held(&pool).await;
+}
+
+#[tokio::test]
+async fn a_lost_connection_keeps_what_was_committed() {
+    let pool = legacy_database(V0_9_0).await;
+    on_new_bookkeeping_rows(
+        &pool,
+        "IF NEW.version = 20261123120000 THEN PERFORM pg_terminate_backend(pg_backend_pid()); END IF",
+    )
+    .await;
+    let mut conn = pool.acquire().await.unwrap();
+
+    let error = migrate(&mut conn).await.unwrap_err();
+
+    assert!(
+        matches!(
+            error,
+            HistoryError::Migrate {
+                applied_first: None,
+                ..
+            }
+        ),
+        "{error:?}"
+    );
+    assert_bookkeeping_equals(&pool, &history_until(&ARCHIVE, 20261119204847)).await;
+    assert_nothing_is_held(&pool).await;
+}
+
+/// An event trigger stands in for an old migration that deletes readings.
+#[tokio::test]
+async fn readings_lost_on_the_way_abort() {
+    let pool = legacy_database(V0_9_0).await;
+    pool.execute(
+        "CREATE SCHEMA handmade;
+         CREATE FUNCTION handmade.forget() RETURNS event_trigger LANGUAGE plpgsql AS $$
+           BEGIN DELETE FROM public.sensor_quality_acknowledgements; END $$;
+         CREATE EVENT TRIGGER forget ON ddl_command_end EXECUTE FUNCTION handmade.forget();",
+    )
+    .await
+    .unwrap();
+    let mut conn = pool.acquire().await.unwrap();
+
+    let error = migrate(&mut conn).await.unwrap_err();
+
+    let HistoryError::RowsLost {
+        applied_first: 18,
+        measurement,
+    } = error
+    else {
+        panic!("{error:?}");
+    };
+    assert_eq!(
+        measurement,
+        Measurement {
+            table: "sensor_quality_acknowledgements",
+            before: 1,
+            after: 0
+        }
+    );
+    assert_bookkeeping_equals(&pool, &ARCHIVE).await;
+    assert_nothing_is_held(&pool).await;
+}
+
+#[tokio::test]
+async fn parallel_runs_switch_once() {
+    let pool = legacy_database(i64::MAX).await;
+    let mut one = pool.acquire().await.unwrap();
+    let mut other = pool.acquire().await.unwrap();
+
+    let (one, other) = tokio::join!(migrate(&mut one), migrate(&mut other));
+
+    let switched = [one.unwrap(), other.unwrap()];
+    assert_eq!(switched.iter().flatten().count(), 1, "{switched:?}");
+    assert_bookkeeping_equals(&pool, &bases().await).await;
+}
+
+/// The old server keeps serving meanwhile: not even a lock that only lets
+/// readers through may hold the switch up.
+#[tokio::test]
+async fn the_switch_only_reads_the_data_tables() {
+    let pool = legacy_database(i64::MAX).await;
+    let tables = data_tables(&pool).await.join(", ");
+    let mut server = pool.begin().await.unwrap();
+    server
+        .execute(format!("LOCK TABLE {tables} IN EXCLUSIVE MODE").as_str())
+        .await
+        .unwrap();
+    let mut conn = pool.acquire().await.unwrap();
+    conn.execute("SET lock_timeout TO '5s'").await.unwrap();
+
+    assert!(migrate(&mut conn).await.unwrap().is_some());
+}
+
+#[tokio::test]
+async fn an_unknown_or_failed_old_migration_aborts() {
+    let pool = legacy_database(V0_9_0).await;
+    let mut conn = pool.acquire().await.unwrap();
+    let abort = async |conn: &mut PgConnection, change: &str| {
+        pool.execute(change).await.unwrap();
+        let before = (bookkeeping(&pool).await, content(&pool).await);
+        let error = migrate(conn).await.unwrap_err();
+        assert_eq!((bookkeeping(&pool).await, content(&pool).await), before);
+        assert_nothing_is_held(&pool).await;
+        error
+    };
+
+    let unknown = abort(
+        &mut conn,
+        "INSERT INTO _sqlx_migrations VALUES (42, 'foreign', now(), true, '', 0)",
+    )
+    .await;
+    assert!(
+        matches!(
+            unknown,
+            HistoryError::Migrate {
+                applied_first: Some(0),
+                source: MigrateError::VersionMissing(42),
+            }
+        ),
+        "{unknown:?}"
+    );
+
+    let failed = abort(
+        &mut conn,
+        "DELETE FROM _sqlx_migrations WHERE version = 42;
+         UPDATE _sqlx_migrations SET success = false WHERE version = 20261029100000",
+    )
+    .await;
+    assert!(
+        matches!(
+            failed,
+            HistoryError::Migrate {
+                applied_first: Some(0),
+                source: MigrateError::Dirty(V0_9_0),
+            }
+        ),
+        "{failed:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_mixed_history_aborts() {
+    let pool = legacy_database(i64::MAX).await;
+    pool.execute(
+        format!("INSERT INTO _sqlx_migrations VALUES ({LAST_BASE}, '', now(), true, '', 0)")
+            .as_str(),
+    )
+    .await
+    .unwrap();
+    let before = bookkeeping(&pool).await;
+    let mut conn = pool.acquire().await.unwrap();
+
+    let error = migrate(&mut conn).await.unwrap_err();
+
+    assert!(
+        matches!(&error, HistoryError::Mixed { old, new } if old.len() == 107 && *new == [LAST_BASE]),
+        "{error:?}"
+    );
+    assert_eq!(bookkeeping(&pool).await, before);
+    assert_nothing_is_held(&pool).await;
+}
+
+#[tokio::test]
+async fn an_empty_database_runs_the_bases() {
+    let pool = testkit::empty_database().await;
+    let mut conn = pool.acquire().await.unwrap();
+
+    assert_eq!(migrate(&mut conn).await.unwrap(), None);
+
+    assert_bookkeeping_equals(&pool, &all_migrations().await).await;
+    assert_nothing_is_held(&pool).await;
+}
+
+/// `public` is already switched and holds no readings here, so a look into
+/// the wrong schema shows.
+#[tokio::test]
+async fn a_schema_beside_public_is_switched() {
+    let pool = database_after(&all_migrations().await).await;
+    let mut conn = pool.acquire().await.unwrap();
+    conn.execute(
+        r#"CREATE SCHEMA "Odd ""tenant";
+           SET search_path TO "Odd ""tenant", public;"#,
+    )
+    .await
+    .unwrap();
+    let migrations = all_migrations().await;
+    assert_eq!(
+        history::state(&mut conn, &migrations).await.unwrap(),
+        State::Empty
+    );
+    ARCHIVE.run(&mut *conn).await.unwrap();
+    conn.execute(
+        "INSERT INTO sensors (id, model_id, type, organization_id)
+           SELECT 'probe', m.id, 'lorawan', o.id
+             FROM sensor_models m, organizations o
+            WHERE m.name = 'EcoDrizzler' AND o.parent_id IS NULL;
+         INSERT INTO sensor_data (id, sensor_id, data) VALUES (gen_random_uuid(), 'probe', '{}');",
+    )
+    .await
+    .unwrap();
+
+    let wrong = history::migrate(&mut conn, "public", &migrations).await;
+    assert!(
+        matches!(
+            wrong,
+            Err(HistoryError::Database {
+                source: sqlx::Error::Configuration(_),
+                ..
+            })
+        ),
+        "{wrong:?}"
+    );
+
+    let report = history::migrate(&mut conn, r#"Odd "tenant"#, &migrations)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(report.old_rows, 107);
+    assert_eq!(report.measurements[0].before, 1);
 }

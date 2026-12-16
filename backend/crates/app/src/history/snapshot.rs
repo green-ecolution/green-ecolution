@@ -168,7 +168,7 @@ async fn look_into(conn: &mut PgConnection, schema: &str) -> Result<(), sqlx::Er
     Ok(())
 }
 
-fn quoted(identifier: &str) -> String {
+pub(super) fn quoted(identifier: &str) -> String {
     format!("\"{}\"", identifier.replace('"', "\"\""))
 }
 
