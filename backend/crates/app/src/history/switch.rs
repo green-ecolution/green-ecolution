@@ -57,6 +57,16 @@ pub struct Measurement {
     pub after: i64,
 }
 
+impl Measurement {
+    /// Rows gone since the old migrations started, 0 if none are. No reason to
+    /// stop: each old migration is committed by then, and the next run would
+    /// start from the lower count. The old server keeps writing meanwhile, so
+    /// a removed sensor lowers it too.
+    pub fn lost(&self) -> i64 {
+        (self.before - self.after).max(0)
+    }
+}
+
 /// `applied_first` counts the old migrations this run had applied before it
 /// stopped. They stay applied, the next run continues after them. `None`: the
 /// connection was lost before they could be counted.
@@ -80,16 +90,12 @@ pub enum HistoryError {
     )]
     Mixed { old: Vec<i64>, new: Vec<i64> },
     #[error(
-        "table {} held {} rows before the old migrations ran and {} afterwards; \
-         nothing was switched{}",
-        measurement.table,
-        measurement.before,
-        measurement.after,
-        kept(Some(*applied_first))
+        "the connection works in the schema {}, not in {schema}; nothing was changed",
+        current.as_deref().unwrap_or("(none)")
     )]
-    RowsLost {
-        applied_first: usize,
-        measurement: Measurement,
+    WrongSchema {
+        schema: String,
+        current: Option<String>,
     },
     #[error("the migrations stopped: {source}{}", kept(*applied_first))]
     Migrate {
@@ -99,6 +105,15 @@ pub enum HistoryError {
     #[error("the migration history could not be read or changed: {source}{}", kept(*applied_first))]
     Database {
         applied_first: Option<usize>,
+        source: sqlx::Error,
+    },
+    #[error(
+        "the database did not confirm the switch to the new migration history: {source}; \
+         it is either complete or did not happen, the next run finds out{}",
+        kept(Some(*applied_first))
+    )]
+    Unconfirmed {
+        applied_first: usize,
         source: sqlx::Error,
     },
     #[error(
@@ -121,27 +136,25 @@ fn kept(applied_first: Option<usize>) -> String {
     }
 }
 
-impl From<sqlx::Error> for HistoryError {
-    fn from(source: sqlx::Error) -> Self {
-        Self::Database {
-            applied_first: Some(0),
-            source,
-        }
+/// Names the count at every call, so that no error claims that nothing was
+/// applied when something was.
+fn database(applied_first: Option<usize>) -> impl Fn(sqlx::Error) -> HistoryError + Copy {
+    move |source| HistoryError::Database {
+        applied_first,
+        source,
     }
 }
 
-impl From<MigrateError> for HistoryError {
-    fn from(source: MigrateError) -> Self {
-        Self::Migrate {
-            applied_first: Some(0),
-            source,
-        }
+fn stopped(source: MigrateError, applied_first: Option<usize>) -> HistoryError {
+    HistoryError::Migrate {
+        applied_first,
+        source,
     }
 }
 
 /// Only reads. `migrations` is the whole new history, bases and later ones.
 pub async fn state(conn: &mut PgConnection, migrations: &Migrator) -> Result<State, HistoryError> {
-    let applied = applied_versions(conn).await?;
+    let applied = applied_versions(conn).await.map_err(database(Some(0)))?;
     if applied.is_empty() {
         return Ok(State::Empty);
     }
@@ -181,20 +194,10 @@ pub async fn migrate(
     schema: &str,
     migrations: &Migrator,
 ) -> Result<Option<Report>, HistoryError> {
-    conn.lock().await?;
+    conn.lock()
+        .await
+        .map_err(|source| stopped(source, Some(0)))?;
     let outcome = migrate_locked(conn, schema, migrations).await;
-    unlock(conn).await;
-    outcome
-}
-
-/// The switch alone, for a database in the state `Legacy`.
-pub async fn switch(
-    conn: &mut PgConnection,
-    schema: &str,
-    migrations: &Migrator,
-) -> Result<Report, HistoryError> {
-    conn.lock().await?;
-    let outcome = switch_locked(conn, schema, migrations).await;
     unlock(conn).await;
     outcome
 }
@@ -212,39 +215,36 @@ async fn migrate_locked(
 ) -> Result<Option<Report>, HistoryError> {
     let report = match state(conn, migrations).await? {
         State::Mixed { old, new } => return Err(HistoryError::Mixed { old, new }),
-        State::Legacy { .. } => Some(switch_locked(conn, schema, migrations).await?),
+        State::Legacy { .. } => Some(switch(conn, schema, migrations).await?),
         State::Empty | State::Current => None,
     };
     match (without_locking(migrations).run(conn).await, report) {
         (Ok(()), report) => Ok(report),
         (Err(source), Some(report)) => Err(HistoryError::AfterSwitch { report, source }),
-        (Err(source), None) => Err(source.into()),
+        (Err(source), None) => Err(stopped(source, Some(0))),
     }
 }
 
-async fn switch_locked(
+async fn switch(
     conn: &mut PgConnection,
     schema: &str,
     migrations: &Migrator,
 ) -> Result<Report, HistoryError> {
     ensure_working_in(conn, schema).await?;
-    let before = count_measurements(conn, schema).await?;
+    let before = count_measurements(conn, schema)
+        .await
+        .map_err(database(Some(0)))?;
     let applied_first = complete_old_history(conn).await?;
-    let stopped = |source| HistoryError::Database {
-        applied_first: Some(applied_first),
-        source,
-    };
+    let failed = database(Some(applied_first));
 
-    let mut tx = conn.begin().await.map_err(stopped)?;
+    let mut tx = conn.begin().await.map_err(failed)?;
     tx.execute("LOCK TABLE _sqlx_migrations IN EXCLUSIVE MODE")
         .await
-        .map_err(stopped)?;
+        .map_err(failed)?;
 
     let bases = history_until(migrations, LAST_BASE);
-    let instance = snapshot::of_schema(&mut tx, schema)
-        .await
-        .map_err(stopped)?;
-    let expected = snapshot::of_bases(&mut tx, &bases).await.map_err(stopped)?;
+    let instance = snapshot::of_schema(&mut tx, schema).await.map_err(failed)?;
+    let expected = snapshot::of_bases(&mut tx, &bases).await.map_err(failed)?;
     let differences = instance.differences(&expected);
     if !differences.is_empty() {
         return Err(HistoryError::Deviates {
@@ -253,19 +253,15 @@ async fn switch_locked(
         });
     }
 
-    let after = count_measurements(&mut tx, schema).await.map_err(stopped)?;
+    let after = count_measurements(&mut tx, schema).await.map_err(failed)?;
     let measurements = measurements(before, after);
-    if let Some(lost) = measurements.iter().find(|measurement| measurement.lost()) {
-        return Err(HistoryError::RowsLost {
-            applied_first,
-            measurement: lost.clone(),
-        });
-    }
-
-    let (old_rows, new_rows) = replace_bookkeeping(&mut tx, &bases)
+    let (old_rows, new_rows) = replace_bookkeeping(&mut tx, &bases).await.map_err(failed)?;
+    tx.commit()
         .await
-        .map_err(stopped)?;
-    tx.commit().await.map_err(stopped)?;
+        .map_err(|source| HistoryError::Unconfirmed {
+            applied_first,
+            source,
+        })?;
 
     Ok(Report {
         applied_first,
@@ -278,37 +274,32 @@ async fn switch_locked(
 /// sqlx finds its table through the search path, the comparison goes by name.
 /// If the two disagreed, the rows of one schema would be replaced on the
 /// evidence of another.
-async fn ensure_working_in(conn: &mut PgConnection, schema: &str) -> Result<(), sqlx::Error> {
+async fn ensure_working_in(conn: &mut PgConnection, schema: &str) -> Result<(), HistoryError> {
     let current: Option<String> = sqlx::query_scalar("SELECT current_schema()::text")
         .fetch_one(conn)
-        .await?;
+        .await
+        .map_err(database(Some(0)))?;
     if current.as_deref() == Some(schema) {
         return Ok(());
     }
-    Err(sqlx::Error::Configuration(
-        format!(
-            "the connection works in the schema {}, not in {schema}",
-            current.as_deref().unwrap_or("(none)")
-        )
-        .into(),
-    ))
+    Err(HistoryError::WrongSchema {
+        schema: schema.to_owned(),
+        current,
+    })
 }
 
 async fn complete_old_history(conn: &mut PgConnection) -> Result<usize, HistoryError> {
-    let before = applied_versions(conn).await?.len();
+    let before = applied_versions(conn)
+        .await
+        .map_err(database(Some(0)))?
+        .len();
     let outcome = without_locking(&ARCHIVE).run(&mut *conn).await;
     let applied = applied_versions(conn)
         .await
         .map(|now| now.len().saturating_sub(before));
     match outcome {
-        Ok(()) => applied.map_err(|source| HistoryError::Database {
-            applied_first: None,
-            source,
-        }),
-        Err(source) => Err(HistoryError::Migrate {
-            applied_first: applied.ok(),
-            source,
-        }),
+        Ok(()) => applied.map_err(database(None)),
+        Err(source) => Err(stopped(source, applied.ok())),
     }
 }
 
@@ -373,13 +364,6 @@ fn measurements(
         .collect()
 }
 
-impl Measurement {
-    /// The old server keeps running and may add readings meanwhile.
-    fn lost(&self) -> bool {
-        self.after < self.before
-    }
-}
-
 async fn replace_bookkeeping(
     conn: &mut PgConnection,
     bases: &Migrator,
@@ -421,13 +405,12 @@ mod tests {
 
     #[test]
     fn new_readings_during_the_switch_are_fine() {
-        assert!(!sensor_data(3, 3).lost());
-        assert!(!sensor_data(3, 4).lost());
-        assert!(!sensor_data(0, 0).lost());
+        assert_eq!(sensor_data(3, 3).lost(), 0);
+        assert_eq!(sensor_data(3, 4).lost(), 0);
     }
 
     #[test]
-    fn lost_readings_abort() {
-        assert!(sensor_data(3, 2).lost());
+    fn missing_readings_are_counted() {
+        assert_eq!(sensor_data(3, 1).lost(), 2);
     }
 }

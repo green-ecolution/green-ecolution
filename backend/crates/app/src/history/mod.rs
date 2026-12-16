@@ -6,6 +6,6 @@ use sqlx::migrate::Migrator;
 pub mod snapshot;
 mod switch;
 
-pub use switch::{HistoryError, LAST_BASE, Measurement, Report, State, migrate, state, switch};
+pub use switch::{HistoryError, LAST_BASE, Measurement, Report, State, migrate, state};
 
 pub static ARCHIVE: Migrator = sqlx::migrate!("./legacy_migrations");

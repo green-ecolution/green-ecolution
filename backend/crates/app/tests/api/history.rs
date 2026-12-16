@@ -520,6 +520,17 @@ const V0_9_0: i64 = 20261029100000;
 
 async fn legacy_database(cutoff: i64) -> PgPool {
     let pool = database_after(&history_until(&ARCHIVE, cutoff)).await;
+    insert_readings(&pool).await;
+    pool.execute(
+        "INSERT INTO sensor_quality_acknowledgements (sensor_id, acknowledged_at, acknowledged_by)
+           VALUES ('probe', now(), gen_random_uuid())",
+    )
+    .await
+    .unwrap();
+    pool
+}
+
+async fn insert_readings(pool: &PgPool) {
     pool.execute(
         "INSERT INTO sensors (id, model_id, type, organization_id)
            SELECT 'probe', m.id, 'lorawan', o.id
@@ -529,20 +540,17 @@ async fn legacy_database(cutoff: i64) -> PgPool {
            SELECT gen_random_uuid(), 'probe', jsonb_build_object('n', n) FROM generate_series(1, 3) n;
          INSERT INTO sensor_data_ability_values (sensor_data_id, sensor_model_ability_id, value)
            SELECT d.id, a.id, 1
-             FROM sensor_data d, (SELECT id FROM sensor_model_abilities LIMIT 2) a;
-         INSERT INTO sensor_quality_acknowledgements (sensor_id, acknowledged_at, acknowledged_by)
-           VALUES ('probe', now(), gen_random_uuid());",
+             FROM sensor_data d, (SELECT id FROM sensor_model_abilities LIMIT 2) a;",
     )
     .await
     .unwrap();
-    pool
 }
 
-fn unchanged_measurements() -> Vec<Measurement> {
+fn unchanged_measurements(acknowledgements: i64) -> Vec<Measurement> {
     [
         ("sensor_data", 3),
         ("sensor_data_ability_values", 6),
-        ("sensor_quality_acknowledgements", 1),
+        ("sensor_quality_acknowledgements", acknowledgements),
     ]
     .map(|(table, rows)| Measurement {
         table,
@@ -710,7 +718,7 @@ async fn an_old_instance_is_switched() {
             applied_first: 0,
             old_rows: 107,
             new_rows: 5,
-            measurements: unchanged_measurements(),
+            measurements: unchanged_measurements(1),
         })
     );
     assert_bookkeeping_equals(&pool, &bases().await).await;
@@ -733,7 +741,7 @@ async fn missing_old_migrations_are_applied_first() {
 
     assert_eq!(report.applied_first, 18);
     assert_eq!(report.old_rows, 107);
-    assert_eq!(report.measurements, unchanged_measurements());
+    assert_eq!(report.measurements, unchanged_measurements(1));
     assert_bookkeeping_equals(&pool, &bases().await).await;
 }
 
@@ -754,32 +762,72 @@ async fn migrations_after_the_bases_run_after_the_switch() {
 }
 
 #[tokio::test]
-async fn the_switch_alone_runs_no_later_migration_and_never_twice() {
-    let migrations = with_later_migration(all_migrations().await, "CREATE TABLE later (id INT)");
-    let pool = legacy_database(i64::MAX).await;
+async fn a_measurement_table_the_archive_still_creates_counts_as_empty() {
+    const BEFORE_ACKNOWLEDGEMENTS: i64 = 20260828102826;
+    let pool = database_after(&history_until(&ARCHIVE, BEFORE_ACKNOWLEDGEMENTS)).await;
+    insert_readings(&pool).await;
+    let missing = !data_tables(&pool)
+        .await
+        .contains(&"sensor_quality_acknowledgements".to_owned());
+    assert!(missing);
     let mut conn = pool.acquire().await.unwrap();
 
-    let report = history::switch(&mut conn, "public", &migrations)
+    let report = migrate(&mut conn).await.unwrap().unwrap();
+
+    assert_eq!(report.measurements, unchanged_measurements(0));
+    assert_bookkeeping_equals(&pool, &bases().await).await;
+}
+
+/// The later migration waits for a lock this test holds, so the moment
+/// between the switch and the end of the run can be looked at.
+#[tokio::test]
+async fn the_lock_is_held_until_the_later_migrations_are_through() {
+    const GATE: &str = "4711";
+    let migrations =
+        with_later_migration(all_migrations().await, "SELECT pg_advisory_xact_lock(4711)");
+    let pool = legacy_database(i64::MAX).await;
+    let mut conn = pool.acquire().await.unwrap();
+    let mut observer = pool.acquire().await.unwrap();
+    observer
+        .execute(format!("SET lock_timeout TO '200ms'; SELECT pg_advisory_lock({GATE})").as_str())
         .await
         .unwrap();
 
-    assert_eq!((report.old_rows, report.new_rows), (107, 5));
-    assert_bookkeeping_equals(&pool, &bases().await).await;
-    assert_nothing_is_held(&pool).await;
+    let observe = async {
+        tokio::time::timeout(Duration::from_secs(30), async {
+            while !waits_for_an_advisory_lock(&pool).await {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("the later migration never started");
+        assert_bookkeeping_equals(&pool, &bases().await).await;
+        let taken = observer.lock().await.unwrap_err();
+        let MigrateError::Execute(taken) = taken else {
+            panic!("{taken:?}");
+        };
+        assert_eq!(error_code(taken).as_deref(), Some("55P03"));
+        observer
+            .execute(format!("SELECT pg_advisory_unlock({GATE})").as_str())
+            .await
+            .unwrap();
+    };
+    let (outcome, ()) = tokio::join!(history::migrate(&mut conn, "public", &migrations), observe);
 
-    let again = history::switch(&mut conn, "public", &migrations).await;
-    assert!(
-        matches!(
-            again,
-            Err(HistoryError::Migrate {
-                source: MigrateError::VersionMissing(_),
-                ..
-            })
-        ),
-        "{again:?}"
-    );
-    assert_bookkeeping_equals(&pool, &bases().await).await;
+    assert!(outcome.unwrap().is_some());
+    assert_bookkeeping_equals(&pool, &migrations).await;
     assert_nothing_is_held(&pool).await;
+}
+
+async fn waits_for_an_advisory_lock(pool: &PgPool) -> bool {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM pg_locks l JOIN pg_database d ON d.oid = l.database
+                         WHERE l.locktype = 'advisory' AND NOT l.granted
+                           AND d.datname = current_database())",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap()
 }
 
 #[tokio::test]
@@ -961,9 +1009,52 @@ async fn a_lost_connection_keeps_what_was_committed() {
     assert_nothing_is_held(&pool).await;
 }
 
+/// A deferred trigger ends the session while it commits.
+#[tokio::test]
+async fn a_connection_lost_in_the_commit_leaves_the_answer_to_the_next_run() {
+    let pool = legacy_database(i64::MAX).await;
+    pool.execute(
+        "CREATE SCHEMA handmade;
+         CREATE FUNCTION handmade.hang_up() RETURNS trigger LANGUAGE plpgsql AS $$
+           BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); RETURN NULL; END $$;
+         CREATE CONSTRAINT TRIGGER hang_up AFTER INSERT ON _sqlx_migrations
+           DEFERRABLE INITIALLY DEFERRED
+           FOR EACH ROW EXECUTE FUNCTION handmade.hang_up();",
+    )
+    .await
+    .unwrap();
+    let before = bookkeeping(&pool).await;
+    let mut conn = pool.acquire().await.unwrap();
+
+    let error = migrate(&mut conn).await.unwrap_err();
+
+    assert!(
+        matches!(
+            error,
+            HistoryError::Unconfirmed {
+                applied_first: 0,
+                ..
+            }
+        ),
+        "{error:?}"
+    );
+    assert!(
+        error.to_string().contains("the next run finds out"),
+        "{error}"
+    );
+    assert_eq!(bookkeeping(&pool).await, before);
+    assert_nothing_is_held(&pool).await;
+
+    pool.execute("DROP TRIGGER hang_up ON _sqlx_migrations")
+        .await
+        .unwrap();
+    let mut next = pool.acquire().await.unwrap();
+    assert!(migrate(&mut next).await.unwrap().is_some());
+}
+
 /// An event trigger stands in for an old migration that deletes readings.
 #[tokio::test]
-async fn readings_lost_on_the_way_abort() {
+async fn a_lower_count_is_reported_and_does_not_stop_the_switch() {
     let pool = legacy_database(V0_9_0).await;
     pool.execute(
         "CREATE SCHEMA handmade;
@@ -975,25 +1066,22 @@ async fn readings_lost_on_the_way_abort() {
     .unwrap();
     let mut conn = pool.acquire().await.unwrap();
 
-    let error = migrate(&mut conn).await.unwrap_err();
+    let report = migrate(&mut conn).await.unwrap().unwrap();
 
-    let HistoryError::RowsLost {
-        applied_first: 18,
-        measurement,
-    } = error
-    else {
-        panic!("{error:?}");
-    };
+    let lost: Vec<(&str, i64)> = report
+        .measurements
+        .iter()
+        .map(|measurement| (measurement.table, measurement.lost()))
+        .collect();
     assert_eq!(
-        measurement,
-        Measurement {
-            table: "sensor_quality_acknowledgements",
-            before: 1,
-            after: 0
-        }
+        lost,
+        [
+            ("sensor_data", 0),
+            ("sensor_data_ability_values", 0),
+            ("sensor_quality_acknowledgements", 1),
+        ]
     );
-    assert_bookkeeping_equals(&pool, &ARCHIVE).await;
-    assert_nothing_is_held(&pool).await;
+    assert_bookkeeping_equals(&pool, &bases().await).await;
 }
 
 #[tokio::test]
@@ -1137,11 +1225,9 @@ async fn a_schema_beside_public_is_switched() {
     let wrong = history::migrate(&mut conn, "public", &migrations).await;
     assert!(
         matches!(
-            wrong,
-            Err(HistoryError::Database {
-                source: sqlx::Error::Configuration(_),
-                ..
-            })
+            &wrong,
+            Err(HistoryError::WrongSchema { schema, current: Some(current) })
+                if schema == "public" && current == r#"Odd "tenant"#
         ),
         "{wrong:?}"
     );
