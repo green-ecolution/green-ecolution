@@ -14,7 +14,7 @@ async fn create_cluster(app: &TestApp, soil: &str) -> Uuid {
         "soil_condition": soil,
         "tree_ids": []
     });
-    let r = app.post_json("/api/v1/clusters", &body).await;
+    let r = app.post_json("/api/v1/irrigation/clusters", &body).await;
     assert_eq!(r.status().as_u16(), 201, "cluster create failed");
     let v: serde_json::Value = r.json().await.unwrap();
     v["id"].as_str().unwrap().parse().unwrap()
@@ -116,7 +116,7 @@ async fn cluster_curve_keeps_raw_values_above_the_plausibility_ceiling() {
 
     let r = app
         .get(&format!(
-            "/api/v1/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=day"
+            "/api/v1/irrigation/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=day"
         ))
         .await;
     assert_eq!(r.status().as_u16(), 200);
@@ -145,7 +145,7 @@ async fn day_buckets_aggregate_mean_min_max_per_depth() {
 
     let r = app
         .get(&format!(
-            "/api/v1/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=day"
+            "/api/v1/irrigation/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=day"
         ))
         .await;
     assert_eq!(r.status().as_u16(), 200);
@@ -178,7 +178,7 @@ async fn hour_bucket_splits_same_day_readings() {
 
     let r = app
         .get(&format!(
-            "/api/v1/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=hour"
+            "/api/v1/irrigation/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=hour"
         ))
         .await;
     let body: serde_json::Value = r.json().await.unwrap();
@@ -196,7 +196,7 @@ async fn sentinel_values_outside_percent_range_are_dropped() {
 
     let r = app
         .get(&format!(
-            "/api/v1/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=day"
+            "/api/v1/irrigation/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=day"
         ))
         .await;
     let body: serde_json::Value = r.json().await.unwrap();
@@ -215,7 +215,7 @@ async fn thresholds_come_from_soil_condition() {
 
     let r = app
         .get(&format!(
-            "/api/v1/clusters/{cluster_id}/soil-moisture?{WINDOW}"
+            "/api/v1/irrigation/clusters/{cluster_id}/soil-moisture?{WINDOW}"
         ))
         .await;
     let body: serde_json::Value = r.json().await.unwrap();
@@ -236,7 +236,7 @@ async fn unknown_soil_yields_empty_thresholds() {
 
     let r = app
         .get(&format!(
-            "/api/v1/clusters/{cluster_id}/soil-moisture?{WINDOW}"
+            "/api/v1/irrigation/clusters/{cluster_id}/soil-moisture?{WINDOW}"
         ))
         .await;
     let body: serde_json::Value = r.json().await.unwrap();
@@ -251,7 +251,9 @@ async fn cluster_without_sensor_data_returns_empty_series() {
     let cluster_id = create_cluster(&app, "Uu").await;
 
     let r = app
-        .get(&format!("/api/v1/clusters/{cluster_id}/soil-moisture"))
+        .get(&format!(
+            "/api/v1/irrigation/clusters/{cluster_id}/soil-moisture"
+        ))
         .await;
     assert_eq!(r.status().as_u16(), 200);
     let body: serde_json::Value = r.json().await.unwrap();
@@ -291,7 +293,9 @@ async fn only_finished_plans_appear_as_events() {
     }
 
     let r = app
-        .get(&format!("/api/v1/clusters/{cluster_id}/soil-moisture"))
+        .get(&format!(
+            "/api/v1/irrigation/clusters/{cluster_id}/soil-moisture"
+        ))
         .await;
     let body: serde_json::Value = r.json().await.unwrap();
     let events = body["watering_events"].as_array().unwrap();
@@ -306,7 +310,7 @@ async fn missing_cluster_returns_404() {
     let app = spawn_app().await;
     let r = app
         .get(&format!(
-            "/api/v1/clusters/{}/soil-moisture",
+            "/api/v1/irrigation/clusters/{}/soil-moisture",
             Uuid::now_v7()
         ))
         .await;
@@ -320,14 +324,14 @@ async fn invalid_bucket_and_range_return_400() {
 
     let r = app
         .get(&format!(
-            "/api/v1/clusters/{cluster_id}/soil-moisture?bucket=week"
+            "/api/v1/irrigation/clusters/{cluster_id}/soil-moisture?bucket=week"
         ))
         .await;
     assert_eq!(r.status().as_u16(), 400);
 
     let r = app
         .get(&format!(
-            "/api/v1/clusters/{cluster_id}/soil-moisture?from=2026-07-10T00:00:00Z&to=2026-07-01T00:00:00Z"
+            "/api/v1/irrigation/clusters/{cluster_id}/soil-moisture?from=2026-07-10T00:00:00Z&to=2026-07-01T00:00:00Z"
         ))
         .await;
     assert_eq!(r.status().as_u16(), 400);
@@ -344,7 +348,7 @@ async fn condition_takes_worst_depth_and_maps_to_percent() {
 
     let r = app
         .get(&format!(
-            "/api/v1/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=day"
+            "/api/v1/irrigation/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=day"
         ))
         .await;
     assert_eq!(r.status().as_u16(), 200);
@@ -369,7 +373,7 @@ async fn condition_is_clamped_to_percent_range() {
 
     let r = app
         .get(&format!(
-            "/api/v1/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=day"
+            "/api/v1/irrigation/clusters/{cluster_id}/soil-moisture?{WINDOW}&bucket=day"
         ))
         .await;
     assert_eq!(r.status().as_u16(), 200);

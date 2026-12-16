@@ -224,7 +224,7 @@ async fn every_status_cluster_and_last_watered_survives() {
     );
 
     let cluster: (String, String, bool) = sqlx::query_as(
-        "SELECT name, watering_status::text, boundary IS NOT NULL FROM tree_clusters WHERE id = $1",
+        "SELECT name, watering_status::text, boundary IS NOT NULL FROM irrigation_clusters WHERE id = $1",
     )
     .bind(CLUSTER)
     .fetch_one(&app.db_pool)
@@ -274,7 +274,7 @@ async fn plugin_refs_and_cluster_comments_stay() {
     let app = split_app().await;
 
     let reference: (String, Uuid) =
-        sqlx::query_as("SELECT external_id, tree_id FROM plugin_tree_refs WHERE plugin_id = $1")
+        sqlx::query_as("SELECT external_id, tree_id FROM trees_plugin_refs WHERE plugin_id = $1")
             .bind(PLUGIN)
             .fetch_one(&app.db_pool)
             .await

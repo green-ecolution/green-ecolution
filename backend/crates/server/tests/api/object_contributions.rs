@@ -35,7 +35,7 @@ async fn switch(app: &TestApp, org: Uuid, chore: bool) {
 async fn item_at(app: &TestApp, org: Uuid, number: &str, lat: f64, lng: f64) -> Uuid {
     let res = app
         .post_json(
-            "/api/v1/stock/items",
+            "/api/v1/stock",
             &json!({ "organization_id": org, "number": number, "latitude": lat, "longitude": lng }),
         )
         .await;
@@ -104,7 +104,7 @@ async fn late_after(app: &TestApp, org: Uuid, hours: i32) {
 
 async fn transfer_item(app: &TestApp, item: Uuid, to: Uuid) -> reqwest::Response {
     app.patch_json(
-        &format!("/api/v1/stock/items/{item}/organization"),
+        &format!("/api/v1/stock/{item}/organization"),
         &json!({ "organization_id": to }),
     )
     .await
@@ -174,14 +174,14 @@ fn set(items: &[Uuid]) -> BTreeSet<Uuid> {
 }
 
 async fn list(app: &TestApp, query: &str) -> Value {
-    let res = app.get(&format!("/api/v1/stock/items?{query}")).await;
+    let res = app.get(&format!("/api/v1/stock?{query}")).await;
     assert_eq!(res.status(), 200, "{}", res.text().await.unwrap());
     res.json().await.unwrap()
 }
 
 async fn markers(app: &TestApp, query: &str) -> BTreeSet<Uuid> {
     let res = app
-        .get(&format!("/api/v1/stock/items/markers?bbox={BBOX}{query}"))
+        .get(&format!("/api/v1/stock/markers?bbox={BBOX}{query}"))
         .await;
     assert_eq!(res.status(), 200, "{}", res.text().await.unwrap());
     ids(&res.json().await.unwrap())
@@ -333,7 +333,7 @@ async fn deleting_an_item_recounts_its_crew_and_frees_its_sensor() {
     .await
     .unwrap();
 
-    let res = app.delete(&format!("/api/v1/stock/items/{doomed}")).await;
+    let res = app.delete(&format!("/api/v1/stock/{doomed}")).await;
 
     assert_eq!(res.status(), 204, "{}", res.text().await.unwrap());
     let left: i64 = sqlx::query_scalar("SELECT count(*) FROM stock_items WHERE id = $1")
@@ -361,7 +361,7 @@ async fn deleting_an_item_while_chore_is_off_still_recounts_its_crew() {
     let crew = crew_with(&app, a, &[doomed, kept]).await;
     switch(&app, a, false).await;
 
-    let res = app.delete(&format!("/api/v1/stock/items/{doomed}")).await;
+    let res = app.delete(&format!("/api/v1/stock/{doomed}")).await;
 
     assert_eq!(res.status(), 204, "{}", res.text().await.unwrap());
     assert_eq!(item_count(&app, crew).await, 1);
@@ -469,10 +469,10 @@ async fn an_unknown_filter_is_400_filter_unknown() {
     let app = app().await;
     tenant(&app, "A", true).await;
 
-    let res = app.get("/api/v1/stock/items?chore.colour=red").await;
+    let res = app.get("/api/v1/stock?chore.colour=red").await;
     assert_eq!(code_of(res, 400).await, "filter.unknown");
 
-    let res = app.get("/api/v1/stock/items?chore.status=soon").await;
+    let res = app.get("/api/v1/stock?chore.status=soon").await;
     assert_eq!(code_of(res, 400).await, "request.validation_failed");
 }
 
@@ -485,7 +485,7 @@ async fn a_filter_of_a_task_active_nowhere_visible_is_400_filter_inactive() {
     switch(&app, b, false).await;
     let (_, reader) = seed_user_in_org(&harness, &app, b, "Lesen", &["stock_item:read"]).await;
     let (_, stranger) = seed_user_in_org(&harness, &app, b, "Fremd", &["vehicle:read"]).await;
-    let query = "/api/v1/stock/items?chore.status=late";
+    let query = "/api/v1/stock?chore.status=late";
 
     let res = app.get_with_bearer(query, &reader).await;
     assert_eq!(code_of(res, 400).await, "filter.inactive");
@@ -642,11 +642,11 @@ async fn an_unknown_sort_is_400() {
     tenant(&app, "A", true).await;
 
     for sort in ["chore.colour", "other.due"] {
-        let res = app.get(&format!("/api/v1/stock/items?sort={sort}")).await;
+        let res = app.get(&format!("/api/v1/stock?sort={sort}")).await;
         assert_eq!(code_of(res, 400).await, "sort.unknown", "{sort}");
     }
     for sort in ["colour", "Bad.due", "chore."] {
-        let res = app.get(&format!("/api/v1/stock/items?sort={sort}")).await;
+        let res = app.get(&format!("/api/v1/stock?sort={sort}")).await;
         assert_eq!(
             code_of(res, 400).await,
             "request.malformed_query_parameter",
@@ -664,7 +664,7 @@ async fn an_inactive_task_sort_is_400() {
     switch(&app, b, false).await;
     let (_, reader) = seed_user_in_org(&harness, &app, b, "Lesen", &["stock_item:read"]).await;
     let (_, both) = seed_user_in_org(&harness, &app, a, "Beide", &["stock_item:read"]).await;
-    let query = "/api/v1/stock/items?sort=chore.due";
+    let query = "/api/v1/stock?sort=chore.due";
 
     let res = app.get_with_bearer(query, &reader).await;
     assert_eq!(code_of(res, 400).await, "sort.inactive");

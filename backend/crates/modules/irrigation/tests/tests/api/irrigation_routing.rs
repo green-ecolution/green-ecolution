@@ -40,7 +40,7 @@ async fn create_named_cluster_with_tree(app: &testkit::TestApp, name: &str) -> S
         "soil_condition": "Su3",
         "tree_ids": [tree_id]
     });
-    let resp = app.post_json("/api/v1/clusters", &body).await;
+    let resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     assert_eq!(resp.status().as_u16(), 201, "cluster setup failed");
     let cluster: serde_json::Value = resp.json().await.unwrap();
     cluster["id"].as_str().unwrap().to_string()

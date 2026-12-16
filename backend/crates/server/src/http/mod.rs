@@ -34,6 +34,7 @@ use crate::{
     },
 };
 use domain::info::{HealthSnapshotReader, ReadinessReader, StatisticsReader, SystemInfoProvider};
+use domain::module::ModuleKey;
 
 pub mod auth;
 pub mod extractors;
@@ -206,24 +207,34 @@ async fn frontend_config_js(
     )
 }
 
+/// Nests the module docs the way [`v1::router`] nests their routes, so a root
+/// path documents as `/api/v1/<key>` in the dump just as in the served spec.
 pub fn openapi_doc(
     base_url: &str,
-    module_docs: Vec<utoipa::openapi::OpenApi>,
+    module_docs: Vec<(ModuleKey, utoipa::openapi::OpenApi)>,
 ) -> utoipa::openapi::OpenApi {
-    let (_, api) = OpenApiRouter::<Arc<AppState>>::with_openapi(ApiDoc::openapi())
-        .nest("/api", health::routes())
-        .nest("/api/v1", v1::public_router().merge(v1::protected_router()))
-        .split_for_parts();
-    let mut api = module_docs
+    let modules = module_docs
         .into_iter()
-        .fold(api, |api, doc| api.nest("/api/v1", doc));
+        .fold(OpenApiRouter::new(), |router, (key, doc)| {
+            router.nest(&format!("/{key}"), OpenApiRouter::with_openapi(doc))
+        });
+    let (_, mut api) = OpenApiRouter::<Arc<AppState>>::with_openapi(ApiDoc::openapi())
+        .nest("/api", health::routes())
+        .nest(
+            "/api/v1",
+            v1::public_router()
+                .merge(v1::protected_router())
+                .merge(modules),
+        )
+        .split_for_parts();
 
     rewrite_paths_for_client(&mut api, base_url);
     api
 }
 
-/// Appends the module tags in the order `OpenApi::nest` does in
-/// [`openapi_doc`], so the served spec and the dumped one agree.
+/// Appends the module tags in module order, as `OpenApiRouter::nest` and
+/// `merge` collect them in [`openapi_doc`], so the served spec and the dumped
+/// one agree.
 fn append_module_tags(
     api: &mut utoipa::openapi::OpenApi,
     module_docs: Vec<utoipa::openapi::OpenApi>,
@@ -247,7 +258,7 @@ pub fn router(
 ) -> Router {
     let (module_routes, module_docs): (Vec<_>, Vec<_>) = modules
         .into_iter()
-        .map(|module| ((module.access, module.routes), module.openapi))
+        .map(|module| ((module.key, module.access, module.routes), module.openapi))
         .unzip();
     let (router, mut api) = OpenApiRouter::with_openapi(ApiDoc::openapi())
         .nest("/api", health::routes())

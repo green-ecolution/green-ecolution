@@ -15,7 +15,7 @@ const ClusterStopPicker = ({ value, onChange, error, form }: StopPickerProps) =>
   const pickOnMap = () => {
     form.saveDraft()
     navigate({
-      to: '/map/watering-plan/select/cluster',
+      to: '/map/irrigation/plans/select',
       search: {
         lat,
         lng,

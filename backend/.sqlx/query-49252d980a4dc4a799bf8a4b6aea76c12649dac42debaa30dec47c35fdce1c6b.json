@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE irrigation_clusters SET last_watered = $2 WHERE id = ANY($1::uuid[])",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Timestamp"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "49252d980a4dc4a799bf8a4b6aea76c12649dac42debaa30dec47c35fdce1c6b"
+}

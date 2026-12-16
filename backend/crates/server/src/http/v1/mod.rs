@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use axum::middleware;
+use domain::module::ModuleKey;
 use utoipa_axum::router::OpenApiRouter;
 
 use crate::{
@@ -71,24 +72,29 @@ pub fn core_openapi() -> utoipa::openapi::OpenApi {
 }
 
 /// The core's routers get their state before the module routers join them,
-/// which arrive with their own state already applied.
+/// which arrive with their own state already applied. Each module is nested
+/// under its key; its public routes stay outside the guard and the auth layer.
 pub fn router(
     state: Arc<AppState>,
     auth_layer: AuthLayer,
-    module_routes: Vec<(ModuleAccess, crate::module::ModuleRoutes)>,
+    module_routes: Vec<(ModuleKey, ModuleAccess, crate::module::ModuleRoutes)>,
 ) -> OpenApiRouter {
     let (public, protected) = module_routes.into_iter().fold(
         (
             public_router().with_state(state.clone()),
             protected_router().with_state(state),
         ),
-        |(public, protected), (access, routes)| {
+        |(public, protected), (key, access, routes)| {
+            let prefix = format!("/{key}");
             (
-                public.merge(routes.public),
-                protected.merge(routes.protected.layer(middleware::from_fn_with_state(
-                    access,
-                    crate::http::module_guard::module_guard,
-                ))),
+                public.nest(&prefix, routes.public),
+                protected.nest(
+                    &prefix,
+                    routes.protected.layer(middleware::from_fn_with_state(
+                        access,
+                        crate::http::module_guard::module_guard,
+                    )),
+                ),
             )
         },
     );

@@ -63,7 +63,7 @@ async fn fixture_in(harness: &AuthHarness, app: TestApp) -> Fixture {
     .await;
     let cluster = created_id(
         app.post_json_with_bearer(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &cluster_payload(&[clustered_tree.as_str()]),
             &token,
         )
@@ -121,14 +121,14 @@ async fn lists_are_empty_while_irrigation_is_off() {
     let (_harness, f) = switched_off().await;
 
     for path in [
-        "/api/v1/clusters",
-        "/api/v1/clusters/markers",
-        "/api/v1/clusters/boundaries",
+        "/api/v1/irrigation/clusters",
+        "/api/v1/irrigation/clusters/markers",
+        "/api/v1/irrigation/clusters/boundaries",
     ] {
         let body = json_of(f.get(path).await).await;
         assert_eq!(body["data"].as_array().unwrap().len(), 0, "{path}");
     }
-    let statistics = json_of(f.get("/api/v1/clusters/statistics").await).await;
+    let statistics = json_of(f.get("/api/v1/irrigation/clusters/statistics").await).await;
     assert_eq!(statistics["total"], 0);
 }
 
@@ -136,9 +136,9 @@ async fn lists_are_empty_while_irrigation_is_off() {
 async fn details_read_as_not_found_while_irrigation_is_off() {
     let (_harness, f) = switched_off().await;
     for path in [
-        format!("/api/v1/clusters/{}", f.cluster),
-        format!("/api/v1/clusters/{}/sensor-ids", f.cluster),
-        format!("/api/v1/clusters/{}/soil-moisture", f.cluster),
+        format!("/api/v1/irrigation/clusters/{}", f.cluster),
+        format!("/api/v1/irrigation/clusters/{}/sensor-ids", f.cluster),
+        format!("/api/v1/irrigation/clusters/{}/soil-moisture", f.cluster),
     ] {
         assert_eq!(f.get(&path).await.status(), 404, "{path}");
     }
@@ -159,20 +159,20 @@ async fn writes_are_refused_while_irrigation_is_off() {
     let token = f.token.as_str();
 
     for resp in [
-        app.post_json_with_bearer("/api/v1/clusters", &cluster_payload(&[]), token)
+        app.post_json_with_bearer("/api/v1/irrigation/clusters", &cluster_payload(&[]), token)
             .await,
         app.put_json_with_bearer(
-            &format!("/api/v1/clusters/{}", f.cluster),
+            &format!("/api/v1/irrigation/clusters/{}", f.cluster),
             &cluster_payload(&[]),
             token,
         )
         .await,
-        app.delete_with_bearer(&format!("/api/v1/clusters/{}", f.cluster), token)
+        app.delete_with_bearer(&format!("/api/v1/irrigation/clusters/{}", f.cluster), token)
             .await,
     ] {
         assert_module_disabled(resp).await;
     }
-    let clusters: i64 = sqlx::query_scalar("SELECT count(*) FROM tree_clusters")
+    let clusters: i64 = sqlx::query_scalar("SELECT count(*) FROM irrigation_clusters")
         .fetch_one(&f.app.db_pool)
         .await
         .unwrap();
@@ -212,7 +212,7 @@ async fn cluster_writes_and_transfers_without_read_are_not_found() {
     let put = f
         .app
         .put_json_with_bearer(
-            &format!("/api/v1/clusters/{}", f.cluster),
+            &format!("/api/v1/irrigation/clusters/{}", f.cluster),
             &cluster_payload(&[]),
             &token,
         )
@@ -220,14 +220,20 @@ async fn cluster_writes_and_transfers_without_read_are_not_found() {
     assert_eq!(put.status(), 404);
     let delete = f
         .app
-        .delete_with_bearer(&format!("/api/v1/clusters/{}", f.cluster), &token)
+        .delete_with_bearer(
+            &format!("/api/v1/irrigation/clusters/{}", f.cluster),
+            &token,
+        )
         .await;
     assert_eq!(delete.status(), 404);
     assert_eq!(
-        patch(format!("/api/v1/clusters/{}/organization", f.cluster))
-            .await
-            .unwrap()
-            .status(),
+        patch(format!(
+            "/api/v1/irrigation/clusters/{}/organization",
+            f.cluster
+        ))
+        .await
+        .unwrap()
+        .status(),
         404
     );
 }
@@ -240,7 +246,7 @@ async fn transferring_a_visible_cluster_is_module_disabled() {
     assert_module_disabled(
         patch_organization(
             &f,
-            &format!("/api/v1/clusters/{}/organization", f.cluster),
+            &format!("/api/v1/irrigation/clusters/{}/organization", f.cluster),
             own,
         )
         .await,
@@ -311,14 +317,14 @@ async fn a_cluster_transfer_needs_irrigation_in_the_target() {
     assert_module_disabled(
         patch_organization(
             &f,
-            &format!("/api/v1/clusters/{}/organization", f.cluster),
+            &format!("/api/v1/irrigation/clusters/{}/organization", f.cluster),
             target,
         )
         .await,
     )
     .await;
     let owner: Uuid =
-        sqlx::query_scalar("SELECT organization_id FROM tree_clusters WHERE id = $1::uuid")
+        sqlx::query_scalar("SELECT organization_id FROM irrigation_clusters WHERE id = $1::uuid")
             .bind(&f.cluster)
             .fetch_one(&f.app.db_pool)
             .await
@@ -329,12 +335,12 @@ async fn a_cluster_transfer_needs_irrigation_in_the_target() {
 #[tokio::test]
 async fn the_evaluation_counts_nothing_while_irrigation_is_off() {
     let (_harness, f) = switched_on().await;
-    let before = json_of(f.get("/api/v1/evaluation").await).await;
+    let before = json_of(f.get("/api/v1/irrigation/evaluation").await).await;
     assert_eq!(before["tree_count"], 2);
     assert_eq!(before["treecluster_count"], 1);
 
     set_module(&f.app, f.tenant, "irrigation", true, false).await;
-    let after = json_of(f.get("/api/v1/evaluation").await).await;
+    let after = json_of(f.get("/api/v1/irrigation/evaluation").await).await;
     assert_eq!(after["tree_count"], 0);
     assert_eq!(after["treecluster_count"], 0);
 }
@@ -343,8 +349,12 @@ async fn the_evaluation_counts_nothing_while_irrigation_is_off() {
 async fn everything_answers_403_while_irrigation_is_locked() {
     let (_harness, f) = switched_on().await;
     set_module(&f.app, f.tenant, "irrigation", false, true).await;
-    assert_module_disabled(f.get("/api/v1/clusters").await).await;
-    assert_module_disabled(f.get(&format!("/api/v1/clusters/{}", f.cluster)).await).await;
+    assert_module_disabled(f.get("/api/v1/irrigation/clusters").await).await;
+    assert_module_disabled(
+        f.get(&format!("/api/v1/irrigation/clusters/{}", f.cluster))
+            .await,
+    )
+    .await;
 }
 
 #[tokio::test]
@@ -361,7 +371,7 @@ async fn trees_stay_usable_while_irrigation_is_off() {
     assert_eq!(created.status(), 201);
     assert_eq!(f.tree_count().await, 3);
     assert_eq!(
-        f.get(&format!("/api/v1/clusters/{}", f.cluster))
+        f.get(&format!("/api/v1/irrigation/clusters/{}", f.cluster))
             .await
             .status(),
         404
@@ -378,7 +388,7 @@ async fn irrigation_works_as_before_while_switched_on() {
         200
     );
     assert_eq!(
-        f.get(&format!("/api/v1/clusters/{}", f.cluster))
+        f.get(&format!("/api/v1/irrigation/clusters/{}", f.cluster))
             .await
             .status(),
         200

@@ -9,7 +9,7 @@ use crate::helpers::{spawn_app, tree_target};
 async fn list_clusters_returns_200() {
     let app = spawn_app().await;
 
-    let response = app.get("/api/v1/clusters").await;
+    let response = app.get("/api/v1/irrigation/clusters").await;
 
     assert_eq!(response.status().as_u16(), 200);
 }
@@ -18,7 +18,7 @@ async fn list_clusters_returns_200() {
 async fn list_clusters_returns_empty_list() {
     let app = spawn_app().await;
 
-    let response = app.get("/api/v1/clusters").await;
+    let response = app.get("/api/v1/irrigation/clusters").await;
     let body: serde_json::Value = response.json().await.unwrap();
 
     assert_eq!(body["data"].as_array().unwrap().len(), 0);
@@ -30,7 +30,10 @@ async fn get_clusters_returns_404_for_nonexistent_id() {
     let app = spawn_app().await;
 
     let response = app
-        .get(&format!("/api/v1/clusters/{}", uuid::Uuid::now_v7()))
+        .get(&format!(
+            "/api/v1/irrigation/clusters/{}",
+            uuid::Uuid::now_v7()
+        ))
         .await;
 
     assert_eq!(response.status().as_u16(), 404);
@@ -48,7 +51,7 @@ async fn create_cluster_returns_201() {
         "tree_ids": []
     });
 
-    let response = app.post_json("/api/v1/clusters", &body).await;
+    let response = app.post_json("/api/v1/irrigation/clusters", &body).await;
 
     assert_eq!(response.status().as_u16(), 201);
 
@@ -81,7 +84,7 @@ async fn create_cluster_with_trees_links_them() {
         "tree_ids": [tree_id]
     });
 
-    let response = app.post_json("/api/v1/clusters", &body).await;
+    let response = app.post_json("/api/v1/irrigation/clusters", &body).await;
 
     assert_eq!(response.status().as_u16(), 201);
 
@@ -111,7 +114,7 @@ async fn a_cluster_tree_carries_only_what_the_cluster_detail_shows() {
         "soil_condition": "Lu",
         "tree_ids": [tree_id]
     });
-    let response = app.post_json("/api/v1/clusters", &body).await;
+    let response = app.post_json("/api/v1/irrigation/clusters", &body).await;
     assert_eq!(response.status().as_u16(), 201);
 
     let cluster: serde_json::Value = response.json().await.unwrap();
@@ -148,11 +151,13 @@ async fn get_cluster_returns_full_response() {
         "tree_ids": []
     });
 
-    let create_resp = app.post_json("/api/v1/clusters", &body).await;
+    let create_resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     let created: serde_json::Value = create_resp.json().await.unwrap();
     let id = created["id"].as_str().unwrap();
 
-    let response = app.get(&format!("/api/v1/clusters/{}", id)).await;
+    let response = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", id))
+        .await;
 
     assert_eq!(response.status().as_u16(), 200);
 
@@ -173,7 +178,7 @@ async fn update_cluster_changes_name() {
         "tree_ids": []
     });
 
-    let create_resp = app.post_json("/api/v1/clusters", &body).await;
+    let create_resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     let created: serde_json::Value = create_resp.json().await.unwrap();
     let id = created["id"].as_str().unwrap();
 
@@ -186,7 +191,7 @@ async fn update_cluster_changes_name() {
     });
 
     let response = app
-        .put_json(&format!("/api/v1/clusters/{}", id), &update_body)
+        .put_json(&format!("/api/v1/irrigation/clusters/{}", id), &update_body)
         .await;
 
     assert_eq!(response.status().as_u16(), 200);
@@ -207,14 +212,18 @@ async fn delete_cluster_returns_204() {
         "tree_ids": []
     });
 
-    let create_resp = app.post_json("/api/v1/clusters", &body).await;
+    let create_resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     let created: serde_json::Value = create_resp.json().await.unwrap();
     let id = created["id"].as_str().unwrap();
 
-    let response = app.delete(&format!("/api/v1/clusters/{}", id)).await;
+    let response = app
+        .delete(&format!("/api/v1/irrigation/clusters/{}", id))
+        .await;
     assert_eq!(response.status().as_u16(), 204);
 
-    let get_resp = app.get(&format!("/api/v1/clusters/{}", id)).await;
+    let get_resp = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", id))
+        .await;
     assert_eq!(get_resp.status().as_u16(), 404);
 }
 
@@ -252,12 +261,12 @@ async fn delete_cluster_unlinks_trees_and_keeps_them_alive() {
         "tree_ids": tree_ids,
     });
 
-    let create_resp = app.post_json("/api/v1/clusters", &body).await;
+    let create_resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     let created: serde_json::Value = create_resp.json().await.unwrap();
     let cluster_id = created["id"].as_str().unwrap();
 
     let response = app
-        .delete(&format!("/api/v1/clusters/{}", cluster_id))
+        .delete(&format!("/api/v1/irrigation/clusters/{}", cluster_id))
         .await;
     assert_eq!(response.status().as_u16(), 204);
 
@@ -291,10 +300,12 @@ async fn list_clusters_respects_pagination() {
             "soil_condition": "Su3",
             "tree_ids": []
         });
-        app.post_json("/api/v1/clusters", &body).await;
+        app.post_json("/api/v1/irrigation/clusters", &body).await;
     }
 
-    let response = app.get("/api/v1/clusters?page=1&per_page=2").await;
+    let response = app
+        .get("/api/v1/irrigation/clusters?page=1&per_page=2")
+        .await;
     let body: serde_json::Value = response.json().await.unwrap();
 
     assert_eq!(body["data"].as_array().unwrap().len(), 2);
@@ -369,14 +380,16 @@ async fn create_cluster_with_trees_computes_center_point() {
         "tree_ids": [tree_id]
     });
 
-    let response = app.post_json("/api/v1/clusters", &body).await;
+    let response = app.post_json("/api/v1/irrigation/clusters", &body).await;
     assert_eq!(response.status().as_u16(), 201);
 
     let cluster: serde_json::Value = response.json().await.unwrap();
     let id = cluster["id"].as_str().unwrap();
 
     // Fetch again to see the recalculated values
-    let get_resp = app.get(&format!("/api/v1/clusters/{}", id)).await;
+    let get_resp = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", id))
+        .await;
     let cluster: serde_json::Value = get_resp.json().await.unwrap();
 
     let lat = cluster["latitude"].as_f64().unwrap();
@@ -399,7 +412,7 @@ async fn create_cluster_with_trees_persists_geometry_column() {
         "tree_ids": [tree_id]
     });
 
-    let response = app.post_json("/api/v1/clusters", &body).await;
+    let response = app.post_json("/api/v1/irrigation/clusters", &body).await;
     assert_eq!(response.status().as_u16(), 201);
 
     let cluster: serde_json::Value = response.json().await.unwrap();
@@ -407,7 +420,7 @@ async fn create_cluster_with_trees_persists_geometry_column() {
 
     let row = sqlx::query!(
         r#"SELECT ST_X(geometry)::float8 AS "x: f64", ST_Y(geometry)::float8 AS "y: f64"
-           FROM tree_clusters WHERE id = $1"#,
+           FROM irrigation_clusters WHERE id = $1"#,
         id,
     )
     .fetch_one(&app.db_pool)
@@ -445,13 +458,15 @@ async fn create_cluster_with_trees_assigns_region() {
         "tree_ids": [tree_id]
     });
 
-    let response = app.post_json("/api/v1/clusters", &body).await;
+    let response = app.post_json("/api/v1/irrigation/clusters", &body).await;
     assert_eq!(response.status().as_u16(), 201);
 
     let cluster: serde_json::Value = response.json().await.unwrap();
     let id = cluster["id"].as_str().unwrap();
 
-    let get_resp = app.get(&format!("/api/v1/clusters/{}", id)).await;
+    let get_resp = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", id))
+        .await;
     let cluster: serde_json::Value = get_resp.json().await.unwrap();
 
     assert!(cluster["region"].is_object(), "region should be assigned");
@@ -470,7 +485,9 @@ async fn tree_create_triggers_cluster_recalculation() {
         "soil_condition": "Su3",
         "tree_ids": []
     });
-    let cluster_resp = app.post_json("/api/v1/clusters", &cluster_body).await;
+    let cluster_resp = app
+        .post_json("/api/v1/irrigation/clusters", &cluster_body)
+        .await;
     let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
     let cluster_id = cluster["id"].as_str().unwrap();
 
@@ -492,7 +509,9 @@ async fn tree_create_triggers_cluster_recalculation() {
     crate::helpers::join_cluster(&app, cluster_id, tree["id"].as_str().unwrap()).await;
 
     // Cluster should now have coordinates from the tree
-    let get_resp = app.get(&format!("/api/v1/clusters/{}", cluster_id)).await;
+    let get_resp = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cluster_id))
+        .await;
     let cluster: serde_json::Value = get_resp.json().await.unwrap();
 
     let lat = cluster["latitude"].as_f64().unwrap();
@@ -521,7 +540,9 @@ async fn tree_create_triggers_region_assignment() {
         "soil_condition": "Su3",
         "tree_ids": []
     });
-    let cluster_resp = app.post_json("/api/v1/clusters", &cluster_body).await;
+    let cluster_resp = app
+        .post_json("/api/v1/irrigation/clusters", &cluster_body)
+        .await;
     let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
     let cluster_id = cluster["id"].as_str().unwrap();
 
@@ -545,7 +566,9 @@ async fn tree_create_triggers_region_assignment() {
         .unwrap();
     crate::helpers::join_cluster(&app, cluster_id, tree["id"].as_str().unwrap()).await;
 
-    let get_resp = app.get(&format!("/api/v1/clusters/{}", cluster_id)).await;
+    let get_resp = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cluster_id))
+        .await;
     let cluster: serde_json::Value = get_resp.json().await.unwrap();
 
     assert!(
@@ -565,7 +588,7 @@ async fn tree_move_to_other_cluster_recalculates_both() {
 
     let cluster_a_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Cluster A",
                 "address": "A",
@@ -580,7 +603,7 @@ async fn tree_move_to_other_cluster_recalculates_both() {
 
     let cluster_b_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Cluster B",
                 "address": "B",
@@ -594,7 +617,9 @@ async fn tree_move_to_other_cluster_recalculates_both() {
     let cluster_b_id = cluster_b["id"].as_str().unwrap();
 
     // Verify initial state: both clusters have coordinates from their trees
-    let a = app.get(&format!("/api/v1/clusters/{}", cluster_a_id)).await;
+    let a = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cluster_a_id))
+        .await;
     let a_body: serde_json::Value = a.json().await.unwrap();
     assert!((a_body["latitude"].as_f64().unwrap() - 53.50).abs() < 0.001);
 
@@ -602,7 +627,9 @@ async fn tree_move_to_other_cluster_recalculates_both() {
     crate::helpers::join_cluster(&app, cluster_b_id, &tree_a_id.to_string()).await;
 
     // Cluster A: no more trees → coordinates reset
-    let a_after = app.get(&format!("/api/v1/clusters/{}", cluster_a_id)).await;
+    let a_after = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cluster_a_id))
+        .await;
     let a_after_body: serde_json::Value = a_after.json().await.unwrap();
     assert_eq!(
         a_after_body["latitude"].as_f64().unwrap(),
@@ -611,7 +638,9 @@ async fn tree_move_to_other_cluster_recalculates_both() {
     );
 
     // Cluster B: now has two trees → center recalculated
-    let b_after = app.get(&format!("/api/v1/clusters/{}", cluster_b_id)).await;
+    let b_after = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cluster_b_id))
+        .await;
     let b_after_body: serde_json::Value = b_after.json().await.unwrap();
     let b_lat = b_after_body["latitude"].as_f64().unwrap();
     // Center of (53.50, 9.90) and (53.60, 10.10) is roughly (53.55, 10.00)
@@ -631,7 +660,7 @@ async fn cluster_update_tree_ids_recalculates_center() {
 
     let cluster_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Remove Test",
                 "address": "X",
@@ -645,7 +674,9 @@ async fn cluster_update_tree_ids_recalculates_center() {
     let cluster_id = cluster["id"].as_str().unwrap();
 
     // Center should be ~(53.55, 10.0) with both trees
-    let before = app.get(&format!("/api/v1/clusters/{}", cluster_id)).await;
+    let before = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cluster_id))
+        .await;
     let before_body: serde_json::Value = before.json().await.unwrap();
     let before_lat = before_body["latitude"].as_f64().unwrap();
     assert!((before_lat - 53.55).abs() < 0.01);
@@ -658,11 +689,16 @@ async fn cluster_update_tree_ids_recalculates_center() {
         "soil_condition": "Su3",
         "tree_ids": [tree2_id]
     });
-    app.put_json(&format!("/api/v1/clusters/{}", cluster_id), &update_body)
-        .await;
+    app.put_json(
+        &format!("/api/v1/irrigation/clusters/{}", cluster_id),
+        &update_body,
+    )
+    .await;
 
     // Center should now be at tree2's position (53.60, 10.10)
-    let after = app.get(&format!("/api/v1/clusters/{}", cluster_id)).await;
+    let after = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cluster_id))
+        .await;
     let after_body: serde_json::Value = after.json().await.unwrap();
     let after_lat = after_body["latitude"].as_f64().unwrap();
     assert!(
@@ -680,7 +716,7 @@ async fn cluster_update_stealing_tree_recalculates_source_cluster() {
 
     let cluster_a_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Steal Source",
                 "address": "A",
@@ -695,7 +731,7 @@ async fn cluster_update_stealing_tree_recalculates_source_cluster() {
 
     let cluster_b_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Steal Target",
                 "address": "B",
@@ -717,12 +753,17 @@ async fn cluster_update_stealing_tree_recalculates_source_cluster() {
         "tree_ids": [tree_b_id, tree_a_id]
     });
     let update_resp = app
-        .put_json(&format!("/api/v1/clusters/{}", cluster_b_id), &update_body)
+        .put_json(
+            &format!("/api/v1/irrigation/clusters/{}", cluster_b_id),
+            &update_body,
+        )
         .await;
     assert_eq!(update_resp.status().as_u16(), 200);
 
     // Source cluster A lost its only tree → coordinates must be reset
-    let a_after = app.get(&format!("/api/v1/clusters/{}", cluster_a_id)).await;
+    let a_after = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cluster_a_id))
+        .await;
     let a_after_body: serde_json::Value = a_after.json().await.unwrap();
     assert_eq!(
         a_after_body["latitude"].as_f64().unwrap(),
@@ -731,7 +772,9 @@ async fn cluster_update_stealing_tree_recalculates_source_cluster() {
     );
 
     // Target cluster B now holds both trees → center between them
-    let b_after = app.get(&format!("/api/v1/clusters/{}", cluster_b_id)).await;
+    let b_after = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cluster_b_id))
+        .await;
     let b_after_body: serde_json::Value = b_after.json().await.unwrap();
     let b_lat = b_after_body["latitude"].as_f64().unwrap();
     assert!(
@@ -748,7 +791,7 @@ async fn cluster_create_stealing_tree_recalculates_source_cluster() {
 
     let source_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Create Steal Source",
                 "address": "A",
@@ -764,7 +807,7 @@ async fn cluster_create_stealing_tree_recalculates_source_cluster() {
     // Creating a new cluster with the same tree steals it from the source
     let create_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Create Steal Target",
                 "address": "B",
@@ -776,7 +819,9 @@ async fn cluster_create_stealing_tree_recalculates_source_cluster() {
         .await;
     assert_eq!(create_resp.status().as_u16(), 201);
 
-    let source_after = app.get(&format!("/api/v1/clusters/{}", source_id)).await;
+    let source_after = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", source_id))
+        .await;
     let source_after_body: serde_json::Value = source_after.json().await.unwrap();
     assert_eq!(
         source_after_body["latitude"].as_f64().unwrap(),
@@ -824,7 +869,7 @@ async fn insert_tree_with(
                     '01980000-0000-7000-8000-000000000001')
             RETURNING id)
         INSERT INTO irrigation_tree_states (tree_id, watering_status)
-        SELECT id, $3::text::watering_status FROM t"#,
+        SELECT id, $3::text::irrigation_watering_status FROM t"#,
         id,
         number,
         watering_status,
@@ -857,11 +902,13 @@ async fn cluster_status_takes_majority_among_sensor_equipped_trees() {
         "soil_condition": "Su3",
         "tree_ids": [t_good_1, t_good_2, t_bad, t_sensorless],
     });
-    let resp = app.post_json("/api/v1/clusters", &body).await;
+    let resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     let cluster: serde_json::Value = resp.json().await.unwrap();
     let cid = cluster["id"].as_str().unwrap();
 
-    let after = app.get(&format!("/api/v1/clusters/{}", cid)).await;
+    let after = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cid))
+        .await;
     let after: serde_json::Value = after.json().await.unwrap();
     assert_eq!(
         after["watering_status"], "good",
@@ -883,11 +930,13 @@ async fn cluster_status_is_unknown_with_only_sensorless_trees() {
         "soil_condition": "Su3",
         "tree_ids": [t1, t2],
     });
-    let resp = app.post_json("/api/v1/clusters", &body).await;
+    let resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     let cluster: serde_json::Value = resp.json().await.unwrap();
     let cid = cluster["id"].as_str().unwrap();
 
-    let after = app.get(&format!("/api/v1/clusters/{}", cid)).await;
+    let after = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cid))
+        .await;
     let after: serde_json::Value = after.json().await.unwrap();
     assert_eq!(after["watering_status"], "unknown");
 }
@@ -901,7 +950,7 @@ async fn attaching_sensor_to_tree_recalculates_cluster_status() {
 
     let cluster_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Attach Test",
                 "address": "Test",
@@ -914,7 +963,9 @@ async fn attaching_sensor_to_tree_recalculates_cluster_status() {
     let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
     let cid = cluster["id"].as_str().unwrap();
 
-    let before = app.get(&format!("/api/v1/clusters/{}", cid)).await;
+    let before = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cid))
+        .await;
     let before: serde_json::Value = before.json().await.unwrap();
     assert_eq!(
         before["watering_status"], "unknown",
@@ -926,7 +977,9 @@ async fn attaching_sensor_to_tree_recalculates_cluster_status() {
         .await;
     assert_eq!(attached.status().as_u16(), 200);
 
-    let after = app.get(&format!("/api/v1/clusters/{}", cid)).await;
+    let after = app
+        .get(&format!("/api/v1/irrigation/clusters/{}", cid))
+        .await;
     let after: serde_json::Value = after.json().await.unwrap();
     assert_eq!(
         after["watering_status"], "good",
@@ -937,7 +990,7 @@ async fn attaching_sensor_to_tree_recalculates_cluster_status() {
 #[tokio::test]
 async fn list_cluster_markers_returns_empty_when_none_exist() {
     let app = spawn_app().await;
-    let resp = app.get("/api/v1/clusters/markers").await;
+    let resp = app.get("/api/v1/irrigation/clusters/markers").await;
     assert_eq!(resp.status().as_u16(), 200);
     let json: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(json["data"].as_array().unwrap().len(), 0);
@@ -954,10 +1007,12 @@ async fn list_cluster_markers_excludes_clusters_without_centroid() {
         "soil_condition": "Su3",
         "tree_ids": [],
     });
-    let resp = app.post_json("/api/v1/clusters", &cluster_body).await;
+    let resp = app
+        .post_json("/api/v1/irrigation/clusters", &cluster_body)
+        .await;
     assert_eq!(resp.status().as_u16(), 201);
 
-    let resp = app.get("/api/v1/clusters/markers").await;
+    let resp = app.get("/api/v1/irrigation/clusters/markers").await;
     let json: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(json["data"].as_array().unwrap().len(), 0);
 }
@@ -973,7 +1028,9 @@ async fn list_cluster_markers_includes_cluster_with_trees() {
         "soil_condition": "Su3",
         "tree_ids": [],
     });
-    let cluster_resp = app.post_json("/api/v1/clusters", &cluster_body).await;
+    let cluster_resp = app
+        .post_json("/api/v1/irrigation/clusters", &cluster_body)
+        .await;
     let cluster: serde_json::Value = cluster_resp.json().await.unwrap();
     let cluster_id = cluster["id"].as_str().unwrap();
 
@@ -990,7 +1047,7 @@ async fn list_cluster_markers_includes_cluster_with_trees() {
     let tree: serde_json::Value = resp.json().await.unwrap();
     crate::helpers::join_cluster(&app, cluster_id, tree["id"].as_str().unwrap()).await;
 
-    let resp = app.get("/api/v1/clusters/markers").await;
+    let resp = app.get("/api/v1/irrigation/clusters/markers").await;
     let json: serde_json::Value = resp.json().await.unwrap();
     let data = json["data"].as_array().unwrap();
     assert_eq!(data.len(), 1);
@@ -1014,7 +1071,7 @@ async fn create_cluster_named(app: &testkit::TestApp, name: &str) -> String {
         "soil_condition": "Su3",
         "tree_ids": []
     });
-    let resp = app.post_json("/api/v1/clusters", &body).await;
+    let resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     assert_eq!(resp.status().as_u16(), 201);
     let cluster: serde_json::Value = resp.json().await.unwrap();
     cluster["id"].as_str().unwrap().to_string()
@@ -1027,11 +1084,15 @@ async fn list_clusters_filters_by_watering_status() {
     create_cluster_named(&app, "Cluster B").await;
 
     // freshly created clusters have status "unknown"
-    let response = app.get("/api/v1/clusters?watering_status=unknown").await;
+    let response = app
+        .get("/api/v1/irrigation/clusters?watering_status=unknown")
+        .await;
     let body: serde_json::Value = response.json().await.unwrap();
     assert_eq!(body["data"].as_array().unwrap().len(), 2);
 
-    let response = app.get("/api/v1/clusters?watering_status=good").await;
+    let response = app
+        .get("/api/v1/irrigation/clusters?watering_status=good")
+        .await;
     let body: serde_json::Value = response.json().await.unwrap();
     assert_eq!(body["data"].as_array().unwrap().len(), 0);
 }
@@ -1042,7 +1103,7 @@ async fn list_clusters_accepts_repeated_watering_statuses() {
     create_cluster_named(&app, "Cluster A").await;
 
     let response = app
-        .get("/api/v1/clusters?watering_status=good&watering_status=unknown")
+        .get("/api/v1/irrigation/clusters?watering_status=good&watering_status=unknown")
         .await;
 
     assert_eq!(response.status().as_u16(), 200);
@@ -1065,7 +1126,7 @@ async fn list_clusters_filters_by_region() {
         .execute(&app.db_pool)
         .await
         .unwrap();
-    sqlx::query("UPDATE tree_clusters SET region_id = $1 WHERE id = $2")
+    sqlx::query("UPDATE irrigation_clusters SET region_id = $1 WHERE id = $2")
         .bind(region_id)
         .bind(uuid::Uuid::parse_str(&cluster_a).unwrap())
         .execute(&app.db_pool)
@@ -1073,7 +1134,7 @@ async fn list_clusters_filters_by_region() {
         .unwrap();
 
     let response = app
-        .get(&format!("/api/v1/clusters?region={region_id}"))
+        .get(&format!("/api/v1/irrigation/clusters?region={region_id}"))
         .await;
     let body: serde_json::Value = response.json().await.unwrap();
     let data = body["data"].as_array().unwrap();
@@ -1081,7 +1142,9 @@ async fn list_clusters_filters_by_region() {
     assert_eq!(data[0]["name"], "Cluster A");
 
     let other = uuid::Uuid::now_v7();
-    let response = app.get(&format!("/api/v1/clusters?region={other}")).await;
+    let response = app
+        .get(&format!("/api/v1/irrigation/clusters?region={other}"))
+        .await;
     let body: serde_json::Value = response.json().await.unwrap();
     assert_eq!(body["data"].as_array().unwrap().len(), 0);
 }
@@ -1091,7 +1154,7 @@ async fn list_clusters_filters_by_region() {
 #[tokio::test]
 async fn list_cluster_boundaries_returns_empty_when_none_exist() {
     let app = spawn_app().await;
-    let resp = app.get("/api/v1/clusters/boundaries").await;
+    let resp = app.get("/api/v1/irrigation/clusters/boundaries").await;
     assert_eq!(resp.status().as_u16(), 200);
     let json: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(json["data"].as_array().unwrap().len(), 0);
@@ -1113,10 +1176,10 @@ async fn list_cluster_boundaries_returns_polygon_for_cluster_with_trees() {
         "soil_condition": "Su3",
         "tree_ids": [t1, t2, t3],
     });
-    let resp = app.post_json("/api/v1/clusters", &body).await;
+    let resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     assert_eq!(resp.status().as_u16(), 201);
 
-    let resp = app.get("/api/v1/clusters/boundaries").await;
+    let resp = app.get("/api/v1/irrigation/clusters/boundaries").await;
     assert_eq!(resp.status().as_u16(), 200);
     let json: serde_json::Value = resp.json().await.unwrap();
     let data = json["data"].as_array().unwrap();
@@ -1149,10 +1212,10 @@ async fn list_cluster_boundaries_handles_single_tree_as_buffered_circle() {
         "soil_condition": "Su3",
         "tree_ids": [t1],
     });
-    let resp = app.post_json("/api/v1/clusters", &body).await;
+    let resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     assert_eq!(resp.status().as_u16(), 201);
 
-    let resp = app.get("/api/v1/clusters/boundaries").await;
+    let resp = app.get("/api/v1/irrigation/clusters/boundaries").await;
     let json: serde_json::Value = resp.json().await.unwrap();
     let data = json["data"].as_array().unwrap();
     assert_eq!(data.len(), 1);
@@ -1175,17 +1238,17 @@ async fn list_cluster_boundaries_excludes_archived_clusters() {
         "soil_condition": "Su3",
         "tree_ids": [t1, t2, t3],
     });
-    let resp = app.post_json("/api/v1/clusters", &body).await;
+    let resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     let cluster: serde_json::Value = resp.json().await.unwrap();
     let id = uuid::Uuid::parse_str(cluster["id"].as_str().unwrap()).unwrap();
 
-    sqlx::query("UPDATE tree_clusters SET archived = true WHERE id = $1")
+    sqlx::query("UPDATE irrigation_clusters SET archived = true WHERE id = $1")
         .bind(id)
         .execute(&app.db_pool)
         .await
         .unwrap();
 
-    let resp = app.get("/api/v1/clusters/boundaries").await;
+    let resp = app.get("/api/v1/irrigation/clusters/boundaries").await;
     let json: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(
         json["data"].as_array().unwrap().len(),
@@ -1195,7 +1258,7 @@ async fn list_cluster_boundaries_excludes_archived_clusters() {
 }
 
 async fn boundary_max_latitude(app: &testkit::TestApp) -> Option<f64> {
-    let resp = app.get("/api/v1/clusters/boundaries").await;
+    let resp = app.get("/api/v1/irrigation/clusters/boundaries").await;
     assert_eq!(resp.status().as_u16(), 200);
     let json: serde_json::Value = resp.json().await.unwrap();
     let cluster = json["data"].as_array().unwrap().first()?.clone();
@@ -1221,7 +1284,7 @@ async fn cluster_boundary_follows_tree_moves_and_removals() {
         "soil_condition": "Su3",
         "tree_ids": [t1, t2, t3],
     });
-    let resp = app.post_json("/api/v1/clusters", &cluster).await;
+    let resp = app.post_json("/api/v1/irrigation/clusters", &cluster).await;
     assert_eq!(resp.status().as_u16(), 201);
     let cluster_id = resp.json::<serde_json::Value>().await.unwrap()["id"]
         .as_str()
@@ -1255,7 +1318,10 @@ async fn cluster_boundary_follows_tree_moves_and_removals() {
         "tree_ids": [],
     });
     let resp = app
-        .put_json(&format!("/api/v1/clusters/{cluster_id}"), &emptied)
+        .put_json(
+            &format!("/api/v1/irrigation/clusters/{cluster_id}"),
+            &emptied,
+        )
         .await;
     assert_eq!(resp.status().as_u16(), 200);
     assert_eq!(
@@ -1280,7 +1346,7 @@ async fn cluster_statistics_returns_correct_counts() {
 
     let cluster_a_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Stats Cluster A",
                 "address": "Stat Allee 1",
@@ -1296,7 +1362,7 @@ async fn cluster_statistics_returns_correct_counts() {
 
     let cluster_b_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Stats Cluster B",
                 "address": "Stat Allee 2",
@@ -1312,7 +1378,7 @@ async fn cluster_statistics_returns_correct_counts() {
 
     let cluster_c_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Stats Cluster C",
                 "address": "Stat Allee 3",
@@ -1327,23 +1393,23 @@ async fn cluster_statistics_returns_correct_counts() {
     let cluster_c_id = uuid::Uuid::parse_str(cluster_c["id"].as_str().unwrap()).unwrap();
 
     // Force watering_status directly — no sensor data needed
-    sqlx::query("UPDATE tree_clusters SET watering_status = 'bad' WHERE id = $1")
+    sqlx::query("UPDATE irrigation_clusters SET watering_status = 'bad' WHERE id = $1")
         .bind(cluster_a_id)
         .execute(&app.db_pool)
         .await
         .unwrap();
-    sqlx::query("UPDATE tree_clusters SET watering_status = 'bad' WHERE id = $1")
+    sqlx::query("UPDATE irrigation_clusters SET watering_status = 'bad' WHERE id = $1")
         .bind(cluster_b_id)
         .execute(&app.db_pool)
         .await
         .unwrap();
-    sqlx::query("UPDATE tree_clusters SET watering_status = 'good' WHERE id = $1")
+    sqlx::query("UPDATE irrigation_clusters SET watering_status = 'good' WHERE id = $1")
         .bind(cluster_c_id)
         .execute(&app.db_pool)
         .await
         .unwrap();
 
-    let resp = app.get("/api/v1/clusters/statistics").await;
+    let resp = app.get("/api/v1/irrigation/clusters/statistics").await;
     assert_eq!(resp.status().as_u16(), 200);
 
     let stats: serde_json::Value = resp.json().await.unwrap();
@@ -1387,7 +1453,7 @@ async fn list_clusters_search_sort_and_sensor_count() {
 
     let hafen_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Hafenspitze",
                 "address": "Hafen 1",
@@ -1403,7 +1469,7 @@ async fn list_clusters_search_sort_and_sensor_count() {
 
     let zob_resp = app
         .post_json(
-            "/api/v1/clusters",
+            "/api/v1/irrigation/clusters",
             &serde_json::json!({
                 "name": "Zob-Vorplatz",
                 "address": "Zob 1",
@@ -1418,13 +1484,13 @@ async fn list_clusters_search_sort_and_sensor_count() {
     let zob_id = uuid::Uuid::parse_str(zob["id"].as_str().unwrap()).unwrap();
 
     // Give Hafenspitze lower moisture so it sorts before Zob-Vorplatz on asc
-    sqlx::query("UPDATE tree_clusters SET moisture_level = $1 WHERE id = $2")
+    sqlx::query("UPDATE irrigation_clusters SET moisture_level = $1 WHERE id = $2")
         .bind(0.2_f64)
         .bind(hafen_id)
         .execute(&app.db_pool)
         .await
         .unwrap();
-    sqlx::query("UPDATE tree_clusters SET moisture_level = $1 WHERE id = $2")
+    sqlx::query("UPDATE irrigation_clusters SET moisture_level = $1 WHERE id = $2")
         .bind(0.8_f64)
         .bind(zob_id)
         .execute(&app.db_pool)
@@ -1432,7 +1498,7 @@ async fn list_clusters_search_sort_and_sensor_count() {
         .unwrap();
 
     // 1. query=Hafen → only Hafenspitze, sensorCount == 1
-    let resp = app.get("/api/v1/clusters?query=Hafen").await;
+    let resp = app.get("/api/v1/irrigation/clusters?query=Hafen").await;
     assert_eq!(resp.status().as_u16(), 200);
     let body: serde_json::Value = resp.json().await.unwrap();
     let data = body["data"].as_array().unwrap();
@@ -1449,7 +1515,9 @@ async fn list_clusters_search_sort_and_sensor_count() {
     );
 
     // 2. sort=moisture&order=asc → Hafenspitze (0.2) before Zob-Vorplatz (0.8)
-    let resp = app.get("/api/v1/clusters?sort=moisture&order=asc").await;
+    let resp = app
+        .get("/api/v1/irrigation/clusters?sort=moisture&order=asc")
+        .await;
     assert_eq!(resp.status().as_u16(), 200);
     let body: serde_json::Value = resp.json().await.unwrap();
     let data = body["data"].as_array().unwrap();
@@ -1465,7 +1533,9 @@ async fn list_clusters_search_sort_and_sensor_count() {
     // 3. sort=trees → ordered by tree count in both directions
     for (order, hafen_first) in [("desc", true), ("asc", false)] {
         let resp = app
-            .get(&format!("/api/v1/clusters?sort=trees&order={order}"))
+            .get(&format!(
+                "/api/v1/irrigation/clusters?sort=trees&order={order}"
+            ))
             .await;
         assert_eq!(resp.status().as_u16(), 200);
         let body: serde_json::Value = resp.json().await.unwrap();
@@ -1486,7 +1556,7 @@ async fn list_clusters_search_sort_and_sensor_count() {
 
     // 4. sort=watering_status → the drier cluster first on asc
     for (id, status) in [(hafen_id, "good"), (zob_id, "bad")] {
-        sqlx::query("UPDATE tree_clusters SET watering_status = $1::watering_status WHERE id = $2")
+        sqlx::query("UPDATE irrigation_clusters SET watering_status = $1::irrigation_watering_status WHERE id = $2")
             .bind(status)
             .bind(id)
             .execute(&app.db_pool)
@@ -1496,7 +1566,7 @@ async fn list_clusters_search_sort_and_sensor_count() {
     for (order, zob_first) in [("asc", true), ("desc", false)] {
         let resp = app
             .get(&format!(
-                "/api/v1/clusters?sort=watering_status&order={order}"
+                "/api/v1/irrigation/clusters?sort=watering_status&order={order}"
             ))
             .await;
         assert_eq!(resp.status().as_u16(), 200);
@@ -1524,7 +1594,7 @@ async fn list_clusters_query_escapes_like_wildcards() {
     create_cluster_named(&app, "Wildcard Beta").await;
 
     // %25 = a literal '%' — it must match nothing, not everything.
-    let response = app.get("/api/v1/clusters?query=%25").await;
+    let response = app.get("/api/v1/irrigation/clusters?query=%25").await;
     assert_eq!(response.status().as_u16(), 200);
     let body: serde_json::Value = response.json().await.unwrap();
     assert_eq!(
@@ -1538,7 +1608,9 @@ async fn list_clusters_query_escapes_like_wildcards() {
 async fn list_clusters_query_rejects_overlong_input() {
     let app = spawn_app().await;
     let q = "a".repeat(101);
-    let response = app.get(&format!("/api/v1/clusters?query={q}")).await;
+    let response = app
+        .get(&format!("/api/v1/irrigation/clusters?query={q}"))
+        .await;
     assert_eq!(response.status().as_u16(), 400);
 }
 
@@ -1571,13 +1643,13 @@ async fn create_just_watered_cluster(
         "tree_ids": [],
         "organization_id": org.value().to_string(),
     });
-    let resp = app.post_json("/api/v1/clusters", &body).await;
+    let resp = app.post_json("/api/v1/irrigation/clusters", &body).await;
     assert_eq!(resp.status().as_u16(), 201);
     let cluster: serde_json::Value = resp.json().await.unwrap();
     let id = uuid::Uuid::parse_str(cluster["id"].as_str().unwrap()).unwrap();
 
     sqlx::query!(
-        r#"UPDATE tree_clusters
+        r#"UPDATE irrigation_clusters
            SET watering_status = 'just_watered', last_watered = $2
            WHERE id = $1"#,
         id,
@@ -1657,7 +1729,7 @@ async fn set_cluster_last_watered(app: &testkit::TestApp, id: &str, last_watered
     let last_watered = chrono::DateTime::parse_from_rfc3339(last_watered)
         .unwrap()
         .with_timezone(&Utc);
-    sqlx::query("UPDATE tree_clusters SET last_watered = $2 WHERE id = $1")
+    sqlx::query("UPDATE irrigation_clusters SET last_watered = $2 WHERE id = $1")
         .bind(uuid::Uuid::parse_str(id).unwrap())
         .bind(last_watered.naive_utc())
         .execute(&app.db_pool)
@@ -1674,7 +1746,7 @@ async fn list_clusters_sorts_by_last_watered_descending() {
     set_cluster_last_watered(&app, &dry, "2026-08-01T08:00:00Z").await;
 
     let response = app
-        .get("/api/v1/clusters?sort=last_watered&order=desc")
+        .get("/api/v1/irrigation/clusters?sort=last_watered&order=desc")
         .await;
     assert_eq!(response.status().as_u16(), 200);
     let body: serde_json::Value = response.json().await.unwrap();
@@ -1695,7 +1767,7 @@ async fn list_clusters_reports_the_prefilter_total() {
     create_cluster_named(&app, "Alte Allee").await;
     create_cluster_named(&app, "Bahnhofsplatz").await;
 
-    let response = app.get("/api/v1/clusters?query=bahnhof").await;
+    let response = app.get("/api/v1/irrigation/clusters?query=bahnhof").await;
     assert_eq!(response.status().as_u16(), 200);
     let body: serde_json::Value = response.json().await.unwrap();
 
@@ -1710,7 +1782,9 @@ async fn list_clusters_filters_by_repeated_id() {
     let b = create_cluster(&app).await;
     create_cluster(&app).await;
 
-    let response = app.get(&format!("/api/v1/clusters?id={a}&id={b}")).await;
+    let response = app
+        .get(&format!("/api/v1/irrigation/clusters?id={a}&id={b}"))
+        .await;
     assert_eq!(response.status().as_u16(), 200);
     let body: serde_json::Value = response.json().await.unwrap();
 
@@ -1806,7 +1880,9 @@ async fn a_deleted_cluster_disappears_from_planned_and_finished_plans() {
     )
     .await;
 
-    let response = app.delete(&format!("/api/v1/clusters/{gone}")).await;
+    let response = app
+        .delete(&format!("/api/v1/irrigation/clusters/{gone}"))
+        .await;
     assert_eq!(response.status().as_u16(), 204);
 
     for plan_id in [&planned, &finished] {

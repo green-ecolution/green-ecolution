@@ -96,7 +96,7 @@ pub async fn spawn_active_with_routing_and_auth(
 pub async fn create_thing(app: &TestApp, org: Uuid, label: &str) -> Uuid {
     let res = app
         .post_json(
-            "/api/v1/test-module/things",
+            "/api/v1/test_module/things",
             &json!({ "organization_id": org, "label": label, "latitude": 54.79, "longitude": 9.44 }),
         )
         .await;

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM trees_plugin_refs WHERE plugin_id = $1 AND external_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "911f098562094878e2f7035b8b304ac9f524572b2bbbe96c5f380bba9b5d129d"
+}

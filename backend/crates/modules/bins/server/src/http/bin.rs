@@ -38,7 +38,7 @@ pub fn routes() -> OpenApiRouter<Arc<BinsHttpState>> {
         .routes(routes!(transfer_bin))
 }
 
-#[utoipa::path(get, path = "/bins", tag = "Bins",
+#[utoipa::path(get, path = "", tag = "Bins",
     operation_id = "listBins",
     summary = "List bins",
     description = "Returns a paginated list of the bins visible to the caller in organizations where the bins module is active, sorted by number. \
@@ -82,7 +82,7 @@ pub async fn list_bins(
     ))
 }
 
-#[utoipa::path(get, path = "/bins/{bin_id}", tag = "Bins",
+#[utoipa::path(get, path = "/{bin_id}", tag = "Bins",
     operation_id = "getBin",
     summary = "Get a bin by ID",
     params(("bin_id" = Uuid, Path, description = "Bin ID")),
@@ -105,7 +105,7 @@ pub async fn get_bin(
     Ok(Json(BinResponse::from(&bin)))
 }
 
-#[utoipa::path(post, path = "/bins", tag = "Bins",
+#[utoipa::path(post, path = "", tag = "Bins",
     operation_id = "createBin",
     summary = "Create a bin",
     description = "Creates a bin in `organization_id`, or in the caller's own organization when none is given.",
@@ -131,7 +131,7 @@ pub async fn create_bin(
     Ok((StatusCode::CREATED, Json(BinResponse::from(&bin))))
 }
 
-#[utoipa::path(put, path = "/bins/{bin_id}", tag = "Bins",
+#[utoipa::path(put, path = "/{bin_id}", tag = "Bins",
     operation_id = "updateBin",
     summary = "Update a bin",
     description = "Replaces number, position, volume and depth of a bin. The organization stays unchanged.",
@@ -162,7 +162,7 @@ pub async fn update_bin(
     Ok(Json(BinResponse::from(&bin)))
 }
 
-#[utoipa::path(delete, path = "/bins/{bin_id}", tag = "Bins",
+#[utoipa::path(delete, path = "/{bin_id}", tag = "Bins",
     operation_id = "deleteBin",
     summary = "Delete a bin",
     description = "Deletes a bin, releases its sensor and deletes its comments. Task modules built on bins drop what they keep about it, e.g. its stops in tours.",
@@ -187,7 +187,7 @@ pub async fn delete_bin(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[utoipa::path(patch, path = "/bins/{bin_id}/organization", tag = "Bins",
+#[utoipa::path(patch, path = "/{bin_id}/organization", tag = "Bins",
     operation_id = "transferBin",
     summary = "Transfer a bin to another organization",
     description = "Moves a bin, and an attached sensor with it, to another organization. \

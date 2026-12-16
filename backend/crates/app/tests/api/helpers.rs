@@ -14,6 +14,8 @@ pub const BEFORE_START_POINT_RESOURCE: i64 = 20261025100600;
 pub const BEFORE_BINS_SPLIT: i64 = 20261205100000;
 /// Version of the last migration before trees left irrigation.
 pub const BEFORE_TREES_SPLIT: i64 = 20261209100100;
+/// Version of the last migration before module tables carried their module key.
+pub const BEFORE_MODULE_NAMESPACE: i64 = 20261210100200;
 
 pub async fn spawn_app() -> TestApp {
     TestAppBuilder::new(app::modules::registered())

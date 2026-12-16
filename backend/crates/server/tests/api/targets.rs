@@ -18,7 +18,7 @@ async fn app() -> TestApp {
 async fn thing(app: &TestApp, label: &str) -> Uuid {
     let res = app
         .post_json(
-            "/api/v1/test-module/things",
+            "/api/v1/test_module/things",
             &json!({ "organization_id": ROOT_ORG_ID, "label": label, "latitude": 54.78, "longitude": 9.43 }),
         )
         .await;

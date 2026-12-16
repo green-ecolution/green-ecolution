@@ -8,7 +8,7 @@
         "Uuid",
         {
           "Custom": {
-            "name": "watering_status",
+            "name": "irrigation_watering_status",
             "kind": {
               "Enum": [
                 "good",

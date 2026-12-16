@@ -13,7 +13,7 @@ impl WaterDemand {
     pub fn new(liters: f64) -> Result<Self, ValidationError> {
         if !liters.is_finite() || !(Self::MIN..=Self::MAX).contains(&liters) {
             return Err(ValidationError::OutOfRange {
-                field: "settings.water_demand",
+                field: "irrigation.settings.water_demand",
                 min: Self::MIN,
                 max: Self::MAX,
                 got: liters,
@@ -29,7 +29,7 @@ impl WaterDemand {
 
 domain::seconds_value!(
     JustWateredTtl,
-    "settings.just_watered_ttl",
+    "irrigation.settings.just_watered_ttl_secs",
     3_600,
     1_209_600,
     "How long a finished watering keeps covering the sensor-derived status."
@@ -53,7 +53,7 @@ mod tests {
         assert!(matches!(
             err,
             ValidationError::OutOfRange {
-                field: "settings.water_demand",
+                field: "irrigation.settings.water_demand",
                 ..
             }
         ));

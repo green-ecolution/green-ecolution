@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT external_id, tree_id FROM trees_plugin_refs\n               WHERE plugin_id = $1 AND ($2::text IS NULL OR external_id > $2)\n               ORDER BY external_id ASC\n               LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "external_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "tree_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "cb5307d27b8a2938af65d48e52e8c796380ce836ed5d2bf47f316309d8037b91"
+}

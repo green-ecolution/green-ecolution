@@ -14,7 +14,7 @@ INSERT INTO vehicle_capacities (vehicle_id, kind, amount) VALUES
   ('019e3fcb-2a52-729c-9bb6-10669401291e'::uuid, 'water', 30000.0);
 
 
-INSERT INTO tree_clusters (id, name, watering_status, moisture_level, region_id, address, description, soil_condition, latitude, longitude, geometry, organization_id) VALUES
+INSERT INTO irrigation_clusters (id, name, watering_status, moisture_level, region_id, address, description, soil_condition, latitude, longitude, geometry, organization_id) VALUES
   ('019e3fcb-2a53-7fbf-948d-36836e4f42d1'::uuid, 'Solitüde Strand', 'just_watered', 0.85, (SELECT id FROM regions WHERE name = 'Mürwik'), 'Solitüde Strand', 'Alle Bäume am Strand', 'Ss', 54.82128536520703, 9.488152515892045, ST_SetSRID(ST_MakePoint(9.488152515892045, 54.82128536520703), 4326), '01980000-0000-7000-8000-000000000002'),
   ('019e3fcb-2a53-7619-aa57-c9b2c9a4aa29'::uuid, 'Sankt-Jürgen-Platz', 'moderate', 0.5, (SELECT id FROM regions WHERE name = 'Mürwik'), 'Ulmenstraße', 'Bäume beim Sankt-Jürgen-Platz', 'Uu', 54.78805731048199, 9.44400186680097, ST_SetSRID(ST_MakePoint(9.44400186680097, 54.78805731048199), 4326), '01980000-0000-7000-8000-000000000002'),
   ('019e3fcb-2a53-7bc9-bc1c-a51e04ef632e'::uuid, 'Flensburger Stadion', 'unknown', 0.7, (SELECT id FROM regions WHERE name = 'Mürwik'), 'Flensburger Stadion', 'Alle Bäume in der Gegend des Stadions in Mürwik', 'Uu', 54.802163, 9.446398, ST_SetSRID(ST_MakePoint(9.446398, 54.802163), 4326), '01980000-0000-7000-8000-000000000002'),
@@ -378,7 +378,7 @@ INSERT INTO operation_plan_stops (stop_id, plan_id, completed, amount) VALUES
 
 -- Safety net: rebuild geometry from lat/lng columns in case a future row is added
 -- with the wrong ST_MakePoint argument order (PostGIS expects lng, lat).
-UPDATE tree_clusters
+UPDATE irrigation_clusters
    SET geometry = ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)
  WHERE longitude IS NOT NULL AND latitude IS NOT NULL;
 
@@ -389,9 +389,9 @@ UPDATE tree_clusters
 -- already assigned to these orgs in the sensors INSERT above.
 --   Extern A (…0003): Campus Hochschule (sensor-4)
 --   Extern B (…0004): Mathildenstraße (sensor-5), Seniorenanlage (sensor-7)
-UPDATE tree_clusters SET organization_id = '01980000-0000-7000-8000-000000000003'
+UPDATE irrigation_clusters SET organization_id = '01980000-0000-7000-8000-000000000003'
  WHERE id = '019e3fcb-2a53-7493-a7a1-b194faa409d7';
-UPDATE tree_clusters SET organization_id = '01980000-0000-7000-8000-000000000004'
+UPDATE irrigation_clusters SET organization_id = '01980000-0000-7000-8000-000000000004'
  WHERE id IN ('019e3fcb-2a53-713d-8cae-4a52d3fd2967', '019e3fcb-2a53-7be5-9a56-e2260bb1c9fb');
 
 
@@ -413,7 +413,7 @@ VALUES
 -- Cluster outlines are maintained by the application whenever trees change;
 -- rows written here bypass it, so derive them once from the final positions.
 -- Same shape as TreeClusterWriter::refresh_boundary (10 m margin).
-UPDATE tree_clusters tc
+UPDATE irrigation_clusters tc
    SET boundary = (
        SELECT ST_Buffer(ST_ConvexHull(ST_Collect(t.geometry))::geography, 10)::geometry
          FROM irrigation_tree_states s

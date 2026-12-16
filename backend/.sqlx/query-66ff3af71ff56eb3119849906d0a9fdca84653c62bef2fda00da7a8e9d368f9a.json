@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(SUM(ops.amount), 0)::float8 AS \"total!\"\n            FROM operation_plan_stops ops\n            INNER JOIN operation_plans op ON op.id = ops.plan_id\n            INNER JOIN irrigation_clusters tc ON tc.id = ops.stop_id\n            WHERE op.module_key = 'irrigation'\n              AND ($1::uuid[] IS NULL OR tc.organization_id = ANY($1))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total!",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "66ff3af71ff56eb3119849906d0a9fdca84653c62bef2fda00da7a8e9d368f9a"
+}

@@ -100,10 +100,6 @@ impl Module for WasteModule {
         MIGRATOR.iter().cloned().collect()
     }
 
-    fn owned_tables(&self) -> &'static [&'static str] {
-        &["waste_bin_states"]
-    }
-
     fn seeds(&self) -> Result<Vec<Seed>, SeedSetupError> {
         seeds_from_dir(&SEEDS)
     }
@@ -208,13 +204,12 @@ mod tests {
     #[test]
     fn waste_builds_on_bins() {
         assert_eq!(WasteModule.kind().builds_on(), Some(&bins_domain::key()));
-        assert_eq!(WasteModule.owned_tables(), ["waste_bin_states"]);
     }
 
     #[test]
     fn the_spec_carries_the_state_routes() {
         let api = WasteModule.openapi();
-        let item = api.paths.paths.get("/waste/bins/states").expect("path");
+        let item = api.paths.paths.get("/bins/states").expect("path");
         assert_eq!(
             item.post.as_ref().unwrap().operation_id.as_deref(),
             Some("binStatesByIds")

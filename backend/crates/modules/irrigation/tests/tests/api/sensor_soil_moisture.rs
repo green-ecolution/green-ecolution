@@ -13,7 +13,7 @@ async fn create_cluster(app: &TestApp, soil: &str) -> Uuid {
         "soil_condition": soil,
         "tree_ids": []
     });
-    let r = app.post_json("/api/v1/clusters", &body).await;
+    let r = app.post_json("/api/v1/irrigation/clusters", &body).await;
     assert_eq!(r.status().as_u16(), 201, "cluster create failed");
     let v: serde_json::Value = r.json().await.unwrap();
     v["id"].as_str().unwrap().parse().unwrap()
@@ -101,7 +101,7 @@ async fn linked_sensor_gets_series_thresholds_and_condition() {
 
     let r = app
         .get(&format!(
-            "/api/v1/sensors/eui-ssm-linked/soil-moisture?{WINDOW}&bucket=day"
+            "/api/v1/irrigation/sensors/eui-ssm-linked/soil-moisture?{WINDOW}&bucket=day"
         ))
         .await;
     assert_eq!(r.status().as_u16(), 200);
@@ -126,7 +126,7 @@ async fn series_only_contains_the_requested_sensor() {
 
     let r = app
         .get(&format!(
-            "/api/v1/sensors/eui-ssm-a/soil-moisture?{WINDOW}&bucket=day"
+            "/api/v1/irrigation/sensors/eui-ssm-a/soil-moisture?{WINDOW}&bucket=day"
         ))
         .await;
     let body: serde_json::Value = r.json().await.unwrap();
@@ -144,7 +144,7 @@ async fn unlinked_sensor_gets_series_without_thresholds_or_events() {
 
     let r = app
         .get(&format!(
-            "/api/v1/sensors/eui-ssm-lone/soil-moisture?{WINDOW}&bucket=day"
+            "/api/v1/irrigation/sensors/eui-ssm-lone/soil-moisture?{WINDOW}&bucket=day"
         ))
         .await;
     assert_eq!(r.status().as_u16(), 200);
@@ -160,7 +160,7 @@ async fn unknown_sensor_is_404() {
     let app = spawn_app().await;
     let r = app
         .get(&format!(
-            "/api/v1/sensors/eui-does-not-exist/soil-moisture?{WINDOW}"
+            "/api/v1/irrigation/sensors/eui-does-not-exist/soil-moisture?{WINDOW}"
         ))
         .await;
     assert_eq!(r.status().as_u16(), 404);
@@ -184,7 +184,7 @@ async fn flagged_values_are_absent_from_the_soil_moisture_series() {
 
     let r = app
         .get(&format!(
-            "/api/v1/sensors/eui-ssm-flagged/soil-moisture?{WINDOW}&bucket=day"
+            "/api/v1/irrigation/sensors/eui-ssm-flagged/soil-moisture?{WINDOW}&bucket=day"
         ))
         .await;
     assert_eq!(r.status().as_u16(), 200);

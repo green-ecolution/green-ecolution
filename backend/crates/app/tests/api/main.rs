@@ -1,6 +1,7 @@
 pub mod bins_split_migration;
 pub mod dashboard;
 pub mod helpers;
+pub mod module_namespace_migration;
 pub mod module_release;
 pub mod module_release_migration;
 pub mod module_settings_migration;

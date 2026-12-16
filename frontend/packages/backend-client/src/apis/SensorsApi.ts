@@ -460,7 +460,7 @@ export class SensorsApi extends runtime.BaseAPI {
         const headerParameters: runtime.HTTPHeaders = {};
 
 
-        let urlPath = `/v1/sensors/{sensor_id}/soil-moisture`;
+        let urlPath = `/v1/irrigation/sensors/{sensor_id}/soil-moisture`;
         urlPath = urlPath.replace(`{${"sensor_id"}}`, encodeURIComponent(String(requestParameters['sensorId'])));
 
         const response = await this.request({

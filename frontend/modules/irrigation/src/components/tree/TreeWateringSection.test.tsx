@@ -49,7 +49,7 @@ describe('TreeWateringSection', () => {
     )
 
     const link = await screen.findByRole('link', { name: /Hafenspitze/ })
-    expect(link).toHaveAttribute('href', '/treecluster/c1')
+    expect(link).toHaveAttribute('href', '/irrigation/clusters/c1')
     expect(await screen.findByText('Leicht trocken · 3 Bäume · Mürwik')).toBeInTheDocument()
     expect(screen.getByText(/Dieser Baum ist als »Sehr trocken« bewertet/)).toBeInTheDocument()
   })

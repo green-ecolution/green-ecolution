@@ -58,7 +58,7 @@ async fn answer(
         .map(Json)
 }
 
-#[utoipa::path(post, path = "/waste/bins/states", tag = "WasteBinStates",
+#[utoipa::path(post, path = "/bins/states", tag = "WasteBinStates",
     operation_id = "binStatesByIds",
     summary = "Fill states of the given bins",
     request_body = ObjectIdsBody,
@@ -76,7 +76,7 @@ pub async fn bin_states_by_ids(
     answer(&state, &user, StateScope::Ids(body.checked()?)).await
 }
 
-#[utoipa::path(get, path = "/waste/bins/states", tag = "WasteBinStates",
+#[utoipa::path(get, path = "/bins/states", tag = "WasteBinStates",
     operation_id = "binStatesInBbox",
     summary = "Fill states of the bins in a map section",
     params(BboxQuery),

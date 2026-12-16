@@ -78,7 +78,7 @@ impl DashboardProvider for IrrigationDashboard {
         // keeps at most four tiles with every module on.
         let bad = sqlx::query_scalar!(
             r#"SELECT COUNT(*) AS "bad!: i64"
-            FROM tree_clusters
+            FROM irrigation_clusters
             WHERE archived = false
               AND watering_status = 'bad'
               AND ($1::uuid[] IS NULL OR organization_id = ANY($1))"#,
@@ -116,7 +116,7 @@ impl DashboardProvider for IrrigationDashboard {
                        COUNT(s.tree_id) FILTER (WHERE s.watering_status = 'bad')      AS bad_trees,
                        COUNT(s.tree_id) FILTER (WHERE s.watering_status = 'moderate') AS moderate_trees,
                        COUNT(s.tree_id)                                               AS total_trees
-                FROM tree_clusters tc
+                FROM irrigation_clusters tc
                 LEFT JOIN irrigation_tree_states s ON s.cluster_id = tc.id
                 WHERE tc.archived = false
                   AND tc.watering_status IN ('bad', 'moderate')
@@ -159,7 +159,7 @@ impl DashboardProvider for IrrigationDashboard {
         let visible_ids = visible.clone().into_raw_ids();
         let row = sqlx::query!(
             r#"SELECT
-                (SELECT COUNT(*) FROM tree_clusters
+                (SELECT COUNT(*) FROM irrigation_clusters
                   WHERE archived = false
                     AND ($1::uuid[] IS NULL OR organization_id = ANY($1))) AS "clusters!: i64""#,
             visible_ids.as_deref(),

@@ -259,7 +259,7 @@ mod tests {
             .check(&target, &ObjectChange::Transfer { to: Id::new_v7() })
             .await
             .unwrap_err();
-        assert_eq!(err.code(), "conflict.tree_in_cluster");
+        assert_eq!(err.code(), "irrigation.tree.in_cluster");
     }
 
     #[tokio::test]

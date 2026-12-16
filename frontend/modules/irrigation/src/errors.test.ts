@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { ResponseError } from '@green-ecolution/backend-client'
 import { resolveApiError } from '@green-ecolution/module-kit/lib/apiError'
 import { errorCatalogKeys } from '@green-ecolution/module-kit/lib/i18n/errors'
-import { getI18n } from '@green-ecolution/module-kit/lib/i18n/instance'
+import { getI18n, switchLanguage } from '@green-ecolution/module-kit/lib/i18n/instance'
+import { translateIssueNow } from '@green-ecolution/module-kit/lib/i18n/validation'
 import de from './locales/de'
 import { irrigationManifest } from './manifest'
 
@@ -22,13 +23,17 @@ const respond = (status: number, body: unknown) =>
     }),
   )
 
+afterEach(async () => {
+  await switchLanguage('de')
+})
+
 describe('irrigation error codes', () => {
   it('stay in the irrigation catalog, not in the core one', () => {
     const coreKeys = flatten(getI18n().getResourceBundle('de', 'errors'))
     const irrigationKeys = flatten(de.irrigation.errors)
     for (const key of [
-      'code.conflict.tree_in_cluster',
-      'code.organization_mismatch.trees_vs_cluster',
+      'code.irrigation.tree.in_cluster',
+      'code.irrigation.cluster.trees_in_other_organization',
     ]) {
       expect(coreKeys).not.toContain(key)
       expect(irrigationKeys).toContain(key)
@@ -44,23 +49,40 @@ describe('irrigation error codes', () => {
     expect(keys.slice(own.length + 1)).not.toEqual(expect.arrayContaining(own))
   })
 
-  it('word a code only irrigation raises', async () => {
-    const mismatch = await resolveApiError(
-      respond(422, {
-        error: 'the selected trees belong to a different organization than the cluster',
-        code: 'organization_mismatch.trees_vs_cluster',
-      }),
-    )
-    expect(mismatch.messageKey).toBe('code.organization_mismatch.trees_vs_cluster')
-    expect(mismatch.message).toBe(de.irrigation.errors.code.organization_mismatch.trees_vs_cluster)
+  it.each([
+    {
+      lng: 'de',
+      inCluster:
+        'Der Baum gehört zu einer Bewässerungsgruppe und muss erst daraus entfernt werden.',
+      mismatch:
+        'Die ausgewählten Bäume gehören zu einer anderen Organisation als die Bewässerungsgruppe.',
+    },
+    {
+      lng: 'en',
+      inCluster: 'The tree belongs to a watering group and must be removed from it first.',
+      mismatch: 'The selected trees belong to a different organization than the watering group.',
+    },
+  ] as const)(
+    'word a code only irrigation raises in $lng',
+    async ({ lng, inCluster, mismatch }) => {
+      await switchLanguage(lng)
 
-    const inCluster = await resolveApiError(
-      respond(409, { error: 'conflict', code: 'conflict.tree_in_cluster' }),
-    )
-    expect(inCluster.message).toBe(
-      'Der Baum gehört zu einer Bewässerungsgruppe und muss erst daraus entfernt werden.',
-    )
-  })
+      const orgMismatch = await resolveApiError(
+        respond(422, {
+          error: 'the selected trees belong to a different organization than the cluster',
+          code: 'irrigation.cluster.trees_in_other_organization',
+        }),
+      )
+      expect(orgMismatch.messageKey).toBe('code.irrigation.cluster.trees_in_other_organization')
+      expect(orgMismatch.message).toBe(mismatch)
+
+      const treeInCluster = await resolveApiError(
+        respond(409, { error: 'conflict', code: 'irrigation.tree.in_cluster' }),
+      )
+      expect(treeInCluster.messageKey).toBe('code.irrigation.tree.in_cluster')
+      expect(treeInCluster.message).toBe(inCluster)
+    },
+  )
 
   it('word a core code for an irrigation plan', async () => {
     const info = await resolveApiError(respond(422, { error: 'x', code: 'plan.unknown_stop' }), {
@@ -76,9 +98,23 @@ describe('irrigation validation texts in backend errors', () => {
 
   it('render the broken rule of a cluster field', async () => {
     const name = await resolveApiError(
-      violation({ field: 'cluster.name', key: 'cluster.name.tooLong', params: { max: 255 } }),
+      violation({
+        field: 'irrigation.cluster.name',
+        key: 'irrigation.cluster.name.tooLong',
+        params: { max: 255 },
+      }),
     )
     expect(name.message).toBe('Name darf maximal 255 Zeichen lang sein.')
-    expect(name.messageKey).toBe('validation:cluster.name.tooLong')
+    expect(name.messageKey).toBe('validation:irrigation.cluster.name.tooLong')
+  })
+
+  it.each([
+    { lng: 'de', text: 'Name ist erforderlich.' },
+    { lng: 'en', text: 'Name is required.' },
+  ] as const)('word an empty cluster name in $lng', async ({ lng, text }) => {
+    await switchLanguage(lng)
+    expect(
+      translateIssueNow({ key: 'irrigation.cluster.name.empty', params: {} }, 'irrigation'),
+    ).toBe(text)
   })
 })

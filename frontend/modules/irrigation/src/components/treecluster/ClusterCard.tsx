@@ -63,8 +63,8 @@ const ClusterCard: React.FC<ClusterCardProps> = ({ treecluster }) => {
       className="group flex h-full flex-col transition-shadow duration-base ease-out hover:shadow-md focus-within:shadow-md"
     >
       <Link
-        to="/treecluster/$treeclusterId"
-        params={{ treeclusterId: treecluster.id.toString() }}
+        to="/irrigation/clusters/$clusterId"
+        params={{ clusterId: treecluster.id.toString() }}
         className="flex flex-1 flex-col gap-5 p-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:rounded-xl"
         aria-label={t('card.ariaLabelDetail', { name: treecluster.name })}
       >
