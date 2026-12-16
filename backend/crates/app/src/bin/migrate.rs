@@ -1,6 +1,9 @@
+use module_kit::module::Module;
 use module_kit::seeds::Seed;
 use server::configuration::get_configuration;
+use server::infra::pg_role_templates::PgRoleTemplates;
 use server::seeds::{merged_seeds, run_seed_downs, run_seeds};
+use server::service::role_templates::build_catalog;
 use sqlx::migrate::{MigrateError, Migrator};
 use sqlx::postgres::PgConnectOptions;
 use sqlx::{Executor, PgPool};
@@ -109,7 +112,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             run(&migrator, &pool).await?;
             println!("Migrations applied");
             if with_seed {
-                apply_seeds(&pool, &seeds()?).await?;
+                apply_seeds(&pool, &modules, &seeds()?).await?;
             }
         }
         "info" | "status" => {
@@ -137,12 +140,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             run(&migrator, &pool).await?;
             println!("Schema '{schema}' wiped and migrated");
             if with_seed {
-                apply_seeds(&pool, &seeds()?).await?;
+                apply_seeds(&pool, &modules, &seeds()?).await?;
             }
         }
         "seed" => {
             let pool = PgPool::connect_with(app_options).await?;
-            apply_seeds(&pool, &seeds()?).await?;
+            apply_seeds(&pool, &modules, &seeds()?).await?;
         }
         "seed-down" => {
             let pool = PgPool::connect_with(app_options).await?;
@@ -160,10 +163,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// The seeds copy the role templates into their organizations, and only the
+/// server start creates those; so reconcile first.
 async fn apply_seeds(
     pool: &PgPool,
+    modules: &[Box<dyn Module>],
     seeds: &[(String, Seed)],
 ) -> Result<(), Box<dyn std::error::Error>> {
+    PgRoleTemplates::new(pool.clone())
+        .reconcile(&build_catalog(modules)?)
+        .await?;
     let count = run_seeds(pool, seeds).await?;
     println!("{count} seed file(s) applied");
     Ok(())

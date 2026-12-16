@@ -12,6 +12,7 @@ pub mod permission_catalog;
 pub mod role_templates_migration;
 pub mod schema_names;
 pub mod scoping_migration;
+pub mod seeds;
 pub mod stage3_migration;
 pub mod start_point_resource_migration;
 pub mod trees_split_migration;

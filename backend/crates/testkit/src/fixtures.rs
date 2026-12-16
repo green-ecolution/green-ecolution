@@ -52,6 +52,15 @@ pub async fn template_count(app: &TestApp) -> usize {
     templates.len()
 }
 
+/// Id of the stored role template with `key`.
+pub async fn template_role_id(app: &TestApp, key: &str) -> Uuid {
+    sqlx::query_scalar("SELECT id FROM roles WHERE organization_id IS NULL AND template_key = $1")
+        .bind(key)
+        .fetch_one(&app.db_pool)
+        .await
+        .expect("template is reconciled at startup")
+}
+
 /// Installs an enabled plugin in the root org and returns its plaintext key.
 pub async fn install_plugin(app: &TestApp, slug: &str, permissions: &[&str]) -> String {
     let created: serde_json::Value = app
@@ -231,7 +240,7 @@ pub async fn seed_user_in_org(
 pub async fn seed_org_admin(harness: &AuthHarness, app: &TestApp, org_id: Uuid) -> String {
     let role_id: Uuid = sqlx::query_scalar!(
         r#"INSERT INTO roles (id, organization_id, name, permissions)
-           SELECT gen_random_uuid(), $1, 'Org-Admin', permissions FROM roles WHERE id = '01980000-0000-7000-8000-0000000000a1'
+           SELECT gen_random_uuid(), $1, 'Org-Admin', permissions FROM roles WHERE organization_id IS NULL AND template_key = 'administrator'
            RETURNING id"#,
         org_id
     )

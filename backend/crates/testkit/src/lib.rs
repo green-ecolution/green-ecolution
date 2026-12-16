@@ -15,7 +15,7 @@ pub use fixtures::{
     disabled_auth_settings, insert_org, insert_org_with_id, insert_tbz_org, install_plugin,
     seed_org_admin, seed_scope_orgs, seed_transfer_orgs, seed_user_in_org,
     seed_user_with_permissions, seed_user_with_permissions_and_id, set_module, switch_module,
-    template_count,
+    template_count, template_role_id,
 };
 pub use routing::{
     encoded_line, mock_streamlet, put_status, streamlet_ok, streamlet_ok_without_refill,
