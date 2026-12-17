@@ -30,7 +30,9 @@ function renderBlocks(blocks: Block[]) {
     history: createMemoryHistory({ initialEntries: ['/'] }),
     // The router catches a render error in its own boundary instead of letting
     // it reach the test, so the boundary has to report it.
-    defaultErrorComponent: ({ error }) => <p data-testid="render-error">{error.message}</p>,
+    defaultErrorComponent: ({ error }) => (
+      <p data-testid="render-error">{error instanceof Error ? error.message : String(error)}</p>
+    ),
   })
 
   return render(<RouterProvider router={router} />)

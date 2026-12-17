@@ -17,7 +17,6 @@ const registeredSections = moduleManifests.flatMap(({ key, settingsSection }) =>
   settingsSection ? [{ key, settingsSection }] : [],
 )
 
-// eslint-disable-next-line react-x/no-unnecessary-use-prefix -- it calls each section's `useDraft`, which the rule cannot see through the manifest
 export const useModuleSettingsDrafts = (
   organizationId: string,
   isActive: (key: string) => boolean,

@@ -10,7 +10,7 @@ import { getI18n } from '../../lib/i18n/instance'
 import { Button } from '@green-ecolution/ui'
 
 interface ErrorFallbackProps {
-  error: Error
+  error: unknown
   resetErrorBoundary: () => void
 }
 
@@ -20,8 +20,8 @@ const ErrorFallback: React.FC<ErrorFallbackProps> = ({ error, resetErrorBoundary
   // module-level instance directly.
   const [errorMessage, setErrorMessage] = useState(() => {
     if (error instanceof ResponseError) return getI18n().t('errors:frame.requestFailed')
-    const { message } = error
-    return message
+    if (error instanceof Error) return error.message
+    return getI18n().t('errors:unknown')
   })
   const [errorCode] = useState(() => {
     if (error instanceof ResponseError) {
