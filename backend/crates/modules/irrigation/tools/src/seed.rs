@@ -154,8 +154,7 @@ async fn seed_user_and_roles(pool: &PgPool) -> Result<i64, sqlx::Error> {
     count(pool, "role_assignments").await
 }
 
-/// Postgres 17 has no v7 generator, and `gen_random_uuid` yields v4. That is
-/// not a cosmetic difference: `pg_tree.rs` derives `TreeView::created_at` from
+/// `gen_random_uuid` yields v4, not v7. That is not a cosmetic difference: `pg_tree.rs` derives `TreeView::created_at` from
 /// the id's embedded v7 timestamp and `expect`s it to be present, so v4 ids
 /// would panic on every read. Random ids would also scatter primary-key inserts
 /// across the B-tree, which production never does.
