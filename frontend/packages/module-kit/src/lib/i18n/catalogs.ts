@@ -16,3 +16,11 @@ type UnionToIntersection<U> = (U extends unknown ? (member: U) => void : never) 
   : never
 
 export type CatalogResources = UnionToIntersection<Catalogs[keyof Catalogs]>
+
+// Here rather than in the host's i18next.d.ts so the standalone kit program sees it
+// too: the v27 interpolation checks parse `{{var}}`, but the catalogs use `{var}`.
+declare module 'i18next' {
+  interface CustomTypeOptions {
+    strictInterpolationChecks: false
+  }
+}
