@@ -93,7 +93,7 @@ const sessionStorageMock = (() => {
 Object.defineProperty(window, 'sessionStorage', { value: sessionStorageMock })
 
 // MSW server setup
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 
 // Translations resolve through a module-level i18n instance; any test that renders
 // something needs it created first, or getI18n() throws.

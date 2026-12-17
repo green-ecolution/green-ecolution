@@ -90,7 +90,8 @@ describe('BinStopPicker', () => {
     const dialog = await openDialog(user)
 
     await waitFor(() => expect(within(dialog).getAllByRole('checkbox')).toHaveLength(1001))
-    expect(requests.map((ids) => ids.length)).toEqual([OBJECT_IDS_MAX, 1])
+    // The batches run in parallel, so they may arrive in either order
+    expect(requests.map((ids) => ids.length).sort((a, b) => b - a)).toEqual([OBJECT_IDS_MAX, 1])
     expect(within(dialog).getAllByText('Voll')).toHaveLength(1001)
   })
 
