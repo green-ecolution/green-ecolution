@@ -36,7 +36,7 @@
     "@tanstack/router-generator": "1.167.38",
     "barcode-detector": "^3.2.6",
     "date-fns": "^4.4.0",
-    "i18next": "^26.7.1",
+    "i18next": "^27.0.1",
     "i18next-browser-languagedetector": "^8.3.1",
     "immer": "^11.2.14",
     "lottie-react": "^3.1.2",
