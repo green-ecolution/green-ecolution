@@ -14,6 +14,13 @@ Element.prototype.setPointerCapture = vi.fn()
 Element.prototype.releasePointerCapture = vi.fn()
 Element.prototype.scrollIntoView = vi.fn()
 
+// jsdom computes animations from stylesheets but never fires animationend, so Radix
+// Presence would keep closed dialogs and drawers mounted
+const noAnimations = document.createElement('style')
+noAnimations.textContent =
+  '*, *::before, *::after { animation: none !important; transition: none !important; }'
+document.head.appendChild(noAnimations)
+
 // Mock ResizeObserver (not available in jsdom)
 class ResizeObserverMock {
   callback: ResizeObserverCallback
