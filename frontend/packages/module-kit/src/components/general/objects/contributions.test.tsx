@@ -121,7 +121,8 @@ describe('contributed states', () => {
     const { result } = renderHookWithClient(() => useContributedStates(item, ids))
     await waitFor(() => expect(Object.keys(result.current.get('chore') ?? {})).toHaveLength(2000))
     expect(bodies.map((body) => body.length)).toEqual([1000, 1000])
-    expect(bodies.flat()).toEqual(ids)
+    // The batches run in parallel, so they may arrive in either order
+    expect(new Set(bodies.flat())).toEqual(new Set(ids))
     expect(result.current.loading?.size).toBe(0)
   })
 
@@ -286,6 +287,7 @@ describe('contributed slots', () => {
     render(inSuspense(<StatesBadge />))
     expect(await screen.findByText('audit-loading')).toBeInTheDocument()
     expect(screen.getByText('chore:unknown')).toBeInTheDocument()
+    await waitFor(() => expect(release).toBeDefined())
     release?.()
     expect(await screen.findByText('chore:late')).toBeInTheDocument()
     expect(screen.getByText('audit-badge')).toBeInTheDocument()
