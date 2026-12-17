@@ -54,6 +54,12 @@ just frontend-dev    # alias: fe-dev
 
 For a reproducible environment, use `nix develop`.
 
+The local database runs PostgreSQL 18 (PostGIS 3.6) in the volume `db_data_18`. A setup
+from before the switch kept its data in the PostgreSQL 17 volume `db_data`, which
+PostgreSQL 18 cannot open; `just infra-up` therefore starts with an empty database. Run
+`just seed-up` to fill it, or restore a dump taken with the old image. Once nothing in it
+is needed any more, remove the old volume with `docker volume rm green-ecolution_db_data`.
+
 ### Common Commands
 
 | Command                            | Description                                                                                                                         |

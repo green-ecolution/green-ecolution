@@ -84,7 +84,7 @@ services:
         condition: service_healthy
 
   db:
-    image: postgis/postgis:17-3.5-alpine
+    image: postgis/postgis:18-3.6-alpine
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
@@ -95,7 +95,7 @@ services:
       timeout: 5s
       retries: 10
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - db_data_18:/var/lib/postgresql
     ports:
       - "127.0.0.1:5432:5432"
 
@@ -386,4 +386,4 @@ services:
       retries: 3
 
 volumes:
-  db_data:
+  db_data_18:
