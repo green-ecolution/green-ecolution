@@ -1,3 +1,4 @@
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { tanstackRouterGenerator } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
@@ -10,6 +11,16 @@ import { routeTreeAliases, routerConfig, selectionRouteTree } from './routeTree.
 
 const selectionTree = selectionRouteTree(process.env.GE_MODULES)
 
+// vite-plugin-wasm inlines the binary only when it sees a plugin named exactly
+// "vitest", which Vitest 5 no longer registers; otherwise the glue fetches the
+// .wasm by a dev-server URL that Node cannot load.
+const wasmInlined = (): Plugin => {
+  const plugin = wasm() as Plugin & {
+    load: (id: string, options?: { ssr?: boolean }) => Promise<string | undefined>
+  }
+  return { ...plugin, load: (id, options) => plugin.load(id, { ...options, ssr: true }) }
+}
+
 const moduleTests = MODULE_BUILDS.map(
   ({ root }) => `${path.relative(__dirname, root)}/src/**/*.{test,spec}.{ts,tsx}`,
 )
@@ -20,7 +31,7 @@ export default defineConfig({
     ...(selectionTree ? [tanstackRouterGenerator(routerConfig(MODULE_BUILDS, selectionTree))] : []),
     moduleRegistry(MODULE_BUILDS),
     react(),
-    wasm(),
+    wasmInlined(),
     topLevelAwait(),
   ],
   test: {
