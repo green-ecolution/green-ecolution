@@ -39,15 +39,10 @@ extern "C" fn cleanup_container_at_exit() {
     }
 }
 
-/// Set the variable to run a test on another PostgreSQL version.
-fn image_tag() -> String {
-    std::env::var("TESTKIT_POSTGIS_TAG").unwrap_or_else(|_| "17-3.5".to_owned())
-}
-
 async fn shared_container() -> &'static SharedContainer {
     CONTAINER
         .get_or_init(|| async {
-            let image = GenericImage::new("postgis/postgis", &image_tag())
+            let image = GenericImage::new("postgis/postgis", "18-3.6")
                 .with_exposed_port(5432.into())
                 .with_wait_for(testcontainers::core::WaitFor::message_on_stderr(
                     "database system is ready to accept connections",

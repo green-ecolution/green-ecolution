@@ -58,15 +58,6 @@ jobs:
         working-directory: ./backend
         run: cargo test --workspace --locked
 
-      # Staging and production run PostgreSQL 18; the tests start their own
-      # container through testcontainers. Same profile and flags as the step
-      # above, so the test binary is not compiled again.
-      - name: Test the migration history on PostgreSQL 18
-        working-directory: ./backend
-        env:
-          TESTKIT_POSTGIS_TAG: 18-3.6-alpine
-        run: cargo test --locked -p app --test api -- history migrate_cli
-
   # Proves the core compiles and passes its own tests on its own. That no core
   # crate depends on a module is checked by `app`'s crate_boundary test, which
   # runs with the workspace tests.

@@ -28,7 +28,7 @@ async fn of_public(conn: &mut PgConnection) -> Snapshot {
 #[tokio::test]
 async fn a_changed_object_is_named() {
     use Side::{OnlyExpected, OnlyInstance};
-    let mut cases: Vec<(&str, &[(Side, &str)])> = vec![
+    let cases: Vec<(&str, &[(Side, &str)])> = vec![
         (
             "ALTER TABLE vehicles ADD COLUMN colour text",
             &[(
@@ -223,27 +223,19 @@ async fn a_changed_object_is_named() {
             "CREATE TYPE span AS (first_day date, days integer)",
             &[(OnlyInstance, "composite span first_day date, days integer")],
         ),
-    ];
-
-    let bases = bases().await;
-    let pool = database_after(&bases).await;
-    let mut conn = pool.acquire().await.unwrap();
-
-    // Only PostgreSQL 18 knows a NOT NULL that existing rows may break.
-    let version: i32 = sqlx::query_scalar("SELECT current_setting('server_version_num')::int")
-        .fetch_one(&mut *conn)
-        .await
-        .unwrap();
-    if version >= 180_000 {
-        cases.push((
+        (
             "ALTER TABLE vehicles ALTER COLUMN model DROP NOT NULL;
              ALTER TABLE vehicles ADD CONSTRAINT by_hand NOT NULL model NOT VALID",
             &[(
                 OnlyInstance,
                 "constraint vehicles NOT NULL model NOT VALID valid=false",
             )],
-        ));
-    }
+        ),
+    ];
+
+    let bases = bases().await;
+    let pool = database_after(&bases).await;
+    let mut conn = pool.acquire().await.unwrap();
 
     for (change, expected) in cases {
         let mut tx = conn.begin().await.unwrap();
