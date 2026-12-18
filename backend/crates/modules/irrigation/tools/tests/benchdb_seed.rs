@@ -1,12 +1,11 @@
 use domain::{sensor::repository::SensorReadingReader, shared::pagination::Pagination};
 use irrigation_tools::{
     scale::Scale,
-    seed::{SeedPlan, seed_core},
+    seed::{SeedPlan, modules, seed_core},
 };
 use trees_domain::tree::{TreeReader, TreeSearchQuery};
 use trees_server::infra::pg_tree::PgTreeRepository;
 
-use irrigation_server::IrrigationModule;
 use testkit::TestAppBuilder;
 
 fn xs_plan() -> SeedPlan {
@@ -223,6 +222,23 @@ async fn seeded_rows_are_spread_rather_than_identical() {
     );
 }
 
+/// The benchmark database is only ever migrated; no server has written the
+/// role templates there.
+#[tokio::test]
+async fn seeding_grants_roles_before_any_server_start() {
+    let pool = testkit::empty_database().await;
+    server::migrations::migrator(&modules())
+        .await
+        .unwrap()
+        .run(&pool)
+        .await
+        .unwrap();
+
+    let counts = seed_core(&pool, &xs_plan()).await.unwrap();
+
+    assert!(counts.grants > 0, "no role assignments were seeded");
+}
+
 #[tokio::test]
 async fn seeding_creates_a_user_with_role_grants() {
     let app = spawn_app().await;
@@ -312,10 +328,5 @@ async fn seeded_reference_data_makes_the_dashboard_paths_non_empty() {
 }
 
 async fn spawn_app() -> testkit::TestApp {
-    TestAppBuilder::new(vec![
-        Box::new(trees_server::TreesModule),
-        Box::new(IrrigationModule),
-    ])
-    .spawn()
-    .await
+    TestAppBuilder::new(modules()).spawn().await
 }

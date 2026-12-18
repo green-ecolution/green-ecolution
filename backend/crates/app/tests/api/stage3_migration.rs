@@ -3,7 +3,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::helpers::{BEFORE_STAGE_3, get_json};
-use testkit::spawn_on_history_until;
+use testkit::spawn_on_history;
 
 const ROOT: &str = "01980000-0000-7000-8000-000000000001";
 const SENSOR: &str = "eui-migration-1";
@@ -22,8 +22,9 @@ async fn seed_old_schema(pool: &PgPool) {
 
 #[tokio::test]
 async fn the_irrigation_stock_survives_stage_3() {
-    let app = spawn_on_history_until(
+    let app = spawn_on_history(
         app::modules::registered(),
+        &app::history::ARCHIVE,
         BEFORE_STAGE_3,
         async |pool: &PgPool| seed_old_schema(pool).await,
     )

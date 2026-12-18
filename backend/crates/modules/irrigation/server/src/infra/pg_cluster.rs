@@ -36,9 +36,8 @@ use crate::infra::pg_tree_state::set_members;
 /// Boundary buffer applied to a cluster's convex hull, in meters. Keeps the
 /// outermost trees inside the drawn area and rounds off the corners. A buffer
 /// also turns the degenerate hulls (1 tree → point, 2 trees → line) into a
-/// proper polygon, so no special-casing is needed. The backfill in
-/// `20260928100000_store_cluster_boundary.sql` repeats the value; a change
-/// here reaches existing clusters only once their trees change again.
+/// proper polygon, so no special-casing is needed. A change here reaches
+/// existing clusters only once their trees change again.
 const CLUSTER_BOUNDARY_BUFFER_METERS: f64 = 10.0;
 
 pub struct PgTreeClusterRepository {

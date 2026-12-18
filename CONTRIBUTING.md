@@ -621,6 +621,8 @@ backend/                  Cargo workspace (Rust API)
                              `migrate` and `dump-openapi` binaries. Its
                              `tests/` cover all registered modules together
                              and scan the core for module names.
+                             `legacy_migrations/` holds the old migration
+                             history for switching existing databases.
     domain-wasm/             wasm-bindgen wrapper over the core and module
                              domain drafts, used by the frontend for validation.
     modules/
@@ -946,14 +948,33 @@ through a port. Table names must appear literally in the SQL: the scan fails on 
 `UPDATE`, `USING` or `TRUNCATE`.
 
 A module's migrations live in `backend/crates/modules/<name>/migrations` and are merged
-with the core's into one history and one `_sqlx_migrations` table. To take a module out
-of use, lock it for the tenants or switch it off. Removing a deployed module from the code
-is possible, but its migration files have to stay in the history that
+with the core's into one history and one `_sqlx_migrations` table. Each owner starts with
+one base file (`core_base`, `bins_base`, `trees_base`, `irrigation_base`, `waste_base`),
+and the bases run in the order core, inventories (bins, trees), tasks (irrigation, waste).
+A new migration is created with `just migrate-new <name> [module]`. Its version has to be
+above the last base (`20261218100400`; `just migrate-new` stamps the current time, so a
+file with a lower version has to be renamed), and a migration that has been applied is
+never edited: sqlx checks its checksum.
+
+To take a module out of use, lock it for the tenants or switch it off. Removing a deployed
+module from the code is possible, but its migration files have to stay in the history that
 `backend/crates/server/src/migrations.rs` assembles: sqlx checks for applied versions
 missing from the sources before it applies anything, so `migrate` would refuse to run.
 The module's tables, and core rows that still point at it (plans with its `module_key`,
 sensor attachments and comments on its targets, its rows in `organization_modules`),
 are then removed by a new migration.
+
+`backend/crates/app/legacy_migrations` holds the former history. It only serves to
+switch databases that still carry it, is never edited, and goes away once every
+installation has switched. `migrate up` on such a database first applies the old
+migrations that are still pending from that directory. It then builds the bases in a
+scratch schema and compares the schema of the database, including the master data the
+migrations deliver, with the result. If both match, the rows of `_sqlx_migrations` are
+replaced by those of the five bases and no data table changes. If the schema deviates,
+`up` lists the differences and switches nothing (old migrations applied before
+that stay applied). `just migrate-status` makes the same
+comparison beforehand, but only when no old migration is pending. Rehearse the switch on
+a restored backup before running it on a live database.
 
 The module's server crate embeds its `migrations/` and `seeds/` at compile time, and
 `include_dir!` and `migrate!` do not tell cargo about the embedded files. Its `build.rs`
@@ -995,9 +1016,9 @@ A module package consists of:
   the module declares in the backend its label, icon and, optionally, a colour per depth for
   the measurement profile; a stored ability keeps its label even where the module is
   switched off, and the core labels only the device abilities (battery, temperature,
-  humidity). `roleTemplates` gives the roles the module's migrations deliver their
-  translated name and icon (without an entry a role shows its stored name), and
-  `map.navSection` says under which sidebar headline the map link appears while the module
+  humidity). `roleTemplates` gives the roles the module declares (the server
+  creates them at startup) their translated name and icon (without an entry a role shows
+  its stored name), and `map.navSection` says under which sidebar headline the map link appears while the module
   is the first one drawing on the map (`assets` by default).
   `dashboard.setupStep.town` gives the module a place in the living town of the start page's
   setup: `placeKey` and `placeTextKey` (name and explanation of the place), `announceKey` (the

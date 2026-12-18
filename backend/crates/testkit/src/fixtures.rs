@@ -52,6 +52,15 @@ pub async fn template_count(app: &TestApp) -> usize {
     templates.len()
 }
 
+/// Id of the stored role template with `key`.
+pub async fn template_role_id(app: &TestApp, key: &str) -> Uuid {
+    sqlx::query_scalar("SELECT id FROM roles WHERE organization_id IS NULL AND template_key = $1")
+        .bind(key)
+        .fetch_one(&app.db_pool)
+        .await
+        .expect("template is reconciled at startup")
+}
+
 /// Installs an enabled plugin in the root org and returns its plaintext key.
 pub async fn install_plugin(app: &TestApp, slug: &str, permissions: &[&str]) -> String {
     let created: serde_json::Value = app
@@ -98,6 +107,21 @@ pub(crate) async fn seed_routing_depots(pool: &sqlx::PgPool, station_kinds: &[St
     .execute(pool)
     .await
     .expect("failed to seed depots");
+}
+
+/// A sensor model without abilities, for a module list that ships none.
+/// Called again with the same name it returns the same model.
+pub async fn insert_sensor_model(app: &TestApp, name: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO sensor_models (id, name) VALUES ($1, $2)
+         ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+         RETURNING id",
+    )
+    .bind(Uuid::now_v7())
+    .bind(name)
+    .fetch_one(&app.db_pool)
+    .await
+    .expect("test fixture inserts a sensor model")
 }
 
 /// Creates an organization through the API (needs an unrestricted caller).
@@ -231,7 +255,7 @@ pub async fn seed_user_in_org(
 pub async fn seed_org_admin(harness: &AuthHarness, app: &TestApp, org_id: Uuid) -> String {
     let role_id: Uuid = sqlx::query_scalar!(
         r#"INSERT INTO roles (id, organization_id, name, permissions)
-           SELECT gen_random_uuid(), $1, 'Org-Admin', permissions FROM roles WHERE id = '01980000-0000-7000-8000-0000000000a1'
+           SELECT gen_random_uuid(), $1, 'Org-Admin', permissions FROM roles WHERE organization_id IS NULL AND template_key = 'administrator'
            RETURNING id"#,
         org_id
     )

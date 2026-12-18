@@ -14,6 +14,7 @@ const SCANNED: &[&str] = &[
     "crates/testkit/src",
     "crates/testkit/test_module",
     "crates/server/seeds",
+    "migrations",
 ];
 
 /// (file suffix, term, reason); an empty suffix allows the term in every file.
@@ -52,11 +53,6 @@ const ALLOWED: &[(&str, &str, &str)] = &[
         "crates/server/tests/api/users.rs",
         "watering_plan",
         "the former core field `watering_plan_selectable`, which the API must refuse",
-    ),
-    (
-        "crates/server/tests/api/user_profiles.rs",
-        "watering_plan",
-        "the former core column `watering_plan_selectable`, written before its rename migration",
     ),
 ];
 

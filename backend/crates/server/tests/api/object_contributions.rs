@@ -4,7 +4,8 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use testkit::{
-    ROOT_ORG_ID, TestApp, TestAppBuilder, child_org, insert_org, seed_user_in_org, set_module,
+    ROOT_ORG_ID, TestApp, TestAppBuilder, child_org, insert_org, insert_sensor_model,
+    seed_user_in_org, set_module,
     test_module::{ChoreModule, StockModule},
 };
 
@@ -319,10 +320,7 @@ async fn deleting_an_item_recounts_its_crew_and_frees_its_sensor() {
     let doomed = item(&app, a, "A-1").await;
     let kept = item(&app, a, "A-2").await;
     let crew = crew_with(&app, a, &[doomed, kept]).await;
-    let model: Uuid = sqlx::query_scalar("SELECT id FROM sensor_models ORDER BY name LIMIT 1")
-        .fetch_one(&app.db_pool)
-        .await
-        .unwrap();
+    let model = insert_sensor_model(&app, "Stock-Sensor").await;
     insert_sensor_with_model(&app, "eui-stock-item", model, true).await;
     sqlx::query(
         "INSERT INTO sensor_attachments (sensor_id, module_key, target_kind, target_id)

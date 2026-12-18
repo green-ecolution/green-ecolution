@@ -79,6 +79,14 @@
               "${sub 0 4 d}-${sub 4 2 d}-${sub 6 2 d}T${sub 8 2 d}:${sub 10 2 d}:${sub 12 2 d}Z"
             else
               "unknown";
+
+          # wasm-bindgen-cli must match the crate's bindgen schema exactly;
+          # nixpkgs' default moves ahead of the pin in Cargo.lock
+          wasmBindgenVersion =
+            (lib.findFirst (p: p.name == "wasm-bindgen") null (lib.importTOML ./backend/Cargo.lock).package)
+            .version;
+          wasm-bindgen-cli =
+            pkgs."wasm-bindgen-cli_${lib.replaceStrings [ "." ] [ "_" ] wasmBindgenVersion}";
         in
         rec {
           domain-wasm = pkgs.rustPlatform.buildRustPackage {
@@ -92,10 +100,10 @@
 
             # clang/lld: host artifacts (proc-macros) pick up the linker
             # override in backend/.cargo/config.toml
-            nativeBuildInputs = with pkgs; [
+            nativeBuildInputs = [
               wasm-bindgen-cli
-              clang
-              lld
+              pkgs.clang
+              pkgs.lld
             ];
 
             auditable = false;
@@ -134,7 +142,7 @@
             pnpmDeps = pkgs.fetchPnpmDeps {
               inherit pname version src;
               fetcherVersion = 4;
-              hash = "sha256-yG8oFUxpn1uq2mTvEvfABGuRTAqsKQbPzd5X3tiKeQQ=";
+              hash = "sha256-+4skjDHtEwcFvoi6AUFdaWh7nyNJgLQvm5vb+Eo26BA=";
             };
 
             # domain-wasm/pkg is wasm-pack output, gitignored and thus absent
@@ -170,7 +178,11 @@
             nativeBuildInputs = with pkgs; [
               clang
               lld
+              pkg-config
             ];
+
+            # nixpkgs' cargo setup hook sets AWS_LC_SYS_USE_SYSTEM=1
+            buildInputs = [ pkgs.aws-lc ];
 
             cargoBuildFlags = [
               "--bin"
@@ -202,7 +214,11 @@
             nativeBuildInputs = with pkgs; [
               clang
               lld
+              pkg-config
             ];
+
+            # nixpkgs' cargo setup hook sets AWS_LC_SYS_USE_SYSTEM=1
+            buildInputs = [ pkgs.aws-lc ];
 
             cargoBuildFlags = [
               "-p"

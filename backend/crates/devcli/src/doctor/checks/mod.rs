@@ -11,7 +11,9 @@ use super::{Check, Fix};
 /// Shown with every finding whose fix is [`migrate_fix`]: once the working tree has new
 /// `query!` call sites, the migrate binary cannot be rebuilt with the offline cache.
 pub const MANUAL_MIGRATION: &str = "If `just migrate-up` cannot build the migrate binary because \
-the sqlx offline cache lacks new queries, migrate by hand from backend/:
+the sqlx offline cache lacks new queries, migrate by hand from backend/. This only works on a \
+database that already has the base migrations; a database of the old history first needs \
+`just migrate-up` from an up-to-date `main`:
   1. d=\"$(mktemp -d)\" && ln -s \"$(pwd)\"/migrations/*.sql \"$(pwd)\"/crates/modules/*/migrations/*.sql \"$d\"/ && \
 cargo sqlx migrate run --ignore-missing --source \"$d\" --database-url \"$(just --evaluate db_url)\"; rm -rf \"$d\"
      (one directory with every file, so core and modules apply in version order)

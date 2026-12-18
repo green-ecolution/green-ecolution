@@ -255,17 +255,7 @@ mod tests {
             .iter()
             .map(|m| m.description.to_string())
             .collect();
-        assert_eq!(
-            names,
-            [
-                "create waste bins",
-                "create waste settings",
-                "add distance sensor model",
-                "add waste role templates",
-                "move waste settings",
-                "split waste bin states"
-            ]
-        );
+        assert_eq!(names, ["waste base"]);
     }
 
     #[test]

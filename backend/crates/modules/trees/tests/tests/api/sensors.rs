@@ -2,7 +2,7 @@ use crate::helpers::{NewTree, TreeFixtures, insert_tree, spawn_app};
 use testkit::TestApp;
 
 async fn insert_sensor(app: &testkit::TestApp, id: &str) {
-    let model_id = app.ecodrizzler_model_id().await;
+    let model_id = app.sensor_model_id().await;
     insert_sensor_with_model(app, id, model_id).await;
 }
 

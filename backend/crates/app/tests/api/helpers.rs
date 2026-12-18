@@ -10,6 +10,8 @@ pub const BEFORE_MODULE_SETTINGS: i64 = 20261130100000;
 pub const BEFORE_ROLE_TEMPLATE_KEYS: i64 = 20261204100100;
 pub const BEFORE_MODULE_RELEASE: i64 = 20261119204847;
 pub const BEFORE_START_POINT_RESOURCE: i64 = 20261025100600;
+pub const BEFORE_WASTE_ROLE_TEMPLATES: i64 = 20261028100200;
+pub const BEFORE_PLAN_SELECTABLE_RENAME: i64 = 20261123120000;
 /// Version of the last migration before bins took over waste's bins.
 pub const BEFORE_BINS_SPLIT: i64 = 20261205100000;
 /// Version of the last migration before trees left irrigation.

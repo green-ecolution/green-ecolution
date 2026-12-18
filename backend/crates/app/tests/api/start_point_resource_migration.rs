@@ -4,8 +4,9 @@ use testkit::ROOT_ORG_ID;
 
 #[tokio::test]
 async fn holders_of_watering_plan_rights_receive_the_matching_start_point_rights() {
-    let app = testkit::spawn_on_history_until(
+    let app = testkit::spawn_on_history(
         app::modules::registered(),
+        &app::history::ARCHIVE,
         crate::helpers::BEFORE_START_POINT_RESOURCE,
         async |pool: &sqlx::PgPool| {
             sqlx::query("INSERT INTO roles (id, organization_id, name, permissions) VALUES ($1, $2, 'planner', $3)")

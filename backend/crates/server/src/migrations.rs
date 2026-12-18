@@ -44,15 +44,6 @@ fn direction(migration: &Migration) -> u8 {
 /// sqlx checks for missing versions before it applies anything, so not even
 /// a cleanup migration would run.
 pub async fn migrator(modules: &[Box<dyn Module>]) -> Result<Migrator, MigrationSetupError> {
-    migrator_until(modules, i64::MAX).await
-}
-
-/// The merged history cut off after `cutoff` (inclusive). Lets a test build a
-/// database as it looked at an earlier release before applying the rest.
-pub async fn migrator_until(
-    modules: &[Box<dyn Module>],
-    cutoff: i64,
-) -> Result<Migrator, MigrationSetupError> {
     let mut by_version: BTreeMap<(i64, u8), (String, Migration)> = BTreeMap::new();
     let sources = std::iter::once(("core".to_string(), CORE.iter().cloned().collect::<Vec<_>>()))
         .chain(
@@ -61,7 +52,7 @@ pub async fn migrator_until(
                 .map(|m| (m.key().to_string(), m.migrations())),
         );
     for (owner, migrations) in sources {
-        for migration in migrations.into_iter().filter(|m| m.version <= cutoff) {
+        for migration in migrations {
             let key = (migration.version, direction(&migration));
             if let Some((first, _)) = by_version.get(&key) {
                 return Err(MigrationSetupError::DuplicateVersion {
@@ -75,6 +66,18 @@ pub async fn migrator_until(
     }
     let merged = by_version.into_values().map(|(_, m)| m).collect();
     Ok(Migrator::new(Merged(merged)).await?)
+}
+
+/// `history` up to and including version `cutoff`.
+pub fn history_until(history: &Migrator, cutoff: i64) -> Migrator {
+    Migrator {
+        migrations: history
+            .iter()
+            .filter(|migration| migration.version <= cutoff)
+            .cloned()
+            .collect(),
+        ..Migrator::DEFAULT
+    }
 }
 
 #[cfg(test)]

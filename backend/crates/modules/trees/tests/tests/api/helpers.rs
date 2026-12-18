@@ -2,7 +2,9 @@ use std::sync::Arc;
 
 use module_kit::module::Module;
 use serde_json::{Value, json};
-use testkit::{TestApp, TestAppBuilder, auth::AuthHarness, disabled_auth_settings};
+use testkit::{
+    TestApp, TestAppBuilder, auth::AuthHarness, disabled_auth_settings, insert_sensor_model,
+};
 use trees_server::TreesModule;
 use uuid::Uuid;
 
@@ -27,18 +29,16 @@ pub async fn spawn_app_with_plugins() -> TestApp {
 }
 
 pub trait TreeFixtures {
-    async fn ecodrizzler_model_id(&self) -> Uuid;
+    /// Trees ship no sensor model of their own.
+    async fn sensor_model_id(&self) -> Uuid;
     /// Attaches the sensor to the tree directly, as rows the application
     /// would have written; no events fire.
     async fn attach_sensor_to_tree(&self, sensor_id: &str, tree_id: Uuid);
 }
 
 impl TreeFixtures for TestApp {
-    async fn ecodrizzler_model_id(&self) -> Uuid {
-        sqlx::query_scalar!(r#"SELECT id FROM sensor_models WHERE name = 'EcoDrizzler'"#)
-            .fetch_one(&self.db_pool)
-            .await
-            .expect("EcoDrizzler model must exist after migrations")
+    async fn sensor_model_id(&self) -> Uuid {
+        insert_sensor_model(self, "Tree-Sensor").await
     }
 
     async fn attach_sensor_to_tree(&self, sensor_id: &str, tree_id: Uuid) {
@@ -60,9 +60,9 @@ pub fn tree_target(tree_id: impl std::fmt::Display) -> Value {
     })
 }
 
-/// Registers a prepared EcoDrizzler sensor through the API and returns its id.
+/// Registers a prepared sensor through the API and returns its id.
 pub async fn create_prepared_sensor(app: &TestApp, id: &str) -> String {
-    let model_id = app.ecodrizzler_model_id().await;
+    let model_id = app.sensor_model_id().await;
     let body = json!({
         "id": id,
         "sensor_type": "lorawan",

@@ -691,7 +691,7 @@ async fn list_trees_filters_by_multiple_planting_years() {
 // -- Sensor uniqueness: one sensor must never be linked to two trees --
 
 async fn insert_sensor(app: &TestApp, id: &str) {
-    let model_id = app.ecodrizzler_model_id().await;
+    let model_id = app.sensor_model_id().await;
     sqlx::query!(
         r#"INSERT INTO sensors (id, activated_at, type, model_id, organization_id)
         VALUES ($1, NOW(), 'lorawan', $2, '01980000-0000-7000-8000-000000000001')"#,

@@ -279,10 +279,11 @@ async fn list_users_accepts_pagination_query_params() {
 async fn assigning_a_template_role_returns_409() {
     let app = spawn_app().await;
     let user_id = Uuid::new_v4();
+    let template_id = testkit::template_role_id(&app, "administrator").await;
     let resp = app
         .post_json(
             &format!("/api/v1/users/{user_id}/roles"),
-            &json!({ "role_id": "01980000-0000-7000-8000-0000000000a1" }),
+            &json!({ "role_id": template_id }),
         )
         .await;
     assert_eq!(resp.status(), 409);
@@ -293,6 +294,7 @@ async fn create_user_with_template_role_returns_409() {
     let app = spawn_app().await;
     let org = create_org(&app, "TBZ").await;
     let org_uuid = Uuid::parse_str(&org).unwrap();
+    let template_id = testkit::template_role_id(&app, "administrator").await;
 
     let resp = app
         .post_json(
@@ -303,7 +305,7 @@ async fn create_user_with_template_role_returns_409() {
                 "last_name": "User",
                 "email": "newuser@example.com",
                 "organization_id": org_uuid,
-                "role_ids": ["01980000-0000-7000-8000-0000000000a1"]
+                "role_ids": [template_id]
             }),
         )
         .await;
