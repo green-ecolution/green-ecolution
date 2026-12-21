@@ -19,7 +19,7 @@ async fn seed_admin_in_new_org(
     .unwrap();
     let role_id: Uuid = sqlx::query_scalar!(
         r#"INSERT INTO roles (id, organization_id, name, permissions)
-           SELECT gen_random_uuid(), $1, 'Org-Admin', permissions FROM roles WHERE id = '01980000-0000-7000-8000-0000000000a1'
+           SELECT gen_random_uuid(), $1, 'Org-Admin', permissions FROM roles WHERE organization_id IS NULL AND template_key = 'administrator'
            RETURNING id"#,
         org_id
     )
@@ -625,7 +625,7 @@ async fn role_list_shows_the_visible_subtree_only_and_excludes_templates() {
     let (harness, app) = spawn_with_auth().await;
     let fixture = seed_role_list_orgs(&harness, &app).await;
     // A seeded global template; must never appear regardless of scope.
-    let admin_template_id = Uuid::parse_str("01980000-0000-7000-8000-0000000000a1").unwrap();
+    let admin_template_id = testkit::template_role_id(&app, "administrator").await;
 
     let resp = reqwest::Client::new()
         .get(format!("{}/api/v1/roles", app.address))

@@ -4,10 +4,11 @@ use module_kit::module::Module;
 use server::{
     configuration::{AuthSettings, PluginProxySettings, Settings},
     http::AppState,
+    migrations::history_until,
     service::event_bus::EventBus,
     startup::Application,
 };
-use sqlx::PgPool;
+use sqlx::{PgPool, migrate::Migrator};
 
 use crate::{
     database::{empty_database, migrated_database},
@@ -202,12 +203,13 @@ impl TestAppBuilder {
     }
 }
 
-/// Builds a database that stops at migration version `cutoff`, lets the test
-/// seed data in the old schema, then applies everything after it and starts
-/// the app. Routing is on, so the start point list answers; listing never
-/// calls the optimizer.
-pub async fn spawn_on_history_until<F>(
+/// Builds a database that stops at version `cutoff` of `history`, lets the
+/// test seed data in the old schema, then applies the rest of `history` and
+/// starts the app. Routing is on, so the start point list answers; listing
+/// never calls the optimizer.
+pub async fn spawn_on_history<F>(
     modules: Vec<Box<dyn Module>>,
+    history: &'static Migrator,
     cutoff: i64,
     seed: F,
 ) -> TestApp
@@ -215,19 +217,12 @@ where
     F: AsyncFnOnce(&PgPool),
 {
     let pool = empty_database().await;
-    server::migrations::migrator_until(&modules, cutoff)
-        .await
-        .expect("early migrator")
+    history_until(history, cutoff)
         .run(&pool)
         .await
         .expect("early migrations");
     seed(&pool).await;
-    server::migrations::migrator(&modules)
-        .await
-        .expect("migrator")
-        .run(&pool)
-        .await
-        .expect("remaining migrations");
+    history.run(&pool).await.expect("remaining migrations");
 
     let mut settings = test_settings();
     settings.routing.enabled = true;

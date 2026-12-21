@@ -9,7 +9,11 @@
 //! difference between the rows already present and the target scale, which is
 //! what lets the campaign grow through the scales and measure after each step.
 
+use irrigation_server::IrrigationModule;
+use module_kit::module::Module;
+use server::{infra::pg_role_templates::PgRoleTemplates, service::role_templates::build_catalog};
 use sqlx::PgPool;
+use trees_server::TreesModule;
 
 use crate::scale::Scale;
 
@@ -62,8 +66,17 @@ pub struct SeedCounts {
     pub grants: i64,
 }
 
-pub async fn seed_core(pool: &PgPool, plan: &SeedPlan) -> Result<SeedCounts, sqlx::Error> {
+/// The modules whose tables and role templates the benchmark fills.
+pub fn modules() -> Vec<Box<dyn Module>> {
+    vec![Box::new(TreesModule), Box::new(IrrigationModule)]
+}
+
+pub async fn seed_core(pool: &PgPool, plan: &SeedPlan) -> anyhow::Result<SeedCounts> {
     install_uuid_v7(pool).await?;
+    // The server writes the templates on startup, and none ran here.
+    PgRoleTemplates::new(pool.clone())
+        .reconcile(&build_catalog(&modules())?)
+        .await?;
 
     // Makes random() reproducible for this session, so two runs with the same
     // --seed produce the same column values. The ids differ regardless: they

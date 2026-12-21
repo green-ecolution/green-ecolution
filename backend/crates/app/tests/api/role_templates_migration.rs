@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
 use sqlx::PgPool;
-use testkit::{TestApp, spawn_on_history_until};
+use testkit::{TestApp, spawn_on_history};
 
 use crate::helpers::BEFORE_ROLE_TEMPLATE_KEYS;
 
@@ -46,8 +46,9 @@ async fn snapshot(pool: &PgPool) -> BTreeSet<RoleRow> {
 
 async fn spawn_migrated(extra_seed: &'static str) -> (TestApp, BTreeSet<RoleRow>) {
     let before = Arc::new(Mutex::new(BTreeSet::new()));
-    let app = spawn_on_history_until(
+    let app = spawn_on_history(
         app::modules::registered(),
+        &app::history::ARCHIVE,
         BEFORE_ROLE_TEMPLATE_KEYS,
         async |pool: &PgPool| {
             sqlx::raw_sql(include_str!("role_templates_migration_seed.sql"))

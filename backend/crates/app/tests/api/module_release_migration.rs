@@ -3,7 +3,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::helpers::{BEFORE_MODULE_RELEASE, get_json};
-use testkit::{ROOT_ORG_ID, spawn_on_history_until};
+use testkit::{ROOT_ORG_ID, spawn_on_history};
 
 const A: Uuid = Uuid::from_u128(0x0198_0000_0000_7000_8000_0000_0000_aa01);
 const B: Uuid = Uuid::from_u128(0x0198_0000_0000_7000_8000_0000_0000_aa02);
@@ -76,8 +76,9 @@ fn state(releases: &Value, tenant: Uuid, key: &str) -> (bool, bool) {
 
 #[tokio::test]
 async fn the_old_switches_become_releases_per_tenant() {
-    let app = spawn_on_history_until(
+    let app = spawn_on_history(
         app::modules::registered(),
+        &app::history::ARCHIVE,
         BEFORE_MODULE_RELEASE,
         async |pool: &PgPool| seed_old_schema(pool).await,
     )

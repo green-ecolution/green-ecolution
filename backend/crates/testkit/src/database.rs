@@ -195,7 +195,7 @@ pub(crate) async fn migrated_database(modules: &[Box<dyn Module>]) -> PgPool {
 }
 
 /// A fresh database without any migration applied.
-pub(crate) async fn empty_database() -> PgPool {
+pub async fn empty_database() -> PgPool {
     clone_database(None).await
 }
 

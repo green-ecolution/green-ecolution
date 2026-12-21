@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::helpers::{BEFORE_MODULE_SETTINGS, get_json};
-use testkit::spawn_on_history_until;
+use testkit::spawn_on_history;
 
 const ROOT: &str = "01980000-0000-7000-8000-000000000001";
 const A: &str = "01980000-0000-7000-8000-0000000000a0";
@@ -72,8 +72,9 @@ async fn seed_old_schema(pool: &PgPool) {
 
 #[tokio::test]
 async fn every_organization_keeps_its_effective_settings() {
-    let app = spawn_on_history_until(
+    let app = spawn_on_history(
         app::modules::registered(),
+        &app::history::ARCHIVE,
         BEFORE_MODULE_SETTINGS,
         async |pool: &PgPool| seed_old_schema(pool).await,
     )

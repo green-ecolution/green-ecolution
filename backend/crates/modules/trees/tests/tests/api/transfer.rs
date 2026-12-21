@@ -37,7 +37,7 @@ async fn create_tree(app: &TestApp, number: &str, org: Uuid) -> String {
 }
 
 async fn create_sensor(app: &TestApp, id: &str, org: Uuid) {
-    let model_id = app.ecodrizzler_model_id().await;
+    let model_id = app.sensor_model_id().await;
     let resp = app
         .post_json("/api/v1/sensors", &sensor_payload(id, model_id, org))
         .await;

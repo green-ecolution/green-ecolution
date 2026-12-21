@@ -26,6 +26,7 @@ chrono = { workspace = true }
 domain = { path = "../../../domain", features = ["sqlx"] }
 irrigation-domain = { path = "../domain", features = ["sqlx"] }
 irrigation-server = { path = "../server" }
+module-kit = { path = "../../../module-kit" }
 serde_json = { workspace = true }
 server = { path = "../../../server" }
 trees-domain = { path = "../../trees/domain", features = ["sqlx"] }

@@ -585,8 +585,6 @@ fn tables_after<'a>(
 }
 
 /// Core tables named like a module's own: they would pass as that module's.
-/// A table named exactly `<key>` is exempt: the core created `trees` and
-/// handed it to the trees module, which kept the name; `<key>_…` is not.
 fn core_tables_in_a_module_namespace(
     tables: &BTreeMap<String, Origin>,
     keys: &[&str],
@@ -596,7 +594,7 @@ fn core_tables_in_a_module_namespace(
         .filter(|(_, origin)| **origin == Origin::Core)
         .filter_map(|(table, _)| {
             keys.iter()
-                .find(|key| table.starts_with(&format!("{key}_")))
+                .find(|key| owns(key, table))
                 .map(|key| format!("{table} (namespace of {key})"))
         })
         .collect()
@@ -633,12 +631,17 @@ fn migrations() -> Vec<(Origin, String)> {
         .collect()
 }
 
-/// Every table any migration ever created, including those renamed or dropped
-/// since: a module still naming one of those is caught as well.
+/// Every table any migration ever created, the archive's included, so that a
+/// module still naming a table renamed or dropped since is caught as well.
 fn migration_tables() -> BTreeSet<String> {
     migrations()
         .iter()
         .flat_map(|(_, sql)| tables_created_by(sql))
+        .chain(
+            app::history::ARCHIVE
+                .iter()
+                .flat_map(|migration| tables_created_by(&migration.sql)),
+        )
         .collect()
 }
 
@@ -776,10 +779,6 @@ fn published() -> BTreeSet<&'static str> {
         .collect()
 }
 
-/// Module migration applied before role templates were declared. Declarations
-/// replaced it; the file leaves with the migration re-cut.
-const ROLE_WRITING_MIGRATIONS: [&str; 1] = ["20261028100300_add_waste_role_templates.sql"];
-
 #[test]
 fn module_migrations_do_not_write_roles() {
     let root = support::backend_root();
@@ -795,13 +794,6 @@ fn module_migrations_do_not_write_roles() {
     }
     let violations: Vec<String> = files
         .iter()
-        .filter(|path| {
-            let name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or_default();
-            !ROLE_WRITING_MIGRATIONS.contains(&name)
-        })
         .filter(|path| {
             let writes = table_refs(&fs::read_to_string(path).expect("migration is UTF-8")).writes;
             writes.contains("roles") || writes.contains("role_assignments")
@@ -1311,7 +1303,7 @@ fn a_core_table_with_a_module_prefix_is_refused() {
     ]);
     assert_eq!(
         core_tables_in_a_module_namespace(&tables, &["bins", "waste", "irrigation"]),
-        ["bins_audit (namespace of bins)"]
+        ["bins (namespace of bins)", "bins_audit (namespace of bins)"]
     );
 }
 

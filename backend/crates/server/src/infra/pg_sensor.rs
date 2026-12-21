@@ -127,11 +127,9 @@ impl PgSensorRepository {
         // `updated_at` where the Rust side reads the v7 timestamp off the
         // reading's id. For every row this codebase writes the two name the
         // same instant, because a reading is inserted once and never updated;
-        // the exception is a row that predates
-        // `20260518090000_migrate_int_ids_to_uuid_v7_from_created_at`, which
-        // minted ids from `created_at` but copied `updated_at` verbatim, so a
-        // pre-migration row that had been updated carries two different
-        // instants.
+        // the exception is a row from before the integer ids became v7 UUIDs:
+        // that migration minted ids from `created_at` but copied `updated_at`
+        // verbatim, so such a row, if updated, carries two different instants.
         //
         // `updated_at` is `timestamp without time zone` holding UTC, so it is
         // lifted into UTC explicitly rather than left to the session timezone,

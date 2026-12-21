@@ -1,5 +1,5 @@
 use sqlx::PgPool;
-use testkit::{TestApp, spawn_on_history_until};
+use testkit::{TestApp, spawn_on_history};
 use uuid::{Uuid, uuid};
 
 use crate::helpers::BEFORE_MODULE_NAMESPACE;
@@ -69,7 +69,13 @@ async fn seed(pool: &PgPool) {
 }
 
 async fn renamed_app() -> TestApp {
-    spawn_on_history_until(app::modules::registered(), BEFORE_MODULE_NAMESPACE, seed).await
+    spawn_on_history(
+        app::modules::registered(),
+        &app::history::ARCHIVE,
+        BEFORE_MODULE_NAMESPACE,
+        seed,
+    )
+    .await
 }
 
 #[tokio::test]
