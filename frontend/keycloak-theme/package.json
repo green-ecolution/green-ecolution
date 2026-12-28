@@ -12,7 +12,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "keycloakify": "11.16.4",
+    "keycloakify": "11.16.8",
     "react": "catalog:react19",
     "react-dom": "catalog:react19"
   },
@@ -31,7 +31,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "eslint-plugin-react-x": "^5.30.7",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "jsdom": "^31.0.1",
     "tailwindcss": "^4.3.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
